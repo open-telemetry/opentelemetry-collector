@@ -4,11 +4,14 @@
 package otelcol
 
 import (
+	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/confmap"
 )
@@ -501,7 +504,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			pre := confmap.NewFromStringMap(tt.pre)
 			red := confmap.NewFromStringMap(tt.redacted)
-			got := redactByMirroring(pre, red)
+			got := redactor{}.redactByMirroring(pre, red)
 			require.NotNil(t, got)
 			assert.Equal(t, tt.want, got.ToStringMap())
 		})
@@ -509,13 +512,314 @@ func TestRedactWithPreExpansion(t *testing.T) {
 }
 
 func TestRedactWithPreExpansion_NilPreExpansion(t *testing.T) {
-	got := redactByMirroring(nil, confmap.New())
+	got := redactor{}.redactByMirroring(nil, confmap.New())
 	assert.Nil(t, got)
 }
 
 func TestRedactWithPreExpansion_NilRedacted(t *testing.T) {
 	pre := confmap.NewFromStringMap(map[string]any{"a": "b"})
-	got := redactByMirroring(pre, nil)
+	got := redactor{}.redactByMirroring(pre, nil)
 	require.NotNil(t, got)
 	assert.Equal(t, map[string]any{"a": "b"}, got.ToStringMap())
+}
+
+// testReferencePatterns returns the reference syntaxes of a distribution whose
+// secret backend resolves ENC[...] and SEC[...] handles.
+func testReferencePatterns() []*regexp.Regexp {
+	return []*regexp.Regexp{
+		regexp.MustCompile(`ENC\[[^\]]*\]`),
+		regexp.MustCompile(`SEC\[[^\]]*\]`),
+	}
+}
+
+func mustNewRedactor(t *testing.T, patterns []*regexp.Regexp) redactor {
+	t.Helper()
+	r, err := newRedactor(patterns)
+	require.NoError(t, err)
+	return r
+}
+
+func TestRedactWithExtraReferencePatterns(t *testing.T) {
+	tests := []struct {
+		name     string
+		patterns []*regexp.Regexp
+		value    string
+		want     string
+	}{
+		{
+			name:  "handle is masked without patterns",
+			value: "ENC[api_key]",
+			want:  redactedMask,
+		},
+		{
+			name:     "whole handle is preserved",
+			patterns: testReferencePatterns(),
+			value:    "ENC[api_key]",
+			want:     "ENC[api_key]",
+		},
+		{
+			name:     "second syntax is preserved",
+			patterns: testReferencePatterns(),
+			value:    "SEC[api_key]",
+			want:     "SEC[api_key]",
+		},
+		{
+			// The match is required to span the whole leaf.
+			name:     "interpolated handle is masked",
+			patterns: testReferencePatterns(),
+			value:    "Bearer SEC[token]",
+			want:     redactedMask,
+		},
+		{
+			name:     "two handles in one leaf are masked",
+			patterns: testReferencePatterns(),
+			value:    "ENC[a]ENC[b]",
+			want:     redactedMask,
+		},
+		{
+			name:     "literal is masked",
+			patterns: testReferencePatterns(),
+			value:    "hunter2",
+			want:     redactedMask,
+		},
+		{
+			name:     "provider references are preserved alongside extra patterns",
+			patterns: testReferencePatterns(),
+			value:    "${env:API_KEY}",
+			want:     "${env:API_KEY}",
+		},
+		{
+			name:     "env default literal stays masked alongside extra patterns",
+			patterns: testReferencePatterns(),
+			value:    "${env:API_KEY:-hunter2}",
+			want:     redactedMask,
+		},
+		{
+			// Provider rules are checked before the extra patterns.
+			name:     "env default holding a handle stays masked",
+			patterns: testReferencePatterns(),
+			value:    "${env:API_KEY:-ENC[api_key]}",
+			want:     redactedMask,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pre := confmap.NewFromStringMap(map[string]any{
+				"exporters": map[string]any{"foo": map[string]any{"token": tt.value}},
+			})
+			red := confmap.NewFromStringMap(map[string]any{
+				"exporters": map[string]any{"foo": map[string]any{"token": redactedMask}},
+			})
+
+			got := mustNewRedactor(t, tt.patterns).redactByMirroring(pre, red)
+			require.NotNil(t, got)
+			assert.Equal(t, map[string]any{
+				"exporters": map[string]any{"foo": map[string]any{"token": tt.want}},
+			}, got.ToStringMap())
+		})
+	}
+}
+
+// A non-opaque field is never masked, so an extra pattern changes nothing for it.
+func TestExtraReferencePatternsDoNotAffectNonOpaqueFields(t *testing.T) {
+	pre := confmap.NewFromStringMap(map[string]any{"endpoint": "Bearer ENC[token]"})
+	red := confmap.NewFromStringMap(map[string]any{"endpoint": "Bearer ENC[token]"})
+
+	got := mustNewRedactor(t, testReferencePatterns()).redactByMirroring(pre, red)
+
+	require.NotNil(t, got)
+	assert.Equal(t, map[string]any{"endpoint": "Bearer ENC[token]"}, got.ToStringMap())
+}
+
+// A section with no counterpart in the redacted view, such as one disabled with
+// `enabled: false`, carries no type information, so every literal in it is masked.
+// References stay visible, including whole-leaf matches of the extra patterns.
+func TestRedactUnmirroredWithExtraReferencePatterns(t *testing.T) {
+	section := func() map[string]any {
+		return map[string]any{
+			"enabled": false,
+			"key":     "ENC[tls_key]",
+			"cert":    "SEC[tls_cert]",
+			"pem":     "-----BEGIN PRIVATE KEY-----",
+			"ca":      "${env:CA_FILE}",
+			"interp":  "Bearer ENC[tls_key]",
+			"default": "${env:TLS_KEY:-ENC[tls_key]}",
+			"max":     nil,
+			"ciphers": []any{"ENC[cipher]", "TLS_AES_128_GCM_SHA256", 1},
+			"reload":  10,
+		}
+	}
+	maskedSection := func(handle func(string) string) map[string]any {
+		return map[string]any{
+			"enabled": false,
+			"key":     handle("ENC[tls_key]"),
+			"cert":    handle("SEC[tls_cert]"),
+			"pem":     redactedMask,
+			"ca":      "${env:CA_FILE}",
+			"interp":  redactedMask,
+			"default": redactedMask,
+			"max":     nil,
+			"ciphers": []any{handle("ENC[cipher]"), redactedMask, redactedMask},
+			"reload":  redactedMask,
+		}
+	}
+	kept := func(s string) string { return s }
+	masked := func(string) string { return redactedMask }
+	receiver := func(tls any) map[string]any {
+		foo := map[string]any{"endpoint": "localhost:4317"}
+		if tls != nil {
+			foo["tls"] = tls
+		}
+		return map[string]any{"receivers": map[string]any{"foo": foo}}
+	}
+
+	tests := []struct {
+		name     string
+		patterns []*regexp.Regexp
+		pre      map[string]any
+		redacted map[string]any
+		want     map[string]any
+	}{
+		{
+			name:     "section missing from the redacted view",
+			patterns: testReferencePatterns(),
+			pre:      receiver(section()),
+			redacted: receiver(nil),
+			want:     receiver(maskedSection(kept)),
+		},
+		{
+			name:     "section marshaled as null",
+			patterns: testReferencePatterns(),
+			pre:      receiver(section()),
+			redacted: map[string]any{"receivers": map[string]any{"foo": map[string]any{"endpoint": "localhost:4317", "tls": nil}}},
+			want:     receiver(maskedSection(kept)),
+		},
+		{
+			name:     "section missing from the redacted view without patterns",
+			pre:      receiver(section()),
+			redacted: receiver(nil),
+			want:     receiver(maskedSection(masked)),
+		},
+		{
+			name:     "omitted leaves",
+			patterns: testReferencePatterns(),
+			pre: map[string]any{"exporters": map[string]any{"foo": map[string]any{ // #nosec G101
+				"endpoint": "localhost:4317",
+				"token":    "ENC[token]",
+				"password": "hunter2",
+			}}},
+			redacted: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"endpoint": "localhost:4317",
+			}}},
+			want: map[string]any{"exporters": map[string]any{"foo": map[string]any{ // #nosec G101
+				"endpoint": "localhost:4317",
+				"token":    "ENC[token]",
+				"password": redactedMask,
+			}}},
+		},
+		{
+			name:     "list items past the redacted list",
+			patterns: testReferencePatterns(),
+			pre: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"tokens": []any{"ENC[a]", "SEC[b]", "hunter2"},
+			}}},
+			redacted: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"tokens": []any{redactedMask},
+			}}},
+			want: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"tokens": []any{"ENC[a]", "SEC[b]", redactedMask},
+			}}},
+		},
+		{
+			// Keys are never masked or preserved, whatever they look like.
+			name:     "handle used as a key",
+			patterns: testReferencePatterns(),
+			pre: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"endpoint": "localhost:4317",
+				"headers":  map[string]any{"ENC[name]": "hunter2"},
+			}}},
+			redacted: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"endpoint": "localhost:4317",
+			}}},
+			want: map[string]any{"exporters": map[string]any{"foo": map[string]any{
+				"endpoint": "localhost:4317",
+				"headers":  map[string]any{"ENC[name]": redactedMask},
+			}}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pre := confmap.NewFromStringMap(tt.pre)
+			red := confmap.NewFromStringMap(tt.redacted)
+
+			got := mustNewRedactor(t, tt.patterns).redactByMirroring(pre, red)
+			require.NotNil(t, got)
+			assert.Equal(t, tt.want, got.ToStringMap())
+		})
+	}
+}
+
+func TestNewRedactor(t *testing.T) {
+	t.Run("accepts no patterns", func(t *testing.T) {
+		r, err := newRedactor(nil)
+		require.NoError(t, err)
+		assert.Empty(t, r.extraReferencePatterns)
+	})
+
+	for _, pattern := range []string{
+		`ENC\[[^\]]*\]`,
+		`SEC\[[^\]]*\]`,
+		`\bENC\b`,
+		`\$\{vault:[^}]*\}`,
+	} {
+		t.Run("accepts "+pattern, func(t *testing.T) {
+			_, err := newRedactor([]*regexp.Regexp{regexp.MustCompile(pattern)})
+			require.NoError(t, err)
+		})
+	}
+
+	for _, tt := range []struct {
+		pattern string
+		err     string
+	}{
+		{pattern: `.*`, err: "matches the empty string"},
+		{pattern: `(ENC\[[^\]]*\])?`, err: "matches the empty string"},
+		{pattern: `^ENC\[[^\]]*\]`, err: "must not be anchored"},
+		{pattern: `ENC\[[^\]]*\]$`, err: "must not be anchored"},
+		{pattern: `(?m)^ENC\[[^\]]*\]`, err: "must not be anchored"},
+		{pattern: `\AENC\[[^\]]*\]`, err: "must not be anchored"},
+		{pattern: `ENC\[[^\]]*\]\z`, err: "must not be anchored"},
+		{pattern: `ENC\[[^\]]*\]|^SEC\[[^\]]*\]`, err: "must not be anchored"},
+	} {
+		t.Run("rejects "+tt.pattern, func(t *testing.T) {
+			_, err := newRedactor([]*regexp.Regexp{regexp.MustCompile(tt.pattern)})
+			require.ErrorContains(t, err, tt.err)
+		})
+	}
+
+	t.Run("rejects a nil pattern", func(t *testing.T) {
+		_, err := newRedactor([]*regexp.Regexp{regexp.MustCompile(`ENC\[[^\]]*\]`), nil})
+		require.ErrorContains(t, err, "index 1")
+	})
+
+	t.Run("copies the patterns", func(t *testing.T) {
+		patterns := testReferencePatterns()
+		r, err := newRedactor(patterns)
+		require.NoError(t, err)
+
+		patterns[0] = regexp.MustCompile(`XYZ\[[^\]]*\]`)
+		assert.True(t, r.isWholeReference("ENC[api_key]"))
+	})
+}
+
+func TestNewCollectorRejectsInvalidOpaqueReferencePatterns(t *testing.T) {
+	_, err := NewCollector(CollectorSettings{
+		BuildInfo:               component.NewDefaultBuildInfo(),
+		Factories:               nopFactories,
+		ConfigProviderSettings:  newDefaultConfigProviderSettings(t, []string{filepath.Join("testdata", "otelcol-nop.yaml")}),
+		OpaqueReferencePatterns: []*regexp.Regexp{regexp.MustCompile(`^ENC\[[^\]]*\]$`)},
+	})
+	require.ErrorContains(t, err, "must not be anchored")
 }

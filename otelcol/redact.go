@@ -4,7 +4,10 @@
 package otelcol // import "go.opentelemetry.io/collector/otelcol"
 
 import (
+	"fmt"
 	"regexp"
+	"regexp/syntax"
+	"slices"
 	"strings"
 
 	"go.opentelemetry.io/collector/config/configopaque"
@@ -23,34 +26,80 @@ var redactedMask = func() string {
 	return string(b)
 }()
 
+// redactor masks the pre-expansion configuration view reported through
+// extensioncapabilities.ConfigSnapshot. The zero value preserves only ${...}
+// provider references; extraReferencePatterns adds the reference syntaxes a
+// distribution declares through CollectorSettings.OpaqueReferencePatterns.
+// Use newRedactor to build one from caller-supplied patterns.
+type redactor struct {
+	extraReferencePatterns []*regexp.Regexp
+}
+
+// newRedactor validates patterns and returns a redactor that uses a copy of them.
+//
+// A pattern describes a reference token alone; how much of a value the token must
+// span is decided by the redactor, not by the pattern. A pattern is therefore
+// rejected if it is anchored, and if it matches the empty string, since such a
+// pattern can span arbitrary literal text.
+func newRedactor(patterns []*regexp.Regexp) (redactor, error) {
+	for i, re := range patterns {
+		if re == nil {
+			return redactor{}, fmt.Errorf("invalid opaque reference pattern at index %d: pattern is nil", i)
+		}
+		if re.MatchString("") {
+			return redactor{}, fmt.Errorf("invalid opaque reference pattern %q: it matches the empty string", re.String())
+		}
+		parsed, err := syntax.Parse(re.String(), syntax.Perl)
+		if err != nil {
+			return redactor{}, fmt.Errorf("invalid opaque reference pattern %q: %w", re.String(), err)
+		}
+		if hasAnchor(parsed) {
+			return redactor{}, fmt.Errorf("invalid opaque reference pattern %q: it must not be anchored", re.String())
+		}
+	}
+	return redactor{extraReferencePatterns: slices.Clone(patterns)}, nil
+}
+
+// hasAnchor reports whether re contains a beginning or end of line or text
+// assertion, such as ^, $, \A or \z. Word boundaries are not anchors.
+func hasAnchor(re *syntax.Regexp) bool {
+	switch re.Op {
+	case syntax.OpBeginLine, syntax.OpEndLine, syntax.OpBeginText, syntax.OpEndText:
+		return true
+	}
+	return slices.ContainsFunc(re.Sub, hasAnchor)
+}
+
 // redactByMirroring returns a copy of raw conf where every leaf set to redactedMask
 // in the redacted view is copied over, unless the corresponding pre-expansion leaf
-// is exactly a ${...} provider reference that does not embed a non-empty env-provider
-// literal default. A default such as ${env:NAME:-literal} is masked because the
-// fallback is configuration text, not a provider lookup. A raw subtree with no
-// counterpart in the redacted view, such as a section disabled with `enabled: false`,
-// has no type information to mirror and is masked by maskUnmirrored.
-func redactByMirroring(raw, redacted *confmap.Conf) *confmap.Conf {
+// is a whole reference rather than a value: exactly a ${...} provider reference that
+// does not embed a non-empty env-provider literal default, or a whole-leaf match of
+// one of the redactor's extra reference patterns. A default such as
+// ${env:NAME:-literal} is masked because the fallback is configuration text, not a
+// provider lookup. A raw subtree with no counterpart in the redacted view, such as a
+// section disabled with `enabled: false`, has no type information to mirror and is
+// masked by maskUnmirrored.
+func (r redactor) redactByMirroring(raw, redacted *confmap.Conf) *confmap.Conf {
 	if raw == nil || redacted == nil {
 		return raw
 	}
-	redactedRaw := applyMask(raw.ToStringMap(), redacted.ToStringMap())
+	redactedRaw := r.applyMask(raw.ToStringMap(), redacted.ToStringMap())
 	return confmap.NewFromStringMap(redactedRaw.(map[string]any))
 }
 
 // applyMask recursively applies redaction to `raw` by mirroring it with the redacted structure.
 // It mutates raw and returns it.
-func applyMask(raw, redacted any) any {
+func (r redactor) applyMask(raw, redacted any) any {
 	switch redVal := redacted.(type) {
 	case nil:
 		// The redacted view has nothing to mirror, e.g. a configoptional section
 		// disabled with `enabled: false` or an `omitempty` field that decoded to
 		// its zero value. Fail closed.
-		return maskUnmirrored(raw)
+		return r.maskUnmirrored(raw)
 	case map[string]any:
 		if rawMap, ok := raw.(map[string]any); ok {
 			for k, rawMapVal := range rawMap {
-				rawMap[k] = applyMask(rawMapVal, redVal[k])
+				rawMap[k] = r.applyMask(rawMapVal, redVal[k])
 			}
 		}
 	case []any:
@@ -61,7 +110,7 @@ func applyMask(raw, redacted any) any {
 				if i < len(redVal) {
 					redItem = redVal[i]
 				}
-				rawVal[i] = applyMask(rawVal[i], redItem)
+				rawVal[i] = r.applyMask(rawVal[i], redItem)
 			}
 		case map[string]any:
 			// configopaque.MapList accepts a map as input but marshals as a list
@@ -81,13 +130,13 @@ func applyMask(raw, redacted any) any {
 				}
 				rawMapVal, ok := rawVal[name]
 				if ok {
-					rawVal[name] = applyMask(rawMapVal, redMapVal)
+					rawVal[name] = r.applyMask(rawMapVal, redMapVal)
 				}
 			}
 		}
 	case string:
 		if redVal == redactedMask {
-			if rawVal, ok := raw.(string); !ok || !preserveUnexpandedProviderReference(rawVal) {
+			if rawVal, ok := raw.(string); !ok || !r.preserveUnexpandedReference(rawVal) {
 				return redactedMask
 			}
 		}
@@ -97,24 +146,24 @@ func applyMask(raw, redacted any) any {
 
 // maskUnmirrored masks a raw subtree that has no counterpart in the redacted view.
 // Since it is unknown which of its leaves are opaque, every leaf that can hold a
-// literal is masked; nulls, booleans and provider references that
-// preserveUnexpandedProviderReference accepts are kept. It mutates raw and returns it.
-func maskUnmirrored(raw any) any {
+// literal is masked; nulls, booleans and references that preserveUnexpandedReference
+// accepts are kept. It mutates raw and returns it.
+func (r redactor) maskUnmirrored(raw any) any {
 	switch rawVal := raw.(type) {
 	case nil, bool:
 		return raw
 	case map[string]any:
 		for k, v := range rawVal {
-			rawVal[k] = maskUnmirrored(v)
+			rawVal[k] = r.maskUnmirrored(v)
 		}
 		return rawVal
 	case []any:
 		for i, v := range rawVal {
-			rawVal[i] = maskUnmirrored(v)
+			rawVal[i] = r.maskUnmirrored(v)
 		}
 		return rawVal
 	case string:
-		if preserveUnexpandedProviderReference(rawVal) {
+		if r.preserveUnexpandedReference(rawVal) {
 			return raw
 		}
 	}
@@ -142,4 +191,30 @@ func preserveUnexpandedProviderReference(raw string) bool {
 	}
 	_, def, hasDefault := strings.Cut(opaque, ":-")
 	return !hasDefault || def == ""
+}
+
+// preserveUnexpandedReference reports whether an unexpanded leaf that would
+// otherwise be masked should stay visible, because it is a reference to a value
+// rather than the value itself: a ${...} provider reference that
+// preserveUnexpandedProviderReference accepts, or a whole-leaf match of one of the
+// redactor's extra reference patterns. Provider references are checked first, so
+// no pattern can make an env-provider literal default such as ${env:NAME:-ENC[x]}
+// visible.
+func (r redactor) preserveUnexpandedReference(raw string) bool {
+	if providerReferenceRegexp.MatchString(raw) {
+		return preserveUnexpandedProviderReference(raw)
+	}
+	return r.isWholeReference(raw)
+}
+
+// isWholeReference reports whether one of the extra reference patterns matches raw
+// in its entirety. The span is checked here rather than left to the pattern, so a
+// pattern cannot make an interpolated value such as "Bearer ENC[x]" visible.
+func (r redactor) isWholeReference(raw string) bool {
+	for _, re := range r.extraReferencePatterns {
+		if loc := re.FindStringIndex(raw); len(loc) == 2 && loc[0] == 0 && loc[1] == len(raw) {
+			return true
+		}
+	}
+	return false
 }

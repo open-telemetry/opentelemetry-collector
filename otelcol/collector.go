@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"regexp"
 	"sync"
 	"sync/atomic"
 
@@ -87,6 +88,29 @@ type CollectorSettings struct {
 
 	// SkipSettingGRPCLogger avoids setting the grpc logger
 	SkipSettingGRPCLogger bool
+
+	// OpaqueReferencePatterns declares additional syntaxes for configuration values
+	// that are a *reference* to a secret rather than the secret itself, such as a
+	// distribution's own secret-backend handle (for example `ENC\[[^\]]*\]`).
+	//
+	// The pre-expansion configuration view reported to extensions (see
+	// extensioncapabilities.ConfigSnapshot) masks every configopaque field, and every
+	// value in a section that has no counterpart in the effective configuration (such
+	// as one disabled with `enabled: false`), except where the authored value is a
+	// whole ${...} provider reference: a reference names a secret without disclosing
+	// it, so preserving it lets a management plane read back and rewrite the field
+	// without ever holding its value. These patterns extend that exemption to
+	// reference syntaxes the Collector does not resolve itself, typically ones that a
+	// confmap.Converter resolves after the pre-expansion view has been captured.
+	//
+	// A value is preserved only if a pattern matches it in its entirety, so no pattern
+	// can expose an interpolated value such as "Bearer ENC[token]": where a value would
+	// otherwise be masked, a value that merely contains a reference is masked like any
+	// literal. A pattern must therefore describe the reference token alone; NewCollector
+	// rejects a pattern that is anchored or that matches the empty string. The patterns
+	// only affect the configuration reported to extensions, never the configuration
+	// that components receive.
+	OpaqueReferencePatterns []*regexp.Regexp
 }
 
 // (Internal note) Collector Lifecycle:
@@ -106,6 +130,10 @@ type Collector struct {
 	buildZapLogger func(zap.Config, ...zap.Option) (*zap.Logger, error)
 
 	configProvider *ConfigProvider
+
+	// redactor masks the configuration views reported to extensions through
+	// extensioncapabilities.ConfigSnapshot.
+	redactor redactor
 
 	service *service.Service
 	state   *atomic.Int64
@@ -131,6 +159,11 @@ type Collector struct {
 
 // NewCollector creates and returns a new instance of Collector.
 func NewCollector(set CollectorSettings) (*Collector, error) {
+	red, err := newRedactor(set.OpaqueReferencePatterns)
+	if err != nil {
+		return nil, err
+	}
+
 	bc := newBufferedCore(zapcore.DebugLevel)
 	cc := newCollectorCore(bc)
 	options := append([]zap.Option{zap.WithCaller(true)}, set.LoggingOptions...)
@@ -155,6 +188,7 @@ func NewCollector(set CollectorSettings) (*Collector, error) {
 		signalsChannel:             make(chan os.Signal, 3),
 		asyncErrorChannel:          make(chan error),
 		configProvider:             configProvider,
+		redactor:                   red,
 		bc:                         bc,
 		updateConfigProviderLogger: cc.SetCore,
 	}, nil
@@ -220,7 +254,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 
 	// Build a pre-expansion view of the configuration (with provider references
 	// such as ${env:FOO} still intact and configopaque.String fields redacted).
-	unexpandedConf := redactByMirroring(col.configProvider.mapResolver.UnexpandedConf(), conf)
+	unexpandedConf := col.redactor.redactByMirroring(col.configProvider.mapResolver.UnexpandedConf(), conf)
 
 	// Wrap the buildZapLogger to append LoggingOptions from collector settings,
 	// since service.Settings.LoggingOptions is deprecated.
