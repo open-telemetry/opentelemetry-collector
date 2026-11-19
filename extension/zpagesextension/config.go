@@ -62,6 +62,10 @@ type GatherersConfig struct {
 	// FeatureGates collects the state of each feature gate.
 	// (default = enabled)
 	FeatureGates configoptional.Optional[FeatureGatesConfig] `mapstructure:"feature_gates"`
+	// Config collects the collector config before the collector expands
+	// provider references, with sensitive fields redacted.
+	// (default = enabled)
+	Config configoptional.Optional[ConfigGathererConfig] `mapstructure:"config"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
@@ -74,6 +78,12 @@ type PProfConfig struct {
 
 // FeatureGatesConfig has the configuration for the feature_gates gatherer.
 type FeatureGatesConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// ConfigGathererConfig has the configuration for the config gatherer.
+type ConfigGathererConfig struct {
 	// prevent unkeyed literal initialization
 	_ struct{}
 }

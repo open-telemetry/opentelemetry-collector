@@ -14,6 +14,7 @@ require (
 	go.opentelemetry.io/collector/config/configoptional v1.72.0
 	go.opentelemetry.io/collector/confmap v1.72.0
 	go.opentelemetry.io/collector/extension v1.72.0
+	go.opentelemetry.io/collector/extension/extensioncapabilities v0.166.0
 	go.opentelemetry.io/collector/extension/extensiontest v0.166.0
 	go.opentelemetry.io/collector/featuregate v1.72.0
 	go.opentelemetry.io/collector/internal/testutil v0.166.0
@@ -132,3 +133,5 @@ replace go.opentelemetry.io/collector/extension/extensionmiddleware/extensionmid
 replace go.opentelemetry.io/collector/internal/testutil => ../../internal/testutil
 
 replace go.opentelemetry.io/collector/internal/componentalias => ../../internal/componentalias
+
+replace go.opentelemetry.io/collector/extension/extensioncapabilities => ../extensioncapabilities

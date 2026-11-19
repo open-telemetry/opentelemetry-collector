@@ -12,6 +12,11 @@ $defs:
       Set "enabled: false" on a gatherer to disable it.'
     type: object
     properties:
+      config:
+        description: Config collects the collector config before the collector expands
+          provider references, with sensitive fields redacted. (default = enabled)
+        x-optional: true
+        $ref: config_gatherer_config
       feature_gates:
         description: FeatureGates collects the state of each feature gate. (default
           = enabled)
