@@ -8,6 +8,7 @@ import (
 	"errors"
 	"expvar"
 	"net/http"
+	"os"
 	"path"
 
 	"go.opentelemetry.io/contrib/zpages"
@@ -17,6 +18,7 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componentstatus"
+	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/extension/zpagesextension/internal/supportbundle"
 	"go.opentelemetry.io/collector/featuregate"
 )
@@ -153,8 +155,17 @@ func (zpe *zpagesExtension) newBundleGenerator(cfg *SupportBundleConfig) *suppor
 		[]supportbundle.Entry{
 			{Gatherer: supportbundle.PProfGatherer{}, Enabled: cfg.Gatherers.PProf.HasValue()},
 			{Gatherer: supportbundle.FeatureGatesGatherer{Registry: featuregate.GlobalRegistry()}, Enabled: cfg.Gatherers.FeatureGates.HasValue()},
+			{Gatherer: commandLineGatherer(cfg.Gatherers.CommandLine), Enabled: cfg.Gatherers.CommandLine.HasValue()},
 		},
 	)
+}
+
+func commandLineGatherer(cfg configoptional.Optional[CommandLineConfig]) supportbundle.CommandLineGatherer {
+	g := supportbundle.CommandLineGatherer{Args: os.Args}
+	if cfg.HasValue() {
+		g.Redact = cfg.Get().Redact
+	}
+	return g
 }
 
 // archiveName uses the command name when the config sets no name, so that each

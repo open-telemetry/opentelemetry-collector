@@ -32,6 +32,7 @@ func createDefaultConfig() component.Config {
 			Gatherers: GatherersConfig{
 				PProf:        configoptional.Some(PProfConfig{}),
 				FeatureGates: configoptional.Some(FeatureGatesConfig{}),
+				CommandLine:  configoptional.Some(CommandLineConfig{Redact: true}),
 			},
 		}),
 	}

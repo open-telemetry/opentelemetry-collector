@@ -83,6 +83,7 @@ func TestUnmarshalGathererConfig(t *testing.T) {
 	gatherers := map[string]func(GatherersConfig) bool{
 		"pprof":         func(g GatherersConfig) bool { return g.PProf.HasValue() },
 		"feature_gates": func(g GatherersConfig) bool { return g.FeatureGates.HasValue() },
+		"command_line":  func(g GatherersConfig) bool { return g.CommandLine.HasValue() },
 	}
 	tests := []struct {
 		name    string
@@ -107,6 +108,18 @@ func TestUnmarshalGathererConfig(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestUnmarshalCommandLineConfig(t *testing.T) {
+	cfg := NewFactory().CreateDefaultConfig()
+	raw := map[string]any{"support_bundle": map[string]any{"gatherers": map[string]any{
+		"command_line": map[string]any{"redact": false},
+	}}}
+	require.NoError(t, confmap.NewFromStringMap(raw).Unmarshal(&cfg))
+
+	cl := cfg.(*Config).SupportBundle.Get().Gatherers.CommandLine
+	require.True(t, cl.HasValue())
+	assert.False(t, cl.Get().Redact)
 }
 
 func TestValidateSupportBundleArchiveName(t *testing.T) {

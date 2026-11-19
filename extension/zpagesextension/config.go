@@ -62,6 +62,9 @@ type GatherersConfig struct {
 	// FeatureGates collects the state of each feature gate.
 	// (default = enabled)
 	FeatureGates configoptional.Optional[FeatureGatesConfig] `mapstructure:"feature_gates"`
+	// CommandLine collects the process arguments.
+	// (default = enabled)
+	CommandLine configoptional.Optional[CommandLineConfig] `mapstructure:"command_line"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
@@ -74,6 +77,16 @@ type PProfConfig struct {
 
 // FeatureGatesConfig has the configuration for the feature_gates gatherer.
 type FeatureGatesConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// CommandLineConfig has the configuration for the command_line gatherer.
+type CommandLineConfig struct {
+	// Redact replaces the values of the --set and --config flags with
+	// "[REDACTED]", because they can hold secrets.
+	// (default = true)
+	Redact bool `mapstructure:"redact"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
