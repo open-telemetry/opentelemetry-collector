@@ -218,7 +218,7 @@ func TestZPagesSupportBundle(t *testing.T) {
 		},
 		SupportBundle: configoptional.Some(SupportBundleConfig{
 			ArchiveName: "my-bundle",
-			Gatherers:   GatherersConfig{PProf: configoptional.Some(PProfConfig{})},
+			Gatherers:   defaultGatherers(),
 		}),
 	}
 	set := newZpagesTelemetrySettings()
@@ -249,15 +249,23 @@ func TestZPagesSupportBundle(t *testing.T) {
 		"my-bundle/manifest.yaml",
 		"my-bundle/pprof/heap.pprof",
 		"my-bundle/pprof/goroutine.pprof",
+		"my-bundle/build_info.txt",
 	}, names)
 
-	rc, err := zr.Open("my-bundle/manifest.yaml")
+	manifest := readZipFile(t, zr, "my-bundle/manifest.yaml")
+	assert.Contains(t, manifest, "version: 1.2.3")
+	assert.Contains(t, manifest, "service.instance.id: instance-1")
+	assert.NotContains(t, manifest, "skipped:")
+}
+
+func readZipFile(t *testing.T, zr *zip.Reader, name string) string {
+	t.Helper()
+	rc, err := zr.Open(name)
 	require.NoError(t, err)
 	defer rc.Close()
-	manifest, err := io.ReadAll(rc)
+	content, err := io.ReadAll(rc)
 	require.NoError(t, err)
-	assert.Contains(t, string(manifest), "version: 1.2.3")
-	assert.Contains(t, string(manifest), "service.instance.id: instance-1")
+	return string(content)
 }
 
 func TestZPagesSupportBundleDisabled(t *testing.T) {

@@ -59,12 +59,21 @@ type GatherersConfig struct {
 	// PProf collects point-in-time heap and goroutine profiles.
 	// (default = enabled)
 	PProf configoptional.Optional[PProfConfig] `mapstructure:"pprof"`
+	// BuildInfo collects the Go module versions of the collector build.
+	// (default = enabled)
+	BuildInfo configoptional.Optional[BuildInfoConfig] `mapstructure:"build_info"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
 
 // PProfConfig has the configuration for the pprof gatherer.
 type PProfConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// BuildInfoConfig has the configuration for the build_info gatherer.
+type BuildInfoConfig struct {
 	// prevent unkeyed literal initialization
 	_ struct{}
 }

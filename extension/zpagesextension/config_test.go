@@ -42,9 +42,9 @@ func TestUnmarshalConfig(t *testing.T) {
 }
 
 func TestUnmarshalConfigWithSupportBundle(t *testing.T) {
-	defaults := SupportBundleConfig{
-		Gatherers: GatherersConfig{PProf: configoptional.Some(PProfConfig{})},
-	}
+	defaults := SupportBundleConfig{Gatherers: defaultGatherers()}
+	settings := SupportBundleConfig{ArchiveName: "my-bundle", Gatherers: defaultGatherers()}
+	settings.Gatherers.PProf = configoptional.None[PProfConfig]()
 	tests := []struct {
 		name string
 		raw  map[string]any
@@ -60,7 +60,7 @@ func TestUnmarshalConfigWithSupportBundle(t *testing.T) {
 				"archive_name": "my-bundle",
 				"gatherers":    map[string]any{"pprof": map[string]any{"enabled": false}},
 			}},
-			want: &SupportBundleConfig{ArchiveName: "my-bundle"},
+			want: &settings,
 		},
 	}
 	for _, tt := range tests {
@@ -80,26 +80,32 @@ func TestUnmarshalConfigWithSupportBundle(t *testing.T) {
 }
 
 func TestUnmarshalGathererConfig(t *testing.T) {
+	gatherers := map[string]func(GatherersConfig) bool{
+		"pprof":      func(g GatherersConfig) bool { return g.PProf.HasValue() },
+		"build_info": func(g GatherersConfig) bool { return g.BuildInfo.HasValue() },
+	}
 	tests := []struct {
 		name    string
-		pprof   map[string]any
+		raw     func(gatherer string) map[string]any
 		enabled bool
 	}{
-		{name: "absent", pprof: map[string]any{}, enabled: true},
-		{name: "empty", pprof: map[string]any{"pprof": nil}, enabled: true},
-		{name: "enabled", pprof: map[string]any{"pprof": map[string]any{"enabled": true}}, enabled: true},
-		{name: "disabled", pprof: map[string]any{"pprof": map[string]any{"enabled": false}}, enabled: false},
+		{name: "absent", raw: func(string) map[string]any { return map[string]any{} }, enabled: true},
+		{name: "empty", raw: func(n string) map[string]any { return map[string]any{n: nil} }, enabled: true},
+		{name: "enabled", raw: func(n string) map[string]any { return map[string]any{n: map[string]any{"enabled": true}} }, enabled: true},
+		{name: "disabled", raw: func(n string) map[string]any { return map[string]any{n: map[string]any{"enabled": false}} }, enabled: false},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cfg := NewFactory().CreateDefaultConfig()
-			raw := map[string]any{"support_bundle": map[string]any{"gatherers": tt.pprof}}
-			require.NoError(t, confmap.NewFromStringMap(raw).Unmarshal(&cfg))
+	for gatherer, hasValue := range gatherers {
+		for _, tt := range tests {
+			t.Run(gatherer+"/"+tt.name, func(t *testing.T) {
+				cfg := NewFactory().CreateDefaultConfig()
+				raw := map[string]any{"support_bundle": map[string]any{"gatherers": tt.raw(gatherer)}}
+				require.NoError(t, confmap.NewFromStringMap(raw).Unmarshal(&cfg))
 
-			sb := cfg.(*Config).SupportBundle
-			require.True(t, sb.HasValue())
-			assert.Equal(t, tt.enabled, sb.Get().Gatherers.PProf.HasValue())
-		})
+				sb := cfg.(*Config).SupportBundle
+				require.True(t, sb.HasValue())
+				assert.Equal(t, tt.enabled, hasValue(sb.Get().Gatherers))
+			})
+		}
 	}
 }
 
