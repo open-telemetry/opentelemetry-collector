@@ -163,11 +163,10 @@ func (r *reporter) ReportOKIfStarting(id *componentstatus.InstanceID) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	fsm, known := r.fsmMap[id]
-	if !known || fsm.current.Status() != componentstatus.StatusStarting {
-		return
-	}
-	if err := fsm.transition(componentstatus.NewEvent(componentstatus.StatusOK)); err != nil {
-		r.onInvalidTransition(err)
+	if known && fsm.current.Status() == componentstatus.StatusStarting {
+		if err := fsm.transition(componentstatus.NewEvent(componentstatus.StatusOK)); err != nil {
+			r.onInvalidTransition(err)
+		}
 	}
 }
 
