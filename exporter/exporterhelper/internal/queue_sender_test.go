@@ -17,12 +17,12 @@ import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configoptional"
-	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/metadata"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queuebatch"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/requesttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sender"
 	"go.opentelemetry.io/collector/exporter/exportertest"
+	"go.opentelemetry.io/collector/exporter/xexporter"
 	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/pipeline"
 )
@@ -54,9 +54,9 @@ func TestNewDefaultQueueConfigBatchFeatureGate(t *testing.T) {
 	require.False(t, qCfg.Batch.HasValue())
 	require.Equal(t, int64(8192), qCfg.Batch.GetOrInsertDefault().MinSize)
 
-	require.NoError(t, featuregate.GlobalRegistry().Set(metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.ID(), true))
+	require.NoError(t, featuregate.GlobalRegistry().Set(xexporter.QueueBatchEnabledFeatureGate.ID(), true))
 	defer func() {
-		require.NoError(t, featuregate.GlobalRegistry().Set(metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.ID(), false))
+		require.NoError(t, featuregate.GlobalRegistry().Set(xexporter.QueueBatchEnabledFeatureGate.ID(), false))
 	}()
 
 	qCfg = NewDefaultQueueConfig()

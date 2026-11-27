@@ -18,6 +18,7 @@ require (
 	go.opentelemetry.io/collector/consumer/consumertest v0.167.0
 	go.opentelemetry.io/collector/exporter v1.73.0
 	go.opentelemetry.io/collector/exporter/exportertest v0.167.0
+	go.opentelemetry.io/collector/exporter/xexporter v0.167.0
 	go.opentelemetry.io/collector/extension/extensiontest v0.167.0
 	go.opentelemetry.io/collector/extension/xextension v0.167.0
 	go.opentelemetry.io/collector/featuregate v1.73.0
@@ -59,7 +60,6 @@ require (
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/collector/consumer/xconsumer v0.167.0 // indirect
-	go.opentelemetry.io/collector/exporter/xexporter v0.167.0 // indirect
 	go.opentelemetry.io/collector/extension v1.73.0 // indirect
 	go.opentelemetry.io/collector/internal/componentalias v0.167.0 // indirect
 	go.opentelemetry.io/collector/receiver v1.73.0 // indirect

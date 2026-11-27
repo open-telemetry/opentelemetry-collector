@@ -61,6 +61,7 @@ require (
 	go.opentelemetry.io/collector/config/configretry v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configstorage v0.167.0 // indirect
 	go.opentelemetry.io/collector/exporter v1.73.0 // indirect
+	go.opentelemetry.io/collector/exporter/xexporter v0.167.0 // indirect
 	go.opentelemetry.io/collector/extension v1.73.0 // indirect
 	go.opentelemetry.io/collector/extension/xextension v0.167.0 // indirect
 	go.opentelemetry.io/collector/internal/telemetry v0.167.0 // indirect

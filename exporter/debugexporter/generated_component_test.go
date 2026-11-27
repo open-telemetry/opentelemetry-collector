@@ -20,6 +20,7 @@ import (
 	internalmetadata "go.opentelemetry.io/collector/exporter/debugexporter/internal/metadata"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exportertest"
+	"go.opentelemetry.io/collector/exporter/xexporter"
 	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
@@ -60,16 +61,8 @@ func TestComponentDefaultQueueBatchSender(t *testing.T) {
 		require.True(t, found, "exporter default config must define sending_queue")
 		return queueConfig
 	}
-	const queueBatchFeatureGate = "pkg.exporterhelper.queueBatchEnabled"
-
-	var queueBatchGate *featuregate.Gate
-	featuregate.GlobalRegistry().VisitAll(func(gate *featuregate.Gate) {
-		if gate.ID() == queueBatchFeatureGate {
-			queueBatchGate = gate
-		}
-	})
-	require.NotNil(t, queueBatchGate)
-	initialValue := queueBatchGate.IsEnabled()
+	queueBatchFeatureGate := xexporter.QueueBatchEnabledFeatureGate.ID()
+	initialValue := xexporter.QueueBatchEnabledFeatureGate.IsEnabled()
 	t.Cleanup(func() {
 		require.NoError(t, featuregate.GlobalRegistry().Set(queueBatchFeatureGate, initialValue))
 	})

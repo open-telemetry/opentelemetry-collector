@@ -2214,7 +2214,7 @@ func TestGenerateComponentTestExporterDefaultQueueBatchSender(t *testing.T) {
 	require.Contains(t, string(generated), "configoptional.Optional[exporterhelper.QueueBatchConfig]")
 	require.Contains(t, string(generated), `Tag.Get("mapstructure")`)
 	require.Contains(t, string(generated), "internalmetadata.NewDefaultSendingQueueConfig()")
-	require.Contains(t, string(generated), "pkg.exporterhelper.queueBatchEnabled")
+	require.Contains(t, string(generated), "xexporter.QueueBatchEnabledFeatureGate")
 
 	md.SendingQueue = &SendingQueue{
 		Support:   SendingQueueSupportOmitted,
@@ -2262,6 +2262,7 @@ func TestGenerateSendingQueueNestedBatchOverrides(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(generated), "confmap")
 	require.NotContains(t, string(generated), "panic(")
+	require.NotContains(t, string(generated), "xexporter")
 	require.Contains(t, string(generated), "cfg := exporterhelper.NewDefaultQueueConfig()")
 	require.Contains(t, string(generated), "batchCfg.MinSize = 123")
 	require.NotContains(t, string(generated), "cfg.QueueSize =")
@@ -2284,7 +2285,11 @@ func TestGenerateSendingQueueDefaultFollowsFeatureGate(t *testing.T) {
 		getTemplateFuncMap(md, "go.opentelemetry.io/collector"),
 	)
 	require.NoError(t, err)
-	require.Contains(t, string(generated), "return configoptional.Some(exporterhelper.NewDefaultQueueConfig())")
+	_, err = parser.ParseFile(token.NewFileSet(), "generated_status.go", generated, parser.AllErrors)
+	require.NoError(t, err)
+	require.Contains(t, string(generated), `"go.opentelemetry.io/collector/exporter/xexporter"`)
+	require.Contains(t, string(generated), "if xexporter.QueueBatchEnabledFeatureGate.IsEnabled() {")
+	require.Contains(t, string(generated), "cfg.Batch = configoptional.Some(*cfg.Batch.GetOrInsertDefault())")
 	require.NotContains(t, string(generated), "time")
 	require.NotContains(t, string(generated), "confmap")
 	require.NotContains(t, string(generated), "panic(")

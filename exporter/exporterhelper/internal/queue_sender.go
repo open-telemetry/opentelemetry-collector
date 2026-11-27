@@ -9,10 +9,10 @@ import (
 	"go.uber.org/zap"
 
 	"go.opentelemetry.io/collector/config/configoptional"
-	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/metadata"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queuebatch"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sender"
+	"go.opentelemetry.io/collector/exporter/xexporter"
 )
 
 // NewDefaultQueueConfig returns the default config for queuebatch.Config.
@@ -29,7 +29,7 @@ import (
 func NewDefaultQueueConfig() queuebatch.Config {
 	batchCfg := queuebatch.NewDefaultBatchConfig()
 	var batch configoptional.Optional[queuebatch.BatchConfig]
-	if metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.IsEnabled() {
+	if xexporter.QueueBatchEnabledFeatureGate.IsEnabled() {
 		batch = configoptional.Some(batchCfg)
 	} else {
 		batch = configoptional.Default(batchCfg)
