@@ -12,12 +12,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/connector"
+	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/exporter"
 	"go.opentelemetry.io/collector/exporter/exportertest"
 	"go.opentelemetry.io/collector/featuregate"
+	"go.opentelemetry.io/collector/processor"
+	"go.opentelemetry.io/collector/receiver"
 )
 
 func TestValidateSubCommandNoConfig(t *testing.T) {
@@ -40,6 +47,32 @@ func TestValidateSubCommandInvalidComponents(t *testing.T) {
 	}}, flags(featuregate.GlobalRegistry()))
 	err := cmd.Execute()
 	require.ErrorContains(t, err, "unknown type: \"nosuchprocessor\"")
+}
+
+func TestValidateSubCommandInvalidArguments(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		args    []string
+		wantErr string
+	}{
+		{name: "missing_config", args: []string{"--show-warnings"}, wantErr: "at least one config flag must be provided"},
+		{name: "invalid_boolean", args: []string{"--show-warnings=invalid"}, wantErr: "invalid argument"},
+		{name: "unexpected_argument", args: []string{"--show-warnings", "unexpected"}, wantErr: "accepts 0 arg(s)"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			factoriesCalled := false
+			cmd := newValidateSubCommand(CollectorSettings{Factories: func() (Factories, error) {
+				factoriesCalled = true
+				return nopFactories()
+			}}, flags(featuregate.GlobalRegistry()))
+			var output bytes.Buffer
+			cmd.SetOut(&output)
+			cmd.SetErr(&output)
+			cmd.SetArgs(tt.args)
+			require.ErrorContains(t, cmd.Execute(), tt.wantErr)
+			assert.False(t, factoriesCalled)
+		})
+	}
 }
 
 func TestValidateSubCommandShowWarnings(t *testing.T) {
@@ -66,6 +99,7 @@ func TestValidateSubCommandShowWarnings(t *testing.T) {
 					set.Logger.Debug("validation debug message")
 					set.Logger.Info("validation info message")
 					set.Logger.Warn("deprecated exporter configuration")
+					set.Logger.Error("validation error message")
 					if tt.createErr != nil {
 						set.Logger.Error("exporter creation failed")
 						return nil, tt.createErr
@@ -113,12 +147,14 @@ func TestValidateSubCommandShowWarnings(t *testing.T) {
 			assert.False(t, started)
 			if tt.showWarnings {
 				assert.Contains(t, stderr.String(), "deprecated exporter configuration")
+				assert.Contains(t, stderr.String(), "validation error message")
 				assert.Contains(t, stderr.String(), "otelcol.component.id")
 				if tt.createErr != nil {
 					assert.Contains(t, stderr.String(), "exporter creation failed")
 				}
 			} else {
 				assert.NotContains(t, stderr.String(), "deprecated exporter configuration")
+				assert.NotContains(t, stderr.String(), "validation error message")
 				assert.NotContains(t, stderr.String(), "exporter creation failed")
 			}
 			assert.NotContains(t, stderr.String(), "validation debug message")
@@ -126,6 +162,75 @@ func TestValidateSubCommandShowWarnings(t *testing.T) {
 			assert.Empty(t, stdout.String())
 		})
 	}
+}
+
+func TestValidateSubCommandPipelineWarnings(t *testing.T) {
+	for _, showWarnings := range []bool{false, true} {
+		name := "default"
+		if showWarnings {
+			name = "enabled"
+		}
+		t.Run(name, func(t *testing.T) {
+			observerCore, logs := observer.New(zapcore.WarnLevel)
+			cmd := NewCommand(CollectorSettings{
+				Factories: func() (Factories, error) {
+					factories, err := nopFactories()
+					if err != nil {
+						return Factories{}, err
+					}
+					nopType := component.MustNewType("nop")
+					factories.Receivers[nopType] = warningReceiverFactory{factories.Receivers[nopType]}
+					factories.Processors[nopType] = warningProcessorFactory{factories.Processors[nopType]}
+					factories.Connectors[nopType] = warningConnectorFactory{factories.Connectors[nopType]}
+					return factories, nil
+				},
+				ConfigProviderSettings: newDefaultConfigProviderSettings(t, []string{filepath.Join("testdata", "otelcol-nop.yaml")}),
+				LoggingOptions: []zap.Option{zap.WrapCore(func(core zapcore.Core) zapcore.Core {
+					return zapcore.NewTee(core, observerCore)
+				})},
+			})
+			var stdout, stderr bytes.Buffer
+			cmd.SetOut(&stdout)
+			cmd.SetErr(&stderr)
+			args := []string{"validate"}
+			if showWarnings {
+				args = append(args, "--show-warnings")
+			}
+			cmd.SetArgs(args)
+			require.NoError(t, cmd.Execute())
+			for _, message := range []string{"receiver warning", "processor warning", "connector warning"} {
+				if showWarnings {
+					assert.Contains(t, stderr.String(), message)
+					assert.Equal(t, 1, logs.FilterMessage(message).Len())
+				} else {
+					assert.NotContains(t, stderr.String(), message)
+					assert.Zero(t, logs.FilterMessage(message).Len())
+				}
+			}
+			assert.Empty(t, stdout.String())
+		})
+	}
+}
+
+type warningReceiverFactory struct{ receiver.Factory }
+
+func (f warningReceiverFactory) CreateTraces(ctx context.Context, set receiver.Settings, cfg component.Config, next consumer.Traces) (receiver.Traces, error) {
+	set.Logger.Warn("receiver warning")
+	return f.Factory.CreateTraces(ctx, set, cfg, next)
+}
+
+type warningProcessorFactory struct{ processor.Factory }
+
+func (f warningProcessorFactory) CreateTraces(ctx context.Context, set processor.Settings, cfg component.Config, next consumer.Traces) (processor.Traces, error) {
+	set.Logger.Warn("processor warning")
+	return f.Factory.CreateTraces(ctx, set, cfg, next)
+}
+
+type warningConnectorFactory struct{ connector.Factory }
+
+func (f warningConnectorFactory) CreateTracesToLogs(ctx context.Context, set connector.Settings, cfg component.Config, next consumer.Logs) (connector.Traces, error) {
+	set.Logger.Warn("connector warning")
+	return f.Factory.CreateTracesToLogs(ctx, set, cfg, next)
 }
 
 type validateTestExporter struct {
