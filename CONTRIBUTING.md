@@ -381,6 +381,19 @@ locally. Ensure that you execute these commands from the root of the repository:
 3. Verify that your changes are reflected in the Collector's behavior by testing
    it against the provided configuration.
 
+To validate a configuration without starting the Collector, use the `validate`
+command. Add `--show-warnings` to display warnings and errors logged while
+constructing pipeline components, including configuration deprecation warnings:
+
+```shell
+./bin/otelcorecol_<os>_<arch> validate --config ./examples/local/otel-config.yaml --show-warnings
+```
+
+Component logs are suppressed by default. With `--show-warnings`, component logs at
+warning level and above are written to standard error; debug and info logs are
+suppressed. Warnings do not cause validation to fail. Components are not started,
+so warnings emitted only during startup are not displayed.
+
 ## Membership, Roles, and Responsibilities
 
 ### Membership levels
