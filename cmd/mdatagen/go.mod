@@ -61,7 +61,6 @@ require (
 	go.opentelemetry.io/collector/config/configretry v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configstorage v0.167.0 // indirect
 	go.opentelemetry.io/collector/exporter v1.73.0 // indirect
-	go.opentelemetry.io/collector/exporter/xexporter v0.167.0 // indirect
 	go.opentelemetry.io/collector/extension v1.73.0 // indirect
 	go.opentelemetry.io/collector/extension/xextension v0.167.0 // indirect
 	go.opentelemetry.io/collector/internal/telemetry v0.167.0 // indirect
@@ -96,7 +95,6 @@ require (
 	go.opentelemetry.io/collector/exporter/exporterhelper v0.167.0
 	go.opentelemetry.io/collector/internal/componentalias v0.167.0 // indirect
 	go.opentelemetry.io/collector/internal/fanoutconsumer v0.167.0 // indirect
-	go.opentelemetry.io/collector/internal/testutil v0.167.0
 	go.opentelemetry.io/collector/pdata/testdata v0.167.0 // indirect
 	go.opentelemetry.io/collector/receiver/receiverhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/service v0.167.0 // indirect

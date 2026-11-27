@@ -12,7 +12,6 @@ import (
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queuebatch"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sender"
-	"go.opentelemetry.io/collector/exporter/xexporter"
 )
 
 // NewDefaultQueueConfig returns the default config for queuebatch.Config.
@@ -22,24 +21,13 @@ import (
 // - is non-blocking when full
 // - concurrent exports limited to 10
 // - emits batches of 8192 items, timeout 200ms
-//
-// Batching is disabled by default, unless the
-// pkg.exporterhelper.queueBatchEnabled feature gate is enabled. See
-// https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/rfcs/batching-migration.md.
 func NewDefaultQueueConfig() queuebatch.Config {
-	batchCfg := queuebatch.NewDefaultBatchConfig()
-	var batch configoptional.Optional[queuebatch.BatchConfig]
-	if xexporter.QueueBatchEnabledFeatureGate.IsEnabled() {
-		batch = configoptional.Some(batchCfg)
-	} else {
-		batch = configoptional.Default(batchCfg)
-	}
 	return queuebatch.Config{
 		Sizer:           request.SizerTypeRequests,
 		NumConsumers:    10,
 		QueueSize:       1_000,
 		BlockOnOverflow: false,
-		Batch:           batch,
+		Batch:           configoptional.Some(queuebatch.NewDefaultBatchConfig()),
 	}
 }
 

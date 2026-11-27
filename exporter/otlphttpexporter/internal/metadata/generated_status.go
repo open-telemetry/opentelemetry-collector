@@ -27,8 +27,8 @@ const (
 // NewDefaultSendingQueueConfig returns the sending queue default declared in metadata.yaml.
 func NewDefaultSendingQueueConfig() configoptional.Optional[exporterhelper.QueueBatchConfig] {
 	cfg := exporterhelper.NewDefaultQueueConfig()
-	if xexporter.QueueBatchEnabledFeatureGate.IsEnabled() {
-		cfg.Batch = configoptional.Some(*cfg.Batch.GetOrInsertDefault())
+	if !xexporter.QueueBatchEnabledFeatureGate.IsEnabled() {
+		cfg.Batch = configoptional.Default(*cfg.Batch.GetOrInsertDefault())
 	}
 	return configoptional.Some(cfg)
 }
