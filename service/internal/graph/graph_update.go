@@ -20,6 +20,7 @@ import (
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/service/internal/builders"
+	"go.opentelemetry.io/collector/service/internal/status"
 )
 
 // UpdateRequest holds the receiver and processor changes to apply.
@@ -159,7 +160,7 @@ func (g *Graph) Update(ctx context.Context, set Settings, req UpdateRequest, hos
 	g.removeReceiverNodes(toRemove, host.Reporter)
 	g.removeReceiverNodes(toRebuild, host.Reporter)
 	for _, reload := range reloads {
-		g.replaceProcessorNodes(reload)
+		g.replaceProcessorNodes(reload, host.Reporter)
 	}
 
 	// Build downstream first so each component gets its next consumer.
@@ -302,11 +303,12 @@ func (g *Graph) identifyProcessorChanges(pipelineID pipeline.ID, pipe *pipelineN
 	return reload
 }
 
-// replaceProcessorNodes swaps in the new processor nodes and rewires the pipeline.
-func (g *Graph) replaceProcessorNodes(reload *processorReload) {
+// replaceProcessorNodes removes the old processor nodes and their instances
+// (see removeInstance), swaps in the new nodes and rewires the pipeline.
+func (g *Graph) replaceProcessorNodes(reload *processorReload, reporter status.Reporter) {
 	for _, pn := range reload.oldProcessors {
 		g.componentGraph.RemoveNode(pn.ID())
-		delete(g.instanceIDs, pn.ID())
+		g.removeInstance(pn.ID(), reporter)
 	}
 
 	pipe := reload.pipe
