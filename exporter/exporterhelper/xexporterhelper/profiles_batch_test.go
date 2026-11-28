@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/requesttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 	"go.opentelemetry.io/collector/pdata/pprofile"
@@ -22,7 +21,9 @@ import (
 func TestMergeProfiles(t *testing.T) {
 	pr1 := newProfilesRequest(testdata.GenerateProfiles(2))
 	pr2 := newProfilesRequest(testdata.GenerateProfiles(3))
-	res, err := pr1.MergeSplit(context.Background(), 0, exporterhelper.RequestSizerTypeItems, pr2)
+	res, err := pr1.MergeSplit(context.Background(), 0, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesCountSizer{},
+	}, pr2)
 	require.NoError(t, err)
 	assert.Len(t, res, 1)
 	assert.Equal(t, 5, res[0].ItemsCount())
@@ -30,30 +31,36 @@ func TestMergeProfiles(t *testing.T) {
 
 func TestMergeProfilesInvalidInput(t *testing.T) {
 	pr2 := newProfilesRequest(testdata.GenerateProfiles(3))
-	_, err := pr2.MergeSplit(context.Background(), 0, exporterhelper.RequestSizerTypeItems, &requesttest.FakeRequest{Items: 1})
+	_, err := pr2.MergeSplit(context.Background(), 0, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesCountSizer{},
+	}, &requesttest.FakeRequest{Items: 1})
 	require.Error(t, err)
 }
 
 func TestMergeSplitProfiles(t *testing.T) {
 	tests := []struct {
 		name     string
-		szt      exporterhelper.RequestSizerType
+		sz       sizer.Sizer
 		maxSize  int
 		pr1      Request
 		pr2      Request
 		expected []Request
 	}{
 		{
-			name:     "both_requests_empty",
-			szt:      exporterhelper.RequestSizerTypeItems,
+			name: "both_requests_empty",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize:  10,
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      newProfilesRequest(pprofile.NewProfiles()),
 			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
 		},
 		{
-			name:    "first_request_empty",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "first_request_empty",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 10,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(0)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(5)),
@@ -64,16 +71,20 @@ func TestMergeSplitProfiles(t *testing.T) {
 			}())},
 		},
 		{
-			name:     "first_empty_second_nil",
-			szt:      exporterhelper.RequestSizerTypeItems,
+			name: "first_empty_second_nil",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize:  10,
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      nil,
 			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
 		},
 		{
-			name:    "merge_only",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "merge_only",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 10,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(4)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(6)),
@@ -84,8 +95,10 @@ func TestMergeSplitProfiles(t *testing.T) {
 			}())},
 		},
 		{
-			name:    "split_only",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "split_only",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 4,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(10)),
 			pr2:     nil,
@@ -96,8 +109,10 @@ func TestMergeSplitProfiles(t *testing.T) {
 			},
 		},
 		{
-			name:    "merge_and_split",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "merge_and_split",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 10,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(8)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(20)),
@@ -112,8 +127,10 @@ func TestMergeSplitProfiles(t *testing.T) {
 			},
 		},
 		{
-			name:    "scope_profiles_split",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "scope_profiles_split",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 4,
 			pr1: newProfilesRequest(func() pprofile.Profiles {
 				return testdata.GenerateProfiles(6)
@@ -129,7 +146,7 @@ func TestMergeSplitProfiles(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res, err := tt.pr1.MergeSplit(context.Background(), tt.maxSize, tt.szt, tt.pr2)
+			res, err := tt.pr1.MergeSplit(context.Background(), tt.maxSize, tt.sz, tt.pr2)
 			require.NoError(t, err)
 			require.Len(t, res, len(tt.expected))
 			for i, r := range res {
@@ -142,39 +159,47 @@ func TestMergeSplitProfiles(t *testing.T) {
 func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 	tests := []struct {
 		name     string
-		szt      exporterhelper.RequestSizerType
+		sz       sizer.Sizer
 		maxSize  int
 		pr1      Request
 		pr2      Request
 		expected []Request
 	}{
 		{
-			name:     "both_requests_empty",
-			szt:      exporterhelper.RequestSizerTypeItems,
+			name: "both_requests_empty",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize:  10,
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      newProfilesRequest(pprofile.NewProfiles()),
 			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
 		},
 		{
-			name:     "first_request_empty",
-			szt:      exporterhelper.RequestSizerTypeItems,
+			name: "first_request_empty",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize:  10,
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      newProfilesRequest(testdata.GenerateProfiles(5)),
 			expected: []Request{newProfilesRequest(testdata.GenerateProfiles(5))},
 		},
 		{
-			name:     "first_empty_second_nil",
-			szt:      exporterhelper.RequestSizerTypeItems,
+			name: "first_empty_second_nil",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize:  10,
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      nil,
 			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
 		},
 		{
-			name:    "merge_only",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "merge_only",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 10,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(4)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(6)),
@@ -185,8 +210,10 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			}())},
 		},
 		{
-			name:    "split_only",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "split_only",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 4,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(10)),
 			pr2:     nil,
@@ -197,8 +224,10 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			},
 		},
 		{
-			name:    "merge_and_split",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "merge_and_split",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 10,
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(8)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(20)),
@@ -213,8 +242,10 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			},
 		},
 		{
-			name:    "scope_profiles_split",
-			szt:     exporterhelper.RequestSizerTypeItems,
+			name: "scope_profiles_split",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesCountSizer{},
+			},
 			maxSize: 4,
 			pr1: newProfilesRequest(func() pprofile.Profiles {
 				return testdata.GenerateProfiles(6)
@@ -228,32 +259,40 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			},
 		},
 		{
-			name:     "both_requests_empty",
-			szt:      exporterhelper.RequestSizerTypeBytes,
+			name: "both_requests_empty",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			maxSize:  profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      newProfilesRequest(pprofile.NewProfiles()),
 			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
 		},
 		{
-			name:     "first_request_empty",
-			szt:      exporterhelper.RequestSizerTypeBytes,
+			name: "first_request_empty",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			maxSize:  profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      newProfilesRequest(testdata.GenerateProfiles(5)),
 			expected: []Request{newProfilesRequest(testdata.GenerateProfiles(5))},
 		},
 		{
-			name:     "first_empty_second_nil",
-			szt:      exporterhelper.RequestSizerTypeBytes,
+			name: "first_empty_second_nil",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			maxSize:  profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
 			pr1:      newProfilesRequest(pprofile.NewProfiles()),
 			pr2:      nil,
 			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
 		},
 		{
-			name:    "merge_only",
-			szt:     exporterhelper.RequestSizerTypeBytes,
+			name: "merge_only",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			maxSize: profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(13)),
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(4)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(6)),
@@ -264,8 +303,10 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			}())},
 		},
 		{
-			name:    "split_only",
-			szt:     exporterhelper.RequestSizerTypeBytes,
+			name: "split_only",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			maxSize: profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(4)),
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(0)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(10)),
@@ -276,8 +317,10 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			},
 		},
 		{
-			name:    "merge_and_split",
-			szt:     exporterhelper.RequestSizerTypeBytes,
+			name: "merge_and_split",
+			sz: sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			maxSize: profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(8)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(20)),
@@ -294,7 +337,7 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res, err := tt.pr1.MergeSplit(context.Background(), tt.maxSize, tt.szt, tt.pr2)
+			res, err := tt.pr1.MergeSplit(context.Background(), tt.maxSize, tt.sz, tt.pr2)
 			require.NoError(t, err)
 			require.Len(t, res, len(tt.expected))
 			for i, r := range res {
@@ -318,7 +361,9 @@ func TestMergeSplitManySmallProfiles(t *testing.T) {
 	merged := []Request{newProfilesRequest(testdata.GenerateProfiles(1))}
 	for range 1000 {
 		pr2 := newProfilesRequest(testdata.GenerateProfiles(10))
-		res, _ := merged[len(merged)-1].MergeSplit(context.Background(), 10000, exporterhelper.RequestSizerTypeItems, pr2)
+		res, _ := merged[len(merged)-1].MergeSplit(context.Background(), 10000, sizer.Sizer{
+			ProfilesSizer: &sizer.ProfilesCountSizer{},
+		}, pr2)
 		merged = append(merged[0:len(merged)-1], res...)
 	}
 	assert.Len(t, merged, 2)
@@ -334,7 +379,9 @@ func BenchmarkSplittingBasedOnByteSizeManySmallProfiles(b *testing.B) {
 			res, _ := merged[len(merged)-1].MergeSplit(
 				context.Background(),
 				profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(11000)),
-				exporterhelper.RequestSizerTypeBytes,
+				sizer.Sizer{
+					ProfilesSizer: &sizer.ProfilesBytesSizer{},
+				},
 				pr2,
 			)
 			merged = append(merged[0:len(merged)-1], res...)
@@ -353,7 +400,9 @@ func BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit(b *testing.
 			res, _ := merged[len(merged)-1].MergeSplit(
 				context.Background(),
 				profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10000)),
-				exporterhelper.RequestSizerTypeBytes,
+				sizer.Sizer{
+					ProfilesSizer: &sizer.ProfilesBytesSizer{},
+				},
 				pr2,
 			)
 			assert.Len(b, res, 2)
@@ -372,7 +421,9 @@ func BenchmarkSplittingBasedOnByteSizeHugeProfiles(b *testing.B) {
 		res, _ := merged[len(merged)-1].MergeSplit(
 			context.Background(),
 			profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10010)),
-			exporterhelper.RequestSizerTypeBytes,
+			sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			},
 			pr2,
 		)
 		merged = append(merged[0:len(merged)-1], res...)
@@ -464,7 +515,9 @@ func TestMergeSplitProfilesDropsOnlyOversizedProfile(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := newProfilesRequest(newProfilesWithLabels(tt.labels...))
-			res, err := req.MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
+			res, err := req.MergeSplit(context.Background(), 100, sizer.Sizer{
+				ProfilesSizer: &sizer.ProfilesBytesSizer{},
+			}, nil)
 
 			wantErr := fmt.Sprintf("single profile exceeds the max size limit, dropping items: %d", tt.wantDropped)
 			require.ErrorContains(t, err, wantErr)
@@ -484,7 +537,9 @@ func TestMergeSplitProfilesAllProfilesOversized(t *testing.T) {
 	oversized := strings.Repeat("x", 1000)
 	req := newProfilesRequest(newProfilesWithLabels(oversized, oversized))
 
-	res, err := req.MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
+	res, err := req.MergeSplit(context.Background(), 100, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesBytesSizer{},
+	}, nil)
 	require.ErrorContains(t, err, "single profile exceeds the max size limit, dropping items: 2")
 	assert.Empty(t, profileLabels(res), "nothing can be exported when every profile is oversized")
 }
@@ -497,7 +552,9 @@ func TestMergeSplitProfilesItemlessOversizedRequest(t *testing.T) {
 	req := newProfilesRequest(pd)
 	require.Greater(t, req.BytesSize(), 100, "precondition: request must start oversized")
 
-	res, err := req.MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
+	res, err := req.MergeSplit(context.Background(), 100, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesBytesSizer{},
+	}, nil)
 	require.NoError(t, err, "nothing was lost, so nothing is due to be reported")
 	assert.Empty(t, res, "an oversized request holding no profiles must not be returned")
 }
@@ -513,7 +570,9 @@ func TestMergeSplitProfilesDropsOnlyOversizedAcrossResourcesAndScopes(t *testing
 	addProfile(pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles(), "second_resource")
 	require.Equal(t, 3, pd.SampleCount(), "precondition: three samples")
 
-	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
+	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), 100, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesBytesSizer{},
+	}, nil)
 	require.ErrorContains(t, err, "single profile exceeds the max size limit, dropping items: 1")
 	assert.ElementsMatch(t, []string{"second_scope", "second_resource"}, profileLabels(res),
 		"profiles in the other scope and resource must survive")
@@ -534,7 +593,9 @@ func TestMergeSplitProfilesEmptyOversizedResourceDoesNotStopSplitting(t *testing
 	require.Equal(t, 12, req.pd.SampleCount(), "precondition: twelve profiles that each fit")
 	require.Greater(t, req.BytesSize(), 100, "precondition: request starts oversized")
 
-	res, err := req.MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
+	res, err := req.MergeSplit(context.Background(), 100, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesBytesSizer{},
+	}, nil)
 	require.NoError(t, err, "no profile is oversized, so nothing should be reported")
 
 	survived := 0
@@ -565,7 +626,9 @@ func TestMergeSplitProfilesStopsWhenNoProgressIsPossible(t *testing.T) {
 	addProfile(ps, "first")
 	addProfile(ps, "second")
 
-	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
+	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, sizer.Sizer{
+		ProfilesSizer: &sizer.ProfilesBytesSizer{},
+	}, nil)
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
 	assert.Empty(t, res, "samples that cannot fit any batch must not be returned")
 }

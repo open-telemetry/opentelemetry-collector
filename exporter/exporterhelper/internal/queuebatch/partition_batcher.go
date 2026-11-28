@@ -290,6 +290,7 @@ func (qb *partitionBatcher) flush(ctx context.Context, req request.Request, done
 	qb.wp.execute(func() {
 		defer qb.stopWG.Done()
 		done.OnDone(qb.consumeFunc(ctx, req))
+		req.Dispose()
 	})
 }
 

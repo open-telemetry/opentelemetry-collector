@@ -6,6 +6,7 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumererror"
@@ -38,15 +39,34 @@ var (
 )
 
 type tracesRequest struct {
-	td    ptrace.Traces
-	sizes sizer.SizeCache
+	td      ptrace.Traces
+	sizes   sizer.SizeCache
+	partial request.Request
+	splits  []request.Request
 }
 
-func newTracesRequest(td ptrace.Traces) request.Request {
+var tracesPool = sync.Pool{New: func() any {
 	return &tracesRequest{
-		td:    td,
 		sizes: sizer.NewSizeCache(),
 	}
+}}
+
+func newTracesRequest(td ptrace.Traces) request.Request {
+	t := tracesPool.Get().(*tracesRequest)
+	t.td = td
+	// reset the size cache
+	t.sizes.Update(sizer.SizerTypeItems, -1)
+	return t
+}
+
+func (req *tracesRequest) Dispose() {
+	if req.partial != nil {
+		req.partial.Dispose()
+	}
+	for _, s := range req.splits {
+		s.Dispose()
+	}
+	tracesPool.Put(req)
 }
 
 type tracesEncoding struct{}
@@ -80,8 +100,9 @@ func (tracesReferenceCounter) Unref(req request.Request) {
 
 func (req *tracesRequest) OnError(err error) request.Request {
 	if traceError, ok := errors.AsType[consumererror.Traces](err); ok {
-		// TODO: Add logic to unref the new request created here.
-		return newTracesRequest(traceError.Data())
+		subRequest := newTracesRequest(traceError.Data())
+		req.partial = subRequest
+		return subRequest
 	}
 	return req
 }

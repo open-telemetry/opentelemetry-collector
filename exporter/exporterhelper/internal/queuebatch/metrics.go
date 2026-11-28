@@ -6,6 +6,7 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumererror"
@@ -35,15 +36,34 @@ var (
 )
 
 type metricsRequest struct {
-	md    pmetric.Metrics
-	sizes sizer.SizeCache
+	md      pmetric.Metrics
+	sizes   sizer.SizeCache
+	partial request.Request
+	splits  []request.Request
 }
 
 func newMetricsRequest(md pmetric.Metrics) request.Request {
+	m := metricsPool.Get().(*metricsRequest)
+	m.md = md
+	// reset the size cache
+	m.sizes.Update(sizer.SizerTypeItems, -1)
+	return m
+}
+
+var metricsPool = sync.Pool{New: func() any {
 	return &metricsRequest{
-		md:    md,
 		sizes: sizer.NewSizeCache(),
 	}
+}}
+
+func (req *metricsRequest) Dispose() {
+	if req.partial != nil {
+		req.partial.Dispose()
+	}
+	for _, s := range req.splits {
+		s.Dispose()
+	}
+	metricsPool.Put(req)
 }
 
 type metricsEncoding struct{}
@@ -77,8 +97,9 @@ func (metricsReferenceCounter) Unref(req request.Request) {
 
 func (req *metricsRequest) OnError(err error) request.Request {
 	if metricsError, ok := errors.AsType[consumererror.Metrics](err); ok {
-		// TODO: Add logic to unref the new request created here.
-		return newMetricsRequest(metricsError.Data())
+		subRequest := newMetricsRequest(metricsError.Data())
+		req.partial = subRequest
+		return subRequest
 	}
 	return req
 }

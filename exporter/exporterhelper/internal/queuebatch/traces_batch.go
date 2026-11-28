@@ -60,6 +60,7 @@ func (req *tracesRequest) split(maxSize int, sz sizer.Sizer) ([]request.Request,
 	if req.td.SpanCount() > 0 {
 		res = append(res, req)
 	}
+	req.splits = res
 	if droppedItems > 0 {
 		return res, fmt.Errorf("single span exceeds the max size limit, dropping items: %d", droppedItems)
 	}

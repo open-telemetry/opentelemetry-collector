@@ -6,6 +6,7 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumererror"
@@ -38,15 +39,34 @@ var (
 )
 
 type logsRequest struct {
-	ld    plog.Logs
-	sizes sizer.SizeCache
+	ld      plog.Logs
+	sizes   sizer.SizeCache
+	partial request.Request
+	splits  []request.Request
 }
 
-func newLogsRequest(ld plog.Logs) request.Request {
+var logsPool = sync.Pool{New: func() any {
 	return &logsRequest{
-		ld:    ld,
 		sizes: sizer.NewSizeCache(),
 	}
+}}
+
+func newLogsRequest(ld plog.Logs) request.Request {
+	l := logsPool.Get().(*logsRequest)
+	l.ld = ld
+	// reset the size cache
+	l.sizes.Update(sizer.SizerTypeItems, -1)
+	return l
+}
+
+func (req *logsRequest) Dispose() {
+	if req.partial != nil {
+		req.partial.Dispose()
+	}
+	for _, s := range req.splits {
+		s.Dispose()
+	}
+	logsPool.Put(req)
 }
 
 type logsEncoding struct{}
@@ -80,8 +100,9 @@ func (logsReferenceCounter) Unref(req request.Request) {
 
 func (req *logsRequest) OnError(err error) request.Request {
 	if logError, ok := errors.AsType[consumererror.Logs](err); ok {
-		// TODO: Add logic to unref the new request created here.
-		return newLogsRequest(logError.Data())
+		subRequest := newLogsRequest(logError.Data())
+		req.partial = subRequest
+		return subRequest
 	}
 	return req
 }

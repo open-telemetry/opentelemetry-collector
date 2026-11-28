@@ -1,7 +1,7 @@
 // Copyright The OpenTelemetry Authors
 // SPDX-License-Identifier: Apache-2.0
 
-package sizer // import "go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
+package sizer // import "go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 
 import (
 	"encoding"

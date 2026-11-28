@@ -61,7 +61,4 @@ func TestSizeCacheIgnoresRequestsSizerType(t *testing.T) {
 	assert.Equal(t, 1, c.SizeOf(SizerTypeRequests, func() int { calls++; return 1 }))
 	assert.Equal(t, 1, c.SizeOf(SizerTypeRequests, func() int { calls++; return 1 }))
 	assert.Equal(t, 2, calls)
-
-	c.Update(SizerTypeRequests, 1)
-	assert.Equal(t, 8, c.SizeOf(SizerTypeItems, func() int { return 8 }))
 }

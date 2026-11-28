@@ -342,7 +342,7 @@ func (pq *persistentQueue[T]) Read(ctx context.Context) (context.Context, T, Don
 			}
 			if consumed {
 				id := indexDonePool.Get().(*indexDone)
-				id.reset(index, int64(req.ItemsCount()), int64(req.BytesSize()), pq)
+				id.reset(req, index, int64(req.ItemsCount()), int64(req.BytesSize()), pq)
 				return reqCtx, req, id, true
 			}
 			// More space available, data was dropped.
@@ -598,6 +598,7 @@ func bytesToItemIndexArray(buf []byte) ([]uint64, error) {
 }
 
 type indexDone struct {
+	req       request.Request
 	index     uint64
 	itemsSize int64
 	bytesSize int64
@@ -606,10 +607,11 @@ type indexDone struct {
 	}
 }
 
-func (id *indexDone) reset(index uint64, itemsSize, bytesSize int64, queue interface {
+func (id *indexDone) reset(req request.Request, index uint64, itemsSize, bytesSize int64, queue interface {
 	onDone(uint64, int64, int64, error)
 },
 ) {
+	id.req = req
 	id.index = index
 	id.itemsSize = itemsSize
 	id.bytesSize = bytesSize
@@ -618,4 +620,5 @@ func (id *indexDone) reset(index uint64, itemsSize, bytesSize int64, queue inter
 
 func (id *indexDone) OnDone(err error) {
 	id.queue.onDone(id.index, id.itemsSize, id.bytesSize, err)
+	id.req.Dispose()
 }
