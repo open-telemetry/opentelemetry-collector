@@ -36,9 +36,9 @@ func tlsGrpcV03ToV120(ca, cert, key *string, insecure *bool) *xotelconf.GrpcTls 
 	return &xotelconf.GrpcTls{CaFile: ca, CertFile: cert, KeyFile: key, Insecure: insecure}
 }
 
-// tlsHttpV03ToV120 returns nil when no TLS option is set, since otelconf rejects
+// tlsHTTPV03ToV120 returns nil when no TLS option is set, since otelconf rejects
 // a TLS block on plain http:// endpoints.
-func tlsHttpV03ToV120(ca, cert, key *string) *xotelconf.HttpTls {
+func tlsHTTPV03ToV120(ca, cert, key *string) *xotelconf.HttpTls {
 	if ca == nil && cert == nil && key == nil {
 		return nil
 	}
@@ -67,7 +67,7 @@ func otlpHTTPV03ToV120(in *config.OTLP) *xotelconf.OTLPHttpExporter {
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls:         tlsHttpV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
+		Tls:         tlsHTTPV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
 	}
 }
 
@@ -93,7 +93,7 @@ func otlpMetricHTTPV03ToV120(in *config.OTLPMetric) *xotelconf.OTLPHttpMetricExp
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls:         tlsHttpV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
+		Tls:         tlsHTTPV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
 	}
 }
 
@@ -339,7 +339,8 @@ type LogsSamplingConfig struct {
 type ResourceConfigV030 struct {
 	config.Resource `mapstructure:",squash"`
 
-	LegacyAttributes map[string]any `mapstructure:",remain"`
+	DetectionDevelopment *xotelconf.ExperimentalResourceDetection `mapstructure:"detection/development,omitempty"`
+	LegacyAttributes     map[string]any                           `mapstructure:",remain"`
 }
 
 var _ confmap.Validator = (*ResourceConfigV030)(nil)

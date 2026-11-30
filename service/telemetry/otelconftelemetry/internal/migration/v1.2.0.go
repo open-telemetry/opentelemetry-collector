@@ -14,6 +14,20 @@ import (
 	"go.opentelemetry.io/collector/confmap"
 )
 
+// unmarshalOrError unmarshals conf into result. The otelconf v1.2.0 types carry an
+// `AdditionalProperties any` field tagged `mapstructure:",remain"`, and mapstructure
+// panics, instead of returning an error, when a legacy (v0.2.0 / v0.3.0) key such
+// as `otlp` ends up in it. The panic is converted to an error so that callers can
+// fall back to the legacy types.
+func unmarshalOrError(conf *confmap.Conf, result any) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("unmarshaling telemetry configuration: %v", r)
+		}
+	}()
+	return conf.Unmarshal(result)
+}
+
 type TracesConfigV120 struct {
 	// Level configures whether spans are emitted or not, the possible values are:
 	//  - "none" indicates that no tracing data should be collected;
@@ -36,7 +50,7 @@ type TracesConfigV120 struct {
 
 func (c *TracesConfigV120) Unmarshal(conf *confmap.Conf) error {
 	unmarshaled := *c
-	if err := conf.Unmarshal(c); err != nil {
+	if err := unmarshalOrError(conf, c); err != nil {
 		v2TracesConfig := tracesConfigV020{
 			Level:       unmarshaled.Level,
 			Propagators: unmarshaled.Propagators,
@@ -190,7 +204,7 @@ func (c *MetricsConfigV120) Unmarshal(conf *confmap.Conf) error {
 		return err
 	}
 
-	if err = confmap.NewFromStringMap(sm).Unmarshal((*metricsConfigV120Plain)(c)); err != nil {
+	if err = unmarshalOrError(confmap.NewFromStringMap(sm), (*metricsConfigV120Plain)(c)); err != nil {
 		v02 := metricsConfigV020{
 			Level: unmarshaled.Level,
 		}
@@ -384,9 +398,23 @@ func (cfg *ResourceConfigV120) Validate() error {
 	return nil
 }
 
+// FromV030 sets c from the equivalent v0.3.0 configuration.
+func (cfg *ResourceConfigV120) FromV030(v3 ResourceConfigV030) error {
+	attrs, err := convertViaJSON[[]xotelconf.AttributeNameValue](v3.Attributes)
+	if err != nil {
+		return fmt.Errorf("converting resource attributes: %w", err)
+	}
+	cfg.Attributes = attrs
+	cfg.SchemaUrl = xotelconf.ResourceSchemaUrl(v3.SchemaUrl)
+	cfg.AttributesList = xotelconf.ResourceAttributesList(v3.AttributesList)
+	cfg.DetectionDevelopment = v3.DetectionDevelopment
+	cfg.LegacyAttributes = v3.LegacyAttributes
+	return nil
+}
+
 func (c *LogsConfigV120) Unmarshal(conf *confmap.Conf) error {
 	unmarshaled := *c
-	if err := conf.Unmarshal(c); err != nil {
+	if err := unmarshalOrError(conf, c); err != nil {
 		v02 := logsConfigV020{
 			Level:             unmarshaled.Level,
 			Development:       unmarshaled.Development,
