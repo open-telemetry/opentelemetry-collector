@@ -213,8 +213,9 @@ func tracesConfigV02ToV120(v2 tracesConfigV020, v120 *TracesConfigV120) error {
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Batch.Exporter.Console),
+			if p.Batch.Exporter.Console != nil {
+				processors[idx].Batch.Exporter.Console = xotelconf.ConsoleExporter{}
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Batch.Exporter.OTLPGrpc = otlpGRPCV02ToV120(p.Batch.Exporter.OTLP)
@@ -235,8 +236,9 @@ func tracesConfigV02ToV120(v2 tracesConfigV020, v120 *TracesConfigV120) error {
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Simple.Exporter.Console),
+			if p.Simple.Exporter.Console != nil {
+				processors[idx].Simple.Exporter.Console = xotelconf.ConsoleExporter{}
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Simple.Exporter.OTLPGrpc = otlpGRPCV02ToV120(p.Simple.Exporter.OTLP)
@@ -349,8 +351,9 @@ func metricsConfigV02ToV120(v2 metricsConfigV020, v120 *MetricsConfigV120) error
 					AdditionalProperties: p.Periodic.Exporter.AdditionalProperties,
 				},
 			}
-			// Console:              configv120.ConsoleMetricExporter(p.Periodic.Exporter.Console),
-			// TODO: set console if configured
+			if p.Periodic.Exporter.Console != nil {
+				readers[idx].Periodic.Exporter.Console = &xotelconf.ConsoleMetricExporter{}
+			}
 			switch protocol {
 			case "grpc":
 				readers[idx].Periodic.Exporter.OTLPGrpc = otlpMetricGRPCV02ToV120(p.Periodic.Exporter.OTLP)
@@ -431,8 +434,9 @@ func logsConfigV02ToV120(v2 logsConfigV020, v120 *LogsConfigV120) error {
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Batch.Exporter.Console),
+			if p.Batch.Exporter.Console != nil {
+				processors[idx].Batch.Exporter.Console = xotelconf.ConsoleExporter{}
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Batch.Exporter.OTLPGrpc = otlpGRPCV02ToV120(p.Batch.Exporter.OTLP)
@@ -450,8 +454,9 @@ func logsConfigV02ToV120(v2 logsConfigV020, v120 *LogsConfigV120) error {
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Simple.Exporter.Console),
+			if p.Simple.Exporter.Console != nil {
+				processors[idx].Simple.Exporter.Console = xotelconf.ConsoleExporter{}
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Simple.Exporter.OTLPGrpc = otlpGRPCV02ToV120(p.Simple.Exporter.OTLP)
