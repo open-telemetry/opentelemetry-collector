@@ -7,7 +7,7 @@ import (
 	"context"
 	"sort"
 
-	otelconf "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -116,9 +116,9 @@ func createLogger(
 		sdkErrorLogger.Error("OpenTelemetry internal telemetry error", zap.Error(err))
 	}))
 
-	sdk, err := otelconf.NewSDK(otelconf.WithContext(ctx), otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
+	sdk, err := xotelconf.NewSDK(xotelconf.WithContext(ctx), xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
 		Resource: resourceConfig,
-		LoggerProvider: &otelconf.LoggerProvider{
+		LoggerProvider: &xotelconf.LoggerProvider{
 			Processors: cfg.Logs.Processors,
 		},
 	}))

@@ -8,7 +8,7 @@ import (
 
 	configv02 "go.opentelemetry.io/contrib/otelconf/v0.2.0"
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
-	configv120 "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.uber.org/zap/zapcore"
 
 	"go.opentelemetry.io/collector/config/configtelemetry"
@@ -49,10 +49,10 @@ func headersV02ToV03(in configv02.Headers) []config.NameStringValuePair {
 	return headers
 }
 
-func headersV02ToV120(in configv02.Headers) []configv120.NameStringValuePair {
-	headers := make([]configv120.NameStringValuePair, 0, len(in))
+func headersV02ToV120(in configv02.Headers) []xotelconf.NameStringValuePair {
+	headers := make([]xotelconf.NameStringValuePair, 0, len(in))
 	for k, v := range in {
-		headers = append(headers, configv120.NameStringValuePair{
+		headers = append(headers, xotelconf.NameStringValuePair{
 			Name:  k,
 			Value: &v,
 		})
@@ -77,16 +77,16 @@ func otlpV02ToV03(in *configv02.OTLP) *config.OTLP {
 	}
 }
 
-func otlpGRPCV02ToV120(in *configv02.OTLP) *configv120.OTLPGrpcExporter {
+func otlpGRPCV02ToV120(in *configv02.OTLP) *xotelconf.OTLPGrpcExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPGrpcExporter{
+	return &xotelconf.OTLPGrpcExporter{
 		Compression: in.Compression,
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &configv120.GrpcTls{
+		Tls: &xotelconf.GrpcTls{
 			CaFile:   in.Certificate,
 			CertFile: in.ClientCertificate,
 			KeyFile:  in.ClientKey,
@@ -95,16 +95,16 @@ func otlpGRPCV02ToV120(in *configv02.OTLP) *configv120.OTLPGrpcExporter {
 	}
 }
 
-func otlpHTTPV02ToV120(in *configv02.OTLP) *configv120.OTLPHttpExporter {
+func otlpHTTPV02ToV120(in *configv02.OTLP) *xotelconf.OTLPHttpExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPHttpExporter{
+	return &xotelconf.OTLPHttpExporter{
 		Compression: in.Compression,
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &configv120.HttpTls{
+		Tls: &xotelconf.HttpTls{
 			CaFile:   in.Certificate,
 			CertFile: in.ClientCertificate,
 			KeyFile:  in.ClientKey,
@@ -129,16 +129,16 @@ func otlpMetricV02ToV03(in *configv02.OTLPMetric) *config.OTLPMetric {
 	}
 }
 
-func otlpMetricGRPCV02ToV120(in *configv02.OTLPMetric) *configv120.OTLPGrpcMetricExporter {
+func otlpMetricGRPCV02ToV120(in *configv02.OTLPMetric) *xotelconf.OTLPGrpcMetricExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPGrpcMetricExporter{
+	return &xotelconf.OTLPGrpcMetricExporter{
 		Compression: in.Compression,
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &configv120.GrpcTls{
+		Tls: &xotelconf.GrpcTls{
 			CaFile:   in.Certificate,
 			CertFile: in.ClientCertificate,
 			KeyFile:  in.ClientKey,
@@ -147,16 +147,16 @@ func otlpMetricGRPCV02ToV120(in *configv02.OTLPMetric) *configv120.OTLPGrpcMetri
 	}
 }
 
-func otlpMetricHTTPV02ToV120(in *configv02.OTLPMetric) *configv120.OTLPHttpMetricExporter {
+func otlpMetricHTTPV02ToV120(in *configv02.OTLPMetric) *xotelconf.OTLPHttpMetricExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPHttpMetricExporter{
+	return &xotelconf.OTLPHttpMetricExporter{
 		Compression: in.Compression,
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &configv120.HttpTls{
+		Tls: &xotelconf.HttpTls{
 			CaFile:   in.Certificate,
 			CertFile: in.ClientCertificate,
 			KeyFile:  in.ClientKey,
@@ -211,9 +211,9 @@ func tracesConfigV02ToV03(v2 tracesConfigV020, v3 *TracesConfigV030) error {
 }
 
 func tracesConfigV02ToV120(v2 tracesConfigV020, v120 *TracesConfigV120) error {
-	processors := make([]configv120.SpanProcessor, len(v2.Processors))
+	processors := make([]xotelconf.SpanProcessor, len(v2.Processors))
 	for idx, p := range v2.Processors {
-		processors[idx] = configv120.SpanProcessor{}
+		processors[idx] = xotelconf.SpanProcessor{}
 		if p.Batch != nil {
 			var protocol string
 			if p.Batch.Exporter.OTLP != nil {
@@ -222,12 +222,12 @@ func tracesConfigV02ToV120(v2 tracesConfigV020, v120 *TracesConfigV120) error {
 			if p.Batch.Exporter.Zipkin != nil {
 				return errors.New("zipkin exporter is no longer supported, please update your configuration")
 			}
-			processors[idx].Batch = &configv120.BatchSpanProcessor{
+			processors[idx].Batch = &xotelconf.BatchSpanProcessor{
 				ExportTimeout:      p.Batch.ExportTimeout,
 				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
 				MaxQueueSize:       p.Batch.MaxQueueSize,
 				ScheduleDelay:      p.Batch.ScheduleDelay,
-				Exporter: configv120.SpanExporter{
+				Exporter: xotelconf.SpanExporter{
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
@@ -248,8 +248,8 @@ func tracesConfigV02ToV120(v2 tracesConfigV020, v120 *TracesConfigV120) error {
 			if p.Simple.Exporter.OTLP != nil {
 				protocol = p.Simple.Exporter.OTLP.Protocol
 			}
-			processors[idx].Simple = &configv120.SimpleSpanProcessor{
-				Exporter: configv120.SpanExporter{
+			processors[idx].Simple = &xotelconf.SimpleSpanProcessor{
+				Exporter: xotelconf.SpanExporter{
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
@@ -307,18 +307,18 @@ func prometheusV02ToV03(in *configv02.Prometheus) *config.Prometheus {
 // 	WithoutTargetInfo ExperimentalPrometheusMetricExporterWithoutTargetInfo `json:"without_target_info,omitempty,omitzero" yaml:"without_target_info,omitempty" mapstructure:"without_target_info,omitempty"`
 // }
 
-func prometheusV02ToV120(in *configv02.Prometheus) *configv120.ExperimentalPrometheusMetricExporter {
+func prometheusV02ToV120(in *configv02.Prometheus) *xotelconf.ExperimentalPrometheusMetricExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.ExperimentalPrometheusMetricExporter{
+	return &xotelconf.ExperimentalPrometheusMetricExporter{
 		Host:             in.Host,
 		Port:             in.Port,
 		WithoutScopeInfo: in.WithoutScopeInfo,
 		// TODO: fill in the following
 		// TranslationStrategy:
 		// WithoutTargetInfo:
-		WithResourceConstantLabels: (*configv120.IncludeExclude)(in.WithResourceConstantLabels),
+		WithResourceConstantLabels: (*xotelconf.IncludeExclude)(in.WithResourceConstantLabels),
 	}
 }
 
@@ -352,18 +352,18 @@ func metricsConfigV02ToV03(v2 metricsConfigV020, v3 *MetricsConfigV030) error {
 }
 
 func metricsConfigV02ToV120(v2 metricsConfigV020, v120 *MetricsConfigV120) error {
-	readers := make([]configv120.MetricReader, len(v2.Readers))
+	readers := make([]xotelconf.MetricReader, len(v2.Readers))
 	for idx, p := range v2.Readers {
-		readers[idx] = configv120.MetricReader{}
+		readers[idx] = xotelconf.MetricReader{}
 		if p.Periodic != nil {
 			var protocol string
 			if p.Periodic.Exporter.OTLP != nil {
 				protocol = p.Periodic.Exporter.OTLP.Protocol
 			}
-			readers[idx].Periodic = &configv120.PeriodicMetricReader{
+			readers[idx].Periodic = &xotelconf.PeriodicMetricReader{
 				Interval: p.Periodic.Interval,
 				Timeout:  p.Periodic.Timeout,
-				Exporter: configv120.PushMetricExporter{
+				Exporter: xotelconf.PushMetricExporter{
 					AdditionalProperties: p.Periodic.Exporter.AdditionalProperties,
 				},
 			}
@@ -378,8 +378,8 @@ func metricsConfigV02ToV120(v2 metricsConfigV020, v120 *MetricsConfigV120) error
 
 		}
 		if p.Pull != nil {
-			readers[idx].Pull = &configv120.PullMetricReader{
-				Exporter: configv120.PullMetricExporter{
+			readers[idx].Pull = &xotelconf.PullMetricReader{
+				Exporter: xotelconf.PullMetricExporter{
 					PrometheusDevelopment: prometheusV02ToV120(p.Pull.Exporter.Prometheus),
 					AdditionalProperties:  p.Pull.Exporter.AdditionalProperties,
 				},
@@ -433,20 +433,20 @@ func logsConfigV02ToV03(v2 logsConfigV020, v3 *LogsConfigV030) error {
 }
 
 func logsConfigV02ToV120(v2 logsConfigV020, v120 *LogsConfigV120) error {
-	processors := make([]configv120.LogRecordProcessor, len(v2.Processors))
+	processors := make([]xotelconf.LogRecordProcessor, len(v2.Processors))
 	for idx, p := range v2.Processors {
-		processors[idx] = configv120.LogRecordProcessor{}
+		processors[idx] = xotelconf.LogRecordProcessor{}
 		if p.Batch != nil {
 			var protocol string
 			if p.Batch.Exporter.OTLP != nil {
 				protocol = p.Batch.Exporter.OTLP.Protocol
 			}
-			processors[idx].Batch = &configv120.BatchLogRecordProcessor{
+			processors[idx].Batch = &xotelconf.BatchLogRecordProcessor{
 				ExportTimeout:      p.Batch.ExportTimeout,
 				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
 				MaxQueueSize:       p.Batch.MaxQueueSize,
 				ScheduleDelay:      p.Batch.ScheduleDelay,
-				Exporter: configv120.LogRecordExporter{
+				Exporter: xotelconf.LogRecordExporter{
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
@@ -464,8 +464,8 @@ func logsConfigV02ToV120(v2 logsConfigV020, v120 *LogsConfigV120) error {
 			if p.Simple.Exporter.OTLP != nil {
 				protocol = p.Simple.Exporter.OTLP.Protocol
 			}
-			processors[idx].Simple = &configv120.SimpleLogRecordProcessor{
-				Exporter: configv120.LogRecordExporter{
+			processors[idx].Simple = &xotelconf.SimpleLogRecordProcessor{
+				Exporter: xotelconf.LogRecordExporter{
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}

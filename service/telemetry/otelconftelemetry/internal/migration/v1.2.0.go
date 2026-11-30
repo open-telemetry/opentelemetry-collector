@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	config "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.uber.org/zap/zapcore"
 
 	"go.opentelemetry.io/collector/config/configtelemetry"
@@ -24,7 +24,7 @@ type TracesConfigV120 struct {
 	// context propagation is disabled.
 	Propagators []string `mapstructure:"propagators"`
 
-	config.TracerProvider `mapstructure:",squash"`
+	xotelconf.TracerProvider `mapstructure:",squash"`
 
 	// MigratedFromV02 is set when the config was transparently migrated from the v0.2.0
 	// format. It is not part of the config schema and is used to emit a deprecation warning.
@@ -102,7 +102,7 @@ type MetricsConfigV120 struct {
 	//  - "detailed" adds dimensions and views to the previous levels.
 	Level configtelemetry.Level `mapstructure:"level"`
 
-	config.MeterProvider `mapstructure:",squash"`
+	xotelconf.MeterProvider `mapstructure:",squash"`
 
 	// MigratedFromV02 is set when the config was transparently migrated from the v0.2.0
 	// format. It is not part of the config schema and is used to emit a deprecation warning.
@@ -260,7 +260,7 @@ func (c MetricsConfigV120) Marshal(conf *confmap.Conf) error {
 
 // applyPrometheusDefaults sets default values for Prometheus exporter
 // fields that were not explicitly provided in the configuration.
-func applyExperimentalPrometheusMetricExporterDefaults(p *config.ExperimentalPrometheusMetricExporter) {
+func applyExperimentalPrometheusMetricExporterDefaults(p *xotelconf.ExperimentalPrometheusMetricExporter) {
 	if p.WithoutScopeInfo == nil {
 		p.WithoutScopeInfo = new(true)
 	}
@@ -335,7 +335,7 @@ type LogsConfigV120 struct {
 
 	// Processors allow configuration of log record processors to emit logs to
 	// any number of supported backends.
-	Processors []config.LogRecordProcessor `mapstructure:"processors,omitempty"`
+	Processors []xotelconf.LogRecordProcessor `mapstructure:"processors,omitempty"`
 
 	// DisableZapResource disables adding resource attributes to logs exported through Zap. This does not affect logs exported through OTLP.
 	DisableZapResource bool `mapstructure:"disable_zap_resource,omitempty"`
@@ -351,10 +351,10 @@ type LogsConfigV120 struct {
 // ResourceConfigV120 represents the v0.3.0 resource configuration, with
 // backward-compatible support for the legacy map format.
 type ResourceConfigV120 struct {
-	config.Resource `mapstructure:",squash"`
+	xotelconf.Resource `mapstructure:",squash"`
 
-	DetectionDevelopment *config.ExperimentalResourceDetection `mapstructure:"detection/development,omitempty"`
-	LegacyAttributes     map[string]any                        `mapstructure:",remain"`
+	DetectionDevelopment *xotelconf.ExperimentalResourceDetection `mapstructure:"detection/development,omitempty"`
+	LegacyAttributes     map[string]any                           `mapstructure:",remain"`
 }
 
 var _ confmap.Validator = (*ResourceConfigV120)(nil)

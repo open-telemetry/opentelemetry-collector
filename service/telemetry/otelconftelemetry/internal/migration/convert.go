@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
-	configv120 "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 )
 
 // convertViaJSON converts between structurally compatible otelconf types
@@ -26,11 +26,11 @@ func convertViaJSON[Out, In any](in In) (Out, error) {
 }
 
 // ViewsV030ToV120 converts v0.3.0 metric views to their v1.2.0 equivalent.
-func ViewsV030ToV120(in []config.View) ([]configv120.View, error) {
+func ViewsV030ToV120(in []config.View) ([]xotelconf.View, error) {
 	if in == nil {
 		return nil, nil
 	}
-	out, err := convertViaJSON[[]configv120.View](in)
+	out, err := convertViaJSON[[]xotelconf.View](in)
 	if err != nil {
 		return nil, fmt.Errorf("converting metric views: %w", err)
 	}
@@ -42,16 +42,16 @@ func ViewsV030ToV120(in []config.View) ([]configv120.View, error) {
 		}
 		a, o := v.Stream.Aggregation, out[i].Stream.Aggregation
 		if a.Default != nil {
-			o.Default = configv120.DefaultAggregation{}
+			o.Default = xotelconf.DefaultAggregation{}
 		}
 		if a.Drop != nil {
-			o.Drop = configv120.DropAggregation{}
+			o.Drop = xotelconf.DropAggregation{}
 		}
 		if a.LastValue != nil {
-			o.LastValue = configv120.LastValueAggregation{}
+			o.LastValue = xotelconf.LastValueAggregation{}
 		}
 		if a.Sum != nil {
-			o.Sum = configv120.SumAggregation{}
+			o.Sum = xotelconf.SumAggregation{}
 		}
 	}
 	return out, nil
@@ -89,13 +89,13 @@ func (c *MetricsConfigV120) FromV030(v3 MetricsConfigV030) error {
 
 // FromV030 sets c from the equivalent v0.3.0 configuration.
 func (c *ResourceConfigV120) FromV030(v3 ResourceConfigV030) error {
-	attrs, err := convertViaJSON[[]configv120.AttributeNameValue](v3.Attributes)
+	attrs, err := convertViaJSON[[]xotelconf.AttributeNameValue](v3.Attributes)
 	if err != nil {
 		return fmt.Errorf("converting resource attributes: %w", err)
 	}
 	c.Attributes = attrs
-	c.SchemaUrl = configv120.ResourceSchemaUrl(v3.SchemaUrl)
-	c.AttributesList = configv120.ResourceAttributesList(v3.AttributesList)
+	c.SchemaUrl = xotelconf.ResourceSchemaUrl(v3.SchemaUrl)
+	c.AttributesList = xotelconf.ResourceAttributesList(v3.AttributesList)
 	c.DetectionDevelopment = v3.DetectionDevelopment
 	c.LegacyAttributes = v3.LegacyAttributes
 	return nil
