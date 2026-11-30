@@ -190,7 +190,7 @@ telemetry:
 
 feature_gates:
   - id: pkg.service.telemetry.v1Schema
-    description: 'Injects component-identifying scope attributes in internal Collector metrics'
+    description: 'When enabled, service.telemetry is parsed using the v1 schema.'
     stage: alpha
     from_version: 'v0.167.0'
     reference_url: 'https://github.com/open-telemetry/opentelemetry-collector/issues/16524'
