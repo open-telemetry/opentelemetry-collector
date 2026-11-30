@@ -16,6 +16,16 @@ exported_configs:
         description: Dialer middleware is a handler customizing how the client will dial connections over TCP.
         optional: true
         $ref: /config/configmiddleware.config
+      dscp:
+        type: int
+        description: |
+          Sets the Differentiated Services Code Point (DSCP) value on outgoing HTTP connections.
+          Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),
+          46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).
+          Default is 0 (disabled, no marking applied).
+          With dialer_middleware, DSCP is applied to the connection returned by the middleware.
+        go_struct:
+          field_name: DSCP
       endpoint:
         type: string
         description: "Is the target URL to send data to (e.g.: http://some.url:9411/v1/traces)."

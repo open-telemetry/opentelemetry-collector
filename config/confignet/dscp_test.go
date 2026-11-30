@@ -16,24 +16,23 @@ func TestDialerConfigValidate(t *testing.T) {
 	tests := []struct {
 		name    string
 		dscp    int
-		wantErr bool
+		wantErr string
 	}{
-		{name: "zero_value", dscp: 0, wantErr: false},
-		{name: "min_valid", dscp: 1, wantErr: false},
-		{name: "max_valid", dscp: 63, wantErr: false},
-		{name: "ef_class", dscp: 46, wantErr: false},
-		{name: "af41_class", dscp: 34, wantErr: false},
-		{name: "negative", dscp: -1, wantErr: true},
-		{name: "too_large", dscp: 64, wantErr: true},
-		{name: "way_too_large", dscp: 255, wantErr: true},
+		{name: "zero_value", dscp: 0},
+		{name: "min_valid", dscp: 1},
+		{name: "max_valid", dscp: 63},
+		{name: "ef_class", dscp: 46},
+		{name: "af41_class", dscp: 34},
+		{name: "negative", dscp: -1, wantErr: "DSCP value must be greater than or equal to 0"},
+		{name: "too_large", dscp: 64, wantErr: "DSCP value must be less than or equal to 63"},
+		{name: "way_too_large", dscp: 255, wantErr: "DSCP value must be less than or equal to 63"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dc := &DialerConfig{DSCP: tt.dscp}
 			err := dc.Validate()
-			if tt.wantErr {
-				assert.Error(t, err)
-				assert.Contains(t, err.Error(), "invalid DSCP value")
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
 			} else {
 				assert.NoError(t, err)
 			}
@@ -54,19 +53,19 @@ func TestDialerConfigDialer_WithDSCP(t *testing.T) {
 }
 
 func TestAddrConfigValidate_DSCP(t *testing.T) {
-	na := &AddrConfig{
-		Transport: TransportTypeTCP,
-		DialerConfig: DialerConfig{
-			DSCP: 64,
-		},
+	// The DSCP range is validated by DialerConfig.Validate (called by confmap for
+	// nested configs); AddrConfig.Validate only checks transport compatibility.
+	for _, tt := range []TransportType{TransportTypeTCP, TransportTypeTCP6, TransportTypeUDP4, TransportTypeIP} {
+		na := &AddrConfig{Endpoint: "localhost:0", Transport: tt, DialerConfig: DialerConfig{DSCP: 46}}
+		require.NoError(t, na.Validate(), tt)
 	}
-	err := na.Validate()
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "invalid DSCP value")
+	for _, tt := range []TransportType{TransportTypeUnix, TransportTypeUnixgram, TransportTypeUnixPacket, TransportTypeNpipe} {
+		na := &AddrConfig{Endpoint: `\\.\pipe\test`, Transport: tt, DialerConfig: DialerConfig{DSCP: 46}}
+		require.ErrorContains(t, na.Validate(), "dscp is not supported for transport type", tt)
 
-	na.DialerConfig.DSCP = 46
-	err = na.Validate()
-	assert.NoError(t, err)
+		na.DialerConfig.DSCP = 0
+		assert.NoError(t, na.Validate(), tt)
+	}
 }
 
 func TestDSCPDialControl(t *testing.T) {
@@ -122,12 +121,4 @@ func TestTCPAddrConfig_DSCP(t *testing.T) {
 	assert.NotNil(t, conn)
 	conn.Close()
 	<-done
-}
-
-func TestDSCPDialControlFunction(t *testing.T) {
-	ctrl := DSCPDialControl(46)
-	assert.NotNil(t, ctrl)
-
-	ctrl = DSCPDialControl(0)
-	assert.NotNil(t, ctrl)
 }

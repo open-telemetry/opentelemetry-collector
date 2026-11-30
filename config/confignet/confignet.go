@@ -5,9 +5,11 @@ package confignet // import "go.opentelemetry.io/collector/config/confignet"
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"strings"
+	"syscall"
 )
 
 const (
@@ -54,12 +56,17 @@ func (tt *TransportType) UnmarshalText(in []byte) error {
 	}
 }
 
-// validateDSCP checks that the DSCP value is valid.
-func validateDSCP(dscp int) error {
-	if dscp < 0 || dscp > 63 {
-		return fmt.Errorf("invalid DSCP value %d: must be between 0 and 63", dscp)
+// supportsDSCP reports whether connections of this transport type carry an IP
+// header, so that a DSCP value can be applied to them.
+func (tt TransportType) supportsDSCP() bool {
+	switch tt {
+	case TransportTypeTCP, TransportTypeTCP4, TransportTypeTCP6,
+		TransportTypeUDP, TransportTypeUDP4, TransportTypeUDP6,
+		TransportTypeIP, TransportTypeIP4, TransportTypeIP6:
+		return true
+	default:
+		return false
 	}
-	return nil
 }
 
 // Dialer returns a net.Dialer configured according to this DialerConfig.
@@ -92,8 +99,10 @@ func (na *AddrConfig) Listen(ctx context.Context) (net.Listener, error) {
 }
 
 func (na *AddrConfig) Validate() error {
-	if err := na.DialerConfig.Validate(); err != nil {
-		return err
+	// The DSCP range is checked by the generated DialerConfig.Validate, which
+	// confmap calls for nested configs; only the transport compatibility is checked here.
+	if na.DialerConfig.DSCP != 0 && !na.Transport.supportsDSCP() {
+		return fmt.Errorf("dscp is not supported for transport type %q", na.Transport)
 	}
 	switch na.Transport {
 	case TransportTypeTCP,
@@ -156,4 +165,35 @@ func (na *TCPAddrConfig) Dial(ctx context.Context) (net.Conn, error) {
 func (na *TCPAddrConfig) Listen(ctx context.Context) (net.Listener, error) {
 	lc := net.ListenConfig{}
 	return lc.Listen(ctx, string(TransportTypeTCP), na.Endpoint)
+}
+
+// ApplyDSCP sets the DSCP value on an already established connection. It is
+// meant for connections created by a custom dialer, where [DSCPDialControl]
+// could not be installed before connect. The connection (or a connection it
+// wraps, reachable through NetConn(), such as a TLS connection) must expose
+// its socket through syscall.Conn; otherwise an error is returned so that DSCP
+// is never skipped silently.
+//
+// Note that the TCP handshake has already completed, so only packets sent
+// after this call carry the DSCP marking. If the dialer tunnels or proxies the
+// traffic, only the connection returned by the dialer (the first hop) is marked.
+func ApplyDSCP(conn net.Conn, dscp int) error {
+	if dscp == 0 {
+		return nil
+	}
+	for c := conn; c != nil; {
+		if sc, ok := c.(syscall.Conn); ok {
+			raw, err := sc.SyscallConn()
+			if err != nil {
+				return fmt.Errorf("failed to access socket to set DSCP: %w", err)
+			}
+			return DSCPDialControl(dscp)("", "", raw)
+		}
+		u, ok := c.(interface{ NetConn() net.Conn })
+		if !ok {
+			break
+		}
+		c = u.NetConn()
+	}
+	return errors.New("cannot apply dscp: connection returned by the dialer does not expose its socket")
 }

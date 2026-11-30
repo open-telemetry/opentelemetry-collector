@@ -10,7 +10,9 @@
           "properties": {
             "dscp": {
               "type": "integer",
-              "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing connections. \nThis value is used to set the DS field in the IP header, enabling QoS classification \nby network devices. Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0), \n46 (Expedited Forwarding, EF, for low-latency traffic), 34 (Assured Forwarding AF41). \nDefault is 0 (disabled, no marking applied).\n"
+              "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing connections.\nValid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),\n46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).\nDefault is 0 (disabled, no marking applied).\n",
+              "minimum": 0,
+              "maximum": 63
             },
             "timeout": {
               "type": "string",
@@ -37,7 +39,9 @@
       "properties": {
         "dscp": {
           "type": "integer",
-          "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing connections. \nThis value is used to set the DS field in the IP header, enabling QoS classification \nby network devices. Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0), \n46 (Expedited Forwarding, EF, for low-latency traffic), 34 (Assured Forwarding AF41). \nDefault is 0 (disabled, no marking applied).\n"
+          "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing connections.\nValid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),\n46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).\nDefault is 0 (disabled, no marking applied).\n",
+          "minimum": 0,
+          "maximum": 63
         },
         "timeout": {
           "type": "string",
@@ -56,7 +60,9 @@
           "properties": {
             "dscp": {
               "type": "integer",
-              "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing connections. \nThis value is used to set the DS field in the IP header, enabling QoS classification \nby network devices. Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0), \n46 (Expedited Forwarding, EF, for low-latency traffic), 34 (Assured Forwarding AF41). \nDefault is 0 (disabled, no marking applied).\n"
+              "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing connections.\nValid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),\n46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).\nDefault is 0 (disabled, no marking applied).\n",
+              "minimum": 0,
+              "maximum": 63
             },
             "timeout": {
               "type": "string",

@@ -18,26 +18,31 @@ import (
 
 func TestClientConfig_DSCP_Validate(t *testing.T) {
 	tests := []struct {
-		name    string
-		dscp    int
-		wantErr bool
+		name     string
+		endpoint string
+		dscp     int
+		wantErr  string
 	}{
-		{name: "zero_default", dscp: 0, wantErr: false},
-		{name: "valid_ef", dscp: 46, wantErr: false},
-		{name: "valid_af41", dscp: 34, wantErr: false},
-		{name: "valid_max", dscp: 63, wantErr: false},
-		{name: "invalid_negative", dscp: -1, wantErr: true},
-		{name: "invalid_too_large", dscp: 64, wantErr: true},
+		{name: "zero_default", dscp: 0},
+		{name: "valid_ef", dscp: 46},
+		{name: "valid_af41", dscp: 34},
+		{name: "valid_max", dscp: 63},
+		{name: "invalid_negative", dscp: -1, wantErr: "DSCP value must be greater than or equal to 0"},
+		{name: "invalid_too_large", dscp: 64, wantErr: "DSCP value must be less than or equal to 63"},
+		{name: "unix_without_dscp", endpoint: "unix:///tmp/grpc.sock", dscp: 0},
+		{name: "unix_with_dscp", endpoint: "unix:///tmp/grpc.sock", dscp: 46, wantErr: "dscp is not supported for unix socket endpoints"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := NewDefaultClientConfig()
 			cfg.Endpoint = "localhost:1234"
+			if tt.endpoint != "" {
+				cfg.Endpoint = tt.endpoint
+			}
 			cfg.DSCP = tt.dscp
 			err := cfg.Validate()
-			if tt.wantErr {
-				assert.Error(t, err)
-				assert.Contains(t, err.Error(), "invalid DSCP value")
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
 			} else {
 				assert.NoError(t, err)
 			}

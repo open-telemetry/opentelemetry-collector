@@ -8,8 +8,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDialerConfigValidate_DefaultValid(t *testing.T) {
+func TestDialerConfigValidate_MinimumDSCP(t *testing.T) {
 	cfg := NewDefaultDialerConfig()
+	cfg.DSCP = 0 - 1
 
-	require.NoError(t, cfg.Validate())
+	require.ErrorContains(t, cfg.Validate(), "DSCP value must be greater than or equal to 0")
+}
+
+func TestDialerConfigValidate_MaximumDSCP(t *testing.T) {
+	cfg := NewDefaultDialerConfig()
+	cfg.DSCP = 63 + 1
+
+	require.ErrorContains(t, cfg.Validate(), "DSCP value must be less than or equal to 63")
 }

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
@@ -18,9 +19,8 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configcompression"
-	"go.opentelemetry.io/collector/config/confighttp/internal/metadata"
-	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configmiddleware"
+	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/config/configoptional"
 )
@@ -33,19 +33,6 @@ type privateClientConfigFields struct {
 	// deprecationWarnings records use of deprecated fields observed while
 	// unmarshaling; ToClient logs them, as no logger is available here.
 	deprecationWarnings []string
-
-	// DSCP sets the Differentiated Services Code Point (DSCP) value
-	// on outgoing HTTP connections. This value is used to set the DS field
-	// in the IP header, enabling QoS classification by network devices.
-	// Valid values are 0 to 63. Common values:
-	//   - 0: Default/Best Effort (CS0)
-	//   - 46: Expedited Forwarding (EF) - for low-latency traffic
-	//   - 34: Assured Forwarding AF41
-	// Default is 0 (disabled, no marking applied).
-	DSCP int `mapstructure:"dscp,omitempty"`
-
-	// prevent unkeyed literal initialization
-	_ struct{}
 }
 
 // CookiesConfig defines the configuration of the HTTP client regarding cookies served by the server.
@@ -83,7 +70,7 @@ func (cc *ClientConfig) Validate() error {
 	}
 	if cc.DSCP < 0 || cc.DSCP > 63 {
 		return fmt.Errorf("invalid DSCP value %d: must be between 0 and 63", cc.DSCP)
-    }
+	}
 	if cc.DialerMiddleware.HasValue() && !configmiddleware.IsCustomTCPRoutingEnabled() {
 		return errors.New("use of the dialer_middleware feature requires to enable the feature gate 'pkg.configmiddleware.CustomTCPRouting'")
 	}
@@ -121,6 +108,21 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 		if rerr != nil {
 			return nil, rerr
 		}
+		if cc.DSCP > 0 {
+			// The middleware owns dialing, so DSCP is applied to the connection it returns.
+			dscp, dial := cc.DSCP, fn
+			fn = func(ctx context.Context, network, addr string) (net.Conn, error) {
+				conn, derr := dial(ctx, network, addr)
+				if derr != nil {
+					return nil, derr
+				}
+				if derr = confignet.ApplyDSCP(conn, dscp); derr != nil {
+					_ = conn.Close()
+					return nil, derr
+				}
+				return conn, nil
+			}
+		}
 		transport.DialContext = fn
 	}
 	if tlsCfg != nil {
@@ -153,8 +155,10 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 		transport.Proxy = http.ProxyURL(proxyURL)
 	}
 
-	// Set DSCP marking on outgoing connections if configured.
-	if cc.DSCP > 0 {
+	// Set DSCP marking on outgoing connections if configured. With a dialer
+	// middleware, DSCP is applied to the connection it returns (see above).
+	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
+		// Same timeouts as the dialer of http.DefaultTransport, which transport is cloned from.
 		dialer := &net.Dialer{
 			Timeout:   30 * time.Second,
 			KeepAlive: 30 * time.Second,

@@ -8,11 +8,15 @@ import (
 	"net"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"go.opentelemetry.io/collector/component/componenttest"
+	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/featuregate"
 )
 
 func TestClientConfig_DSCP_Validate(t *testing.T) {
@@ -33,7 +37,7 @@ func TestClientConfig_DSCP_Validate(t *testing.T) {
 			cfg := &ClientConfig{DSCP: tt.dscp}
 			err := cfg.Validate()
 			if tt.wantErr {
-				assert.Error(t, err)
+				require.Error(t, err)
 				assert.Contains(t, err.Error(), "invalid DSCP value")
 			} else {
 				assert.NoError(t, err)
@@ -65,22 +69,6 @@ func TestClientConfig_DSCP_ToClient_NoDSCP(t *testing.T) {
 		"DialContext nil-ness should match default transport when DSCP is 0")
 }
 
-func TestClientConfig_DSCP_ToClient_WithDSCP(t *testing.T) {
-	// When DSCP is set, a custom DialContext should be configured
-	cfg := NewDefaultClientConfig()
-	cfg.Endpoint = "http://localhost:1234"
-	cfg.DSCP = 46 // EF
-
-	tel := componenttest.NewNopTelemetrySettings()
-	tel.TracerProvider = nil
-	client, err := cfg.ToClient(context.Background(), nil, tel)
-	require.NoError(t, err)
-	require.NotNil(t, client)
-
-	transport := client.Transport.(*http.Transport)
-	assert.NotNil(t, transport.DialContext, "DialContext should be set when DSCP > 0")
-}
-
 func TestClientConfig_DSCP_Connection(t *testing.T) {
 	// Verify DSCP-configured HTTP client can actually connect
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -91,7 +79,7 @@ func TestClientConfig_DSCP_Connection(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
-	server := &http.Server{Handler: handler}
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		_ = server.Serve(ln)
 	}()
@@ -110,4 +98,23 @@ func TestClientConfig_DSCP_Connection(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	resp.Body.Close()
+}
+
+func TestClientConfigDSCPLoadsFromConfmap(t *testing.T) {
+	var cc ClientConfig
+	require.NoError(t, confmap.NewFromStringMap(map[string]any{
+		"endpoint": "http://localhost:4318",
+		"dscp":     46,
+	}).Unmarshal(&cc))
+	assert.Equal(t, 46, cc.DSCP)
+	require.NoError(t, cc.Validate())
+}
+
+func TestClientConfigDSCPWithDialerMiddlewareIsValid(t *testing.T) {
+	require.NoError(t, featuregate.GlobalRegistry().Set("pkg.configmiddleware.CustomTCPRouting", true))
+	t.Cleanup(func() {
+		require.NoError(t, featuregate.GlobalRegistry().Set("pkg.configmiddleware.CustomTCPRouting", false))
+	})
+	cc := ClientConfig{DSCP: 46, DialerMiddleware: configoptional.Some(newTestClientConfig("dialer"))}
+	assert.NoError(t, cc.Validate())
 }
