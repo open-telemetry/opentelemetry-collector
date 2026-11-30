@@ -533,7 +533,7 @@ func TestCreateLoggerErrorHandlerDoesNotRecurse(t *testing.T) {
 			Level:    zapcore.InfoLevel,
 			Encoding: "json",
 			// No sampling: nothing else limits how often the handler logs.
-			Sampling: &LogsSamplingConfig{Enabled: false},
+			Sampling: nil,
 			// A simple processor exports synchronously, on the logging goroutine.
 			Processors: []config.LogRecordProcessor{{
 				Simple: &config.SimpleLogRecordProcessor{
