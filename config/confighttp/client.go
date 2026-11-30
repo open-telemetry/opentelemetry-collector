@@ -146,6 +146,14 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 
 	clientTransport := http.RoundTripper(transport)
 
+	if cc.ResponseBodyLimits.MaxSize > 0 {
+		clientTransport = &maxResponseBodyRoundTripper{
+			transport:   clientTransport,
+			maxSize:     cc.ResponseBodyLimits.MaxSize,
+			errOnExceed: cc.ResponseBodyLimits.MaxSizeHandler,
+		}
+	}
+
 	// Apply middlewares in reverse order so they execute in
 	// forward order. The first middleware runs after authentication.
 	if len(cc.Middlewares) > 0 && extensions == nil {
@@ -188,14 +196,6 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 		clientTransport = &headerRoundTripper{
 			transport: clientTransport,
 			headers:   cc.Headers,
-		}
-	}
-
-	if cc.MaxResponseBodySize > 0 {
-		clientTransport = &maxResponseBodyRoundTripper{
-			transport:   clientTransport,
-			maxSize:     cc.MaxResponseBodySize,
-			errOnExceed: cc.ErrorOnMaxResponseBodySize,
 		}
 	}
 

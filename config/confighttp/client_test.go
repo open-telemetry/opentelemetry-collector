@@ -34,6 +34,8 @@ import (
 	"go.opentelemetry.io/collector/extension"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionauth/extensionauthtest"
+	"go.opentelemetry.io/collector/extension/extensionmiddleware"
+	"go.opentelemetry.io/collector/extension/extensionmiddleware/extensionmiddlewaretest"
 )
 
 var (
@@ -791,8 +793,8 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 
 			cc := NewDefaultClientConfig()
 			cc.Endpoint = srv.URL
-			cc.MaxResponseBodySize = limit
-			cc.ErrorOnMaxResponseBodySize = tt.errOnExceed
+			cc.ResponseBodyLimits.MaxSize = limit
+			cc.ResponseBodyLimits.MaxSizeHandler = tt.errOnExceed
 			client, err := cc.ToClient(context.Background(), nil, componenttest.NewNopTelemetrySettings())
 			require.NoError(t, err)
 
@@ -814,7 +816,7 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 }
 
 func TestClientMaxResponseBodySizeDefault(t *testing.T) {
-	assert.Equal(t, int64(0), NewDefaultClientConfig().MaxResponseBodySize)
+	assert.Equal(t, int64(0), NewDefaultClientConfig().ResponseBodyLimits.MaxSize)
 }
 
 func TestClientMaxResponseBodySizeUnlimitedByDefault(t *testing.T) {
@@ -834,4 +836,38 @@ func TestClientMaxResponseBodySizeUnlimitedByDefault(t *testing.T) {
 	got, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	assert.Len(t, got, len(body))
+}
+
+func TestMaxResponseBodySizeBypassedByMiddleware(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, strings.Repeat("a", 1024))
+	}))
+	defer srv.Close()
+
+	var read int64
+	id := component.MustNewID("read")
+	mw := &testClientMiddleware{
+		Extension: extensionmiddlewaretest.NewNop(),
+		GetHTTPRoundTripperFunc: func(context.Context) (extensionmiddleware.WrapHTTPRoundTripperFunc, error) {
+			return func(_ context.Context, next http.RoundTripper) (http.RoundTripper, error) {
+				return extensionmiddlewaretest.RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+					resp, err := next.RoundTrip(req)
+					require.NoError(t, err)
+					read, _ = io.Copy(io.Discard, resp.Body)
+					return resp, nil
+				}), nil
+			}, nil
+		},
+	}
+
+	cc := NewDefaultClientConfig()
+	cc.ResponseBodyLimits.MaxSize = 16
+	cc.Middlewares = []configmiddleware.Config{{ID: id}}
+	client, err := cc.ToClient(context.Background(), map[component.ID]component.Component{id: mw}, componenttest.NewNopTelemetrySettings())
+	require.NoError(t, err)
+
+	resp, err := client.Get(srv.URL)
+	require.NoError(t, err)
+	resp.Body.Close()
+	require.LessOrEqual(t, read, int64(16))
 }
