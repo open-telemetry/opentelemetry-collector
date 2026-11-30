@@ -143,8 +143,8 @@ func (eb *K8sReplicasetMetricsBuilder) RecordK8sReplicasetDesiredDataPoint(ts pc
 	eb.mb.metricK8sReplicasetDesired.recordDataPoint(eb.mb.startTime, ts, val)
 }
 
-// Emit emits all pending metrics for the entity. If entity is disabled, metric is emitted
-// without it. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *K8sReplicasetMetricsBuilder) Emit() {
@@ -172,16 +172,16 @@ func (eb *K8sPodMetricsBuilder) RecordK8sPodPhaseDataPoint(ts pcommon.Timestamp,
 	eb.mb.metricK8sPodPhase.recordDataPoint(eb.mb.startTime, ts, val, phaseAttributeValue.String())
 }
 
-// Emit emits all pending metrics for the entity. If entity is disabled, metric is emitted
-// without it. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *K8sPodMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
 	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
-	if eb.entity.IsEnabled(cfg) {
-		if eb.entity.controlledByK8sReplicaset != nil && eb.entity.controlledByK8sReplicaset.IsEnabled(cfg) {
+	if cfg.Entities.K8sPod.Enabled {
+		if eb.entity.controlledByK8sReplicaset != nil && cfg.Entities.K8sReplicaset.Enabled {
 			eb.entity.controlledByK8sReplicaset.copyToResource(cfg, res)
 		}
 	}

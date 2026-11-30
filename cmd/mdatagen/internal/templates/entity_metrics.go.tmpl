@@ -240,8 +240,8 @@ func (eb *{{ $builderType }}) Record{{ $name.Render }}DataPoint(ts pcommon.Times
 {{- end }}
 {{- end }}
 
-// Emit emits all pending metrics for the entity. If entity is disabled, metric is emitted
-// without it. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *{{ $builderType }}) Emit() {
@@ -249,9 +249,9 @@ func (eb *{{ $builderType }}) Emit() {
 	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
 	{{- if $ent.Relationships }}
-	if eb.entity.IsEnabled(cfg) {
+	if cfg.Entities.{{ $entityType | publicVar }}.Enabled {
 		{{- range $rel := $ent.Relationships }}
-		if eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }} != nil && eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }}.IsEnabled(cfg) {
+		if eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }} != nil && cfg.Entities.{{ publicVar $rel.Target }}.Enabled {
 			eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }}.copyToResource(cfg, res)
 		}
 		{{- end }}
