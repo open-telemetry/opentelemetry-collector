@@ -6,6 +6,7 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumererror"
@@ -38,15 +39,34 @@ var (
 )
 
 type logsRequest struct {
-	ld    plog.Logs
-	sizes request.SizeCache
+	ld      plog.Logs
+	sizes   sizer.SizeCache
+	partial request.Request
+	splits  []request.Request
 }
 
-func newLogsRequest(ld plog.Logs) request.Request {
+var logsPool = sync.Pool{New: func() any {
 	return &logsRequest{
-		ld:    ld,
-		sizes: request.NewSizeCache(),
+		sizes: sizer.NewSizeCache(),
 	}
+}}
+
+func newLogsRequest(ld plog.Logs) request.Request {
+	l := logsPool.Get().(*logsRequest)
+	l.ld = ld
+	// reset the size cache
+	l.sizes.Update(sizer.SizerTypeItems, -1)
+	return l
+}
+
+func (req *logsRequest) Dispose() {
+	if req.partial != nil {
+		req.partial.Dispose()
+	}
+	for _, s := range req.splits {
+		s.Dispose()
+	}
+	logsPool.Put(req)
 }
 
 type logsEncoding struct{}
@@ -80,22 +100,23 @@ func (logsReferenceCounter) Unref(req request.Request) {
 
 func (req *logsRequest) OnError(err error) request.Request {
 	if logError, ok := errors.AsType[consumererror.Logs](err); ok {
-		// TODO: Add logic to unref the new request created here.
-		return newLogsRequest(logError.Data())
+		subRequest := newLogsRequest(logError.Data())
+		req.partial = subRequest
+		return subRequest
 	}
 	return req
 }
 
 func (req *logsRequest) ItemsCount() int {
-	return req.sizes.SizeOf(request.SizerTypeItems, func() int { return req.ld.LogRecordCount() })
+	return req.sizes.SizeOf(sizer.SizerTypeItems, func() int { return req.ld.LogRecordCount() })
 }
 
-func (req *logsRequest) size(sz sizer.LogsSizer, szt request.SizerType) int {
-	return req.sizes.SizeOf(szt, func() int { return sz.LogsSize(req.ld) })
+func (req *logsRequest) size(sz sizer.Sizer) int {
+	return req.sizes.SizeOf(sz.SizerType, func() int { return sz.LogsSize(req.ld) })
 }
 
 func (req *logsRequest) BytesSize() int {
-	return req.sizes.SizeOf(request.SizerTypeBytes, func() int { return logsMarshaler.LogsSize(req.ld) })
+	return req.sizes.SizeOf(sizer.SizerTypeBytes, func() int { return logsMarshaler.LogsSize(req.ld) })
 }
 
 // RequestConsumeFromLogs returns a RequestConsumeFunc that consumes plog.Logs.

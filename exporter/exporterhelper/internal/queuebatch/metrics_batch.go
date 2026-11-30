@@ -15,48 +15,36 @@ import (
 
 // MergeSplit splits and/or merges the provided metrics request and the current request into one or more requests
 // conforming with the MaxSizeConfig.
-func (req *metricsRequest) MergeSplit(_ context.Context, maxSize int, szt request.SizerType, r2 request.Request) ([]request.Request, error) {
-	var sz sizer.MetricsSizer
-	switch szt {
-	case request.SizerTypeItems:
-		sz = &sizer.MetricsCountSizer{}
-	case request.SizerTypeBytes:
-		sz = &sizer.MetricsBytesSizer{}
-	default:
-		return nil, errors.New("unknown sizer type")
-	}
-
+func (req *metricsRequest) MergeSplit(_ context.Context, maxSize int, sz sizer.Sizer, r2 request.Request) ([]request.Request, error) {
 	if r2 != nil {
 		req2, ok := r2.(*metricsRequest)
 		if !ok {
 			return nil, errors.New("invalid input type")
 		}
-		req2.mergeTo(req, sz, szt)
+		req2.mergeTo(req, sz)
 	}
 
 	// If no limit we can simply merge the new request into the current and return.
 	if maxSize == 0 {
 		return []request.Request{req}, nil
 	}
-	return req.split(maxSize, sz, szt)
+	return req.split(maxSize, sz)
 }
 
-func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.MetricsSizer, szt request.SizerType) {
-	if sz != nil {
-		dst.sizes.Update(szt, dst.size(sz, szt)+req.size(sz, szt))
-		req.sizes.Update(szt, 0)
-	}
+func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.Sizer) {
+	dst.sizes.Update(sz.SizerType, dst.size(sz)+req.size(sz))
+	req.sizes.Update(sz.SizerType, 0)
 	req.md.ResourceMetrics().MoveAndAppendTo(dst.md.ResourceMetrics())
 }
 
-func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request.SizerType) ([]request.Request, error) {
+func (req *metricsRequest) split(maxSize int, sz sizer.Sizer) ([]request.Request, error) {
 	var res []request.Request
-	for req.size(sz, szt) > maxSize {
-		md, rmSize := extractMetrics(req.md, maxSize, sz)
+	for req.size(sz) > maxSize {
+		md, rmSize := extractMetrics(req.md, maxSize, sz.MetricsSizer)
 		if md.DataPointCount() == 0 {
 			return res, fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", req.md.DataPointCount())
 		}
-		req.sizes.Update(szt, req.size(sz, szt)-rmSize)
+		req.sizes.Update(sz.SizerType, req.size(sz)-rmSize)
 		res = append(res, newMetricsRequest(md))
 	}
 	res = append(res, req)
