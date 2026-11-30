@@ -6,6 +6,7 @@ package internal // import "go.opentelemetry.io/collector/cmd/mdatagen/internal"
 import (
 	"errors"
 	"fmt"
+	"go/token"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,8 +15,8 @@ import (
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/helpers"
 	"go.opentelemetry.io/collector/component"
-	"go.opentelemetry.io/collector/filter"
 	"go.opentelemetry.io/collector/pdata/pcommon"
+	"go.opentelemetry.io/collector/strmatch"
 )
 
 const semConvURL = "https://github.com/open-telemetry/semantic-conventions/blob"
@@ -114,6 +115,10 @@ func (md *Metadata) Validate() error {
 		errs = errors.Join(errs, err)
 	}
 
+	if err := md.validateGeneratedPackageName(); err != nil {
+		errs = errors.Join(errs, err)
+	}
+
 	// status is optional for subcomponents but required for components.
 	if md.Parent == "" || md.Status != nil {
 		errs = errors.Join(errs, md.Status.Validate())
@@ -152,6 +157,19 @@ func (md *Metadata) Validate() error {
 	}
 
 	return errs
+}
+
+// validateGeneratedPackageName ensures generated_package_name is a plain Go identifier. The value is used
+// both as a directory name below internal/ and as the package clause of the generated files, so anything
+// else (path separators, "..", quotes, line breaks, "//") could write outside the component or inject code.
+func (md *Metadata) validateGeneratedPackageName() error {
+	if md.GeneratedPackageName == "" {
+		return nil
+	}
+	if !token.IsIdentifier(md.GeneratedPackageName) {
+		return fmt.Errorf("invalid generated_package_name %q: must be a valid Go identifier", md.GeneratedPackageName)
+	}
+	return nil
 }
 
 func (md *Metadata) validateSendingQueue() error {
@@ -256,8 +274,46 @@ func (md *Metadata) validateMigrations() error {
 		if _, ok := gates[m.Migration.ThroughGates.EnableNew]; !ok || m.Migration.ThroughGates.EnableNew == "" {
 			errs = errors.Join(errs, fmt.Errorf(`metric "%v": migration.through_gates.enable_new must reference an existing feature gate`, mn))
 		}
+		if m.Migration.IndependentValue && mn.EmittedName() == m.Migration.To.EmittedName() {
+			errs = errors.Join(errs, fmt.Errorf(`metric "%v": migration.independent_value requires the target metric "%v" to have a different emitted name`, mn, m.Migration.To))
+		}
+		if m.Migration.EmittedNameConfigKey {
+			for other := range md.Metrics {
+				if other != m.Migration.To && other.EmittedName() == m.Migration.To.EmittedName() {
+					errs = errors.Join(errs, fmt.Errorf(`metric "%v": migration.emitted_name_config_key requires the emitted name of "%v" to be unique, but it is shared with "%v"`, mn, m.Migration.To, other))
+				}
+			}
+		}
 	}
 	return errs
+}
+
+// migrationSource returns the metric that migrates to targetName, if any.
+func (md *Metadata) migrationSource(targetName MetricName) (Metric, bool) {
+	for _, m := range md.Metrics {
+		if m.Migration != nil && m.Migration.To == targetName {
+			return m, true
+		}
+	}
+	return Metric{}, false
+}
+
+// metricConfigKey returns the key used for the metric in the user configuration
+// and the documentation. It is the metric key from the metadata file, unless the
+// metric is a migration target with migration.emitted_name_config_key enabled, in
+// which case it is the emitted name.
+func (md *Metadata) metricConfigKey(name MetricName) string {
+	if src, ok := md.migrationSource(name); ok && src.Migration.EmittedNameConfigKey {
+		return name.EmittedName()
+	}
+	return string(name)
+}
+
+// hasIndependentValue reports whether targetName is the target of a migration
+// with migration.independent_value enabled, i.e. whether it gets its own Record function.
+func (md *Metadata) hasIndependentValue(targetName MetricName) bool {
+	src, ok := md.migrationSource(targetName)
+	return ok && src.Migration.IndependentValue
 }
 
 func (md *Metadata) validateEntities() error {
@@ -678,9 +734,9 @@ type Attribute struct {
 	// EnabledPtr defines whether the attribute is enabled by default.
 	EnabledPtr *bool `mapstructure:"enabled"`
 	// Include can be used to filter attributes.
-	Include []filter.Config `mapstructure:"include"`
+	Include []strmatch.Config `mapstructure:"include"`
 	// Include can be used to filter attributes.
-	Exclude []filter.Config `mapstructure:"exclude"`
+	Exclude []strmatch.Config `mapstructure:"exclude"`
 	// Enum can optionally describe the set of values to which the attribute can belong.
 	Enum []string `mapstructure:"enum"`
 	// Type is an attribute type.
