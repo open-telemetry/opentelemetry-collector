@@ -26,18 +26,6 @@ type AuthConfig struct {
 	_ struct{}
 }
 
-type ResponseBody struct {
-	// MaxSize sets the maximum response body size in bytes that the client will read.
-	// By default, the rest of a larger body is ignored and the reader sees a
-	// shorter body without an error. Set max_size_handler to
-	// return an error instead. Default is 0 (unlimited).
-	MaxSize int64 `mapstructure:"max_size,omitempty"`
-
-	// MaxSizeHandler makes reading a response body that exceeds max_size return
-	// an error instead of truncating the body. Default is false.
-	MaxSizeHandler bool `mapstructure:"max_size_handler,omitempty"`
-}
-
 // ClientConfig defines settings for creating an HTTP client.
 type ClientConfig struct {
 	// DialerMiddleware dialer middleware is a handler customizing how the client will dial connections over TCP.
@@ -82,7 +70,8 @@ type ClientConfig struct {
 	// active, and idle states. Default is 0 (unlimited).
 	MaxConnsPerHost int `mapstructure:"max_conns_per_host,omitempty"`
 
-	ResponseBodyLimits ResponseBody `mapstructure:"response_body,omitempty"`
+	// ResponseBody defines settings for handling response body limits.
+	ResponseBody configoptional.Optional[ResponseBody] `mapstructure:"response_body,omitempty"`
 
 	// HTTP2ReadIdleTimeout is the duration after which, if the connection has been idle, a ping frame is sent for a health check.
 	// 0s means no health check will be performed.
@@ -192,6 +181,22 @@ func NewDefaultKeepaliveServerConfig() KeepaliveServerConfig {
 	return KeepaliveServerConfig{
 		IdleTimeout: 1 * time.Minute,
 	}
+}
+
+// ResponseBody defines settings for handling response body limits.
+type ResponseBody struct {
+	// MaxSize sets the maximum response body size in bytes that the client will read.
+	// By default, the rest of a larger body is ignored and the reader sees a
+	// shorter body without an error. Set max_size_handler to
+	// return an error instead. Default is 0 (unlimited).
+	MaxSize int64 `mapstructure:"max_size,omitempty"`
+
+	// MaxSizeHandler makes reading a response body that exceeds max_size return
+	// an error instead of truncating the body. Default is false.
+	MaxSizeHandler string `mapstructure:"max_size_handler,omitempty"`
+
+	// prevent unkeyed literal initialization
+	_ struct{}
 }
 
 // ServerConfig defines settings for creating an HTTP server.

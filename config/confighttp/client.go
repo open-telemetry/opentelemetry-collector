@@ -146,11 +146,11 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 
 	clientTransport := http.RoundTripper(transport)
 
-	if cc.ResponseBodyLimits.MaxSize > 0 {
+	if cc.ResponseBody.HasValue() {
 		clientTransport = &maxResponseBodyRoundTripper{
-			transport:   clientTransport,
-			maxSize:     cc.ResponseBodyLimits.MaxSize,
-			errOnExceed: cc.ResponseBodyLimits.MaxSizeHandler,
+			transport:      clientTransport,
+			maxSize:        cc.ResponseBody.Get().MaxSize,
+			maxSizeHandler: cc.ResponseBody.Get().MaxSizeHandler,
 		}
 	}
 
@@ -261,9 +261,9 @@ func (interceptor *headerRoundTripper) RoundTrip(req *http.Request) (*http.Respo
 
 // maxResponseBodyRoundTripper limits the number of bytes that can be read from a response body.
 type maxResponseBodyRoundTripper struct {
-	transport   http.RoundTripper
-	maxSize     int64
-	errOnExceed bool
+	transport      http.RoundTripper
+	maxSize        int64
+	maxSizeHandler string
 }
 
 // RoundTrip wraps the response body so that at most maxSize bytes can be read from it.
@@ -272,7 +272,7 @@ func (r *maxResponseBodyRoundTripper) RoundTrip(req *http.Request) (*http.Respon
 	if err != nil || resp == nil || resp.Body == nil || resp.Body == http.NoBody {
 		return resp, err
 	}
-	if r.errOnExceed {
+	if r.maxSizeHandler == "error" {
 		resp.Body = &errorOnMaxReadCloser{rc: resp.Body, remaining: r.maxSize, maxSize: r.maxSize}
 	} else {
 		resp.Body = &truncatingReadCloser{rc: resp.Body, remaining: r.maxSize}

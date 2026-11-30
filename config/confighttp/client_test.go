@@ -764,22 +764,22 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 	const limit = 16
 	full := strings.Repeat("a", limit)
 	tests := []struct {
-		name        string
-		body        string
-		chunked     bool
-		errOnExceed bool
-		wantBody    string
-		wantErr     bool
+		name           string
+		body           string
+		chunked        bool
+		maxBodyHandler string
+		wantBody       string
+		wantErr        bool
 	}{
 		{name: "under limit", body: full[:limit-1], wantBody: full[:limit-1]},
 		{name: "at limit", body: full, wantBody: full},
 		{name: "over limit truncates", body: full + "a", wantBody: full},
 		{name: "over limit truncates chunked", body: strings.Repeat("a", 4*limit), chunked: true, wantBody: full},
 		{name: "empty"},
-		{name: "error mode under limit", body: full[:limit-1], errOnExceed: true, wantBody: full[:limit-1]},
-		{name: "error mode at limit", body: full, errOnExceed: true, wantBody: full},
-		{name: "error mode over limit", body: full + "a", errOnExceed: true, wantErr: true},
-		{name: "error mode over limit chunked", body: strings.Repeat("a", 4*limit), chunked: true, errOnExceed: true, wantErr: true},
+		{name: "error mode under limit", body: full[:limit-1], maxBodyHandler: "error", wantBody: full[:limit-1]},
+		{name: "error mode at limit", body: full, maxBodyHandler: "error", wantBody: full},
+		{name: "error mode over limit", body: full + "a", maxBodyHandler: "error", wantErr: true},
+		{name: "error mode over limit chunked", body: strings.Repeat("a", 4*limit), chunked: true, maxBodyHandler: "error", wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -793,8 +793,8 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 
 			cc := NewDefaultClientConfig()
 			cc.Endpoint = srv.URL
-			cc.ResponseBodyLimits.MaxSize = limit
-			cc.ResponseBodyLimits.MaxSizeHandler = tt.errOnExceed
+			cc.ResponseBody.GetOrInsertDefault().MaxSize = limit
+			cc.ResponseBody.GetOrInsertDefault().MaxSizeHandler = tt.maxBodyHandler
 			client, err := cc.ToClient(context.Background(), nil, componenttest.NewNopTelemetrySettings())
 			require.NoError(t, err)
 
@@ -816,7 +816,7 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 }
 
 func TestClientMaxResponseBodySizeDefault(t *testing.T) {
-	assert.Equal(t, int64(0), NewDefaultClientConfig().ResponseBodyLimits.MaxSize)
+	assert.False(t, NewDefaultClientConfig().ResponseBody.HasValue())
 }
 
 func TestClientMaxResponseBodySizeUnlimitedByDefault(t *testing.T) {
@@ -861,7 +861,7 @@ func TestMaxResponseBodySizeBypassedByMiddleware(t *testing.T) {
 	}
 
 	cc := NewDefaultClientConfig()
-	cc.ResponseBodyLimits.MaxSize = 16
+	cc.ResponseBody.GetOrInsertDefault().MaxSize = 16
 	cc.Middlewares = []configmiddleware.Config{{ID: id}}
 	client, err := cc.ToClient(context.Background(), map[component.ID]component.Component{id: mw}, componenttest.NewNopTelemetrySettings())
 	require.NoError(t, err)

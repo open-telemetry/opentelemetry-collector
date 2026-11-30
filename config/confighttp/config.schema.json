@@ -80,10 +80,6 @@
           "type": "string",
           "description": "Is the target URL to send data to (e.g.: http://some.url:9411/v1/traces)."
         },
-        "error_on_max_response_body_size": {
-          "type": "boolean",
-          "description": "Makes reading a response body that exceeds max_response_body_size return\nan error instead of truncating the body. Default is false.\n"
-        },
         "force_attempt_http2": {
           "type": "boolean",
           "description": "Controls whether the HTTP transport is forced to use the HTTP/2 protocol.\nBy default, this is set to true.\nNOTE: HTTP/2 does not support settings such as max_conns_per_host, max_idle_conns_per_host and max_idle_conns.\n",
@@ -131,10 +127,6 @@
           "type": "integer",
           "description": "Limits the total number of connections per host, including connections in the dialing,\nactive, and idle states. Default is 0 (unlimited).\n"
         },
-        "max_response_body_size": {
-          "type": "integer",
-          "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set error_on_max_response_body_size to\nreturn an error instead. Default is 0 (unlimited).\n"
-        },
         "middlewares": {
           "type": "array",
           "items": {
@@ -156,6 +148,20 @@
         "read_buffer_size": {
           "type": "integer",
           "description": "Is the read buffer size for the HTTP client. See http.Transport.ReadBufferSize.\nDefault is 0.\n"
+        },
+        "response_body": {
+          "type": "object",
+          "properties": {
+            "max_size": {
+              "type": "integer",
+              "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+            },
+            "max_size_handler": {
+              "type": "string",
+              "description": "Makes reading a response body that exceeds max_size return\nan error instead of truncating the body. Default is false.\n"
+            }
+          },
+          "description": "Defines settings for handling response body limits."
         },
         "timeout": {
           "type": "string",
@@ -339,6 +345,20 @@
           "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
         }
       }
+    },
+    "response_body": {
+      "type": "object",
+      "properties": {
+        "max_size": {
+          "type": "integer",
+          "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+        },
+        "max_size_handler": {
+          "type": "string",
+          "description": "Makes reading a response body that exceeds max_size return\nan error instead of truncating the body. Default is false.\n"
+        }
+      },
+      "description": "Defines settings for handling response body limits."
     },
     "server_config": {
       "type": "object",
