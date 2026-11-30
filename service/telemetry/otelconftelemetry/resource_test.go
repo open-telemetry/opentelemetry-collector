@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/x"
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 
@@ -104,7 +103,7 @@ func TestCreateResource(t *testing.T) {
 	})
 	t.Run("with resource attributes (new format)", func(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "extra.attr", Value: "value"},
 			{Name: "service.name", Value: "custom-service"},
 			{Name: "service.version", Value: "0.1.0"},
@@ -126,7 +125,7 @@ func TestCreateResource(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
 		customSchemaURL := "https://opentelemetry.io/schemas/1.39.0"
 		cfg.Resource.SchemaUrl = &customSchemaURL
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "service.name", Value: "test-service"},
 		}
 		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
@@ -182,7 +181,7 @@ func TestCreateResource(t *testing.T) {
 				{Service: xotelconf.ExperimentalServiceResourceDetector{}},
 			},
 		}
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "service.name", Value: "configured-service"},
 		}
 		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
@@ -222,7 +221,7 @@ func TestCreateResource(t *testing.T) {
 	})
 	t.Run("with typed attributes", func(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "bool.attr", Value: true},
 			{Name: "int64.attr", Value: int64(42)},
 			{Name: "int32.attr", Value: int32(-32)},
@@ -261,7 +260,7 @@ func TestCreateResource(t *testing.T) {
 	})
 	t.Run("with unsupported type", func(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "complex.attr", Value: complex(1, 2)},
 		}
 		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
@@ -382,10 +381,10 @@ func TestFactoryDoesNotCacheResourceAcrossConfigs(t *testing.T) {
 	factory := NewFactory()
 
 	cfg1 := createDefaultConfig().(*Config)
-	cfg1.Resource.Attributes = []config.AttributeNameValue{{Name: "service.name", Value: "svc-1"}}
+	cfg1.Resource.Attributes = []xotelconf.AttributeNameValue{{Name: "service.name", Value: "svc-1"}}
 
 	cfg2 := createDefaultConfig().(*Config)
-	cfg2.Resource.Attributes = []config.AttributeNameValue{{Name: "service.name", Value: "svc-2"}}
+	cfg2.Resource.Attributes = []xotelconf.AttributeNameValue{{Name: "service.name", Value: "svc-2"}}
 
 	res1, _, err := factory.CreateResource(t.Context(), telemetry.Settings{
 		BuildInfo: component.BuildInfo{Command: "otelcol", Version: "1.0.0"},

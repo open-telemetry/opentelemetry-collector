@@ -9,7 +9,6 @@ import (
 	"time"
 
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
-	configv120 "go.opentelemetry.io/contrib/otelconf/x"
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.uber.org/zap/zapcore"
 
@@ -17,10 +16,10 @@ import (
 	"go.opentelemetry.io/collector/confmap"
 )
 
-func headersV03ToV120(in []config.NameStringValuePair) []configv120.NameStringValuePair {
-	headers := make([]configv120.NameStringValuePair, 0, len(in))
+func headersV03ToV120(in []config.NameStringValuePair) []xotelconf.NameStringValuePair {
+	headers := make([]xotelconf.NameStringValuePair, 0, len(in))
 	for _, pair := range in {
-		headers = append(headers, configv120.NameStringValuePair{
+		headers = append(headers, xotelconf.NameStringValuePair{
 			Name:  pair.Name,
 			Value: pair.Value,
 		})
@@ -30,27 +29,27 @@ func headersV03ToV120(in []config.NameStringValuePair) []configv120.NameStringVa
 
 // tlsGrpcV03ToV120 returns nil when no TLS option is set, since otelconf rejects
 // an empty TLS block on exporters that would otherwise be configured as insecure.
-func tlsGrpcV03ToV120(ca, cert, key *string, insecure *bool) *configv120.GrpcTls {
+func tlsGrpcV03ToV120(ca, cert, key *string, insecure *bool) *xotelconf.GrpcTls {
 	if ca == nil && cert == nil && key == nil && insecure == nil {
 		return nil
 	}
-	return &configv120.GrpcTls{CaFile: ca, CertFile: cert, KeyFile: key, Insecure: insecure}
+	return &xotelconf.GrpcTls{CaFile: ca, CertFile: cert, KeyFile: key, Insecure: insecure}
 }
 
 // tlsHttpV03ToV120 returns nil when no TLS option is set, since otelconf rejects
 // a TLS block on plain http:// endpoints.
-func tlsHttpV03ToV120(ca, cert, key *string) *configv120.HttpTls {
+func tlsHttpV03ToV120(ca, cert, key *string) *xotelconf.HttpTls {
 	if ca == nil && cert == nil && key == nil {
 		return nil
 	}
-	return &configv120.HttpTls{CaFile: ca, CertFile: cert, KeyFile: key}
+	return &xotelconf.HttpTls{CaFile: ca, CertFile: cert, KeyFile: key}
 }
 
-func otlpGRPCV03ToV120(in *config.OTLP) *configv120.OTLPGrpcExporter {
+func otlpGRPCV03ToV120(in *config.OTLP) *xotelconf.OTLPGrpcExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPGrpcExporter{
+	return &xotelconf.OTLPGrpcExporter{
 		Compression: in.Compression,
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
@@ -59,11 +58,11 @@ func otlpGRPCV03ToV120(in *config.OTLP) *configv120.OTLPGrpcExporter {
 	}
 }
 
-func otlpHTTPV03ToV120(in *config.OTLP) *configv120.OTLPHttpExporter {
+func otlpHTTPV03ToV120(in *config.OTLP) *xotelconf.OTLPHttpExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPHttpExporter{
+	return &xotelconf.OTLPHttpExporter{
 		Compression: in.Compression,
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
@@ -72,11 +71,11 @@ func otlpHTTPV03ToV120(in *config.OTLP) *configv120.OTLPHttpExporter {
 	}
 }
 
-func otlpMetricGRPCV03ToV120(in *config.OTLPMetric) *configv120.OTLPGrpcMetricExporter {
+func otlpMetricGRPCV03ToV120(in *config.OTLPMetric) *xotelconf.OTLPGrpcMetricExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPGrpcMetricExporter{
+	return &xotelconf.OTLPGrpcMetricExporter{
 		Compression: in.Compression,
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
@@ -85,11 +84,11 @@ func otlpMetricGRPCV03ToV120(in *config.OTLPMetric) *configv120.OTLPGrpcMetricEx
 	}
 }
 
-func otlpMetricHTTPV03ToV120(in *config.OTLPMetric) *configv120.OTLPHttpMetricExporter {
+func otlpMetricHTTPV03ToV120(in *config.OTLPMetric) *xotelconf.OTLPHttpMetricExporter {
 	if in == nil {
 		return nil
 	}
-	return &configv120.OTLPHttpMetricExporter{
+	return &xotelconf.OTLPHttpMetricExporter{
 		Compression: in.Compression,
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
@@ -340,8 +339,7 @@ type LogsSamplingConfig struct {
 type ResourceConfigV030 struct {
 	config.Resource `mapstructure:",squash"`
 
-	DetectionDevelopment *xotelconf.ExperimentalResourceDetection `mapstructure:"detection/development,omitempty"`
-	LegacyAttributes     map[string]any                           `mapstructure:",remain"`
+	LegacyAttributes map[string]any `mapstructure:",remain"`
 }
 
 var _ confmap.Validator = (*ResourceConfigV030)(nil)
@@ -424,27 +422,27 @@ func (c LogsConfigV030) Marshal(conf *confmap.Conf) error {
 }
 
 func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error {
-	var readers []configv120.MetricReader
+	var readers []xotelconf.MetricReader
 	if v3.Readers != nil {
-		readers = make([]configv120.MetricReader, len(v3.Readers))
+		readers = make([]xotelconf.MetricReader, len(v3.Readers))
 	}
 	for idx, p := range v3.Readers {
-		readers[idx] = configv120.MetricReader{}
+		readers[idx] = xotelconf.MetricReader{}
 		if p.Periodic != nil {
 			var protocol string
 			if p.Periodic.Exporter.OTLP != nil && p.Periodic.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Periodic.Exporter.OTLP.Protocol
 			}
-			readers[idx].Periodic = &configv120.PeriodicMetricReader{
+			readers[idx].Periodic = &xotelconf.PeriodicMetricReader{
 				Interval: p.Periodic.Interval,
 				Timeout:  p.Periodic.Timeout,
-				Exporter: configv120.PushMetricExporter{
+				Exporter: xotelconf.PushMetricExporter{
 					// OTLP:                 otlpMetricV02ToV03(p.Periodic.Exporter.OTLP),
 					AdditionalProperties: p.Periodic.Exporter.AdditionalProperties,
 				},
 			}
 			if p.Periodic.Exporter.Console != nil {
-				readers[idx].Periodic.Exporter.Console = &configv120.ConsoleMetricExporter{}
+				readers[idx].Periodic.Exporter.Console = &xotelconf.ConsoleMetricExporter{}
 			}
 			switch protocol {
 			case "grpc":
@@ -458,8 +456,8 @@ func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error
 			if err != nil {
 				return err
 			}
-			readers[idx].Pull = &configv120.PullMetricReader{
-				Exporter: configv120.PullMetricExporter{
+			readers[idx].Pull = &xotelconf.PullMetricReader{
+				Exporter: xotelconf.PullMetricExporter{
 					PrometheusDevelopment: prom,
 					AdditionalProperties:  p.Pull.Exporter.AdditionalProperties,
 				},
@@ -482,53 +480,53 @@ func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error
 // exactly when both are set (underscore_escaping_without_suffixes) or both
 // are unset (underscore_escaping_with_suffixes). A mixed setting is mapped
 // to with_suffixes.
-func prometheusV03ToV120(in *config.Prometheus) (*configv120.ExperimentalPrometheusMetricExporter, error) {
+func prometheusV03ToV120(in *config.Prometheus) (*xotelconf.ExperimentalPrometheusMetricExporter, error) {
 	if in == nil {
 		return nil, nil
 	}
-	out := &configv120.ExperimentalPrometheusMetricExporter{
-		Host:             configv120.ExperimentalPrometheusMetricExporterHost(in.Host),
-		Port:             configv120.ExperimentalPrometheusMetricExporterPort(in.Port),
-		WithoutScopeInfo: configv120.ExperimentalPrometheusMetricExporterWithoutScopeInfo(in.WithoutScopeInfo),
+	out := &xotelconf.ExperimentalPrometheusMetricExporter{
+		Host:             xotelconf.ExperimentalPrometheusMetricExporterHost(in.Host),
+		Port:             xotelconf.ExperimentalPrometheusMetricExporterPort(in.Port),
+		WithoutScopeInfo: xotelconf.ExperimentalPrometheusMetricExporterWithoutScopeInfo(in.WithoutScopeInfo),
 	}
 	if in.WithResourceConstantLabels != nil {
-		labels, err := convertViaJSON[*configv120.IncludeExclude](in.WithResourceConstantLabels)
+		labels, err := convertViaJSON[*xotelconf.IncludeExclude](in.WithResourceConstantLabels)
 		if err != nil {
 			return nil, fmt.Errorf("converting with_resource_constant_labels: %w", err)
 		}
 		out.WithResourceConstantLabels = labels
 	}
-	strategy := configv120.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithSuffixes
+	strategy := xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithSuffixes
 	if in.WithoutUnits != nil && *in.WithoutUnits && in.WithoutTypeSuffix != nil && *in.WithoutTypeSuffix {
-		strategy = configv120.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes
+		strategy = xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes
 	}
 	out.TranslationStrategy = &strategy
 	return out, nil
 }
 
 func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
-	var processors []configv120.LogRecordProcessor
+	var processors []xotelconf.LogRecordProcessor
 	if v3.Processors != nil {
-		processors = make([]configv120.LogRecordProcessor, len(v3.Processors))
+		processors = make([]xotelconf.LogRecordProcessor, len(v3.Processors))
 	}
 	for idx, p := range v3.Processors {
-		processors[idx] = configv120.LogRecordProcessor{}
+		processors[idx] = xotelconf.LogRecordProcessor{}
 		if p.Batch != nil {
 			var protocol string
 			if p.Batch.Exporter.OTLP != nil && p.Batch.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Batch.Exporter.OTLP.Protocol
 			}
-			processors[idx].Batch = &configv120.BatchLogRecordProcessor{
+			processors[idx].Batch = &xotelconf.BatchLogRecordProcessor{
 				ExportTimeout:      p.Batch.ExportTimeout,
 				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
 				MaxQueueSize:       p.Batch.MaxQueueSize,
 				ScheduleDelay:      p.Batch.ScheduleDelay,
-				Exporter: configv120.LogRecordExporter{
+				Exporter: xotelconf.LogRecordExporter{
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
 			if p.Batch.Exporter.Console != nil {
-				processors[idx].Batch.Exporter.Console = configv120.ConsoleExporter(p.Batch.Exporter.Console)
+				processors[idx].Batch.Exporter.Console = xotelconf.ConsoleExporter(p.Batch.Exporter.Console)
 			}
 			switch protocol {
 			case "grpc":
@@ -542,13 +540,13 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 			if p.Simple.Exporter.OTLP != nil && p.Simple.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Simple.Exporter.OTLP.Protocol
 			}
-			processors[idx].Simple = &configv120.SimpleLogRecordProcessor{
-				Exporter: configv120.LogRecordExporter{
+			processors[idx].Simple = &xotelconf.SimpleLogRecordProcessor{
+				Exporter: xotelconf.LogRecordExporter{
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
 			if p.Simple.Exporter.Console != nil {
-				processors[idx].Simple.Exporter.Console = configv120.ConsoleExporter(p.Simple.Exporter.Console)
+				processors[idx].Simple.Exporter.Console = xotelconf.ConsoleExporter(p.Simple.Exporter.Console)
 			}
 			switch protocol {
 			case "grpc":
@@ -573,12 +571,12 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 }
 
 func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
-	var processors []configv120.SpanProcessor
+	var processors []xotelconf.SpanProcessor
 	if v3.Processors != nil {
-		processors = make([]configv120.SpanProcessor, len(v3.Processors))
+		processors = make([]xotelconf.SpanProcessor, len(v3.Processors))
 	}
 	for idx, p := range v3.Processors {
-		processors[idx] = configv120.SpanProcessor{}
+		processors[idx] = xotelconf.SpanProcessor{}
 		if p.Batch != nil {
 			var protocol string
 			if p.Batch.Exporter.OTLP != nil && p.Batch.Exporter.OTLP.Protocol != nil {
@@ -587,17 +585,17 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 			if p.Batch.Exporter.Zipkin != nil {
 				return errors.New("zipkin exporter is no longer supported, please update your configuration")
 			}
-			processors[idx].Batch = &configv120.BatchSpanProcessor{
+			processors[idx].Batch = &xotelconf.BatchSpanProcessor{
 				ExportTimeout:      p.Batch.ExportTimeout,
 				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
 				MaxQueueSize:       p.Batch.MaxQueueSize,
 				ScheduleDelay:      p.Batch.ScheduleDelay,
-				Exporter: configv120.SpanExporter{
+				Exporter: xotelconf.SpanExporter{
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
 			if p.Batch.Exporter.Console != nil {
-				processors[idx].Batch.Exporter.Console = configv120.ConsoleExporter(p.Batch.Exporter.Console)
+				processors[idx].Batch.Exporter.Console = xotelconf.ConsoleExporter(p.Batch.Exporter.Console)
 			}
 			switch protocol {
 			case "grpc":
@@ -614,13 +612,13 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 			if p.Simple.Exporter.OTLP != nil && p.Simple.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Simple.Exporter.OTLP.Protocol
 			}
-			processors[idx].Simple = &configv120.SimpleSpanProcessor{
-				Exporter: configv120.SpanExporter{
+			processors[idx].Simple = &xotelconf.SimpleSpanProcessor{
+				Exporter: xotelconf.SpanExporter{
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
 			if p.Simple.Exporter.Console != nil {
-				processors[idx].Simple.Exporter.Console = configv120.ConsoleExporter(p.Simple.Exporter.Console)
+				processors[idx].Simple.Exporter.Console = xotelconf.ConsoleExporter(p.Simple.Exporter.Console)
 			}
 			switch protocol {
 			case "grpc":

@@ -12,7 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	"go.uber.org/zap"
@@ -42,7 +42,7 @@ func TestCreateTracerProvider(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Propagators = []string{"b3", "tracecontext"}
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, schemaURL, err := createResource(t.Context(), telemetry.Settings{
 		BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"},
@@ -76,9 +76,9 @@ func TestCreateTracerProvider_Invalid(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Logs.Level = zapcore.FatalLevel
 	cfg.Metrics.Level = configtelemetry.LevelNone
-	cfg.Traces.Processors = []config.SpanProcessor{{
-		Simple: &config.SimpleSpanProcessor{
-			Exporter: config.SpanExporter{ /* no exporter configured */ },
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{{
+		Simple: &xotelconf.SimpleSpanProcessor{
+			Exporter: xotelconf.SpanExporter{ /* no exporter configured */ },
 		},
 	}}
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -106,7 +106,7 @@ func TestCreateTracerProvider_Propagators(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Propagators = []string{"b3", "tracecontext"}
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{
 		BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"},
@@ -145,7 +145,7 @@ func TestCreateTracerProvider_InvalidPropagator(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Propagators = []string{"invalid"}
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -166,7 +166,7 @@ func TestCreateTracerProvider_020MigrationWarning(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.MigratedFromV02 = true
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -196,7 +196,7 @@ func TestCreateTracerProvider_NoMigrationWarning(t *testing.T) {
 	core, observedLogs := observer.New(zapcore.DebugLevel)
 
 	cfg := createDefaultConfig().(*Config)
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -265,7 +265,7 @@ func TestCreateTracerProvider_Disabled(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Level = configtelemetry.LevelNone
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	core, observedLogs := observer.New(zapcore.DebugLevel)
 
@@ -297,11 +297,11 @@ func TestCreateTracerProvider_Disabled(t *testing.T) {
 	assert.Equal(t, 0, received)
 }
 
-func newOTLPSimpleSpanProcessor(srv *httptest.Server) config.SpanProcessor {
-	return config.SpanProcessor{
-		Simple: &config.SimpleSpanProcessor{
-			Exporter: config.SpanExporter{
-				OTLPHttp: &config.OTLPHttpExporter{
+func newOTLPSimpleSpanProcessor(srv *httptest.Server) xotelconf.SpanProcessor {
+	return xotelconf.SpanProcessor{
+		Simple: &xotelconf.SimpleSpanProcessor{
+			Exporter: xotelconf.SpanExporter{
+				OTLPHttp: &xotelconf.OTLPHttpExporter{
 					Endpoint: new(srv.URL),
 				},
 			},

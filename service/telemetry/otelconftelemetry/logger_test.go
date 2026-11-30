@@ -16,7 +16,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -62,10 +62,10 @@ func TestCreateLogger(t *testing.T) {
 					DisableCaller:     true,
 					DisableStacktrace: true,
 					InitialFields:     map[string]any{"fieldKey": "filed-value"},
-					Processors: []config.LogRecordProcessor{
+					Processors: []xotelconf.LogRecordProcessor{
 						{
-							Batch: &config.BatchLogRecordProcessor{
-								Exporter: config.LogRecordExporter{
+							Batch: &xotelconf.BatchLogRecordProcessor{
+								Exporter: xotelconf.LogRecordExporter{
 									/* no exporter configured */
 								},
 							},
@@ -98,11 +98,11 @@ func TestCreateLogger(t *testing.T) {
 					DisableCaller:     true,
 					DisableStacktrace: true,
 					InitialFields:     map[string]any{"fieldKey": "filed-value"},
-					Processors: []config.LogRecordProcessor{
+					Processors: []xotelconf.LogRecordProcessor{
 						{
-							Batch: &config.BatchLogRecordProcessor{
-								Exporter: config.LogRecordExporter{
-									Console: config.ConsoleExporter{},
+							Batch: &xotelconf.BatchLogRecordProcessor{
+								Exporter: xotelconf.LogRecordExporter{
+									Console: xotelconf.ConsoleExporter{},
 								},
 							},
 						},
@@ -225,8 +225,8 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Version: "1.0.0",
 			},
 			resourceConfig: migration.ResourceConfigV120{
-				Resource: config.Resource{
-					Attributes: []config.AttributeNameValue{
+				Resource: xotelconf.Resource{
+					Attributes: []xotelconf.AttributeNameValue{
 						{Name: "service.name", Value: "custom-service"},
 					},
 				},
@@ -244,8 +244,8 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Version: "1.0.0",
 			},
 			resourceConfig: migration.ResourceConfigV120{
-				Resource: config.Resource{
-					Attributes: []config.AttributeNameValue{
+				Resource: xotelconf.Resource{
+					Attributes: []xotelconf.AttributeNameValue{
 						{Name: "service.version", Value: "2.0.0"},
 					},
 				},
@@ -263,8 +263,8 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Version: "1.0.0",
 			},
 			resourceConfig: migration.ResourceConfigV120{
-				Resource: config.Resource{
-					Attributes: []config.AttributeNameValue{
+				Resource: xotelconf.Resource{
+					Attributes: []xotelconf.AttributeNameValue{
 						{Name: "custom.field", Value: "custom-value"},
 					},
 				},
@@ -304,7 +304,7 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Version: "1.0.0",
 			},
 			resourceConfig: migration.ResourceConfigV120{
-				Resource: config.Resource{
+				Resource: xotelconf.Resource{
 					SchemaUrl: new(semconv.SchemaURL),
 				},
 			},
@@ -557,10 +557,10 @@ func newOTLPLogger(t *testing.T, level zapcore.Level, handler func(plogotlp.Expo
 	srv := createLogsBackend(t, "/v1/logs", handler)
 	t.Cleanup(srv.Close)
 
-	processors := []config.LogRecordProcessor{{
-		Simple: &config.SimpleLogRecordProcessor{
-			Exporter: config.LogRecordExporter{
-				OTLPHttp: &config.OTLPHttpExporter{
+	processors := []xotelconf.LogRecordProcessor{{
+		Simple: &xotelconf.SimpleLogRecordProcessor{
+			Exporter: xotelconf.LogRecordExporter{
+				OTLPHttp: &xotelconf.OTLPHttpExporter{
 					Endpoint: new(srv.URL),
 				},
 			},
@@ -576,8 +576,8 @@ func newOTLPLogger(t *testing.T, level zapcore.Level, handler func(plogotlp.Expo
 			// written to the OTLP processor
 		},
 		Resource: migration.ResourceConfigV120{
-			Resource: config.Resource{
-				Attributes: []config.AttributeNameValue{
+			Resource: xotelconf.Resource{
+				Attributes: []xotelconf.AttributeNameValue{
 					{Name: "service.name", Value: service},
 					{Name: "service.version", Value: version},
 					{Name: testAttribute, Value: testValue},
@@ -639,10 +639,10 @@ func TestLogAttributeInjection(t *testing.T) {
 			// The SDK adds default resource attributes that would otherwise be
 			// injected into every console log record.
 			DisableZapResource: true,
-			Processors: []config.LogRecordProcessor{{
-				Simple: &config.SimpleLogRecordProcessor{
-					Exporter: config.LogRecordExporter{
-						OTLPHttp: &config.OTLPHttpExporter{
+			Processors: []xotelconf.LogRecordProcessor{{
+				Simple: &xotelconf.SimpleLogRecordProcessor{
+					Exporter: xotelconf.LogRecordExporter{
+						OTLPHttp: &xotelconf.OTLPHttpExporter{
 							// Send OTLP logs to the mock backend
 							Endpoint: new(srv.URL),
 						},

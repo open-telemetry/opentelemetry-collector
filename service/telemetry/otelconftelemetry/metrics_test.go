@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	configv030 "go.opentelemetry.io/contrib/otelconf/v0.3.0"
-	config "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"go.uber.org/zap"
@@ -95,17 +95,17 @@ func TestCreateMeterProvider(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
 		cfg.Metrics = MetricsConfig{
 			Level: configtelemetry.LevelDetailed,
-			MeterProvider: config.MeterProvider{
-				Readers: []config.MetricReader{{
-					Pull: &config.PullMetricReader{
-						Exporter: config.PullMetricExporter{PrometheusDevelopment: prom},
+			MeterProvider: xotelconf.MeterProvider{
+				Readers: []xotelconf.MetricReader{{
+					Pull: &xotelconf.PullMetricReader{
+						Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: prom},
 					},
 				}},
 			},
 		}
 		cfg.Resource = migration.ResourceConfigV120{
-			Resource: config.Resource{
-				Attributes: []config.AttributeNameValue{
+			Resource: xotelconf.Resource{
+				Attributes: []xotelconf.AttributeNameValue{
 					{Name: "service.name", Value: "otelcol"},
 					{Name: "service.version", Value: "latest"},
 					{Name: "service.instance.id", Value: testInstanceID},
@@ -216,8 +216,8 @@ func TestCreateMeterProvider_020MigrationWarning(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Metrics.MigratedFromV02 = true
-	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -243,8 +243,8 @@ func TestCreateMeterProvider_NoMigrationWarning(t *testing.T) {
 	core, observedLogs := observer.New(zapcore.DebugLevel)
 
 	cfg := createDefaultConfig().(*Config)
-	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -266,9 +266,9 @@ func TestCreateMeterProvider_Invalid(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Logs.Level = zapcore.FatalLevel
 	cfg.Traces.Level = configtelemetry.LevelNone
-	cfg.Metrics.Readers = []config.MetricReader{{
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
 		// Invalid -- no exporter defined
-		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{}},
+		Periodic: &xotelconf.PeriodicMetricReader{Exporter: xotelconf.PushMetricExporter{}},
 	}}
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -289,9 +289,9 @@ func TestCreateMeterProvider_MissingResource(t *testing.T) {
 
 func TestCreateMeterProvider_Disabled(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
-	cfg.Metrics.Readers = []config.MetricReader{{
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
 		// Invalid -- no exporter defined
-		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{}},
+		Periodic: &xotelconf.PeriodicMetricReader{Exporter: xotelconf.PushMetricExporter{}},
 	}}
 
 	core, observedLogs := observer.New(zapcore.DebugLevel)
@@ -329,8 +329,8 @@ func TestCreateMeterProvider_Disabled(t *testing.T) {
 func TestInstrumentEnabled(t *testing.T) {
 	prom := promtest.GetAvailableLocalAddressPrometheus(t)
 	cfg := createDefaultConfig().(*Config)
-	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: prom}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: prom}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -383,7 +383,7 @@ func TestInstrumentEnabled(t *testing.T) {
 
 func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 	type testcase struct {
-		configuredViews    []config.View
+		configuredViews    []xotelconf.View
 		expectedMeterNames []string
 	}
 
@@ -407,13 +407,13 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 			expectedMeterNames: []string{"b", "c"},
 		},
 		"configured_views": {
-			configuredViews: []config.View{{
-				Selector: config.ViewSelector{
+			configuredViews: []xotelconf.View{{
+				Selector: xotelconf.ViewSelector{
 					MeterName: new("b"),
 				},
-				Stream: config.ViewStream{
-					Aggregation: &config.Aggregation{
-						Drop: config.DropAggregation{},
+				Stream: xotelconf.ViewStream{
+					Aggregation: &xotelconf.Aggregation{
+						Drop: xotelconf.DropAggregation{},
 					},
 				},
 			}},
@@ -435,10 +435,10 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 			cfg := createDefaultConfig().(*Config)
 			cfg.Metrics.Level = configtelemetry.LevelDetailed
 			cfg.Metrics.Views = tc.configuredViews
-			cfg.Metrics.Readers = []config.MetricReader{{
-				Periodic: &config.PeriodicMetricReader{
-					Exporter: config.PushMetricExporter{
-						OTLPHttp: &config.OTLPHttpMetricExporter{
+			cfg.Metrics.Readers = []xotelconf.MetricReader{{
+				Periodic: &xotelconf.PeriodicMetricReader{
+					Exporter: xotelconf.PushMetricExporter{
+						OTLPHttp: &xotelconf.OTLPHttpMetricExporter{
 							Endpoint: new(srv.URL),
 						},
 					},

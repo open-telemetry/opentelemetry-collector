@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	otelconf "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/contrib/propagators/b3"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
@@ -59,7 +59,7 @@ func createTracerProvider(
 	}
 	otel.SetTextMapPropagator(propagator)
 
-	sdk, err := otelconf.NewSDK(otelconf.WithContext(ctx), otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
+	sdk, err := xotelconf.NewSDK(xotelconf.WithContext(ctx), xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
 		Resource:       resourceConfig,
 		TracerProvider: &cfg.Traces.TracerProvider,
 	}))

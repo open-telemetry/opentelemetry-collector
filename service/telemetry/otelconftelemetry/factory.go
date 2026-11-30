@@ -7,7 +7,7 @@ import (
 	"time"
 
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
-	configv120 "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap/zapcore"
 
@@ -50,12 +50,12 @@ func createDefaultConfig() component.Config {
 		},
 		Metrics: MetricsConfig{
 			Level: configtelemetry.LevelNormal,
-			MeterProvider: configv120.MeterProvider{
-				Readers: []configv120.MetricReader{
+			MeterProvider: xotelconf.MeterProvider{
+				Readers: []xotelconf.MetricReader{
 					{
-						Pull: &configv120.PullMetricReader{Exporter: configv120.PullMetricExporter{PrometheusDevelopment: &configv120.ExperimentalPrometheusMetricExporter{
+						Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: &xotelconf.ExperimentalPrometheusMetricExporter{
 							WithoutScopeInfo:    new(true),
-							TranslationStrategy: new(configv120.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes),
+							TranslationStrategy: new(xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes),
 							Host:                new("localhost"),
 							Port:                new(8888),
 						}}},
@@ -64,7 +64,7 @@ func createDefaultConfig() component.Config {
 			},
 		},
 		Resource: ResourceConfig{
-			Resource: configv120.Resource{
+			Resource: xotelconf.Resource{
 				SchemaUrl: new(semconv.SchemaURL),
 			},
 		},

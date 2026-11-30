@@ -8,7 +8,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	otelconf "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 	otelsdkresource "go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -33,9 +33,9 @@ var defaultAttributeValues = func(buildInfo component.BuildInfo) (map[string]str
 	}, nil
 }
 
-var newExperimentalSDK = otelconf.NewSDK
+var newExperimentalSDK = xotelconf.NewSDK
 
-func createInitialResourceConfig(buildInfo component.BuildInfo, cfg *ResourceConfig) (*otelconf.Resource, error) {
+func createInitialResourceConfig(buildInfo component.BuildInfo, cfg *ResourceConfig) (*xotelconf.Resource, error) {
 	defaults, err := defaultAttributeValues(buildInfo)
 	if err != nil {
 		return nil, err
@@ -43,13 +43,13 @@ func createInitialResourceConfig(buildInfo component.BuildInfo, cfg *ResourceCon
 
 	sdkCfg := cfg.Resource
 	maxAttributes := len(cfg.Attributes) + len(cfg.LegacyAttributes) + len(defaults)
-	sdkCfg.Attributes = make([]otelconf.AttributeNameValue, 0, maxAttributes)
+	sdkCfg.Attributes = make([]xotelconf.AttributeNameValue, 0, maxAttributes)
 
 	for name, value := range defaults {
 		if _, ok := cfg.LegacyAttributes[name]; ok {
 			continue
 		}
-		sdkCfg.Attributes = append(sdkCfg.Attributes, otelconf.AttributeNameValue{
+		sdkCfg.Attributes = append(sdkCfg.Attributes, xotelconf.AttributeNameValue{
 			Name:  name,
 			Value: value,
 		})
@@ -59,7 +59,7 @@ func createInitialResourceConfig(buildInfo component.BuildInfo, cfg *ResourceCon
 		if value == nil {
 			continue
 		}
-		sdkCfg.Attributes = append(sdkCfg.Attributes, otelconf.AttributeNameValue{
+		sdkCfg.Attributes = append(sdkCfg.Attributes, xotelconf.AttributeNameValue{
 			Name:  key,
 			Value: value,
 		})
@@ -79,7 +79,7 @@ func createResource(
 	if err != nil {
 		return pcommon.Resource{}, "", err
 	}
-	sdk, err := otelconf.NewSDK(otelconf.WithContext(ctx), otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
+	sdk, err := xotelconf.NewSDK(xotelconf.WithContext(ctx), xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
 		Resource: sdkCfg,
 	}))
 	if err != nil {
@@ -153,26 +153,26 @@ func putSDKAttribute(attrs pcommon.Map, key string, value attribute.Value) {
 	}
 }
 
-func newDetectionResourceSDK(ctx context.Context, detection *otelconf.ExperimentalResourceDetection) (otelconf.SDK, error) {
+func newDetectionResourceSDK(ctx context.Context, detection *xotelconf.ExperimentalResourceDetection) (xotelconf.SDK, error) {
 	return newExperimentalSDK(
-		otelconf.WithContext(ctx),
-		otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
-			Resource: &otelconf.Resource{DetectionDevelopment: detection},
+		xotelconf.WithContext(ctx),
+		xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
+			Resource: &xotelconf.Resource{DetectionDevelopment: detection},
 		}),
 	)
 }
 
-func createFixedResourceConfig(res *pcommon.Resource, schemaURL string) (*otelconf.Resource, error) {
+func createFixedResourceConfig(res *pcommon.Resource, schemaURL string) (*xotelconf.Resource, error) {
 	if res == nil {
 		return nil, errMissingCollectorResource
 	}
 
-	providerConfig := &otelconf.Resource{
-		Attributes: make([]otelconf.AttributeNameValue, 0, res.Attributes().Len()),
+	providerConfig := &xotelconf.Resource{
+		Attributes: make([]xotelconf.AttributeNameValue, 0, res.Attributes().Len()),
 	}
 
 	res.Attributes().Range(func(key string, value pcommon.Value) bool {
-		providerConfig.Attributes = append(providerConfig.Attributes, otelconf.AttributeNameValue{
+		providerConfig.Attributes = append(providerConfig.Attributes, xotelconf.AttributeNameValue{
 			Name:  key,
 			Value: value.AsRaw(),
 		})

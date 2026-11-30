@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/x"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.uber.org/zap"
 
 	"go.opentelemetry.io/collector/component"
@@ -73,10 +73,10 @@ func TestConfig(t *testing.T) {
 					Initial:    234,
 					Thereafter: 567,
 				}
-				cfg.Logs.Processors = []config.LogRecordProcessor{{
-					Batch: &config.BatchLogRecordProcessor{
-						Exporter: config.LogRecordExporter{
-							Console: config.ConsoleExporter{},
+				cfg.Logs.Processors = []xotelconf.LogRecordProcessor{{
+					Batch: &xotelconf.BatchLogRecordProcessor{
+						Exporter: xotelconf.LogRecordExporter{
+							Console: xotelconf.ConsoleExporter{},
 						},
 					},
 				}}
@@ -88,7 +88,7 @@ func TestConfig(t *testing.T) {
 				cfg := createDefaultConfig().(*Config)
 				cfg.Metrics.MigratedFromV03 = true
 				cfg.Metrics.Level = configtelemetry.LevelNone
-				cfg.Metrics.Readers = []config.MetricReader{}
+				cfg.Metrics.Readers = []xotelconf.MetricReader{}
 				return cfg
 			}(),
 		},
@@ -107,11 +107,11 @@ func TestConfig(t *testing.T) {
 				host := "[::0]"
 				cfg.Logs.MigratedFromV03 = true
 				cfg.Metrics.MigratedFromV03 = true
-				cfg.Metrics.Readers = []config.MetricReader{
+				cfg.Metrics.Readers = []xotelconf.MetricReader{
 					{
-						Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: &config.ExperimentalPrometheusMetricExporter{
+						Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: &xotelconf.ExperimentalPrometheusMetricExporter{
 							WithoutScopeInfo:    new(true),
-							TranslationStrategy: new(config.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes),
+							TranslationStrategy: new(xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes),
 							Host:                &host,
 							Port:                new(8888),
 						}}},
@@ -154,8 +154,8 @@ func TestConfig(t *testing.T) {
 func TestConfigMarshalResource(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Resource = migration.ResourceConfigV120{
-		Resource: config.Resource{
-			Attributes: []config.AttributeNameValue{
+		Resource: xotelconf.Resource{
+			Attributes: []xotelconf.AttributeNameValue{
 				{Name: "service.name", Value: "custom-service"},
 			},
 		},
@@ -251,7 +251,7 @@ func TestConfigUnmarshal_V1SchemaGate(t *testing.T) {
 			assert.Equal(t, "0.0.0.0", *prom.Host)
 			assert.Equal(t, 9999, *prom.Port)
 			require.NotNil(t, prom.TranslationStrategy)
-			assert.Equal(t, config.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes, *prom.TranslationStrategy)
+			assert.Equal(t, xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes, *prom.TranslationStrategy)
 
 			require.Len(t, cfg.Traces.Processors, 1)
 			require.NotNil(t, cfg.Traces.Processors[0].Simple.Exporter.OTLPHttp)
