@@ -19,7 +19,7 @@ func convertViaJSON[Out, In any](in In) (Out, error) {
 	if err != nil {
 		return out, err
 	}
-	if err = json.Unmarshal(b, &out); err != nil {
+	if err := json.Unmarshal(b, &out); err != nil {
 		return out, err
 	}
 	return out, nil
@@ -84,19 +84,5 @@ func (c *MetricsConfigV120) FromV030(v3 MetricsConfigV030) error {
 	}
 	c.MigratedFromV02 = v3.MigratedFromV02
 	c.MigratedFromV03 = true
-	return nil
-}
-
-// FromV030 sets c from the equivalent v0.3.0 configuration.
-func (c *ResourceConfigV120) FromV030(v3 ResourceConfigV030) error {
-	attrs, err := convertViaJSON[[]xotelconf.AttributeNameValue](v3.Attributes)
-	if err != nil {
-		return fmt.Errorf("converting resource attributes: %w", err)
-	}
-	c.Attributes = attrs
-	c.SchemaUrl = xotelconf.ResourceSchemaUrl(v3.SchemaUrl)
-	c.AttributesList = xotelconf.ResourceAttributesList(v3.AttributesList)
-	c.DetectionDevelopment = v3.DetectionDevelopment
-	c.LegacyAttributes = v3.LegacyAttributes
 	return nil
 }

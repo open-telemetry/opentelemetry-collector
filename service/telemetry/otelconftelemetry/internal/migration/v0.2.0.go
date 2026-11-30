@@ -86,12 +86,7 @@ func otlpGRPCV02ToV120(in *configv02.OTLP) *xotelconf.OTLPGrpcExporter {
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &xotelconf.GrpcTls{
-			CaFile:   in.Certificate,
-			CertFile: in.ClientCertificate,
-			KeyFile:  in.ClientKey,
-			Insecure: in.Insecure,
-		},
+		Tls:         tlsGrpcV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey, in.Insecure),
 	}
 }
 
@@ -104,11 +99,7 @@ func otlpHTTPV02ToV120(in *configv02.OTLP) *xotelconf.OTLPHttpExporter {
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &xotelconf.HttpTls{
-			CaFile:   in.Certificate,
-			CertFile: in.ClientCertificate,
-			KeyFile:  in.ClientKey,
-		},
+		Tls:         tlsHTTPV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
 	}
 }
 
@@ -138,12 +129,7 @@ func otlpMetricGRPCV02ToV120(in *configv02.OTLPMetric) *xotelconf.OTLPGrpcMetric
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &xotelconf.GrpcTls{
-			CaFile:   in.Certificate,
-			CertFile: in.ClientCertificate,
-			KeyFile:  in.ClientKey,
-			Insecure: in.Insecure,
-		},
+		Tls:         tlsGrpcV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey, in.Insecure),
 	}
 }
 
@@ -156,11 +142,7 @@ func otlpMetricHTTPV02ToV120(in *configv02.OTLPMetric) *xotelconf.OTLPHttpMetric
 		Endpoint:    &in.Endpoint,
 		Headers:     headersV02ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &xotelconf.HttpTls{
-			CaFile:   in.Certificate,
-			CertFile: in.ClientCertificate,
-			KeyFile:  in.ClientKey,
-		},
+		Tls:         tlsHTTPV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
 	}
 }
 
@@ -375,7 +357,6 @@ func metricsConfigV02ToV120(v2 metricsConfigV020, v120 *MetricsConfigV120) error
 			case "http/protobuf":
 				readers[idx].Periodic.Exporter.OTLPHttp = otlpMetricHTTPV02ToV120(p.Periodic.Exporter.OTLP)
 			}
-
 		}
 		if p.Pull != nil {
 			readers[idx].Pull = &xotelconf.PullMetricReader{

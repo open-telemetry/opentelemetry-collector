@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 
 	"go.opentelemetry.io/collector/confmap"
@@ -305,4 +306,49 @@ func TestResourceConfigV030UnmarshalDeclarativeFormat(t *testing.T) {
 		require.NoError(t, conf.Unmarshal(&cfg))
 		require.NoError(t, confmap.Validate(&cfg))
 	})
+}
+
+func TestOTLPV03ToV120_TLS(t *testing.T) {
+	endpoint := "http://127.0.0.1:4317"
+	plain := &config.OTLP{Endpoint: &endpoint}
+	withCA := &config.OTLP{Endpoint: &endpoint, Certificate: new("ca.pem")}
+	plainMetric := &config.OTLPMetric{Endpoint: &endpoint}
+	withCAMetric := &config.OTLPMetric{Endpoint: &endpoint, Certificate: new("ca.pem")}
+
+	// otelconf rejects a TLS block on plain http:// endpoints, so no TLS block
+	// may be emitted unless an option is set.
+	assert.Nil(t, otlpHTTPV03ToV120(plain).Tls)
+	assert.Nil(t, otlpGRPCV03ToV120(plain).Tls)
+	assert.Nil(t, otlpMetricHTTPV03ToV120(plainMetric).Tls)
+	assert.Nil(t, otlpMetricGRPCV03ToV120(plainMetric).Tls)
+
+	assert.Equal(t, "ca.pem", *otlpHTTPV03ToV120(withCA).Tls.CaFile)
+	assert.Equal(t, "ca.pem", *otlpGRPCV03ToV120(withCA).Tls.CaFile)
+	assert.Equal(t, "ca.pem", *otlpMetricHTTPV03ToV120(withCAMetric).Tls.CaFile)
+	assert.Equal(t, "ca.pem", *otlpMetricGRPCV03ToV120(withCAMetric).Tls.CaFile)
+
+	// insecure alone is enough to require a gRPC TLS block
+	insecure := &config.OTLP{Endpoint: &endpoint, Insecure: new(true)}
+	require.NotNil(t, otlpGRPCV03ToV120(insecure).Tls)
+	assert.True(t, *otlpGRPCV03ToV120(insecure).Tls.Insecure)
+
+	assert.Nil(t, otlpHTTPV03ToV120(nil))
+	assert.Nil(t, otlpGRPCV03ToV120(nil))
+}
+
+func TestUnmarshalTracesConfigV120FromV030_NoEmptyTLS(t *testing.T) {
+	cm := confmap.NewFromStringMap(map[string]any{
+		"processors": []any{map[string]any{"simple": map[string]any{"exporter": map[string]any{
+			"otlp": map[string]any{"protocol": "http/protobuf", "endpoint": "http://127.0.0.1:4318"},
+		}}}},
+	})
+	var cfg TracesConfigV120
+	require.NoError(t, cm.Unmarshal(&cfg))
+	require.Len(t, cfg.Processors, 1)
+	exp := cfg.Processors[0].Simple.Exporter.OTLPHttp
+	require.NotNil(t, exp)
+	assert.Equal(t, "http://127.0.0.1:4318", *exp.Endpoint)
+	assert.Nil(t, exp.Tls)
+	// the otlp shape is shared by v0.2.0 and v0.3.0, either legacy path is valid
+	assert.True(t, cfg.MigratedFromV02 || cfg.MigratedFromV03)
 }
