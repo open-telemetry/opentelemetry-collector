@@ -878,6 +878,32 @@ func TestProcessorPartialReloadEnabled(t *testing.T) {
 	}
 }
 
+func TestExporterPartialReloadEnabled(t *testing.T) {
+	// Both the master gate and the exporter phase gate must be enabled.
+	cases := []struct {
+		name     string
+		master   bool
+		exporter bool
+		want     bool
+	}{
+		{"both disabled", false, false, false},
+		{"master only", true, false, false},
+		{"exporter only", false, true, false},
+		{"both enabled", true, true, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReload", tc.master))
+			require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReloadExporters", tc.exporter))
+			defer func() {
+				require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReload", false))
+				require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReloadExporters", true))
+			}()
+			assert.Equal(t, tc.want, ExporterPartialReloadEnabled())
+		})
+	}
+}
+
 func TestServiceUpdate(t *testing.T) {
 	ctx := context.Background()
 	cfg := newNopConfig()
@@ -892,21 +918,25 @@ func TestServiceUpdate(t *testing.T) {
 	// Update entry point on the running service.
 	procCfgs, procFactories := builders.NewNopProcessorConfigsAndFactories()
 	rcvrCfgs, rcvrFactories := builders.NewNopReceiverConfigsAndFactories()
-	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, cfg.Pipelines)
+	expCfgs, expFactories := builders.NewNopExporterConfigsAndFactories()
+	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, nil, expCfgs, expFactories, cfg.Pipelines)
 	require.NoError(t, err)
 	assert.True(t, applied)
 
-	// Marking receivers and processors as changed restarts them, and the
-	// receivers feeding the changed processors, in a single pass.
-	changedProcs := map[component.ID]bool{}
-	for id := range procCfgs {
-		changedProcs[id] = true
+	// Marking receivers, processors and exporters as changed restarts them, and
+	// everything between them, in a single pass.
+	changed := func(cfgs map[component.ID]component.Config) map[component.ID]bool {
+		ids := map[component.ID]bool{}
+		for id := range cfgs {
+			ids[id] = true
+		}
+		return ids
 	}
-	changedRcvrs := map[component.ID]bool{}
-	for id := range rcvrCfgs {
-		changedRcvrs[id] = true
-	}
-	applied, err = srv.Update(ctx, changedRcvrs, rcvrCfgs, rcvrFactories, changedProcs, procCfgs, procFactories, cfg.Pipelines)
+	applied, err = srv.Update(ctx,
+		changed(rcvrCfgs), rcvrCfgs, rcvrFactories,
+		changed(procCfgs), procCfgs, procFactories,
+		changed(expCfgs), expCfgs, expFactories,
+		cfg.Pipelines)
 	require.NoError(t, err)
 	assert.True(t, applied)
 }
