@@ -28,6 +28,24 @@ func headersV03ToV120(in []config.NameStringValuePair) []configv120.NameStringVa
 	return headers
 }
 
+// tlsGrpcV03ToV120 returns nil when no TLS option is set, since otelconf rejects
+// an empty TLS block on exporters that would otherwise be configured as insecure.
+func tlsGrpcV03ToV120(ca, cert, key *string, insecure *bool) *configv120.GrpcTls {
+	if ca == nil && cert == nil && key == nil && insecure == nil {
+		return nil
+	}
+	return &configv120.GrpcTls{CaFile: ca, CertFile: cert, KeyFile: key, Insecure: insecure}
+}
+
+// tlsHttpV03ToV120 returns nil when no TLS option is set, since otelconf rejects
+// a TLS block on plain http:// endpoints.
+func tlsHttpV03ToV120(ca, cert, key *string) *configv120.HttpTls {
+	if ca == nil && cert == nil && key == nil {
+		return nil
+	}
+	return &configv120.HttpTls{CaFile: ca, CertFile: cert, KeyFile: key}
+}
+
 func otlpGRPCV03ToV120(in *config.OTLP) *configv120.OTLPGrpcExporter {
 	if in == nil {
 		return nil
@@ -37,12 +55,7 @@ func otlpGRPCV03ToV120(in *config.OTLP) *configv120.OTLPGrpcExporter {
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &configv120.GrpcTls{
-			CaFile:   in.Certificate,
-			CertFile: in.ClientCertificate,
-			KeyFile:  in.ClientKey,
-			Insecure: in.Insecure,
-		},
+		Tls:         tlsGrpcV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey, in.Insecure),
 	}
 }
 
@@ -55,11 +68,33 @@ func otlpHTTPV03ToV120(in *config.OTLP) *configv120.OTLPHttpExporter {
 		Endpoint:    in.Endpoint,
 		Headers:     headersV03ToV120(in.Headers),
 		Timeout:     in.Timeout,
-		Tls: &configv120.HttpTls{
-			CaFile:   in.Certificate,
-			CertFile: in.ClientCertificate,
-			KeyFile:  in.ClientKey,
-		},
+		Tls:         tlsHttpV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
+	}
+}
+
+func otlpMetricGRPCV03ToV120(in *config.OTLPMetric) *configv120.OTLPGrpcMetricExporter {
+	if in == nil {
+		return nil
+	}
+	return &configv120.OTLPGrpcMetricExporter{
+		Compression: in.Compression,
+		Endpoint:    in.Endpoint,
+		Headers:     headersV03ToV120(in.Headers),
+		Timeout:     in.Timeout,
+		Tls:         tlsGrpcV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey, in.Insecure),
+	}
+}
+
+func otlpMetricHTTPV03ToV120(in *config.OTLPMetric) *configv120.OTLPHttpMetricExporter {
+	if in == nil {
+		return nil
+	}
+	return &configv120.OTLPHttpMetricExporter{
+		Compression: in.Compression,
+		Endpoint:    in.Endpoint,
+		Headers:     headersV03ToV120(in.Headers),
+		Timeout:     in.Timeout,
+		Tls:         tlsHttpV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
 	}
 }
 
@@ -388,37 +423,94 @@ func (c LogsConfigV030) Marshal(conf *confmap.Conf) error {
 	return conf.Marshal(sm)
 }
 
-func metricsConfigV03ToV120(v3 *MetricsConfigV030, v120 *MetricsConfigV120) error {
-	readers := make([]configv120.MetricReader, len(v3.Readers))
+func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error {
+	var readers []configv120.MetricReader
+	if v3.Readers != nil {
+		readers = make([]configv120.MetricReader, len(v3.Readers))
+	}
 	for idx, p := range v3.Readers {
 		readers[idx] = configv120.MetricReader{}
 		if p.Periodic != nil {
+			var protocol string
+			if p.Periodic.Exporter.OTLP != nil && p.Periodic.Exporter.OTLP.Protocol != nil {
+				protocol = *p.Periodic.Exporter.OTLP.Protocol
+			}
 			readers[idx].Periodic = &configv120.PeriodicMetricReader{
 				Interval: p.Periodic.Interval,
 				Timeout:  p.Periodic.Timeout,
 				Exporter: configv120.PushMetricExporter{
-					// Console:              configv120.Console(p.Periodic.Exporter.Console),
 					// OTLP:                 otlpMetricV02ToV03(p.Periodic.Exporter.OTLP),
 					AdditionalProperties: p.Periodic.Exporter.AdditionalProperties,
 				},
 			}
+			if p.Periodic.Exporter.Console != nil {
+				readers[idx].Periodic.Exporter.Console = &configv120.ConsoleMetricExporter{}
+			}
+			switch protocol {
+			case "grpc":
+				readers[idx].Periodic.Exporter.OTLPGrpc = otlpMetricGRPCV03ToV120(p.Periodic.Exporter.OTLP)
+			case "http/protobuf":
+				readers[idx].Periodic.Exporter.OTLPHttp = otlpMetricHTTPV03ToV120(p.Periodic.Exporter.OTLP)
+			}
 		}
 		if p.Pull != nil {
+			prom, err := prometheusV03ToV120(p.Pull.Exporter.Prometheus)
+			if err != nil {
+				return err
+			}
 			readers[idx].Pull = &configv120.PullMetricReader{
 				Exporter: configv120.PullMetricExporter{
-					// Prometheus:           prometheusV02ToV03(p.Pull.Exporter.Prometheus),
-					AdditionalProperties: p.Pull.Exporter.AdditionalProperties,
+					PrometheusDevelopment: prom,
+					AdditionalProperties:  p.Pull.Exporter.AdditionalProperties,
 				},
 			}
 		}
 	}
+	views, err := ViewsV030ToV120(v3.Views)
+	if err != nil {
+		return err
+	}
 	v120.Level = v3.Level
 	v120.Readers = readers
+	v120.Views = views
 	return nil
 }
 
+// prometheusV03ToV120 converts the v0.3.0 Prometheus exporter to the v1.2.0
+// experimental one. The without_units and without_type_suffix flags are
+// replaced by a single translation strategy, so they can only be mapped
+// exactly when both are set (underscore_escaping_without_suffixes) or both
+// are unset (underscore_escaping_with_suffixes). A mixed setting is mapped
+// to with_suffixes.
+func prometheusV03ToV120(in *config.Prometheus) (*configv120.ExperimentalPrometheusMetricExporter, error) {
+	if in == nil {
+		return nil, nil
+	}
+	out := &configv120.ExperimentalPrometheusMetricExporter{
+		Host:             configv120.ExperimentalPrometheusMetricExporterHost(in.Host),
+		Port:             configv120.ExperimentalPrometheusMetricExporterPort(in.Port),
+		WithoutScopeInfo: configv120.ExperimentalPrometheusMetricExporterWithoutScopeInfo(in.WithoutScopeInfo),
+	}
+	if in.WithResourceConstantLabels != nil {
+		labels, err := convertViaJSON[*configv120.IncludeExclude](in.WithResourceConstantLabels)
+		if err != nil {
+			return nil, fmt.Errorf("converting with_resource_constant_labels: %w", err)
+		}
+		out.WithResourceConstantLabels = labels
+	}
+	strategy := configv120.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithSuffixes
+	if in.WithoutUnits != nil && *in.WithoutUnits && in.WithoutTypeSuffix != nil && *in.WithoutTypeSuffix {
+		strategy = configv120.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes
+	}
+	out.TranslationStrategy = &strategy
+	return out, nil
+}
+
 func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
-	processors := make([]configv120.LogRecordProcessor, len(v3.Processors))
+	var processors []configv120.LogRecordProcessor
+	if v3.Processors != nil {
+		processors = make([]configv120.LogRecordProcessor, len(v3.Processors))
+	}
 	for idx, p := range v3.Processors {
 		processors[idx] = configv120.LogRecordProcessor{}
 		if p.Batch != nil {
@@ -435,8 +527,9 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Batch.Exporter.Console),
+			if p.Batch.Exporter.Console != nil {
+				processors[idx].Batch.Exporter.Console = configv120.ConsoleExporter(p.Batch.Exporter.Console)
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Batch.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Batch.Exporter.OTLP)
@@ -454,8 +547,9 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Simple.Exporter.Console),
+			if p.Simple.Exporter.Console != nil {
+				processors[idx].Simple.Exporter.Console = configv120.ConsoleExporter(p.Simple.Exporter.Console)
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Simple.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Simple.Exporter.OTLP)
@@ -479,7 +573,10 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 }
 
 func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
-	processors := make([]configv120.SpanProcessor, len(v3.Processors))
+	var processors []configv120.SpanProcessor
+	if v3.Processors != nil {
+		processors = make([]configv120.SpanProcessor, len(v3.Processors))
+	}
 	for idx, p := range v3.Processors {
 		processors[idx] = configv120.SpanProcessor{}
 		if p.Batch != nil {
@@ -499,8 +596,9 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Batch.Exporter.Console),
+			if p.Batch.Exporter.Console != nil {
+				processors[idx].Batch.Exporter.Console = configv120.ConsoleExporter(p.Batch.Exporter.Console)
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Batch.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Batch.Exporter.OTLP)
@@ -521,8 +619,9 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
 				},
 			}
-			// TODO: set console if configured
-			// Console:              configv120.Console(p.Simple.Exporter.Console),
+			if p.Simple.Exporter.Console != nil {
+				processors[idx].Simple.Exporter.Console = configv120.ConsoleExporter(p.Simple.Exporter.Console)
+			}
 			switch protocol {
 			case "grpc":
 				processors[idx].Simple.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Simple.Exporter.OTLP)

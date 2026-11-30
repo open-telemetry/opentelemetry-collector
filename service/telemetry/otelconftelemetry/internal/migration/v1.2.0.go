@@ -195,28 +195,23 @@ func (c *MetricsConfigV120) Unmarshal(conf *confmap.Conf) error {
 			Level: unmarshaled.Level,
 		}
 		// try unmarshaling using v0.2.0 struct
-		if e := conf.Unmarshal(&v02); e != nil {
+		if e := conf.Unmarshal(&v02); e == nil {
+			c.MigratedFromV02 = true
+			return metricsConfigV02ToV120(v02, c)
+		}
+		v03 := MetricsConfigV030{
+			Level: unmarshaled.Level,
+		}
+		// try unmarshaling using v0.3.0 struct
+		if e := conf.Unmarshal(&v03); e == nil {
 			// error could not be resolved through backwards
 			// compatibility attempts
 			return err
 		}
-		c.MigratedFromV02 = true
-		return metricsConfigV02ToV120(v02, c)
+		c.MigratedFromV03 = true
+		return metricsConfigV03ToV120(v03, c)
 	}
 	c.PrometheusStableKeyReaders = stableReaders
-	// if err := conf.Unmarshal(c); err != nil {
-	// 	v03 := MetricsConfigV030{
-	// 		Level: unmarshaled.Level,
-	// 	}
-	// 	// try unmarshaling using v0.2.0 struct
-	// 	if e := conf.Unmarshal(&v03); e != nil {
-	// 		// error could not be resolved through backwards
-	// 		// compatibility attempts
-	// 		return err
-	// 	}
-	// 	c.MigratedFromV03 = true
-	// 	return metricsConfigV03ToV120(v03, c)
-	// }
 	for _, r := range c.Readers {
 		// ensure endpoint normalization occurs
 		if r.Periodic != nil {

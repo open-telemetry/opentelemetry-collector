@@ -9,7 +9,7 @@ import (
 var PkgServiceTelemetryV1SchemaFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"pkg.service.telemetry.v1Schema",
 	featuregate.StageAlpha,
-	featuregate.WithRegisterDescription("Injects component-identifying scope attributes in internal Collector metrics"),
+	featuregate.WithRegisterDescription("When enabled, service.telemetry is parsed using the v1 schema."),
 	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/16524"),
 	featuregate.WithRegisterFromVersion("v0.167.0"),
 )

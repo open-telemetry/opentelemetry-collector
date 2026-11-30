@@ -17,7 +17,8 @@ import (
 	"github.com/prometheus/common/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	configv030 "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	config "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"go.uber.org/zap"
@@ -97,12 +98,12 @@ func TestCreateMeterProvider(t *testing.T) {
 			MeterProvider: config.MeterProvider{
 				Readers: []config.MetricReader{{
 					Pull: &config.PullMetricReader{
-						Exporter: config.PullMetricExporter{Prometheus: prom},
+						Exporter: config.PullMetricExporter{PrometheusDevelopment: prom},
 					},
 				}},
 			},
 		}
-		cfg.Resource = migration.ResourceConfigV030{
+		cfg.Resource = migration.ResourceConfigV120{
 			Resource: config.Resource{
 				Attributes: []config.AttributeNameValue{
 					{Name: "service.name", Value: "otelcol"},
@@ -140,6 +141,16 @@ func TestCreateMeterProvider(t *testing.T) {
 				labels := make(map[string]string)
 				for _, pair := range mf.Metric[0].Label {
 					labels[pair.GetName()] = pair.GetValue()
+				}
+
+				// The collector is instrumented with the OTel SDK, which identifies itself.
+				if metricName == "target_info" {
+					assert.Equal(t, "opentelemetry", labels["telemetry_sdk_name"])
+					assert.Equal(t, "go", labels["telemetry_sdk_language"])
+					assert.NotEmpty(t, labels["telemetry_sdk_version"])
+					delete(labels, "telemetry_sdk_name")
+					delete(labels, "telemetry_sdk_language")
+					delete(labels, "telemetry_sdk_version")
 				}
 
 				require.Equal(t, metricValue.labels, labels, "labels for metric %q was different than expected", metricName)
@@ -206,7 +217,7 @@ func TestCreateMeterProvider_020MigrationWarning(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Metrics.MigratedFromV02 = true
 	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{Prometheus: promtest.GetAvailableLocalAddressPrometheus(t)}},
+		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -233,7 +244,7 @@ func TestCreateMeterProvider_NoMigrationWarning(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{Prometheus: promtest.GetAvailableLocalAddressPrometheus(t)}},
+		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -256,8 +267,8 @@ func TestCreateMeterProvider_Invalid(t *testing.T) {
 	cfg.Logs.Level = zapcore.FatalLevel
 	cfg.Traces.Level = configtelemetry.LevelNone
 	cfg.Metrics.Readers = []config.MetricReader{{
-		// Invalid -- no OTLP protocol defined
-		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{OTLP: &config.OTLPMetric{}}},
+		// Invalid -- no exporter defined
+		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{}},
 	}}
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -265,7 +276,7 @@ func TestCreateMeterProvider_Invalid(t *testing.T) {
 	_, err = createMeterProvider(t.Context(), telemetry.MeterSettings{
 		Settings: telemetry.Settings{Resource: &resource},
 	}, cfg)
-	require.EqualError(t, err, "no valid metric exporter")
+	require.EqualError(t, err, "invalid config: no valid metric exporter")
 }
 
 func TestCreateMeterProvider_MissingResource(t *testing.T) {
@@ -279,8 +290,8 @@ func TestCreateMeterProvider_MissingResource(t *testing.T) {
 func TestCreateMeterProvider_Disabled(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Metrics.Readers = []config.MetricReader{{
-		// Invalid -- no OTLP protocol defined
-		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{OTLP: &config.OTLPMetric{}}},
+		// Invalid -- no exporter defined
+		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{}},
 	}}
 
 	core, observedLogs := observer.New(zapcore.DebugLevel)
@@ -295,7 +306,7 @@ func TestCreateMeterProvider_Disabled(t *testing.T) {
 	settings.Logger = zap.New(core)
 
 	_, err = factory.CreateMeterProvider(context.Background(), settings, cfg)
-	require.EqualError(t, err, "no valid metric exporter")
+	require.EqualError(t, err, "invalid config: no valid metric exporter")
 	assert.Zero(t, observedLogs.Len())
 
 	// Setting Metrics.Level to LevelNone disables metrics,
@@ -319,7 +330,7 @@ func TestInstrumentEnabled(t *testing.T) {
 	prom := promtest.GetAvailableLocalAddressPrometheus(t)
 	cfg := createDefaultConfig().(*Config)
 	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{Prometheus: prom}},
+		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{PrometheusDevelopment: prom}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -376,15 +387,16 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 		expectedMeterNames []string
 	}
 
-	defaultViews := func(level configtelemetry.Level) []config.View {
+	// DefaultViews is part of the telemetry API, which still uses the v0.3.0 types.
+	defaultViews := func(level configtelemetry.Level) []configv030.View {
 		assert.Equal(t, configtelemetry.LevelDetailed, level)
-		return []config.View{{
-			Selector: &config.ViewSelector{
+		return []configv030.View{{
+			Selector: &configv030.ViewSelector{
 				MeterName: new("a"),
 			},
-			Stream: &config.ViewStream{
-				Aggregation: &config.ViewStreamAggregation{
-					Drop: config.ViewStreamAggregationDrop{},
+			Stream: &configv030.ViewStream{
+				Aggregation: &configv030.ViewStreamAggregation{
+					Drop: configv030.ViewStreamAggregationDrop{},
 				},
 			},
 		}}
@@ -396,12 +408,12 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 		},
 		"configured_views": {
 			configuredViews: []config.View{{
-				Selector: &config.ViewSelector{
+				Selector: config.ViewSelector{
 					MeterName: new("b"),
 				},
-				Stream: &config.ViewStream{
-					Aggregation: &config.ViewStreamAggregation{
-						Drop: config.ViewStreamAggregationDrop{},
+				Stream: config.ViewStream{
+					Aggregation: &config.Aggregation{
+						Drop: config.DropAggregation{},
 					},
 				},
 			}},
@@ -426,10 +438,8 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 			cfg.Metrics.Readers = []config.MetricReader{{
 				Periodic: &config.PeriodicMetricReader{
 					Exporter: config.PushMetricExporter{
-						OTLP: &config.OTLPMetric{
+						OTLPHttp: &config.OTLPHttpMetricExporter{
 							Endpoint: new(srv.URL),
-							Protocol: new("http/protobuf"),
-							Insecure: new(true),
 						},
 					},
 				},

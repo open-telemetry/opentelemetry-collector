@@ -12,7 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	config "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	"go.uber.org/zap"
@@ -78,9 +78,7 @@ func TestCreateTracerProvider_Invalid(t *testing.T) {
 	cfg.Metrics.Level = configtelemetry.LevelNone
 	cfg.Traces.Processors = []config.SpanProcessor{{
 		Simple: &config.SimpleSpanProcessor{
-			Exporter: config.SpanExporter{
-				OTLP: &config.OTLP{ /* missing endpoint, etc. */ },
-			},
+			Exporter: config.SpanExporter{ /* no exporter configured */ },
 		},
 	}}
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -89,7 +87,7 @@ func TestCreateTracerProvider_Invalid(t *testing.T) {
 	_, err = createTracerProvider(t.Context(), telemetry.TracerSettings{
 		Settings: telemetry.Settings{Resource: &resource},
 	}, cfg)
-	require.EqualError(t, err, "no valid span exporter")
+	require.EqualError(t, err, "invalid config: no valid span exporter")
 }
 
 func TestCreateTracerProvider_MissingResource(t *testing.T) {
@@ -303,10 +301,8 @@ func newOTLPSimpleSpanProcessor(srv *httptest.Server) config.SpanProcessor {
 	return config.SpanProcessor{
 		Simple: &config.SimpleSpanProcessor{
 			Exporter: config.SpanExporter{
-				OTLP: &config.OTLP{
+				OTLPHttp: &config.OTLPHttpExporter{
 					Endpoint: new(srv.URL),
-					Protocol: new("http/protobuf"),
-					Insecure: new(true),
 				},
 			},
 		},

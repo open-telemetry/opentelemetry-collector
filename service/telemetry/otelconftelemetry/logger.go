@@ -7,12 +7,13 @@ import (
 	"context"
 	"sort"
 
-	otelconf "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	otelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/service/internal/metadata"
 	"go.opentelemetry.io/collector/service/telemetry"
 )
 
@@ -71,6 +72,11 @@ func createLogger(
 
 	if cfg.Logs.MigratedFromV02 {
 		logger.Warn("Telemetry logs configuration is using the deprecated v0.2.0 Declarative Configuration format, please migrate to the v0.3.0 format",
+			zap.String("url", "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration"))
+	}
+
+	if cfg.Logs.MigratedFromV03 && metadata.PkgServiceTelemetryV1SchemaFeatureGate.IsEnabled() {
+		logger.Warn("Telemetry logs configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format",
 			zap.String("url", "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration"))
 	}
 

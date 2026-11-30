@@ -8,20 +8,20 @@ import (
 	"strconv"
 	"testing"
 
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	config "go.opentelemetry.io/contrib/otelconf/x"
 
 	"go.opentelemetry.io/collector/internal/testutil"
 )
 
-func GetAvailableLocalIPv6AddressPrometheus(tb testing.TB) *config.Prometheus {
+func GetAvailableLocalIPv6AddressPrometheus(tb testing.TB) *config.ExperimentalPrometheusMetricExporter {
 	return addrToPrometheus(testutil.GetAvailableLocalIPv6Address(tb))
 }
 
-func GetAvailableLocalAddressPrometheus(tb testing.TB) *config.Prometheus {
+func GetAvailableLocalAddressPrometheus(tb testing.TB) *config.ExperimentalPrometheusMetricExporter {
 	return addrToPrometheus(testutil.GetAvailableLocalAddress(tb))
 }
 
-func addrToPrometheus(address string) *config.Prometheus {
+func addrToPrometheus(address string) *config.ExperimentalPrometheusMetricExporter {
 	host, port, err := net.SplitHostPort(address)
 	if host == "::1" {
 		host = "[::1]"
@@ -33,11 +33,10 @@ func addrToPrometheus(address string) *config.Prometheus {
 	if err != nil {
 		return nil
 	}
-	return &config.Prometheus{
-		Host:              &host,
-		Port:              &portInt,
-		WithoutScopeInfo:  new(true),
-		WithoutUnits:      new(true),
-		WithoutTypeSuffix: new(true),
+	return &config.ExperimentalPrometheusMetricExporter{
+		Host:                &host,
+		Port:                &portInt,
+		WithoutScopeInfo:    new(true),
+		TranslationStrategy: new(config.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes),
 	}
 }

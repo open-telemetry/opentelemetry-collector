@@ -8,8 +8,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	otelconf "go.opentelemetry.io/contrib/otelconf/v0.3.0"
-	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
+	otelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 	otelsdkresource "go.opentelemetry.io/otel/sdk/resource"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -34,7 +33,7 @@ var defaultAttributeValues = func(buildInfo component.BuildInfo) (map[string]str
 	}, nil
 }
 
-var newExperimentalSDK = xotelconf.NewSDK
+var newExperimentalSDK = otelconf.NewSDK
 
 func createInitialResourceConfig(buildInfo component.BuildInfo, cfg *ResourceConfig) (*otelconf.Resource, error) {
 	defaults, err := defaultAttributeValues(buildInfo)
@@ -154,11 +153,11 @@ func putSDKAttribute(attrs pcommon.Map, key string, value attribute.Value) {
 	}
 }
 
-func newDetectionResourceSDK(ctx context.Context, detection *xotelconf.ExperimentalResourceDetection) (xotelconf.SDK, error) {
+func newDetectionResourceSDK(ctx context.Context, detection *otelconf.ExperimentalResourceDetection) (otelconf.SDK, error) {
 	return newExperimentalSDK(
-		xotelconf.WithContext(ctx),
-		xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
-			Resource: &xotelconf.Resource{DetectionDevelopment: detection},
+		otelconf.WithContext(ctx),
+		otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
+			Resource: &otelconf.Resource{DetectionDevelopment: detection},
 		}),
 	)
 }
