@@ -8,6 +8,11 @@ all_set:
       attributes: ["phase"]
     k8s.replicaset.desired:
       enabled: true
+  entities:
+    k8s.replicaset:
+      enabled: true
+    k8s.pod:
+      enabled: true
   resource_attributes:
     k8s.namespace.name:
       enabled: true
@@ -47,6 +52,11 @@ none_set:
       enabled: false
       attributes: ["phase"]
     k8s.replicaset.desired:
+      enabled: false
+  entities:
+    k8s.replicaset:
+      enabled: false
+    k8s.pod:
       enabled: false
   resource_attributes:
     k8s.namespace.name:

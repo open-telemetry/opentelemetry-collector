@@ -32,21 +32,29 @@ func (e *TestEntityEntity) SetMapResourceAttr(val map[string]any) {
 	e.mapResourceAttr = val
 }
 
+// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *TestEntityEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.TestEntity.Enabled && attrs.StringResourceAttr.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *TestEntityEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.StringResourceAttr.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *TestEntityEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.IsEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("test.entity")
 		ent.IdentifyingAttributes().PutStr("string.resource.attr", e.stringResourceAttr)
-		if cfg.MapResourceAttr.Enabled {
+		if resCfg.MapResourceAttr.Enabled {
 			ent.DescriptiveAttributes().PutEmpty("map.resource.attr").SetEmptyMap().FromRaw(e.mapResourceAttr)
 		}
 	} else {
-		if cfg.StringResourceAttr.Enabled {
+		if resCfg.StringResourceAttr.Enabled {
 			res.Attributes().PutStr("string.resource.attr", e.stringResourceAttr)
 		}
-		if cfg.MapResourceAttr.Enabled {
+		if resCfg.MapResourceAttr.Enabled {
 			res.Attributes().PutEmptyMap("map.resource.attr").FromRaw(e.mapResourceAttr)
 		}
 	}
@@ -94,13 +102,14 @@ func (eb *TestEntityMetricsBuilder) RecordReaggregateMetricDataPoint(ts pcommon.
 	eb.mb.metricReaggregateMetric.recordDataPoint(eb.mb.startTime, ts, val, stringAttrAttributeValue, booleanAttrAttributeValue)
 }
 
-// Emit emits all pending metrics for the entity. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If entity is disabled, metric is emitted
+// without it. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *TestEntityMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
-	cfg := eb.mb.config.ResourceAttributes
+	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
-	cfg.applyOverrideValues(res)
+	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
 }
