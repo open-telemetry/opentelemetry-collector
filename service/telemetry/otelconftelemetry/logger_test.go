@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -521,9 +522,9 @@ func TestCreateLoggerErrorHandlerDoesNotRecurse(t *testing.T) {
 
 	// A log backend that rejects every export: the SDK reports each failure
 	// through the global error handler.
-	exports := 0
+	exports := atomic.Int32{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		exports++
+		exports.Add(1)
 		w.WriteHeader(http.StatusBadRequest)
 	}))
 	t.Cleanup(srv.Close)
@@ -570,7 +571,7 @@ func TestCreateLoggerErrorHandlerDoesNotRecurse(t *testing.T) {
 	// LoggerProvider, or it would fail and re-enter the handler indefinitely.
 	logger.Info("Test log message")
 
-	assert.Equal(t, 1, exports)
+	assert.Equal(t, int32(1), exports.Load())
 	entries := observedLogs.All()
 	require.Len(t, entries, 2)
 	assert.Equal(t, "Test log message", entries[0].Message)
