@@ -8,6 +8,8 @@ require (
 	go.opentelemetry.io/collector/confmap v1.72.0
 )
 
+require go.yaml.in/yaml/v4 v4.0.0 // indirect
+
 require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/gobwas/glob v0.2.3 // indirect

@@ -4,7 +4,8 @@ $defs:
     type: object
     properties:
       enabled:
-        description: Enabled indicates whether to enable expvar service. (default = false)
+        description: Enabled indicates whether to enable expvar service. (default
+          = false)
         type: boolean
 description: Config has the configuration for the extension enabling the zPages extension.
 type: object
