@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: pkg/confmap
+note: Anchor provider scheme validation regex to match the full scheme string
+issues: [16542]
+subtext:
+change_logs: [user]

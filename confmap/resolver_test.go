@@ -125,6 +125,18 @@ func TestNewResolverInvalidSchemeInURI(t *testing.T) {
 	assert.EqualError(t, err, `invalid uri: "s_3:has invalid char"`)
 }
 
+func TestNewResolverInvalidProviderScheme(t *testing.T) {
+	for _, scheme := range []string{"bad_scheme", "123ab", "foo!bar", "a"} {
+		t.Run(scheme, func(t *testing.T) {
+			_, err := NewResolver(ResolverSettings{
+				URIs:              []string{"mock:something"},
+				ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: scheme})},
+			})
+			assert.EqualError(t, err, `invalid 'confmap.Provider' scheme "`+scheme+`"`)
+		})
+	}
+}
+
 func TestNewResolverDuplicateScheme(t *testing.T) {
 	_, err := NewResolver(ResolverSettings{URIs: []string{"mock:something"}, ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: "mock"}), newMockProvider(&mockProvider{scheme: "mock"})}})
 	assert.EqualError(t, err, `duplicate 'confmap.Provider' scheme "mock"`)
