@@ -76,7 +76,7 @@ func collectPropDocs(cfg *ConfigMetadata, docs *[]PropDoc) {
 			Name:        name,
 			Schema:      prop,
 			Required:    slices.Contains(cfg.Required, name),
-			Description: CfgDocCell(prop.Description),
+			Description: prop.Description,
 			Deprecated:  prop.Deprecated != nil,
 		})
 	}

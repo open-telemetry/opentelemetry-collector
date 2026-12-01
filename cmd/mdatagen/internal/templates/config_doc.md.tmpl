@@ -14,7 +14,7 @@
 {{- $anchor := cfgAnchor $sec.Anchor .Name }}
 {{- $title := cfgAnchor $sec.Title .Name }}
 {{- with cfgExportedRef $sec .Schema }}{{ $anchor = cfgAnchor "exported_configs" . }}{{ $title = . }}{{ end }}
-| `{{ .Name }}` | {{ cfgDocType .Schema }}{{ if cfgIsObject .Schema }} (see [{{ $title }}](#{{ $anchor }})){{ end }} | {{ cfgDocDefault .Schema }} | {{ if .Required }}**yes**{{ else }}no{{ end }} | {{ .Description }}{{ if .Deprecated }} (**deprecated**){{ end }} |
+| `{{ .Name }}` | {{ cfgDocType .Schema }}{{ if cfgIsObject .Schema }} (see [{{ $title }}](#{{ $anchor }})){{ end }} | {{ cfgDocDefault .Schema }} | {{ if .Required }}**yes**{{ else }}no{{ end }} | {{ cfgDocCell .Description }}{{ if .Deprecated }} (**deprecated**){{ end }} |
 {{- end }}
 {{- range cfgPropDocs $sec.Schema }}
 {{- if and (cfgIsObject .Schema) (not (cfgExportedRef $sec .Schema)) }}
