@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -689,13 +690,17 @@ func TestResolverOnChangeAfterShutdown(t *testing.T) {
 	require.NotNil(t, watcher)
 
 	// Fill the buffered watcher channel and start a second blocked send,
-	// then shut down concurrently to verify no deadlock or send-on-closed-channel panic.
+	// then shut down once the goroutine holds watcherMu (blocked in select).
 	watcher(&ChangeEvent{})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		watcher(&ChangeEvent{})
 	}()
+	for r.watcherMu.TryLock() {
+		r.watcherMu.Unlock()
+		runtime.Gosched()
+	}
 
 	require.NoError(t, r.Shutdown(context.Background()))
 	<-done
