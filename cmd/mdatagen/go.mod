@@ -39,6 +39,7 @@ require (
 	go.opentelemetry.io/collector/scraper/scrapertest v0.166.0
 	go.opentelemetry.io/collector/scraper/xscraper v0.166.0
 	go.opentelemetry.io/collector/service/hostcapabilities v0.166.0
+	go.opentelemetry.io/collector/strmatch v0.0.0-20261126142948-f0f78f7b395a
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/metric v1.47.0
 	go.opentelemetry.io/otel/sdk/metric v1.47.0
@@ -54,6 +55,8 @@ require (
 require (
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
+	github.com/mdlayher/socket v0.8.0 // indirect
+	github.com/mdlayher/vsock v1.4.0 // indirect
 	go.opentelemetry.io/collector/client v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configretry v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configstorage v0.166.0 // indirect
@@ -62,6 +65,7 @@ require (
 	go.opentelemetry.io/collector/extension/xextension v0.166.0 // indirect
 	go.opentelemetry.io/collector/internal/telemetry v0.166.0 // indirect
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 )
 
 require (
@@ -113,7 +117,7 @@ replace go.opentelemetry.io/collector/internal/schemagen => ../../internal/schem
 
 replace go.opentelemetry.io/collector/confmap/provider/fileprovider => ../../confmap/provider/fileprovider
 
-replace go.opentelemetry.io/collector/filter => ../../filter
+replace go.opentelemetry.io/collector/strmatch => ../../strmatch
 
 replace go.opentelemetry.io/collector/pdata => ../../pdata
 
@@ -240,3 +244,5 @@ replace go.opentelemetry.io/collector/receiver/receiverhelper => ../../receiver/
 replace go.opentelemetry.io/collector/scraper/scraperhelper => ../../scraper/scraperhelper
 
 replace go.opentelemetry.io/collector/config/configstorage => ../../config/configstorage
+
+replace go.opentelemetry.io/collector/filter => ../../filter
