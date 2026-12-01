@@ -670,3 +670,39 @@ func TestResolverUnexpandedConf(t *testing.T) {
 		}, pre.ToStringMap())
 	})
 }
+
+func TestResolverOnChangeAfterShutdown(t *testing.T) {
+	var watcher WatcherFunc
+	pf := newFakeProvider("watch", func(_ context.Context, _ string, w WatcherFunc) (*Retrieved, error) {
+		watcher = w
+		return NewRetrieved(map[string]any{})
+	})
+
+	r, err := NewResolver(ResolverSettings{
+		URIs:              []string{"watch:"},
+		ProviderFactories: []ProviderFactory{pf},
+	})
+	require.NoError(t, err)
+
+	_, err = r.Resolve(context.Background())
+	require.NoError(t, err)
+	require.NotNil(t, watcher)
+
+	// Fill the buffered watcher channel and start a second blocked send,
+	// then shut down concurrently to verify no deadlock or send-on-closed-channel panic.
+	watcher(&ChangeEvent{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		watcher(&ChangeEvent{})
+	}()
+
+	require.NoError(t, r.Shutdown(context.Background()))
+	<-done
+
+	// Subsequent watcher calls and repeated Shutdown calls must not panic.
+	require.NotPanics(t, func() {
+		watcher(&ChangeEvent{})
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
+}
