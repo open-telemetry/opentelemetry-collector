@@ -817,6 +817,8 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 
 func TestClientMaxResponseBodySizeDefault(t *testing.T) {
 	assert.False(t, NewDefaultClientConfig().ResponseBody.HasValue())
+	assert.Equal(t, int64(0), NewDefaultResponseBody().MaxSize)
+	assert.Equal(t, "truncate", NewDefaultResponseBody().MaxSizeHandler)
 }
 
 func TestClientMaxResponseBodySizeUnlimitedByDefault(t *testing.T) {
