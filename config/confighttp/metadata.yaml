@@ -22,8 +22,9 @@ exported_configs:
       max_size_handler:
         type: string
         description: |
-          Makes reading a response body that exceeds max_size return
-          an error instead of truncating the body. Default is false.
+          Provides a way to either truncate a response body or return an error
+          that exceeds max_size. Default is truncate.
+        default: "truncate"
   client_config:
     description: Defines settings for creating an HTTP client.
     properties:

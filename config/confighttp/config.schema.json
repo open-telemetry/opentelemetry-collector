@@ -158,7 +158,8 @@
             },
             "max_size_handler": {
               "type": "string",
-              "description": "Makes reading a response body that exceeds max_size return\nan error instead of truncating the body. Default is false.\n"
+              "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+              "default": "truncate"
             }
           },
           "description": "Defines settings for handling response body limits."
@@ -355,7 +356,8 @@
         },
         "max_size_handler": {
           "type": "string",
-          "description": "Makes reading a response body that exceeds max_size return\nan error instead of truncating the body. Default is false.\n"
+          "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+          "default": "truncate"
         }
       },
       "description": "Defines settings for handling response body limits."

@@ -191,12 +191,20 @@ type ResponseBody struct {
 	// return an error instead. Default is 0 (unlimited).
 	MaxSize int64 `mapstructure:"max_size,omitempty"`
 
-	// MaxSizeHandler makes reading a response body that exceeds max_size return
-	// an error instead of truncating the body. Default is false.
-	MaxSizeHandler string `mapstructure:"max_size_handler,omitempty"`
+	// MaxSizeHandler provides a way to either truncate a response body or return an error
+	// that exceeds max_size. Default is truncate.
+	MaxSizeHandler string `mapstructure:"max_size_handler"`
 
 	// prevent unkeyed literal initialization
 	_ struct{}
+}
+
+// NewDefaultResponseBody returns a new ResponseBody with its default values applied.
+// Prefer this over an empty struct literal so default changes stay in sync automatically.
+func NewDefaultResponseBody() ResponseBody {
+	return ResponseBody{
+		MaxSizeHandler: "truncate",
+	}
 }
 
 // ServerConfig defines settings for creating an HTTP server.
