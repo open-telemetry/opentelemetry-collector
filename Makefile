@@ -186,7 +186,11 @@ ocb:
 genpdata:
 	cd internal/cmd/pdatagen && $(GOCMD) run main.go -C $(SRC_ROOT)
 	$(MAKE) -C pdata fmt
-	cd pdata && $(GO_TOOL) betteralign --generated_files --apply ./... || true
+	# The current betteralign version needs multiple passes to reach a fixed point.
+	# This can be removed when bumping to v0.16.0 (see https://github.com/dkorunic/betteralign/commit/8230f31).
+	cd pdata && for i in 1 2 3; do \
+		$(GO_TOOL) betteralign --generated_files --apply ./... > /dev/null 2>&1 && break; \
+	done
 
 DOCKERCMD ?= docker
 DOCKER_PROTOBUF ?= otel/build-protobuf:0.23.0
