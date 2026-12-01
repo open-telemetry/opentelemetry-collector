@@ -175,7 +175,7 @@ func TestNewResolverNonDriveLetterPunctuation(t *testing.T) {
 				URIs:              []string{uri},
 				ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: "file"})},
 			})
-			assert.Error(t, err)
+			assert.EqualError(t, err, `invalid uri: "`+uri+`"`)
 		})
 	}
 }
