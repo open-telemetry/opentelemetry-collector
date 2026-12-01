@@ -815,6 +815,88 @@ func TestClientMaxResponseBodySize(t *testing.T) {
 	}
 }
 
+// errReader returns the configured data and then err on the same call.
+type errReader struct {
+	data  string
+	err   error
+	calls int
+}
+
+func (r *errReader) Read(p []byte) (int, error) {
+	r.calls++
+	n := copy(p, r.data)
+	r.data = r.data[n:]
+	return n, r.err
+}
+
+func (*errReader) Close() error { return nil }
+
+func TestErrorOnMaxReadCloser(t *testing.T) {
+	t.Run("empty buffer does not read from the body", func(t *testing.T) {
+		rc := &errReader{data: "abc"}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		n, err := e.Read(nil)
+		require.NoError(t, err)
+		assert.Zero(t, n)
+		n, err = e.Read([]byte{})
+		require.NoError(t, err)
+		assert.Zero(t, n)
+
+		assert.Zero(t, rc.calls)
+		assert.Equal(t, int64(10), e.remaining)
+	})
+
+	t.Run("empty buffer after limit exceeded returns the sticky error", func(t *testing.T) {
+		e := &errorOnMaxReadCloser{rc: io.NopCloser(strings.NewReader("0123456789")), remaining: 4, maxSize: 4}
+
+		buf := make([]byte, 16)
+		n, err := e.Read(buf)
+		assert.Equal(t, 4, n)
+		var sizeErr *MaxResponseBodySizeError
+		require.ErrorAs(t, err, &sizeErr)
+		assert.Equal(t, int64(4), sizeErr.Limit)
+
+		n, err = e.Read(nil)
+		assert.Zero(t, n)
+		require.ErrorAs(t, err, &sizeErr)
+	})
+
+	t.Run("body error within the limit is propagated", func(t *testing.T) {
+		rc := &errReader{data: "abc", err: io.ErrUnexpectedEOF}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		buf := make([]byte, 16)
+		n, err := e.Read(buf)
+		assert.Equal(t, 3, n)
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		var sizeErr *MaxResponseBodySizeError
+		assert.False(t, errors.As(err, &sizeErr))
+		assert.Equal(t, int64(7), e.remaining)
+	})
+
+	t.Run("body error without data is propagated", func(t *testing.T) {
+		rc := &errReader{err: errors.New("boom")}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		n, err := e.Read(make([]byte, 8))
+		assert.Zero(t, n)
+		require.EqualError(t, err, "boom")
+		assert.Equal(t, int64(10), e.remaining)
+	})
+
+	t.Run("body error is not sticky, a later read still reaches the body", func(t *testing.T) {
+		rc := &errReader{data: "ab", err: io.EOF}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		_, err := e.Read(make([]byte, 8))
+		require.ErrorIs(t, err, io.EOF)
+		_, err = e.Read(make([]byte, 8))
+		require.ErrorIs(t, err, io.EOF)
+		assert.Equal(t, 2, rc.calls)
+	})
+}
+
 func TestClientMaxResponseBodySizeDefault(t *testing.T) {
 	assert.False(t, NewDefaultClientConfig().ResponseBody.HasValue())
 	assert.Equal(t, int64(0), NewDefaultResponseBody().MaxSize)
