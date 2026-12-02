@@ -7,7 +7,7 @@
       "properties": {
         "ca_file_reload": {
           "type": "boolean",
-          "description": "Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.\nOnly applied by confighttp and configgrpc clients. (optional, default false)\n"
+          "description": "Experimental: Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.\nRequires the pkg.configtls.ReloadCAFile feature gate.\nClients must call `LoadRootCAsFunc` to get a function that provides reloadable CAs. (optional, default false)\n"
         },
         "insecure": {
           "type": "boolean",

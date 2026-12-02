@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/configtls
 
 # A brief description of the change. Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Add `ca_file_reload` client option to reload the CA file when it is modified, so exporters trust a rotated CA without a restart.
+note: Add experimental `ca_file_reload` client option to reload the CA file when it is modified, so exporters trust a rotated CA without a restart.
 
 # One or more tracking issues or pull requests related to the change
 issues: [11265]
@@ -15,7 +15,8 @@ issues: [11265]
 # (Optional) One or more lines of additional information to render under the main note that will be added to the release notes.
 # Use pipe (|) to keep your text on a single line, i.e. a two-line note: |
 subtext: |
-  Supported by clients built with `confighttp` and `configgrpc`. The new CA applies to new connections;
+  Gated by the `pkg.configtls.ReloadCAFile` beta feature gate. Supported by clients built with `confighttp`
+  and `configgrpc`; other clients use `ClientConfig.LoadRootCAsFunc`. The new CA applies to new connections;
   server certificate verification is still done by crypto/tls. Not applied to `confighttp` connections
   through a proxy.
 

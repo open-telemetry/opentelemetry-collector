@@ -240,7 +240,7 @@ func (cc *ClientConfig) getGrpcDialOptions(
 
 	// Load the reloadable CA pool first, so that an unloadable CA file is
 	// reported from here rather than from LoadTLSConfig.
-	rootCAs, err := cc.TLS.LoadRootCAsFunc(ctx)
+	rootCAsFunc, err := cc.TLS.LoadRootCAsFunc(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -250,8 +250,8 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	}
 	cred := insecure.NewCredentials()
 	if tlsCfg != nil {
-		if rootCAs != nil {
-			cred = newReloadingRootCAsCredentials(tlsCfg, rootCAs)
+		if rootCAsFunc != nil {
+			cred = newReloadingRootCAsCredentials(tlsCfg, rootCAsFunc)
 		} else {
 			cred = credentials.NewTLS(tlsCfg)
 		}

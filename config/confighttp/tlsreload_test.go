@@ -4,17 +4,12 @@
 package confighttp
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/pem"
-	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -29,47 +24,15 @@ import (
 
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configtls"
+	"go.opentelemetry.io/collector/internal/testutil"
 )
 
 // newTestCA returns a PEM encoded CA certificate and a server certificate
 // issued by it for the given IP address.
 func newTestCA(t *testing.T, ip string) ([]byte, *tls.Certificate) {
 	t.Helper()
-	newKey := func() *ecdsa.PrivateKey {
-		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-		require.NoError(t, err)
-		return key
-	}
-	now := time.Now()
-	caKey := newKey()
-	caTmpl := &x509.Certificate{
-		SerialNumber:          big.NewInt(1),
-		Subject:               pkix.Name{CommonName: "test CA"},
-		NotBefore:             now.Add(-time.Hour),
-		NotAfter:              now.Add(time.Hour),
-		KeyUsage:              x509.KeyUsageCertSign,
-		BasicConstraintsValid: true,
-		IsCA:                  true,
-	}
-	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &caKey.PublicKey, caKey)
-	require.NoError(t, err)
-	ca, err := x509.ParseCertificate(caDER)
-	require.NoError(t, err)
-
-	leafKey := newKey()
-	leafDER, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
-		SerialNumber: big.NewInt(2),
-		Subject:      pkix.Name{CommonName: "test server"},
-		NotBefore:    now.Add(-time.Hour),
-		NotAfter:     now.Add(time.Hour),
-		KeyUsage:     x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		IPAddresses:  []net.IP{net.ParseIP(ip)},
-	}, ca, &leafKey.PublicKey, caKey)
-	require.NoError(t, err)
-
-	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}),
-		&tls.Certificate{Certificate: [][]byte{leafDER}, PrivateKey: leafKey}
+	pki := testutil.NewTestPKI(t, "test", ip)
+	return pki.RootPEM, &pki.ServerCert
 }
 
 // startTLSServer starts an HTTP/2 capable TLS server on 127.0.0.1 serving the
@@ -208,4 +171,30 @@ func TestClientReloadCAFileInvalidFile(t *testing.T) {
 	cfg.TLS = configtls.ClientConfig{ReloadCAFile: true, Config: configtls.Config{CAFile: caFile}}
 	_, err := cfg.ToClient(t.Context(), nil, componenttest.NewNopTelemetrySettings())
 	require.ErrorContains(t, err, "failed to load CA file")
+}
+
+func TestWarnOnFirstProxy(t *testing.T) {
+	core, logs := observer.New(zapcore.WarnLevel)
+	proxyURL := &url.URL{Scheme: "http", Host: "proxy.invalid:8080"}
+	var useProxy bool
+	proxy := warnOnFirstProxy(func(*http.Request) (*url.URL, error) {
+		if useProxy {
+			return proxyURL, nil
+		}
+		return nil, nil
+	}, zap.New(core))
+
+	req := httptest.NewRequest(http.MethodGet, "https://example.invalid", http.NoBody)
+	got, err := proxy(req)
+	require.NoError(t, err)
+	assert.Nil(t, got)
+	assert.Zero(t, logs.Len(), "no warning without a proxy")
+
+	useProxy = true
+	for range 2 {
+		got, err = proxy(req)
+		require.NoError(t, err)
+		assert.Equal(t, proxyURL, got)
+	}
+	assert.Equal(t, 1, logs.FilterMessageSnippet("ca_file_reload has no effect").Len(), "warn only once")
 }

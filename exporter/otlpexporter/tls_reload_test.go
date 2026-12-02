@@ -5,14 +5,7 @@ package otlpexporter
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/pem"
-	"math/big"
 	"net"
 	"os"
 	"path/filepath"
@@ -30,71 +23,10 @@ import (
 	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exportertest"
+	"go.opentelemetry.io/collector/internal/testutil"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/pdata/plog/plogotlp"
 )
-
-// testPKI is a root CA, an intermediate CA and a server certificate for
-// 127.0.0.1 signed by the intermediate, generated at test time.
-type testPKI struct {
-	rootPEM    []byte
-	serverCert tls.Certificate
-}
-
-func newTestPKI(t *testing.T, name string) testPKI {
-	t.Helper()
-	now := time.Now()
-	newKey := func() *ecdsa.PrivateKey {
-		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-		require.NoError(t, err)
-		return key
-	}
-	sign := func(tmpl, parent *x509.Certificate, pub *ecdsa.PublicKey, signer *ecdsa.PrivateKey) *x509.Certificate {
-		der, err := x509.CreateCertificate(rand.Reader, tmpl, parent, pub, signer)
-		require.NoError(t, err)
-		cert, err := x509.ParseCertificate(der)
-		require.NoError(t, err)
-		return cert
-	}
-	caTemplate := func(serial int64, cn string) *x509.Certificate {
-		return &x509.Certificate{
-			SerialNumber:          big.NewInt(serial),
-			Subject:               pkix.Name{CommonName: cn},
-			NotBefore:             now.Add(-time.Hour),
-			NotAfter:              now.Add(time.Hour),
-			KeyUsage:              x509.KeyUsageCertSign,
-			BasicConstraintsValid: true,
-			IsCA:                  true,
-		}
-	}
-
-	rootKey := newKey()
-	rootTmpl := caTemplate(1, name+" root")
-	root := sign(rootTmpl, rootTmpl, &rootKey.PublicKey, rootKey)
-
-	intKey := newKey()
-	intermediate := sign(caTemplate(2, name+" intermediate"), root, &intKey.PublicKey, rootKey)
-
-	leafKey := newKey()
-	leaf := sign(&x509.Certificate{
-		SerialNumber: big.NewInt(3),
-		Subject:      pkix.Name{CommonName: name + " server"},
-		NotBefore:    now.Add(-time.Hour),
-		NotAfter:     now.Add(time.Hour),
-		KeyUsage:     x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1")},
-	}, intermediate, &leafKey.PublicKey, intKey)
-
-	return testPKI{
-		rootPEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: root.Raw}),
-		serverCert: tls.Certificate{
-			Certificate: [][]byte{leaf.Raw, intermediate.Raw},
-			PrivateKey:  leafKey,
-			Leaf:        leaf,
-		},
-	}
-}
 
 type nopLogsServer struct {
 	plogotlp.UnimplementedGRPCServer
@@ -127,7 +59,7 @@ func startTLSLogsServer(t *testing.T, addr string, cert tls.Certificate) *grpc.S
 // tls::ca_file_reload set, the exporter must pick up the new CA without being
 // restarted.
 func TestExportAfterCARotation(t *testing.T) {
-	oldPKI, newPKI := newTestPKI(t, "old"), newTestPKI(t, "new")
+	oldPKI, newPKI := testutil.NewTestPKI(t, "old", "127.0.0.1"), testutil.NewTestPKI(t, "new", "127.0.0.1")
 
 	// Reserve a port so the server can be restarted on the same address.
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -135,11 +67,11 @@ func TestExportAfterCARotation(t *testing.T) {
 	addr := ln.Addr().String()
 	require.NoError(t, ln.Close())
 
-	srv := startTLSLogsServer(t, addr, oldPKI.serverCert)
+	srv := startTLSLogsServer(t, addr, oldPKI.ServerCert)
 	t.Cleanup(func() { srv.Stop() })
 
 	caFile := filepath.Join(t.TempDir(), "ca.crt")
-	require.NoError(t, os.WriteFile(caFile, oldPKI.rootPEM, 0o600))
+	require.NoError(t, os.WriteFile(caFile, oldPKI.RootPEM, 0o600))
 
 	factory := NewFactory()
 	cfg := factory.CreateDefaultConfig().(*Config)
@@ -170,7 +102,7 @@ func TestExportAfterCARotation(t *testing.T) {
 	// Server rotates to the new CA. Restarting it drops the existing connection
 	// so the exporter has to perform a fresh handshake.
 	srv.Stop()
-	srv = startTLSLogsServer(t, addr, newPKI.serverCert)
+	srv = startTLSLogsServer(t, addr, newPKI.ServerCert)
 	require.Eventually(t, func() bool {
 		err := export()
 		return err != nil && strings.Contains(err.Error(), "certificate signed by unknown authority")
@@ -179,7 +111,7 @@ func TestExportAfterCARotation(t *testing.T) {
 
 	// The CA file is rotated on disk; the exporter must pick it up for new
 	// connections.
-	require.NoError(t, os.WriteFile(caFile, newPKI.rootPEM, 0o600))
+	require.NoError(t, os.WriteFile(caFile, newPKI.RootPEM, 0o600))
 	require.Eventually(t, func() bool {
 		return export() == nil
 	}, 10*time.Second, 50*time.Millisecond,
