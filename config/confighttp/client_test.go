@@ -871,7 +871,7 @@ func TestErrorOnMaxReadCloser(t *testing.T) {
 		assert.Equal(t, 3, n)
 		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
 		var sizeErr *MaxResponseBodySizeError
-		assert.False(t, errors.As(err, &sizeErr))
+		assert.NotErrorAs(t, err, &sizeErr)
 		assert.Equal(t, int64(7), e.remaining)
 	})
 
