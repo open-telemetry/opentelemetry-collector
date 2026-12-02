@@ -1,3 +1,4 @@
+cmd/otelcorecol/otelcorecol
 bin/
 dist/
 /local
