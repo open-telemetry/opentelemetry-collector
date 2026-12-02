@@ -33,13 +33,13 @@ func newValidateSubCommand(set CollectorSettings, flagSet *flag.FlagSet) *cobra.
 				logger = zap.New(zapcore.NewCore(
 					zapcore.NewConsoleEncoder(encoderConfig),
 					zapcore.Lock(zapcore.AddSync(cmd.ErrOrStderr())),
-					zapcore.WarnLevel,
+					zap.LevelEnablerFunc(func(level zapcore.Level) bool { return level == zapcore.WarnLevel }),
 				), set.LoggingOptions...)
 			}
 			return col.dryRun(cmd.Context(), logger)
 		},
 	}
-	validateCmd.Flags().BoolVar(&showWarnings, "show-warnings", false, "Display warnings and errors logged while constructing pipeline components")
+	validateCmd.Flags().BoolVar(&showWarnings, "show-warnings", false, "Show warning-level logs from pipeline component construction on stderr")
 	validateCmd.Flags().AddGoFlagSet(flagSet)
 	return validateCmd
 }

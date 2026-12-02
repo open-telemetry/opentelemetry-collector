@@ -1,5 +1,5 @@
 change_type: enhancement
 component: pkg/otelcol
-note: Add a --show-warnings flag to the validate command to display warnings and errors logged while constructing pipeline components.
+note: Add a --show-warnings flag to the validate command to display warning-level logs from pipeline component construction.
 issues: [16486]
 change_logs: [user]

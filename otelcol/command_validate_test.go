@@ -138,27 +138,25 @@ func TestValidateSubCommandShowWarnings(t *testing.T) {
 			cmd.SetErr(&stderr)
 			cmd.SetArgs(append([]string{"validate"}, tt.args...))
 			err := cmd.Execute()
+			stderrText := stderr.String()
 			if tt.createErr != nil {
 				require.ErrorIs(t, err, tt.createErr)
+				assert.Contains(t, stderrText, tt.createErr.Error())
 			} else {
 				require.NoError(t, err)
 			}
 			assert.True(t, created)
 			assert.False(t, started)
 			if tt.showWarnings {
-				assert.Contains(t, stderr.String(), "deprecated exporter configuration")
-				assert.Contains(t, stderr.String(), "validation error message")
-				assert.Contains(t, stderr.String(), "otelcol.component.id")
-				if tt.createErr != nil {
-					assert.Contains(t, stderr.String(), "exporter creation failed")
-				}
+				assert.Contains(t, stderrText, "deprecated exporter configuration")
+				assert.Contains(t, stderrText, "otelcol.component.id")
 			} else {
-				assert.NotContains(t, stderr.String(), "deprecated exporter configuration")
-				assert.NotContains(t, stderr.String(), "validation error message")
-				assert.NotContains(t, stderr.String(), "exporter creation failed")
+				assert.NotContains(t, stderrText, "deprecated exporter configuration")
 			}
-			assert.NotContains(t, stderr.String(), "validation debug message")
-			assert.NotContains(t, stderr.String(), "validation info message")
+			assert.NotContains(t, stderrText, "validation debug message")
+			assert.NotContains(t, stderrText, "validation info message")
+			assert.NotContains(t, stderrText, "validation error message")
+			assert.NotContains(t, stderrText, "exporter creation failed")
 			assert.Empty(t, stdout.String())
 		})
 	}
