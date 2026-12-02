@@ -8,6 +8,10 @@ import (
 	"crypto/tls"
 	"net"
 	"net/http"
+	"net/url"
+	"sync"
+
+	"go.uber.org/zap"
 
 	"go.opentelemetry.io/collector/config/configtls"
 )
@@ -57,5 +61,21 @@ func dialTLSWithReloadedRootCAs(transport *http.Transport, rootCAs configtls.Roo
 			return nil, err
 		}
 		return tlsConn, nil
+	}
+}
+
+// warnOnFirstProxy wraps proxy to log a warning the first time a request is
+// sent through a proxy. The TLS session to the target through a proxy does not
+// use DialTLSContext, so tls::ca_file_reload has no effect on it.
+func warnOnFirstProxy(proxy func(*http.Request) (*url.URL, error), logger *zap.Logger) func(*http.Request) (*url.URL, error) {
+	var once sync.Once
+	return func(req *http.Request) (*url.URL, error) {
+		proxyURL, err := proxy(req)
+		if err == nil && proxyURL != nil {
+			once.Do(func() {
+				logger.Warn("tls::ca_file_reload has no effect on connections through a proxy set in the environment (HTTPS_PROXY); the CA file is loaded only at startup")
+			})
+		}
+		return proxyURL, err
 	}
 }

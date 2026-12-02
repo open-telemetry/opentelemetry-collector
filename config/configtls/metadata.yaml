@@ -23,8 +23,9 @@ exported_configs:
         type: bool
       ca_file_reload:
         description: |
-          Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.
-          Only applied by confighttp and configgrpc clients. (optional, default false)
+          Experimental: Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.
+          Requires the pkg.configtls.ReloadCAFile feature gate.
+          Clients must call `LoadRootCAsFunc` to get a function that provides reloadable CAs. (optional, default false)
         type: bool
         go_struct:
           field_name: ReloadCAFile
@@ -142,6 +143,11 @@ exported_configs:
         type: string
 
 feature_gates:
+  - id: pkg.configtls.ReloadCAFile
+    description: When enabled, client TLS configurations can set ca_file_reload to reload ca_file when it is modified.
+    stage: beta
+    from_version: v0.167.0
+    reference_url: https://github.com/open-telemetry/opentelemetry-collector/issues/11265
   - id: pkg.configtls.ValidateServerCAFile
     description: When enabled, a server TLS configuration that sets ca_file or ca_pem without client_ca_file is rejected at config validation. When disabled, ca_file and ca_pem are silently ignored by servers.
     stage: beta

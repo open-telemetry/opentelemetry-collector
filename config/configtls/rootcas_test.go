@@ -17,6 +17,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"go.opentelemetry.io/collector/config/configtls/internal/metadata"
+	"go.opentelemetry.io/collector/internal/testutil"
 )
 
 // newCAPEM returns a PEM encoded self-signed CA certificate.
@@ -61,9 +64,50 @@ func TestLoadRootCAsFuncDisabled(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rootCAs, err := tt.cfg.LoadRootCAsFunc(t.Context())
+			rootCAsFunc, err := tt.cfg.LoadRootCAsFunc(t.Context())
 			require.NoError(t, err)
-			assert.Nil(t, rootCAs)
+			assert.Nil(t, rootCAsFunc)
+		})
+	}
+}
+
+func TestLoadRootCAsFuncFeatureGateDisabled(t *testing.T) {
+	testutil.SetFeatureGate(t, metadata.PkgConfigtlsReloadCAFileFeatureGate.ID(), false)
+	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "ca-1.crt")}}
+	rootCAsFunc, err := cfg.LoadRootCAsFunc(t.Context())
+	require.NoError(t, err)
+	assert.Nil(t, rootCAsFunc)
+}
+
+func TestClientConfigValidateCAFileReload(t *testing.T) {
+	tests := []struct {
+		name    string
+		cfg     ClientConfig
+		wantErr string
+	}{
+		{
+			name: "with ca_file",
+			cfg:  ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "ca-1.crt")}},
+		},
+		{
+			name:    "without ca_file",
+			cfg:     ClientConfig{ReloadCAFile: true},
+			wantErr: "ca_file_reload requires ca_file to be set",
+		},
+		{
+			name:    "with ca_pem",
+			cfg:     ClientConfig{ReloadCAFile: true, Config: Config{CAPem: "unused"}},
+			wantErr: "ca_file_reload requires ca_file to be set",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.cfg.Validate()
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.EqualError(t, err, tt.wantErr)
 		})
 	}
 }
@@ -80,18 +124,32 @@ func TestLoadRootCAsFuncReloadsModifiedFile(t *testing.T) {
 	writeFile(t, caFile, oldCA)
 
 	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: caFile}}
-	rootCAs, err := cfg.LoadRootCAsFunc(t.Context())
+	rootCAsFunc, err := cfg.LoadRootCAsFunc(t.Context())
 	require.NoError(t, err)
-	require.NotNil(t, rootCAs)
-	assert.True(t, rootCAs().Equal(poolFromPEM(t, oldCA)))
+	require.NotNil(t, rootCAsFunc)
+	assert.True(t, rootCAsFunc().Equal(poolFromPEM(t, oldCA)))
 
 	writeFile(t, caFile, newCA)
 	assert.Eventually(t, func() bool {
-		return rootCAs().Equal(poolFromPEM(t, newCA))
+		return rootCAsFunc().Equal(poolFromPEM(t, newCA))
 	}, 5*defaultClientCAsReloadInterval, 50*time.Millisecond)
+}
 
-	// A file that can no longer be loaded keeps the last good pool.
+func TestCAFileReloaderKeepsPoolOnInvalidFile(t *testing.T) {
+	caPEM := newCAPEM(t)
+	caFile := filepath.Join(t.TempDir(), "ca.crt")
+	writeFile(t, caFile, caPEM)
+
+	reloader, err := newClientCAsReloader(caFile, caFileLoader{Config{CAFile: caFile}})
+	require.NoError(t, err)
+
+	// A file that can no longer be loaded keeps the last good pool. Drive the
+	// check with an explicit time instead of waiting for reloadInterval.
 	writeFile(t, caFile, "not a certificate")
-	time.Sleep(2 * defaultClientCAsReloadInterval)
-	assert.True(t, rootCAs().Equal(poolFromPEM(t, newCA)))
+	reloader.lock.Lock()
+	reloader.reloadIfModified(reloader.lastCheck.Add(reloader.reloadInterval))
+	reloader.lock.Unlock()
+
+	require.Error(t, reloader.getLastError())
+	assert.True(t, reloader.getCertPool().Equal(poolFromPEM(t, caPEM)))
 }

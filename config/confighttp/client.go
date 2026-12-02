@@ -91,7 +91,7 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 
 	// Load the reloadable CA pool first, so that an unloadable CA file is
 	// reported from here rather than from LoadTLSConfig.
-	rootCAs, err := cc.TLS.LoadRootCAsFunc(ctx)
+	rootCAsFunc, err := cc.TLS.LoadRootCAsFunc(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -113,11 +113,11 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 	}
 	if tlsCfg != nil {
 		transport.TLSClientConfig = tlsCfg
-		if rootCAs != nil {
+		if rootCAsFunc != nil {
 			if cc.ProxyURL != "" {
 				settings.Logger.Warn("tls::ca_file_reload has no effect on connections through proxy_url; the CA file is loaded only at startup")
 			}
-			transport.DialTLSContext = dialTLSWithReloadedRootCAs(transport, rootCAs)
+			transport.DialTLSContext = dialTLSWithReloadedRootCAs(transport, rootCAsFunc)
 		}
 	}
 	if cc.ReadBufferSize > 0 {
@@ -145,6 +145,11 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 			return nil, parseErr
 		}
 		transport.Proxy = http.ProxyURL(proxyURL)
+	}
+	// Proxies from the environment (HTTPS_PROXY, NO_PROXY) are only resolved
+	// per request, so warn on the first request that is sent through one.
+	if rootCAsFunc != nil && tlsCfg != nil && cc.ProxyURL == "" && transport.Proxy != nil {
+		transport.Proxy = warnOnFirstProxy(transport.Proxy, settings.Logger)
 	}
 
 	if cc.HTTP2ReadIdleTimeout > 0 {
