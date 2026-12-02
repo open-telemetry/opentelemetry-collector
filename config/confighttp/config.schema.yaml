@@ -93,6 +93,10 @@ $defs:
         description: ReadBufferSize is the read buffer size for the HTTP client. See
           http.Transport.ReadBufferSize. Default is 0.
         type: integer
+      response_body:
+        description: ResponseBody defines settings for handling response body limits.
+        x-optional: true
+        $ref: response_body
       timeout:
         description: Timeout is a parameter that configures `http.Client.Timeout`.
           Default is 0 (unlimited).
@@ -170,6 +174,21 @@ $defs:
         type: string
         x-customType: time.Duration
         format: duration
+  response_body:
+    description: ResponseBody defines settings for handling response body limits.
+    type: object
+    properties:
+      max_size:
+        description: MaxSize sets the maximum response body size in bytes that the
+          client will read. By default, the rest of a larger body is ignored and the
+          reader sees a shorter body without an error. Set max_size_handler to return
+          an error instead. Default is 0 (unlimited).
+        type: integer
+        x-customType: int64
+      max_size_handler:
+        description: MaxSizeHandler provides a way to either truncate a response body
+          or return an error that exceeds max_size. Default is truncate.
+        type: string
   server_config:
     description: ServerConfig defines settings for creating an HTTP server.
     type: object

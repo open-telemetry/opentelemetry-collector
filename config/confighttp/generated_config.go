@@ -70,6 +70,9 @@ type ClientConfig struct {
 	// active, and idle states. Default is 0 (unlimited).
 	MaxConnsPerHost int `mapstructure:"max_conns_per_host,omitempty"`
 
+	// ResponseBody defines settings for handling response body limits.
+	ResponseBody configoptional.Optional[ResponseBody] `mapstructure:"response_body,omitempty"`
+
 	// HTTP2ReadIdleTimeout is the duration after which, if the connection has been idle, a ping frame is sent for a health check.
 	// 0s means no health check will be performed.
 	// This is needed in case you run into
@@ -177,6 +180,30 @@ type KeepaliveServerConfig struct {
 func NewDefaultKeepaliveServerConfig() KeepaliveServerConfig {
 	return KeepaliveServerConfig{
 		IdleTimeout: 1 * time.Minute,
+	}
+}
+
+// ResponseBody defines settings for handling response body limits.
+type ResponseBody struct {
+	// MaxSize sets the maximum response body size in bytes that the client will read.
+	// By default, the rest of a larger body is ignored and the reader sees a
+	// shorter body without an error. Set max_size_handler to
+	// return an error instead. Default is 0 (unlimited).
+	MaxSize int64 `mapstructure:"max_size,omitempty"`
+
+	// MaxSizeHandler provides a way to either truncate a response body or return an error
+	// that exceeds max_size. Default is truncate.
+	MaxSizeHandler string `mapstructure:"max_size_handler"`
+
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// NewDefaultResponseBody returns a new ResponseBody with its default values applied.
+// Prefer this over an empty struct literal so default changes stay in sync automatically.
+func NewDefaultResponseBody() ResponseBody {
+	return ResponseBody{
+		MaxSizeHandler: "truncate",
 	}
 }
 
