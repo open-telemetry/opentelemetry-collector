@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/google/go-cmp v0.7.0
-	github.com/iimos/ucum v0.0.3
+	github.com/iimos/ucum v0.0.4
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/component v1.72.0
@@ -39,6 +39,7 @@ require (
 	go.opentelemetry.io/collector/scraper/scrapertest v0.166.0
 	go.opentelemetry.io/collector/scraper/xscraper v0.166.0
 	go.opentelemetry.io/collector/service/hostcapabilities v0.166.0
+	go.opentelemetry.io/collector/strmatch v0.0.0-20261126142948-f0f78f7b395a
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/metric v1.47.0
 	go.opentelemetry.io/otel/sdk/metric v1.47.0
@@ -46,7 +47,7 @@ require (
 	go.uber.org/goleak v1.3.0
 	go.uber.org/multierr v1.11.0
 	go.uber.org/zap v1.28.0
-	go.yaml.in/yaml/v3 v3.0.6
+	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/text v0.44.0
 	golang.org/x/tools v0.53.0
 )
@@ -54,6 +55,8 @@ require (
 require (
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
+	github.com/mdlayher/socket v0.8.0 // indirect
+	github.com/mdlayher/vsock v1.4.0 // indirect
 	go.opentelemetry.io/collector/client v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configretry v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configstorage v0.166.0 // indirect
@@ -62,6 +65,8 @@ require (
 	go.opentelemetry.io/collector/extension/xextension v0.166.0 // indirect
 	go.opentelemetry.io/collector/internal/telemetry v0.166.0 // indirect
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	golang.org/x/net v0.63.0 // indirect
 )
 
 require (
@@ -70,7 +75,7 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/gobwas/glob v0.2.3 // indirect
+	github.com/gobwas/glob v1.1.0 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
@@ -113,7 +118,7 @@ replace go.opentelemetry.io/collector/internal/schemagen => ../../internal/schem
 
 replace go.opentelemetry.io/collector/confmap/provider/fileprovider => ../../confmap/provider/fileprovider
 
-replace go.opentelemetry.io/collector/filter => ../../filter
+replace go.opentelemetry.io/collector/strmatch => ../../strmatch
 
 replace go.opentelemetry.io/collector/pdata => ../../pdata
 
@@ -240,3 +245,5 @@ replace go.opentelemetry.io/collector/receiver/receiverhelper => ../../receiver/
 replace go.opentelemetry.io/collector/scraper/scraperhelper => ../../scraper/scraperhelper
 
 replace go.opentelemetry.io/collector/config/configstorage => ../../config/configstorage
+
+replace go.opentelemetry.io/collector/filter => ../../filter
