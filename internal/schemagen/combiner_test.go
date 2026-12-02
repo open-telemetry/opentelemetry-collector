@@ -10,7 +10,7 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/require"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 func TestCombineCollectorSchema_LayoutAndValidation(t *testing.T) {
@@ -448,4 +448,81 @@ func unmarshalYAML(t *testing.T, data string) any {
 	require.NoError(t, yaml.Unmarshal([]byte(data), &value))
 
 	return value
+}
+
+func TestCombineCollectorSchema_IDAndTitle(t *testing.T) {
+	t.Parallel()
+
+	schema, err := CombineCollectorSchema(CollectorSchemaParts{
+		ID:    "https://example.com/collector.schema.json",
+		Title: "Collector",
+	})
+	require.NoError(t, err)
+
+	data, err := json.Marshal(schema)
+	require.NoError(t, err)
+
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(data, &got))
+	require.Equal(t, "https://example.com/collector.schema.json", got["$id"])
+	require.Equal(t, "Collector", got["title"])
+}
+
+func TestCombineCollectorSchema_NoIDAndTitle(t *testing.T) {
+	t.Parallel()
+
+	schema, err := CombineCollectorSchema(CollectorSchemaParts{})
+	require.NoError(t, err)
+
+	data, err := json.Marshal(schema)
+	require.NoError(t, err)
+
+	var got map[string]any
+	require.NoError(t, json.Unmarshal(data, &got))
+	require.NotContains(t, got, "$id")
+	require.NotContains(t, got, "title")
+}
+
+func TestCombineCollectorSchema_InvalidID(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		id      string
+		wantErr string
+	}{
+		{name: "relative reference", id: "collector.schema.json", wantErr: "must be an absolute IRI"},
+		{name: "absolute path", id: "/schemas/collector.schema.json", wantErr: "must be an absolute IRI"},
+		{name: "fragment", id: "https://example.com/collector.schema.json#/$defs/foo", wantErr: "must not contain a fragment"},
+		{name: "empty fragment", id: "https://example.com/collector.schema.json#", wantErr: "must not contain a fragment"},
+		{name: "unparsable", id: "https://example.com/%zz", wantErr: "invalid URL escape"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			schema, err := CombineCollectorSchema(CollectorSchemaParts{ID: tt.id})
+			require.ErrorContains(t, err, tt.wantErr)
+			require.ErrorContains(t, err, "invalid schema $id")
+			require.Nil(t, schema)
+		})
+	}
+}
+
+func TestCombineCollectorSchema_ValidID(t *testing.T) {
+	t.Parallel()
+
+	for _, id := range []string{
+		"https://example.com/collector.schema.json",
+		"urn:example:collector-schema",
+	} {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+
+			schema, err := CombineCollectorSchema(CollectorSchemaParts{ID: id})
+			require.NoError(t, err)
+			require.Equal(t, id, schema.ID)
+		})
+	}
 }
