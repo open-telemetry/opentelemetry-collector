@@ -208,6 +208,8 @@ func New(ctx context.Context, set Settings, cfg Config) (_ *Service, resultErr e
 		// ignore other errors as they represent invalid state transitions and are considered benign.
 	})
 
+	srv.host.Logger = logger
+
 	err = srv.initGraph(ctx, cfg)
 	if err != nil {
 		return nil, err

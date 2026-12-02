@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"time"
 
+	"go.uber.org/zap"
+
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componentstatus"
 	"go.opentelemetry.io/collector/featuregate"
@@ -35,6 +37,7 @@ type Host struct {
 	Exporters         *builders.ExporterBuilder
 	Connectors        *builders.ConnectorBuilder
 	Extensions        *builders.ExtensionBuilder
+	Logger            *zap.Logger
 
 	ModuleInfos moduleinfo.ModuleInfos
 	BuildInfo   component.BuildInfo
@@ -85,7 +88,19 @@ func (host *Host) NotifyComponentStatusChange(source *componentstatus.InstanceID
 		select {
 		case host.AsyncErrorChannel <- event.Err():
 		default:
-			// A fatal error is already pending, no need to block reporter
+			// For a buffered channel fatal error is already pending, no need to block reporter so it's dropped.
+			// For an unbuffered channel, if no receiver is ready, the error is logged but not propagated.
+			if host.Logger != nil {
+				fields := []zap.Field{zap.Error(event.Err())}
+				if source != nil {
+					fields = append(
+						fields,
+						zap.String("componentID", source.ComponentID().String()),
+						zap.String("kind", source.Kind().String()),
+					)
+				}
+				host.Logger.Warn("A fatal error was reported but not propagated", fields...)
+			}
 		}
 	}
 }

@@ -168,7 +168,6 @@ func TestCollectorFatalErrorDuringShutdown(t *testing.T) {
 }
 
 // A collector failing reload must not hang.
-
 func TestCollectorReloadSetupFailsAfterStaleFatalError(t *testing.T) {
 	var generation atomic.Int32
 	col := newFatalTestCollector(t, func() fatalTestExt {
