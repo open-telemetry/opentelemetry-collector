@@ -16,6 +16,8 @@ import (
 	"go.opentelemetry.io/collector/confmap/internal"
 )
 
+var schemeRegexp = regexp.MustCompile("^" + schemePattern + "$")
+
 // follows drive-letter specification:
 // https://datatracker.ietf.org/doc/html/draft-kerwin-file-scheme-07.html#section-2.2
 func hasWindowsDrivePrefix(s string) bool {
@@ -109,7 +111,7 @@ func NewResolver(set ResolverSettings) (*Resolver, error) {
 		provider := factory.Create(set.ProviderSettings)
 		scheme := provider.Scheme()
 		// Check that the scheme follows the pattern.
-		if !regexp.MustCompile(schemePattern).MatchString(scheme) {
+		if !schemeRegexp.MatchString(scheme) {
 			return nil, fmt.Errorf("invalid 'confmap.Provider' scheme %q", scheme)
 		}
 		// Check that the scheme is unique.

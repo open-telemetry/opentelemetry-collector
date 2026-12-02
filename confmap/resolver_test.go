@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"go.opentelemetry.io/collector/confmap/internal/metadata"
 	"go.opentelemetry.io/collector/featuregate"
@@ -123,6 +123,18 @@ func (m *mockConverter) Convert(context.Context, *Conf) error {
 func TestNewResolverInvalidSchemeInURI(t *testing.T) {
 	_, err := NewResolver(ResolverSettings{URIs: []string{"s_3:has invalid char"}, ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: "s3"})}})
 	assert.EqualError(t, err, `invalid uri: "s_3:has invalid char"`)
+}
+
+func TestNewResolverInvalidProviderScheme(t *testing.T) {
+	for _, scheme := range []string{"bad_scheme", "123ab", "foo!bar", "a"} {
+		t.Run(scheme, func(t *testing.T) {
+			_, err := NewResolver(ResolverSettings{
+				URIs:              []string{"mock:something"},
+				ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: scheme})},
+			})
+			assert.EqualError(t, err, `invalid 'confmap.Provider' scheme "`+scheme+`"`)
+		})
+	}
 }
 
 func TestNewResolverDuplicateScheme(t *testing.T) {
