@@ -274,15 +274,16 @@ func (mr *Resolver) Watch() <-chan error {
 //
 // Should never be called concurrently with itself or Get.
 func (mr *Resolver) Shutdown(ctx context.Context) error {
+	mr.closeOnce.Do(func() {
+		close(mr.watcherDone)
+	})
+
 	var errs error
 	errs = multierr.Append(errs, mr.closeIfNeeded(ctx))
 	for _, p := range mr.providers {
 		errs = multierr.Append(errs, p.Shutdown(ctx))
 	}
 
-	mr.closeOnce.Do(func() {
-		close(mr.watcherDone)
-	})
 	mr.watcherMu.Lock()
 	if !mr.watcherClosed {
 		mr.watcherClosed = true
