@@ -56,11 +56,7 @@ func WithKeyPath(err error, keys ...string) error {
 	if err == nil || len(keys) == 0 {
 		return err
 	}
-	pe, ok := err.(pathError) //nolint:errorlint // Flatten adjacent paths only; preserve intervening error wrappers.
-	if !ok {
-		pe.err = err
-	}
-	pe.path = slices.Clone(pe.path)
+	pe := toPathError(err)
 	for _, key := range slices.Backward(keys) {
 		pe.path = append(pe.path, key)
 	}
