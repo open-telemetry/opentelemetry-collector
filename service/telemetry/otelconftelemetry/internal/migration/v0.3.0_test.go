@@ -437,3 +437,47 @@ func TestUnmarshalLogsConfigV030ToV120(t *testing.T) {
 	require.NotNil(t, simple.Exporter.OTLPHttp)
 	assert.Equal(t, "http://127.0.0.1:4317", *simple.Exporter.OTLPHttp.Endpoint)
 }
+
+func TestUnmarshalGRPCExportersV030ToV120(t *testing.T) {
+	// v0.3.0 headers are a name/value list, which v0.2.0 rejects.
+	insecure, secure := grpcExporterInputs([]any{map[string]any{"name": "key1", "value": "value1"}})
+
+	t.Run("traces", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"processors": []any{
+			map[string]any{"batch": map[string]any{"exporter": insecure}},
+			map[string]any{"simple": map[string]any{"exporter": secure}},
+		}})
+		var cfg TracesConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV03)
+		assert.False(t, cfg.MigratedFromV02)
+		require.Len(t, cfg.Processors, 2)
+		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, spanGRPC)
+	})
+
+	t.Run("metrics", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"readers": []any{
+			map[string]any{"periodic": map[string]any{"exporter": insecure}},
+			map[string]any{"periodic": map[string]any{"exporter": secure}},
+		}})
+		var cfg MetricsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV03)
+		assert.False(t, cfg.MigratedFromV02)
+		require.Len(t, cfg.Readers, 2)
+		requireGRPCExporters(t, cfg.Readers[0].Periodic.Exporter, cfg.Readers[1].Periodic.Exporter, metricGRPC)
+	})
+
+	t.Run("logs", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"processors": []any{
+			map[string]any{"batch": map[string]any{"exporter": insecure}},
+			map[string]any{"simple": map[string]any{"exporter": secure}},
+		}})
+		var cfg LogsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV03)
+		assert.False(t, cfg.MigratedFromV02)
+		require.Len(t, cfg.Processors, 2)
+		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, logGRPC)
+	})
+}

@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap/zapcore"
 
 	"go.opentelemetry.io/collector/config/configtelemetry"
+	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/confmap/confmaptest"
 )
 
@@ -164,4 +165,102 @@ func TestOTLPV02ToV120_TLS(t *testing.T) {
 	assert.Nil(t, otlpMetricGRPCV02ToV120(plainMetric).Tls)
 	assert.Equal(t, "ca.pem", *otlpHTTPV02ToV120(withCert).Tls.CaFile)
 	assert.Equal(t, "ca.pem", *otlpGRPCV02ToV120(withCert).Tls.CaFile)
+}
+
+// grpcExporterInputs returns two gRPC OTLP exporter configurations: an insecure
+// one without a scheme, and a secure one with a CA certificate. Headers are given
+// in the form of the schema version under test (map in v0.2.0, list in v0.3.0).
+func grpcExporterInputs(headers any) (insecure, secure map[string]any) {
+	insecure = map[string]any{"otlp": map[string]any{
+		"protocol": "grpc", "endpoint": "127.0.0.1:4317", "insecure": true, "headers": headers,
+	}}
+	secure = map[string]any{"otlp": map[string]any{
+		"protocol": "grpc", "endpoint": "collector.example:4317", "certificate": "ca.pem",
+	}}
+	return insecure, secure
+}
+
+// requireGRPCExporters checks the shared expectations of grpcExporterInputs after migration.
+func requireGRPCExporters[T any](t *testing.T, insecure, secure T, grpcOf func(T) (endpoint string, tls *xotelconf.GrpcTls, headers []xotelconf.NameStringValuePair, isGRPCOnly bool)) {
+	t.Helper()
+
+	endpoint, tls, headers, grpcOnly := grpcOf(insecure)
+	assert.True(t, grpcOnly, "insecure exporter must be gRPC and not HTTP")
+	assert.Equal(t, "http://127.0.0.1:4317", endpoint, "insecure exporters get an http scheme")
+	require.NotNil(t, tls)
+	require.NotNil(t, tls.Insecure)
+	assert.True(t, *tls.Insecure)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, headers)
+
+	endpoint, tls, _, grpcOnly = grpcOf(secure)
+	assert.True(t, grpcOnly, "secure exporter must be gRPC and not HTTP")
+	assert.Equal(t, "https://collector.example:4317", endpoint, "exporters default to an https scheme")
+	require.NotNil(t, tls)
+	require.NotNil(t, tls.CaFile)
+	assert.Equal(t, "ca.pem", *tls.CaFile)
+	assert.Nil(t, tls.Insecure)
+}
+
+func spanGRPC(e xotelconf.SpanExporter) (string, *xotelconf.GrpcTls, []xotelconf.NameStringValuePair, bool) {
+	if e.OTLPGrpc == nil {
+		return "", nil, nil, false
+	}
+	return *e.OTLPGrpc.Endpoint, e.OTLPGrpc.Tls, e.OTLPGrpc.Headers, e.OTLPHttp == nil
+}
+
+func logGRPC(e xotelconf.LogRecordExporter) (string, *xotelconf.GrpcTls, []xotelconf.NameStringValuePair, bool) {
+	if e.OTLPGrpc == nil {
+		return "", nil, nil, false
+	}
+	return *e.OTLPGrpc.Endpoint, e.OTLPGrpc.Tls, e.OTLPGrpc.Headers, e.OTLPHttp == nil
+}
+
+func metricGRPC(e xotelconf.PushMetricExporter) (string, *xotelconf.GrpcTls, []xotelconf.NameStringValuePair, bool) {
+	if e.OTLPGrpc == nil {
+		return "", nil, nil, false
+	}
+	return *e.OTLPGrpc.Endpoint, e.OTLPGrpc.Tls, e.OTLPGrpc.Headers, e.OTLPHttp == nil
+}
+
+func TestUnmarshalGRPCExportersV020ToV120(t *testing.T) {
+	insecure, secure := grpcExporterInputs(map[string]any{"key1": "value1"})
+
+	t.Run("traces", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"processors": []any{
+			map[string]any{"batch": map[string]any{"exporter": insecure}},
+			map[string]any{"simple": map[string]any{"exporter": secure}},
+		}})
+		var cfg TracesConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV02)
+		assert.False(t, cfg.MigratedFromV03)
+		require.Len(t, cfg.Processors, 2)
+		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, spanGRPC)
+	})
+
+	t.Run("metrics", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"readers": []any{
+			map[string]any{"periodic": map[string]any{"exporter": insecure}},
+			map[string]any{"periodic": map[string]any{"exporter": secure}},
+		}})
+		var cfg MetricsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV02)
+		assert.False(t, cfg.MigratedFromV03)
+		require.Len(t, cfg.Readers, 2)
+		requireGRPCExporters(t, cfg.Readers[0].Periodic.Exporter, cfg.Readers[1].Periodic.Exporter, metricGRPC)
+	})
+
+	t.Run("logs", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"processors": []any{
+			map[string]any{"batch": map[string]any{"exporter": insecure}},
+			map[string]any{"simple": map[string]any{"exporter": secure}},
+		}})
+		var cfg LogsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV02)
+		assert.False(t, cfg.MigratedFromV03)
+		require.Len(t, cfg.Processors, 2)
+		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, logGRPC)
+	})
 }

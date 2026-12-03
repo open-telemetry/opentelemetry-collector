@@ -265,3 +265,51 @@ func TestConfigUnmarshal_V1SchemaGate(t *testing.T) {
 		})
 	}
 }
+
+func TestConfigUnmarshal_V030Errors(t *testing.T) {
+	tests := []struct {
+		name  string
+		input map[string]any
+		// wantErr is checked when the legacy v0.3.0 schema is read (gate disabled).
+		wantErr string
+	}{
+		{
+			name:    "invalid metrics level",
+			input:   map[string]any{"metrics": map[string]any{"level": "not-a-level"}},
+			wantErr: "level",
+		},
+		{
+			name:    "invalid logs level",
+			input:   map[string]any{"logs": map[string]any{"level": "not-a-level"}},
+			wantErr: "level",
+		},
+		{
+			name:    "traces processors has the wrong type",
+			input:   map[string]any{"traces": map[string]any{"processors": "not-a-list"}},
+			wantErr: "processors",
+		},
+		{
+			name:    "metrics readers has the wrong type",
+			input:   map[string]any{"metrics": map[string]any{"readers": "not-a-list"}},
+			wantErr: "readers",
+		},
+		{
+			// Reads fine as v0.3.0 but cannot be converted: v1.2.0 has no zipkin exporter.
+			name: "zipkin traces exporter cannot be converted",
+			input: map[string]any{"traces": map[string]any{"processors": []any{map[string]any{"batch": map[string]any{"exporter": map[string]any{
+				"zipkin": map[string]any{"endpoint": "http://localhost:9411/api/v2/spans"},
+			}}}}}},
+			wantErr: "zipkin exporter is no longer supported",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			setV1SchemaGate(t, false)
+			cfg := createDefaultConfig().(*Config)
+			err := confmap.NewFromStringMap(tt.input).Unmarshal(cfg)
+			require.Error(t, err)
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
