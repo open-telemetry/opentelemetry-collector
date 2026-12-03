@@ -789,3 +789,52 @@ func checkScopes(t *testing.T, logger *zap.Logger, consoleLogs *observer.Observe
 
 	return fieldsStr, scopeStr
 }
+
+func TestCreateLogger_030MigrationWarning(t *testing.T) {
+	// The v0.3.0 warning is only emitted once the v1Schema gate is enabled, so
+	// that users are not nagged while the legacy schema is still the default.
+	for name, tc := range map[string]struct {
+		gate     bool
+		wantWarn bool
+	}{
+		"gate enabled warns":        {gate: true, wantWarn: true},
+		"gate disabled stays quiet": {gate: false, wantWarn: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setV1SchemaGate(t, tc.gate)
+			core, observedLogs := observer.New(zapcore.DebugLevel)
+
+			cfg := &Config{
+				Logs: LogsConfig{
+					Level:           zapcore.InfoLevel,
+					Encoding:        "json",
+					MigratedFromV03: true,
+				},
+			}
+			resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
+			require.NoError(t, err)
+
+			set := telemetry.LoggerSettings{
+				Settings: telemetry.Settings{Resource: &resource},
+				BuildZapLogger: func(zap.Config, ...zap.Option) (*zap.Logger, error) {
+					return zap.New(core), nil
+				},
+			}
+			_, loggerProvider, err := createLogger(t.Context(), set, cfg)
+			require.NoError(t, err)
+			defer func() {
+				assert.NoError(t, loggerProvider.Shutdown(t.Context()))
+			}()
+
+			if !tc.wantWarn {
+				assert.Zero(t, observedLogs.Len())
+				return
+			}
+			require.Equal(t, 1, observedLogs.Len())
+			entry := observedLogs.All()[0]
+			assert.Equal(t, zapcore.WarnLevel, entry.Level)
+			assert.Equal(t, "Telemetry logs configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format", entry.Message)
+			assert.Equal(t, "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration", entry.ContextMap()["url"])
+		})
+	}
+}

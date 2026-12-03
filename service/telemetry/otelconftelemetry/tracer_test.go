@@ -308,3 +308,51 @@ func newOTLPSimpleSpanProcessor(srv *httptest.Server) xotelconf.SpanProcessor {
 		},
 	}
 }
+
+func TestCreateTracerProvider_030MigrationWarning(t *testing.T) {
+	// The v0.3.0 warning is only emitted once the v1Schema gate is enabled.
+	for name, tc := range map[string]struct {
+		gate     bool
+		wantWarn bool
+	}{
+		"gate enabled warns":        {gate: true, wantWarn: true},
+		"gate disabled stays quiet": {gate: false, wantWarn: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setV1SchemaGate(t, tc.gate)
+
+			mux := http.NewServeMux()
+			mux.HandleFunc("/v1/traces", func(http.ResponseWriter, *http.Request) {})
+			srv := httptest.NewServer(mux)
+			defer srv.Close()
+
+			core, observedLogs := observer.New(zapcore.DebugLevel)
+
+			cfg := createDefaultConfig().(*Config)
+			cfg.Traces.MigratedFromV03 = true
+			cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+
+			resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
+			require.NoError(t, err)
+
+			provider, err := createTracerProvider(t.Context(), telemetry.TracerSettings{
+				Settings: telemetry.Settings{Resource: &resource},
+				Logger:   zap.New(core),
+			}, cfg)
+			require.NoError(t, err)
+			defer func() {
+				assert.NoError(t, provider.Shutdown(t.Context()))
+			}()
+
+			if !tc.wantWarn {
+				assert.Zero(t, observedLogs.Len())
+				return
+			}
+			require.Equal(t, 1, observedLogs.Len())
+			entry := observedLogs.All()[0]
+			assert.Equal(t, zapcore.WarnLevel, entry.Level)
+			assert.Equal(t, "Telemetry traces configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format", entry.Message)
+			assert.Equal(t, "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration", entry.ContextMap()["url"])
+		})
+	}
+}
