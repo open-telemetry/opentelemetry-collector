@@ -11,6 +11,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/config/configtls/internal/metadata"
 	"go.opentelemetry.io/collector/internal/testutil"
 )
@@ -48,7 +50,20 @@ func poolFromPEM(t *testing.T, caPEM string) *x509.CertPool {
 	return pool
 }
 
-func TestLoadRootCAsFuncDisabled(t *testing.T) {
+func readTestdata(t *testing.T, name string) configopaque.String {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", name))
+	require.NoError(t, err)
+	return configopaque.String(b)
+}
+
+func TestLoadTLSConfigRejectsCAFileReload(t *testing.T) {
+	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "ca-1.crt")}}
+	_, err := cfg.LoadTLSConfig(t.Context())
+	require.ErrorContains(t, err, "does not support reloading the CA file")
+}
+
+func TestLoadReloadableTLSConfigDisabled(t *testing.T) {
 	tests := []struct {
 		name string
 		cfg  ClientConfig
@@ -59,22 +74,22 @@ func TestLoadRootCAsFuncDisabled(t *testing.T) {
 		},
 		{
 			name: "no ca_file",
-			cfg:  ClientConfig{ReloadCAFile: true, Config: Config{CAPem: "unused"}},
+			cfg:  ClientConfig{ReloadCAFile: true, Config: Config{CAPem: readTestdata(t, "ca-1.crt")}},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rootCAsFunc, err := tt.cfg.LoadRootCAsFunc(t.Context())
+			_, rootCAsFunc, err := tt.cfg.LoadReloadableTLSConfig(t.Context())
 			require.NoError(t, err)
 			assert.Nil(t, rootCAsFunc)
 		})
 	}
 }
 
-func TestLoadRootCAsFuncFeatureGateDisabled(t *testing.T) {
+func TestLoadReloadableTLSConfigFeatureGateDisabled(t *testing.T) {
 	testutil.SetFeatureGate(t, metadata.PkgConfigtlsReloadCAFileFeatureGate.ID(), false)
 	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "ca-1.crt")}}
-	rootCAsFunc, err := cfg.LoadRootCAsFunc(t.Context())
+	_, rootCAsFunc, err := cfg.LoadReloadableTLSConfig(t.Context())
 	require.NoError(t, err)
 	assert.Nil(t, rootCAsFunc)
 }
@@ -112,19 +127,19 @@ func TestClientConfigValidateCAFileReload(t *testing.T) {
 	}
 }
 
-func TestLoadRootCAsFuncInvalidFile(t *testing.T) {
+func TestLoadReloadableTLSConfigInvalidFile(t *testing.T) {
 	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "testCA-bad.txt")}}
-	_, err := cfg.LoadRootCAsFunc(t.Context())
+	_, _, err := cfg.LoadReloadableTLSConfig(t.Context())
 	assert.ErrorContains(t, err, "failed to load CA file")
 }
 
-func TestLoadRootCAsFuncReloadsModifiedFile(t *testing.T) {
+func TestLoadReloadableTLSConfigReloadsModifiedFile(t *testing.T) {
 	oldCA, newCA := newCAPEM(t), newCAPEM(t)
 	caFile := filepath.Join(t.TempDir(), "ca.crt")
 	writeFile(t, caFile, oldCA)
 
 	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: caFile}}
-	rootCAsFunc, err := cfg.LoadRootCAsFunc(t.Context())
+	_, rootCAsFunc, err := cfg.LoadReloadableTLSConfig(t.Context())
 	require.NoError(t, err)
 	require.NotNil(t, rootCAsFunc)
 	assert.True(t, rootCAsFunc().Equal(poolFromPEM(t, oldCA)))

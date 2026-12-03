@@ -127,9 +127,11 @@ Beyond TLS configuration, the following setting can optionally be configured:
   Requires `ca_file` to be set, and the `pkg.configtls.ReloadCAFile` feature gate
   (beta, enabled by default). Clients built with `confighttp` and `configgrpc`
   support it, except for `confighttp` connections through a proxy (`proxy_url` or
-  `HTTPS_PROXY`). Other clients must call `ClientConfig.LoadRootCAsFunc` and set
-  the returned pool as `RootCAs` on a clone of their `tls.Config` for each new
-  connection.
+  `HTTPS_PROXY`). Other clients must call `ClientConfig.LoadReloadableTLSConfig`
+  and set the returned pool as `RootCAs` on a clone of their `tls.Config` for each
+  new connection. `ClientConfig.LoadTLSConfig` returns an error when
+  `ca_file_reload` is set, so components that do not support it fail at startup
+  instead of ignoring the option.
 
 Example:
 

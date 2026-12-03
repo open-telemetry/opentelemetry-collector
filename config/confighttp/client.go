@@ -89,13 +89,7 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 		settings.Logger.Warn(warning)
 	}
 
-	// Load the reloadable CA pool first, so that an unloadable CA file is
-	// reported from here rather than from LoadTLSConfig.
-	rootCAsFunc, err := cc.TLS.LoadRootCAsFunc(ctx)
-	if err != nil {
-		return nil, err
-	}
-	tlsCfg, err := cc.TLS.LoadTLSConfig(ctx)
+	tlsCfg, rootCAsFunc, err := cc.TLS.LoadReloadableTLSConfig(ctx)
 	if err != nil {
 		return nil, err
 	}

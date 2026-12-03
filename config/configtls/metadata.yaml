@@ -25,7 +25,7 @@ exported_configs:
         description: |
           Experimental: Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.
           Requires the pkg.configtls.ReloadCAFile feature gate.
-          Clients must call `LoadRootCAsFunc` to get a function that returns the current, reloaded CA pool. (optional, default false)
+          Clients must call `LoadReloadableTLSConfig` to get a function that returns the current, reloaded CA pool; `LoadTLSConfig` returns an error when this is set. (optional, default false)
         type: bool
         go_struct:
           field_name: ReloadCAFile
