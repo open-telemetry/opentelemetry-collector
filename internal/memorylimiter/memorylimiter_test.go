@@ -1049,10 +1049,12 @@ func TestMemLimitRefreshStopsOnShutdown(t *testing.T) {
 
 	require.NoError(t, ml.Shutdown(context.Background()))
 
-	// Shutdown waits for the refresh goroutine to return, so this count is
-	// final and must not change on a later read.
+	// Shutdown waits for the refresh goroutine to return, so no further reads
+	// of the memory limit may happen. The window covers ~10 refresh ticks.
 	stopped := calls.Load()
-	assert.Equal(t, stopped, calls.Load(), "refresh loop kept running after Shutdown")
+	assert.Never(t, func() bool { return calls.Load() != stopped },
+		50*time.Millisecond, 5*time.Millisecond,
+		"refresh loop kept running after Shutdown")
 }
 
 func TestMemLimitRefreshDisabledForFixedLimit(t *testing.T) {
