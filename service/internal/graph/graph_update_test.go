@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -31,6 +32,7 @@ import (
 	"go.opentelemetry.io/collector/pipeline"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/service/hostcapabilities"
 	"go.opentelemetry.io/collector/service/internal/builders"
 	"go.opentelemetry.io/collector/service/internal/status"
 	"go.opentelemetry.io/collector/service/internal/testcomponents"
@@ -241,6 +243,7 @@ func buildTestGraph(t *testing.T, pipelineCfgs pipelines.Config, connCfgs map[co
 			func(error) {},
 		),
 	}
+	host.Pipelines = pg
 	require.NoError(t, pg.StartAll(context.Background(), host))
 	t.Cleanup(func() { _ = pg.ShutdownAll(context.Background(), status.NewNopStatusReporter()) })
 	return pg, host, set
@@ -1076,6 +1079,7 @@ var (
 	testExporterType = component.MustNewType("testexporter")
 	expA             = component.NewID(testExporterType)
 	expB             = component.NewIDWithName(testExporterType, "b")
+	expC             = component.NewIDWithName(testExporterType, "c")
 
 	traces2ID = pipeline.NewIDWithName(pipeline.SignalTraces, "2")
 )
@@ -1209,6 +1213,7 @@ func (e *exporterEnv) cfgs() map[component.ID]component.Config {
 	return map[component.ID]component.Config{
 		expA: &testExporterConfig{mutates: e.mutating[expA]},
 		expB: &testExporterConfig{mutates: e.mutating[expB]},
+		expC: &testExporterConfig{mutates: e.mutating[expC]},
 	}
 }
 
@@ -2208,4 +2213,153 @@ func TestUpdate_ExporterChangeWithProcessorSharedWithConnectorFedPipelineRequire
 	assert.False(t, oldExp.stopped, "graph must not be modified")
 	assert.False(t, oldProc.Stopped())
 	assert.Zero(t, rcvr.stops)
+}
+
+// exposingReceiver gets the exporters from the host when it starts, and keeps
+// them, the way the Kubernetes cluster receiver does for its metadata exporters.
+type exposingReceiver struct {
+	starts    int
+	exporters map[pipeline.Signal]map[component.ID]component.Component
+}
+
+func (r *exposingReceiver) Start(_ context.Context, host component.Host) error {
+	r.starts++
+	//nolint:staticcheck // SA1019 the deprecated capability is what is being tested.
+	r.exporters = host.(hostcapabilities.ExposeExporters).GetExporters()
+	return nil
+}
+
+func (*exposingReceiver) Shutdown(context.Context) error { return nil }
+
+var exposingReceiverID = component.MustNewID("exposingreceiver")
+
+// buildExposingGraph builds two traces pipelines. The first has a receiver
+// that was handed the exporters, and exports to expB. The second exports to expA.
+func buildExposingGraph(t *testing.T, env *exporterEnv) (*Graph, *Host, Settings) {
+	t.Helper()
+	exposing := receiver.NewFactory(component.MustNewType("exposingreceiver"),
+		func() component.Config { return &struct{ _ int }{} },
+		receiver.WithTraces(func(context.Context, receiver.Settings, component.Config, consumer.Traces) (receiver.Traces, error) {
+			return &exposingReceiver{}, nil
+		}, component.StabilityLevelDevelopment),
+	)
+	factories := map[component.Type]receiver.Factory{exposing.Type(): exposing}
+	maps.Copy(factories, processorTestReceiverFactories)
+	cfgs := testReceiverCfgs()
+	cfgs[exposingReceiverID] = exposing.CreateDefaultConfig()
+
+	cfg := pipelines.Config{
+		tracesID:  pipelineOf(exposingReceiverID, []component.ID{procA}, expB),
+		traces2ID: pipelineOf(testReceiverID2, []component.ID{procB}, expA),
+	}
+	return buildTestGraph(t, cfg, nil,
+		builders.NewReceiver(cfgs, factories),
+		builders.NewProcessor(testProcessorCfgs(), testProcessorFactories),
+		builders.NewExporter(env.cfgs(), env.factories()))
+}
+
+// Once a component has been handed the exporters, replacing one could leave it
+// with a stopped instance, and the graph cannot tell which component it is.
+func TestUpdate_ExporterReplacedAfterExportersWereExposedRequiresFullReload(t *testing.T) {
+	tests := []struct {
+		name    string
+		traces2 []component.ID
+		changed []component.ID
+	}{
+		{"config_changed", []component.ID{expA}, []component.ID{expA}},
+		{"removed", []component.ID{expC}, nil},
+		{"membership_changed", []component.ID{expA, expB}, nil}, // expB is in the other traces pipeline too
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := newExporterEnv(false)
+			pg, host, set := buildExposingGraph(t, env)
+			require.True(t, host.exportersExposed.Load(), "the receiver was handed the exporters")
+			oldA := exporterInstance(t, pg, traces2ID, expA)
+			oldB := exporterInstance(t, pg, tracesID, expB)
+
+			applied, err := env.update(t, pg, host, set, pipelines.Config{
+				tracesID:  pipelineOf(exposingReceiverID, []component.ID{procA}, expB),
+				traces2ID: pipelineOf(testReceiverID2, []component.ID{procB}, tt.traces2...),
+			}, tt.changed...)
+			require.NoError(t, err)
+			assert.False(t, applied)
+
+			// Nothing was touched, so what the receiver holds is still running.
+			assert.False(t, oldA.stopped)
+			assert.False(t, oldB.stopped)
+			assert.Same(t, oldA, exporterInstance(t, pg, traces2ID, expA))
+			assert.Same(t, oldB, exporterInstance(t, pg, tracesID, expB))
+			for _, held := range pg.pipelines[tracesID].receivers {
+				r := held.(*receiverNode).Component.(*exposingReceiver)
+				assert.Equal(t, 1, r.starts)
+				assert.Same(t, oldB, r.exporters[pipeline.SignalTraces][expB])
+			}
+		})
+	}
+}
+
+// Changes that leave the exporters in place still reload partially, and so
+// does adding an exporter, which cannot leave a component with a stopped one.
+func TestUpdate_ExposedExportersDoNotBlockOtherChanges(t *testing.T) {
+	t.Run("processor_change", func(t *testing.T) {
+		env := newExporterEnv(false)
+		pg, host, set := buildExposingGraph(t, env)
+		oldB := exporterInstance(t, pg, tracesID, expB)
+		oldProc := processorComponents(pg, traces2ID)[0]
+
+		applied, err := env.update(t, pg, host, set, pipelines.Config{
+			tracesID:  pipelineOf(exposingReceiverID, []component.ID{procA}, expB),
+			traces2ID: pipelineOf(testReceiverID2, []component.ID{procC}, expA),
+		})
+		require.NoError(t, err)
+		require.True(t, applied)
+		assert.True(t, oldProc.Stopped())
+		assert.Same(t, oldB, exporterInstance(t, pg, tracesID, expB))
+	})
+
+	t.Run("exporter_added", func(t *testing.T) {
+		env := newExporterEnv(false)
+		pg, host, set := buildExposingGraph(t, env)
+		oldA := exporterInstance(t, pg, traces2ID, expA)
+		oldB := exporterInstance(t, pg, tracesID, expB)
+
+		applied, err := env.update(t, pg, host, set, pipelines.Config{
+			tracesID:  pipelineOf(exposingReceiverID, []component.ID{procA}, expB),
+			traces2ID: pipelineOf(testReceiverID2, []component.ID{procB}, expA, expC),
+		})
+		require.NoError(t, err)
+		require.True(t, applied)
+
+		// The exporters that were already running are kept, and so is what the receiver holds.
+		assert.Same(t, oldA, exporterInstance(t, pg, traces2ID, expA))
+		assert.False(t, oldA.stopped)
+		assert.False(t, oldB.stopped)
+		assert.True(t, exporterInstance(t, pg, traces2ID, expC).started)
+		assert.Equal(t, processorNames(procB), sendTraces(t, pg, traces2ID, testReceiverID2, exporterInstance(t, pg, traces2ID, expC)))
+	})
+}
+
+// Any caller counts, not only a receiver: an extension gets the exporters
+// through the same host.
+func TestUpdate_ExporterReplacedAfterAnyCallerGotTheExportersRequiresFullReload(t *testing.T) {
+	env := newExporterEnv(false)
+	cfg := pipelines.Config{tracesID: pipelineOf(testReceiverID, nil, expA)}
+	pg, host, set := env.build(t, cfg, nil)
+	old := exporterInstance(t, pg, tracesID, expA)
+
+	// Nothing has asked for the exporters yet, so the exporter can be replaced.
+	require.False(t, host.exportersExposed.Load())
+	applied, err := env.update(t, pg, host, set, cfg, expA)
+	require.NoError(t, err)
+	require.True(t, applied)
+	assert.True(t, old.stopped)
+
+	// Once something has, it cannot.
+	current := exporterInstance(t, pg, tracesID, expA)
+	_ = host.GetExporters()
+	applied, err = env.update(t, pg, host, set, cfg, expA)
+	require.NoError(t, err)
+	assert.False(t, applied)
+	assert.False(t, current.stopped, "graph must not be modified")
 }

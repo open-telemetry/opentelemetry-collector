@@ -20,7 +20,10 @@ import (
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/exporter"
 	"go.opentelemetry.io/collector/featuregate"
+	"go.opentelemetry.io/collector/pipeline"
 	"go.opentelemetry.io/collector/processor"
+	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/service/hostcapabilities"
 	"go.opentelemetry.io/collector/service/telemetry"
 	"go.opentelemetry.io/collector/service/telemetry/telemetrytest"
 )
@@ -317,12 +320,16 @@ func countingExporterFactories(t *testing.T, procCreates, expCreates *atomic.Int
 	return factories
 }
 
-func exporterReloadConf(exporterGeneration, processorGeneration int, extraReceiver, extraExtension bool) map[string]any {
+func exporterReloadConf(exporterGeneration, processorGeneration int, extraReceiver, extraExtension, exposing bool) map[string]any {
 	receivers := map[string]any{"nop": map[string]any{}}
 	pipelineReceivers := []any{"nop"}
 	if extraReceiver {
 		receivers["nop/b"] = map[string]any{}
 		pipelineReceivers = append(pipelineReceivers, "nop/b")
+	}
+	if exposing {
+		receivers["exposing"] = map[string]any{}
+		pipelineReceivers = append(pipelineReceivers, "exposing")
 	}
 	extensions := map[string]any{}
 	serviceExtensions := []any{}
@@ -349,6 +356,31 @@ func exporterReloadConf(exporterGeneration, processorGeneration int, extraReceiv
 	}
 }
 
+// exposingReceiver gets the exporters from the host when it starts and keeps
+// them, the way the Kubernetes cluster receiver does for its metadata exporters.
+type exposingReceiver struct {
+	component.ShutdownFunc
+	exporters map[pipeline.Signal]map[component.ID]component.Component
+}
+
+func (r *exposingReceiver) Start(_ context.Context, host component.Host) error {
+	//nolint:staticcheck // SA1019 the deprecated capability is what is being tested.
+	r.exporters = host.(hostcapabilities.ExposeExporters).GetExporters()
+	return nil
+}
+
+func withExposingReceiver(t *testing.T, factories Factories) Factories {
+	t.Helper()
+	exposing := receiver.NewFactory(component.MustNewType("exposing"),
+		func() component.Config { return &struct{}{} },
+		receiver.WithTraces(func(context.Context, receiver.Settings, component.Config, consumer.Traces) (receiver.Traces, error) {
+			return &exposingReceiver{}, nil
+		}, component.StabilityLevelStable),
+	)
+	factories.Receivers[exposing.Type()] = exposing
+	return factories
+}
+
 func TestCollectorPartialExporterReload(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -358,8 +390,11 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 		processorGeneration int
 		extraReceiver       bool
 		extraExtension      bool
+		// A component that was handed the exporters by the host, in both configs.
+		exposing            bool
 		wantPartial         bool
 		wantProcessorCreate int32
+		wantExporterCreate  int32
 	}{
 		{
 			name:                "exporter_change_reloads_partially",
@@ -367,6 +402,7 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			exporterGeneration:  1,
 			wantPartial:         true,
 			wantProcessorCreate: 2, // the processors of the pipeline are rebuilt around the exporter
+			wantExporterCreate:  2,
 		},
 		{
 			name:                "receiver_processor_and_exporter_changes_reload_partially_together",
@@ -376,6 +412,7 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			extraReceiver:       true,
 			wantPartial:         true,
 			wantProcessorCreate: 2,
+			wantExporterCreate:  2,
 		},
 		{
 			name:                "exporter_gate_disabled_reloads_fully",
@@ -383,6 +420,7 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			exporterGeneration:  1,
 			wantPartial:         false,
 			wantProcessorCreate: 2,
+			wantExporterCreate:  2,
 		},
 		{
 			name:                "extension_change_reloads_fully",
@@ -391,6 +429,25 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			extraExtension:      true,
 			wantPartial:         false,
 			wantProcessorCreate: 2,
+			wantExporterCreate:  2,
+		},
+		{
+			name:                "exporter_change_after_a_component_got_the_exporters_reloads_fully",
+			exporterGate:        true,
+			exporterGeneration:  1,
+			exposing:            true,
+			wantPartial:         false,
+			wantProcessorCreate: 2,
+			wantExporterCreate:  2,
+		},
+		{
+			name:                "processor_change_after_a_component_got_the_exporters_reloads_partially",
+			exporterGate:        true,
+			processorGeneration: 1,
+			exposing:            true,
+			wantPartial:         true,
+			wantProcessorCreate: 2,
+			wantExporterCreate:  1, // the exporter is not replaced
 		},
 	}
 	for _, tt := range tests {
@@ -405,7 +462,7 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 
 			observerCore, observedLogs := observer.New(zapcore.InfoLevel)
 			var procCreates, expCreates atomic.Int32
-			factories := countingExporterFactories(t, &procCreates, &expCreates)
+			factories := withExposingReceiver(t, countingExporterFactories(t, &procCreates, &expCreates))
 			factories.Telemetry = telemetry.NewFactory(
 				func() component.Config { return fakeTelemetryConfig{} },
 				telemetrytest.WithLogger(zap.New(observerCore), nil),
@@ -416,9 +473,9 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			provider := newFakeProvider("file", func(_ context.Context, _ string, w confmap.WatcherFunc) (*confmap.Retrieved, error) {
 				watcher = w
 				if reloaded.Load() {
-					return confmap.NewRetrieved(exporterReloadConf(tt.exporterGeneration, tt.processorGeneration, tt.extraReceiver, tt.extraExtension))
+					return confmap.NewRetrieved(exporterReloadConf(tt.exporterGeneration, tt.processorGeneration, tt.extraReceiver, tt.extraExtension, tt.exposing))
 				}
-				return confmap.NewRetrieved(exporterReloadConf(0, 0, false, false))
+				return confmap.NewRetrieved(exporterReloadConf(0, 0, false, false, tt.exposing))
 			})
 
 			col, err := NewCollector(CollectorSettings{
@@ -443,7 +500,7 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			watcher(&confmap.ChangeEvent{})
 
 			assert.Eventually(t, func() bool {
-				return StateRunning == col.GetState() && expCreates.Load() == 2 && procCreates.Load() == tt.wantProcessorCreate
+				return StateRunning == col.GetState() && expCreates.Load() == tt.wantExporterCreate && procCreates.Load() == tt.wantProcessorCreate
 			}, 2*time.Second, 50*time.Millisecond)
 			assert.Equal(t, tt.wantPartial, hasLog(observedLogs, "Partial reload completed successfully"))
 			assert.Equal(t, !tt.wantPartial, hasLog(observedLogs, "Config updated, restart service"))

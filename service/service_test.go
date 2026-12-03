@@ -37,6 +37,7 @@ import (
 	"go.opentelemetry.io/collector/pipeline"
 	"go.opentelemetry.io/collector/pipeline/xpipeline"
 	"go.opentelemetry.io/collector/service/extensions"
+	"go.opentelemetry.io/collector/service/hostcapabilities"
 	"go.opentelemetry.io/collector/service/internal/builders"
 	"go.opentelemetry.io/collector/service/internal/proctelemetry"
 	"go.opentelemetry.io/collector/service/pipelines"
@@ -937,6 +938,61 @@ func TestServiceUpdate(t *testing.T) {
 		changed(procCfgs), procCfgs, procFactories,
 		changed(expCfgs), expCfgs, expFactories,
 		cfg.Pipelines)
+	require.NoError(t, err)
+	assert.True(t, applied)
+}
+
+// exportersExtension gets the exporters from the host when it starts.
+type exportersExtension struct {
+	exporters map[pipeline.Signal]map[component.ID]component.Component
+}
+
+func (e *exportersExtension) Start(_ context.Context, host component.Host) error {
+	//nolint:staticcheck // SA1019 the deprecated capability is what is being tested.
+	e.exporters = host.(hostcapabilities.ExposeExporters).GetExporters()
+	return nil
+}
+
+func (*exportersExtension) Shutdown(context.Context) error { return nil }
+
+// An extension that was handed the exporters keeps using them, and extensions
+// are not restarted by a partial reload, so replacing an exporter needs a full reload.
+func TestServiceUpdateExporterAfterAnExtensionGotTheExporters(t *testing.T) {
+	ctx := context.Background()
+	set := newNopSettings()
+	cfg := newNopConfig()
+
+	extType := component.MustNewType("exportersext")
+	ext := &exportersExtension{}
+	extFactory := extension.NewFactory(extType,
+		func() component.Config { return &struct{}{} },
+		func(context.Context, extension.Settings, component.Config) (extension.Extension, error) {
+			return ext, nil
+		},
+		component.StabilityLevelDevelopment,
+	)
+	set.ExtensionsConfigs = map[component.ID]component.Config{component.NewID(extType): extFactory.CreateDefaultConfig()}
+	set.ExtensionsFactories = map[component.Type]extension.Factory{extType: extFactory}
+	cfg.Extensions = []component.ID{component.NewID(extType)}
+
+	srv, err := New(ctx, set, cfg)
+	require.NoError(t, err)
+	require.NoError(t, srv.Start(ctx))
+	t.Cleanup(func() { require.NoError(t, srv.Shutdown(ctx)) })
+	require.NotNil(t, ext.exporters, "the extension was handed the exporters")
+
+	procCfgs, procFactories := builders.NewNopProcessorConfigsAndFactories()
+	rcvrCfgs, rcvrFactories := builders.NewNopReceiverConfigsAndFactories()
+	expCfgs, expFactories := builders.NewNopExporterConfigsAndFactories()
+	changedExporters := map[component.ID]bool{component.NewID(nopType): true}
+
+	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, changedExporters, expCfgs, expFactories, cfg.Pipelines)
+	require.NoError(t, err)
+	assert.False(t, applied, "the exporter would be replaced under the extension")
+
+	// Receivers and processors can still be reloaded.
+	changedProcessors := map[component.ID]bool{component.NewID(nopType): true}
+	applied, err = srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, changedProcessors, procCfgs, procFactories, nil, expCfgs, expFactories, cfg.Pipelines)
 	require.NoError(t, err)
 	assert.True(t, applied)
 }

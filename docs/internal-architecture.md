@@ -124,7 +124,7 @@ Exporters that stay in an affected pipeline unchanged keep running. Because proc
 3. **Build** the new exporters, then the fan-out nodes, the processors from last to first, the capabilities consumers, and the receivers
 4. **Start** the new exporters, then the processors from last to first, then the receivers
 
-If an affected pipeline is fed by a connector, a full reload is performed. As with the other components, if a partial reload fails part way, the service falls back to a full reload.
+A full reload is performed if an affected pipeline is fed by a connector, or if an exporter would be replaced after any component was handed the exporters by the deprecated `GetExporters` host capability. Such a component, for example the Kubernetes cluster receiver with its metadata exporters, keeps using the instances it got, and the graph cannot tell which component that is. As with the other components, if a partial reload fails part way, the service falls back to a full reload.
 
 ### Where to start to read the code
 Here is a brief list of useful and/or important files and interfaces that you may find valuable to glance through.

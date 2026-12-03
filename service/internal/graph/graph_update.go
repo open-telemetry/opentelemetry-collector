@@ -65,9 +65,11 @@ type processorReload struct {
 // running.
 //
 // It returns false without modifying the graph if a full reload is required:
-// the set of pipelines changed, the connectors used as exporters changed, or a
-// pipeline to reload is fed by a connector. If it returns true with an error,
-// the graph may be partially modified and must be discarded.
+// the set of pipelines changed, the connectors used as exporters changed, a
+// pipeline to reload is fed by a connector, or an exporter would be replaced
+// after a component was handed the exporters by GetExporters. If it returns
+// true with an error, the graph may be partially modified and must be
+// discarded.
 func (g *Graph) Update(ctx context.Context, set Settings, req UpdateRequest, host *Host) (bool, error) {
 	if host == nil {
 		return false, errors.New("host cannot be nil")
@@ -142,6 +144,13 @@ func (g *Graph) Update(ctx context.Context, set Settings, req UpdateRequest, hos
 	// Nodes of other signals that may share an instance with a restarted
 	// exporter are restarted too, whatever the reason for the restart.
 	addSharedExporterNodes(currentExporters, toRemoveExporters, toRebuildExporters, toAddExporters)
+
+	// A component that was handed the exporters keeps using those instances,
+	// and the graph does not know which component that is, so replacing an
+	// exporter cannot be done without leaving it with a stopped one.
+	if host.exportersExposed.Load() && (len(toRemoveExporters) > 0 || len(toRebuildExporters) > 0) {
+		return false, nil
+	}
 
 	// The fan-out node holds the consumers of the exporters, and the processors
 	// hold the one of the fan-out node, so a pipeline whose exporters change is
