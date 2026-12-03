@@ -21,7 +21,7 @@ type ClientConfig struct {
 
 	// ReloadCAFile experimental: Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.
 	// Requires the pkg.configtls.ReloadCAFile feature gate.
-	// Clients must call `LoadRootCAsFunc` to get a function that returns the current, reloaded CA pool. (optional, default false)
+	// Clients must call `LoadReloadableTLSConfig` to get a function that returns the current, reloaded CA pool; `LoadTLSConfig` returns an error when this is set. (optional, default false)
 	ReloadCAFile bool `mapstructure:"ca_file_reload,omitempty"`
 
 	// ServerName server name requested by client for virtual hosting. This sets the ServerName in the TLSConfig.

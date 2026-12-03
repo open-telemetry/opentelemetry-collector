@@ -335,7 +335,18 @@ func (c Config) loadCert(caPath string) (*x509.CertPool, error) {
 }
 
 // LoadTLSConfig loads the TLS configuration.
+//
+// It returns an error if ca_file_reload is set, since the returned config
+// cannot pick up a reloaded CA pool. Components that support CA reloading
+// must call LoadReloadableTLSConfig instead.
 func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
+	if c.ReloadCAFile {
+		return nil, errors.New("ca_file_reload is set, but this component does not support reloading the CA file")
+	}
+	return c.loadClientTLSConfig()
+}
+
+func (c ClientConfig) loadClientTLSConfig() (*tls.Config, error) {
 	if c.Insecure && !c.hasCA() {
 		return nil, nil
 	}
@@ -361,16 +372,31 @@ func (c ClientConfig) Validate() error {
 // establishing a new connection.
 type RootCAsFunc func() *x509.CertPool
 
-// LoadRootCAsFunc returns a function that reports the current CA pool loaded
-// from ca_file, reloading the file when it is modified. It returns nil if
+// LoadReloadableTLSConfig loads the TLS configuration, like LoadTLSConfig,
+// and a function that reports the current CA pool loaded from ca_file,
+// reloading the file when it is modified. The function is nil if
 // ca_file_reload is not enabled, the pkg.configtls.ReloadCAFile feature gate is
-// disabled or no ca_file is set, in which case the RootCAs
-// set by LoadTLSConfig never change.
+// disabled or no ca_file is set, in which case the RootCAs of the returned
+// config never change.
 //
 // crypto/tls cannot change RootCAs on a *tls.Config that is in use, so callers
 // apply the returned pool to a clone of the config for each new connection.
 // Server certificate verification is left to crypto/tls.
-func (c ClientConfig) LoadRootCAsFunc(_ context.Context) (RootCAsFunc, error) {
+func (c ClientConfig) LoadReloadableTLSConfig(_ context.Context) (*tls.Config, RootCAsFunc, error) {
+	// Load the reloadable CA pool first, so that an unloadable CA file is
+	// reported as a CA file error.
+	rootCAsFunc, err := c.loadRootCAsFunc()
+	if err != nil {
+		return nil, nil, err
+	}
+	tlsCfg, err := c.loadClientTLSConfig()
+	if err != nil {
+		return nil, nil, err
+	}
+	return tlsCfg, rootCAsFunc, nil
+}
+
+func (c ClientConfig) loadRootCAsFunc() (RootCAsFunc, error) {
 	if !c.ReloadCAFile || !metadata.PkgConfigtlsReloadCAFileFeatureGate.IsEnabled() || !c.hasCAFile() {
 		return nil, nil
 	}

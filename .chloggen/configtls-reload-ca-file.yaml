@@ -16,7 +16,8 @@ issues: [11265]
 # Use pipe (|) to keep your text on a single line, i.e. a two-line note: |
 subtext: |
   Gated by the `pkg.configtls.ReloadCAFile` beta feature gate. Supported by clients built with `confighttp`
-  and `configgrpc`; other clients use `ClientConfig.LoadRootCAsFunc`. The new CA applies to new connections;
+  and `configgrpc`; other clients use the new
+  `ClientConfig.LoadReloadableTLSConfig`, and `ClientConfig.LoadTLSConfig` returns an error when the option is set. The new CA applies to new connections;
   server certificate verification is still done by crypto/tls. Not applied to `confighttp` connections
   through a proxy.
 
