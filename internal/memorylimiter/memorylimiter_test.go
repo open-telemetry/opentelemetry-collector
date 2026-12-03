@@ -1181,7 +1181,7 @@ func TestCheckLoopRunsAndShutdownTwice(t *testing.T) {
 	require.NoError(t, err)
 
 	var calls atomic.Int64
-	ml.readMemStatsFn = func(ms *runtime.MemStats) {
+	ml.readMemStatsFn = func(*runtime.MemStats) {
 		calls.Add(1)
 	}
 	require.NoError(t, ml.Start(context.Background(), componenttest.NewNopHost()))
