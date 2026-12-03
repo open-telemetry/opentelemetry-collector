@@ -536,13 +536,11 @@ func TestCreateLoggerErrorHandlerDoesNotRecurse(t *testing.T) {
 			// No sampling: nothing else limits how often the handler logs.
 			Sampling: nil,
 			// A simple processor exports synchronously, on the logging goroutine.
-			Processors: []config.LogRecordProcessor{{
-				Simple: &config.SimpleLogRecordProcessor{
-					Exporter: config.LogRecordExporter{
-						OTLP: &config.OTLP{
+			Processors: []xotelconf.LogRecordProcessor{{
+				Simple: &xotelconf.SimpleLogRecordProcessor{
+					Exporter: xotelconf.LogRecordExporter{
+						OTLPHttp: &xotelconf.OTLPHttpExporter{
 							Endpoint: new(srv.URL),
-							Protocol: new("http/protobuf"),
-							Insecure: new(true),
 						},
 					},
 				},
