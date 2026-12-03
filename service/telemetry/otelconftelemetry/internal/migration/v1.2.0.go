@@ -58,7 +58,11 @@ func (c *TracesConfigV120) Unmarshal(conf *confmap.Conf) error {
 		// try unmarshaling using v0.2.0 struct
 		if e := conf.Unmarshal(&v2TracesConfig); e == nil {
 			c.MigratedFromV02 = true
-			return tracesConfigV02ToV120(v2TracesConfig, c)
+			if cerr := tracesConfigV02ToV120(v2TracesConfig, c); cerr != nil {
+				return cerr
+			}
+			c.normalizeEndpoints()
+			return nil
 		}
 		v03 := TracesConfigV030{
 			Level:       unmarshaled.Level,
@@ -71,28 +75,37 @@ func (c *TracesConfigV120) Unmarshal(conf *confmap.Conf) error {
 			return err
 		}
 		c.MigratedFromV03 = true
-		return tracesConfigV03ToV120(v03, c)
+		if cerr := tracesConfigV03ToV120(v03, c); cerr != nil {
+			return cerr
+		}
+		c.normalizeEndpoints()
+		return nil
 	}
-	// ensure endpoint normalization occurs
+	c.normalizeEndpoints()
+	return nil
+}
+
+// normalizeEndpoints adds a scheme to exporter endpoints that have none. It has
+// to run on every unmarshaling path, including the v0.2.0 and v0.3.0 fallbacks.
+func (c *TracesConfigV120) normalizeEndpoints() {
 	for _, r := range c.Processors {
 		if r.Batch != nil {
 			if r.Batch.Exporter.OTLPGrpc != nil {
-				r.Batch.Exporter.OTLPGrpc.Endpoint = normalizeEndpoint(*r.Batch.Exporter.OTLPGrpc.Endpoint, r.Batch.Exporter.OTLPGrpc.Tls.Insecure)
+				r.Batch.Exporter.OTLPGrpc.Endpoint = normalizeEndpointPtr(r.Batch.Exporter.OTLPGrpc.Endpoint, grpcInsecure(r.Batch.Exporter.OTLPGrpc.Tls))
 			}
 			if r.Batch.Exporter.OTLPHttp != nil {
-				r.Batch.Exporter.OTLPHttp.Endpoint = normalizeEndpoint(*r.Batch.Exporter.OTLPHttp.Endpoint, new(false))
+				r.Batch.Exporter.OTLPHttp.Endpoint = normalizeEndpointPtr(r.Batch.Exporter.OTLPHttp.Endpoint, new(false))
 			}
 		}
 		if r.Simple != nil {
 			if r.Simple.Exporter.OTLPGrpc != nil {
-				r.Simple.Exporter.OTLPGrpc.Endpoint = normalizeEndpoint(*r.Simple.Exporter.OTLPGrpc.Endpoint, r.Simple.Exporter.OTLPGrpc.Tls.Insecure)
+				r.Simple.Exporter.OTLPGrpc.Endpoint = normalizeEndpointPtr(r.Simple.Exporter.OTLPGrpc.Endpoint, grpcInsecure(r.Simple.Exporter.OTLPGrpc.Tls))
 			}
 			if r.Simple.Exporter.OTLPHttp != nil {
-				r.Simple.Exporter.OTLPHttp.Endpoint = normalizeEndpoint(*r.Simple.Exporter.OTLPHttp.Endpoint, new(false))
+				r.Simple.Exporter.OTLPHttp.Endpoint = normalizeEndpointPtr(r.Simple.Exporter.OTLPHttp.Endpoint, new(false))
 			}
 		}
 	}
-	return nil
 }
 
 var _ confmap.Marshaler = TracesConfigV120{}
@@ -211,31 +224,31 @@ func (c *MetricsConfigV120) Unmarshal(conf *confmap.Conf) error {
 		// try unmarshaling using v0.2.0 struct
 		if e := conf.Unmarshal(&v02); e == nil {
 			c.MigratedFromV02 = true
-			return metricsConfigV02ToV120(v02, c)
+			if cerr := metricsConfigV02ToV120(v02, c); cerr != nil {
+				return cerr
+			}
+			c.normalizeEndpoints()
+			return nil
 		}
 		v03 := MetricsConfigV030{
 			Level: unmarshaled.Level,
 		}
 		// try unmarshaling using v0.3.0 struct
-		if e := conf.Unmarshal(&v03); e == nil {
+		if e := conf.Unmarshal(&v03); e != nil {
 			// error could not be resolved through backwards
 			// compatibility attempts
 			return err
 		}
 		c.MigratedFromV03 = true
-		return metricsConfigV03ToV120(v03, c)
+		if cerr := metricsConfigV03ToV120(v03, c); cerr != nil {
+			return cerr
+		}
+		c.normalizeEndpoints()
+		return nil
 	}
 	c.PrometheusStableKeyReaders = stableReaders
+	c.normalizeEndpoints()
 	for _, r := range c.Readers {
-		// ensure endpoint normalization occurs
-		if r.Periodic != nil {
-			if r.Periodic.Exporter.OTLPGrpc != nil {
-				r.Periodic.Exporter.OTLPGrpc.Endpoint = normalizeEndpoint(*r.Periodic.Exporter.OTLPGrpc.Endpoint, r.Periodic.Exporter.OTLPGrpc.Tls.Insecure)
-			}
-			if r.Periodic.Exporter.OTLPHttp != nil {
-				r.Periodic.Exporter.OTLPHttp.Endpoint = normalizeEndpoint(*r.Periodic.Exporter.OTLPHttp.Endpoint, new(false))
-			}
-		}
 		// Apply Prometheus exporter defaults for fields not explicitly set.
 		// When users explicitly configure the telemetry section (e.g. to
 		// change the host), unset *bool fields default to nil which the
@@ -252,6 +265,22 @@ func (c *MetricsConfigV120) Unmarshal(conf *confmap.Conf) error {
 		}
 	}
 	return nil
+}
+
+// normalizeEndpoints adds a scheme to exporter endpoints that have none. It has
+// to run on every unmarshaling path, including the v0.2.0 and v0.3.0 fallbacks.
+func (c *MetricsConfigV120) normalizeEndpoints() {
+	for _, r := range c.Readers {
+		if r.Periodic == nil {
+			continue
+		}
+		if r.Periodic.Exporter.OTLPGrpc != nil {
+			r.Periodic.Exporter.OTLPGrpc.Endpoint = normalizeEndpointPtr(r.Periodic.Exporter.OTLPGrpc.Endpoint, grpcInsecure(r.Periodic.Exporter.OTLPGrpc.Tls))
+		}
+		if r.Periodic.Exporter.OTLPHttp != nil {
+			r.Periodic.Exporter.OTLPHttp.Endpoint = normalizeEndpointPtr(r.Periodic.Exporter.OTLPHttp.Endpoint, new(false))
+		}
+	}
 }
 
 var _ confmap.Marshaler = MetricsConfigV120{}
@@ -429,7 +458,11 @@ func (c *LogsConfigV120) Unmarshal(conf *confmap.Conf) error {
 		// try unmarshaling using v0.2.0 struct
 		if e := conf.Unmarshal(&v02); e == nil {
 			c.MigratedFromV02 = true
-			return logsConfigV02ToV120(v02, c)
+			if cerr := logsConfigV02ToV120(v02, c); cerr != nil {
+				return cerr
+			}
+			c.normalizeEndpoints()
+			return nil
 		}
 		v03 := LogsConfigV030{
 			Level:             unmarshaled.Level,
@@ -449,28 +482,37 @@ func (c *LogsConfigV120) Unmarshal(conf *confmap.Conf) error {
 			return err
 		}
 		c.MigratedFromV03 = true
-		return logsConfigV03ToV120(v03, c)
+		if cerr := logsConfigV03ToV120(v03, c); cerr != nil {
+			return cerr
+		}
+		c.normalizeEndpoints()
+		return nil
 	}
-	// ensure endpoint normalization occurs
+	c.normalizeEndpoints()
+	return nil
+}
+
+// normalizeEndpoints adds a scheme to exporter endpoints that have none. It has
+// to run on every unmarshaling path, including the v0.2.0 and v0.3.0 fallbacks.
+func (c *LogsConfigV120) normalizeEndpoints() {
 	for _, r := range c.Processors {
 		if r.Batch != nil {
 			if r.Batch.Exporter.OTLPGrpc != nil {
-				r.Batch.Exporter.OTLPGrpc.Endpoint = normalizeEndpoint(*r.Batch.Exporter.OTLPGrpc.Endpoint, r.Batch.Exporter.OTLPGrpc.Tls.Insecure)
+				r.Batch.Exporter.OTLPGrpc.Endpoint = normalizeEndpointPtr(r.Batch.Exporter.OTLPGrpc.Endpoint, grpcInsecure(r.Batch.Exporter.OTLPGrpc.Tls))
 			}
 			if r.Batch.Exporter.OTLPHttp != nil {
-				r.Batch.Exporter.OTLPHttp.Endpoint = normalizeEndpoint(*r.Batch.Exporter.OTLPHttp.Endpoint, new(false))
+				r.Batch.Exporter.OTLPHttp.Endpoint = normalizeEndpointPtr(r.Batch.Exporter.OTLPHttp.Endpoint, new(false))
 			}
 		}
 		if r.Simple != nil {
 			if r.Simple.Exporter.OTLPGrpc != nil {
-				r.Simple.Exporter.OTLPGrpc.Endpoint = normalizeEndpoint(*r.Simple.Exporter.OTLPGrpc.Endpoint, r.Simple.Exporter.OTLPGrpc.Tls.Insecure)
+				r.Simple.Exporter.OTLPGrpc.Endpoint = normalizeEndpointPtr(r.Simple.Exporter.OTLPGrpc.Endpoint, grpcInsecure(r.Simple.Exporter.OTLPGrpc.Tls))
 			}
 			if r.Simple.Exporter.OTLPHttp != nil {
-				r.Simple.Exporter.OTLPHttp.Endpoint = normalizeEndpoint(*r.Simple.Exporter.OTLPHttp.Endpoint, new(false))
+				r.Simple.Exporter.OTLPHttp.Endpoint = normalizeEndpointPtr(r.Simple.Exporter.OTLPHttp.Endpoint, new(false))
 			}
 		}
 	}
-	return nil
 }
 
 var _ confmap.Marshaler = LogsConfigV120{}
