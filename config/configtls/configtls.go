@@ -350,7 +350,7 @@ func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 }
 
 // LoadTLSConfig loads the TLS configuration.
-func (c ServerConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
+func (c ServerConfig) LoadTLSConfig(ctx context.Context) (*tls.Config, error) {
 	tlsCfg, err := c.loadTLSConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load TLS config: %w", err)
@@ -359,6 +359,9 @@ func (c ServerConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 		reloader, err := newClientCAsReloader(c.ClientCAFile, &c)
 		if err != nil {
 			return nil, err
+		}
+		if handler, ok := ctx.Value(clientCAFileReloadErrorHandlerContextKey{}).(ClientCAFileReloadErrorHandler); ok {
+			reloader.reloadErrorHandler = handler
 		}
 		if c.ReloadClientCAFile {
 			tlsCfg.GetConfigForClient = func(*tls.ClientHelloInfo) (*tls.Config, error) { return reloader.getClientConfig(tlsCfg) }
