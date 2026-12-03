@@ -145,23 +145,18 @@ func (cfg *Config) validateReceiverExtensionReferences() error {
 		return ext, ok
 	}
 
-	seen := make(map[component.ID]struct{})
 	var ids []component.ID
 	for _, pipeline := range cfg.Service.Pipelines {
 		for _, id := range pipeline.Receivers {
-			if _, ok := cfg.Receivers[id]; !ok {
-				continue
+			if _, ok := cfg.Receivers[id]; ok {
+				ids = append(ids, id)
 			}
-			if _, ok := seen[id]; ok {
-				continue
-			}
-			seen[id] = struct{}{}
-			ids = append(ids, id)
 		}
 	}
 	slices.SortFunc(ids, func(a, b component.ID) int {
 		return strings.Compare(a.String(), b.String())
 	})
+	ids = slices.Compact(ids)
 
 	for _, id := range ids {
 		validator, ok := cfg.Receivers[id].(component.ExtensionConfigValidator)
