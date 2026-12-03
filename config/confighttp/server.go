@@ -365,9 +365,7 @@ func addProtocols(protocols *http.Protocols, requested http.Protocols) *http.Pro
 		protocols.SetHTTP1(true)
 		protocols.SetHTTP2(true)
 	}
-	if requested.UnencryptedHTTP2() {
-		protocols.SetUnencryptedHTTP2(true)
-	}
+	protocols.SetUnencryptedHTTP2(true)
 	return protocols
 }
 
