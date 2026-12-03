@@ -11,7 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
+	"go.uber.org/zap/zapcore"
 
+	"go.opentelemetry.io/collector/config/configtelemetry"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/confmap/confmaptest"
 )
@@ -351,4 +353,87 @@ func TestUnmarshalTracesConfigV120FromV030_NoEmptyTLS(t *testing.T) {
 	assert.Nil(t, exp.Tls)
 	// the otlp shape is shared by v0.2.0 and v0.3.0, either legacy path is valid
 	assert.True(t, cfg.MigratedFromV02 || cfg.MigratedFromV03)
+}
+
+// The v0.3.0 testdata uses name/value header lists, which the v0.2.0 types
+// reject, so these exercise the v0.3.0 fallback of the V120 unmarshalers.
+
+func TestUnmarshalTracesConfigV030ToV120(t *testing.T) {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "v0.3.0_traces.yaml"))
+	require.NoError(t, err)
+
+	cfg := TracesConfigV120{Level: configtelemetry.LevelBasic}
+	require.NoError(t, cm.Unmarshal(&cfg))
+	assert.True(t, cfg.MigratedFromV03)
+	assert.False(t, cfg.MigratedFromV02)
+	assert.Equal(t, configtelemetry.LevelNone, cfg.Level)
+	require.Len(t, cfg.Processors, 3)
+
+	batch := cfg.Processors[0].Batch
+	require.NotNil(t, batch)
+	require.NotNil(t, batch.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *batch.Exporter.OTLPHttp.Endpoint)
+	assert.Nil(t, batch.Exporter.OTLPHttp.Tls)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, batch.Exporter.OTLPHttp.Headers)
+
+	require.NotNil(t, cfg.Processors[1].Simple)
+	assert.NotNil(t, cfg.Processors[1].Simple.Exporter.Console)
+
+	simple := cfg.Processors[2].Simple
+	require.NotNil(t, simple)
+	require.NotNil(t, simple.Exporter.OTLPHttp)
+	assert.Equal(t, "http://127.0.0.1:4317", *simple.Exporter.OTLPHttp.Endpoint)
+}
+
+func TestUnmarshalMetricsConfigV030ToV120(t *testing.T) {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "v0.3.0_metrics.yaml"))
+	require.NoError(t, err)
+
+	cfg := MetricsConfigV120{Level: configtelemetry.LevelBasic}
+	require.NoError(t, cm.Unmarshal(&cfg))
+	assert.True(t, cfg.MigratedFromV03)
+	assert.False(t, cfg.MigratedFromV02)
+	assert.Equal(t, configtelemetry.LevelDetailed, cfg.Level)
+	require.Len(t, cfg.Readers, 2)
+
+	periodic := cfg.Readers[0].Periodic
+	require.NotNil(t, periodic)
+	require.NotNil(t, periodic.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *periodic.Exporter.OTLPHttp.Endpoint)
+	assert.Nil(t, periodic.Exporter.OTLPHttp.Tls)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, periodic.Exporter.OTLPHttp.Headers)
+
+	// the stable `prometheus` key becomes `prometheus/development`
+	pull := cfg.Readers[1].Pull
+	require.NotNil(t, pull)
+	require.NotNil(t, pull.Exporter.PrometheusDevelopment)
+	assert.Equal(t, "127.0.0.1", *pull.Exporter.PrometheusDevelopment.Host)
+	assert.Equal(t, 8902, *pull.Exporter.PrometheusDevelopment.Port)
+}
+
+func TestUnmarshalLogsConfigV030ToV120(t *testing.T) {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "v0.3.0_logs.yaml"))
+	require.NoError(t, err)
+
+	cfg := LogsConfigV120{}
+	require.NoError(t, cm.Unmarshal(&cfg))
+	assert.True(t, cfg.MigratedFromV03)
+	assert.False(t, cfg.MigratedFromV02)
+	assert.Equal(t, zapcore.InfoLevel, cfg.Level)
+	require.Len(t, cfg.Processors, 3)
+
+	batch := cfg.Processors[0].Batch
+	require.NotNil(t, batch)
+	require.NotNil(t, batch.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *batch.Exporter.OTLPHttp.Endpoint)
+	assert.Nil(t, batch.Exporter.OTLPHttp.Tls)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, batch.Exporter.OTLPHttp.Headers)
+
+	require.NotNil(t, cfg.Processors[1].Simple)
+	assert.NotNil(t, cfg.Processors[1].Simple.Exporter.Console)
+
+	simple := cfg.Processors[2].Simple
+	require.NotNil(t, simple)
+	require.NotNil(t, simple.Exporter.OTLPHttp)
+	assert.Equal(t, "http://127.0.0.1:4317", *simple.Exporter.OTLPHttp.Endpoint)
 }

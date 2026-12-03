@@ -81,6 +81,7 @@ func TestUnmarshalTracesConfigV020ToV120(t *testing.T) {
 	cfg := TracesConfigV120{Level: configtelemetry.LevelNone}
 	require.NoError(t, cm.Unmarshal(&cfg))
 	assert.True(t, cfg.MigratedFromV02)
+	assert.False(t, cfg.MigratedFromV03)
 	assert.Equal(t, configtelemetry.LevelNone, cfg.Level)
 	require.Len(t, cfg.Processors, 3)
 
@@ -89,6 +90,8 @@ func TestUnmarshalTracesConfigV020ToV120(t *testing.T) {
 	require.NotNil(t, batch.Exporter.OTLPHttp)
 	assert.Nil(t, batch.Exporter.OTLPGrpc)
 	assert.Nil(t, batch.Exporter.OTLPHttp.Tls, "no TLS option set, so no TLS block")
+	// the scheme-less endpoint is prefixed w/ https
+	assert.Equal(t, "https://127.0.0.1:4317", *batch.Exporter.OTLPHttp.Endpoint)
 	assert.ElementsMatch(t,
 		[]xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}},
 		batch.Exporter.OTLPHttp.Headers)
@@ -107,12 +110,14 @@ func TestUnmarshalMetricsConfigV020ToV120(t *testing.T) {
 	cfg := MetricsConfigV120{Level: configtelemetry.LevelBasic}
 	require.NoError(t, cm.Unmarshal(&cfg))
 	assert.True(t, cfg.MigratedFromV02)
+	assert.False(t, cfg.MigratedFromV03)
 	assert.Equal(t, configtelemetry.LevelBasic, cfg.Level)
 	require.Len(t, cfg.Readers, 2)
 
 	periodic := cfg.Readers[0].Periodic
 	require.NotNil(t, periodic)
 	require.NotNil(t, periodic.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *periodic.Exporter.OTLPHttp.Endpoint)
 	assert.Nil(t, periodic.Exporter.OTLPHttp.Tls)
 	assert.ElementsMatch(t,
 		[]xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}, {Name: "key2", Value: new("value2")}},
@@ -132,12 +137,14 @@ func TestUnmarshalLogsConfigV020ToV120(t *testing.T) {
 	cfg := LogsConfigV120{}
 	require.NoError(t, cm.Unmarshal(&cfg))
 	assert.True(t, cfg.MigratedFromV02)
+	assert.False(t, cfg.MigratedFromV03)
 	assert.Equal(t, zapcore.InfoLevel, cfg.Level)
 	require.Len(t, cfg.Processors, 3)
 
 	batch := cfg.Processors[0].Batch
 	require.NotNil(t, batch)
 	require.NotNil(t, batch.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *batch.Exporter.OTLPHttp.Endpoint)
 	assert.Nil(t, batch.Exporter.OTLPHttp.Tls)
 
 	simple := cfg.Processors[2].Simple

@@ -370,3 +370,36 @@ func TestMetricsConfigV120_PrometheusKeyRoundTrip(t *testing.T) {
 		})
 	}
 }
+
+// gRPC exporters configured without a tls block must not panic while their
+// endpoint is normalized, for every signal.
+func TestUnmarshalV120GRPCWithoutTLS(t *testing.T) {
+	exporter := func(key string) map[string]any {
+		return map[string]any{key: map[string]any{"endpoint": "127.0.0.1:4317"}}
+	}
+
+	t.Run("traces", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{
+			"processors": []any{map[string]any{"batch": map[string]any{"exporter": exporter("otlp_grpc")}}},
+		})
+		var cfg TracesConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.Equal(t, "https://127.0.0.1:4317", *cfg.Processors[0].Batch.Exporter.OTLPGrpc.Endpoint)
+	})
+	t.Run("logs", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{
+			"processors": []any{map[string]any{"simple": map[string]any{"exporter": exporter("otlp_grpc")}}},
+		})
+		var cfg LogsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.Equal(t, "https://127.0.0.1:4317", *cfg.Processors[0].Simple.Exporter.OTLPGrpc.Endpoint)
+	})
+	t.Run("metrics", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{
+			"readers": []any{map[string]any{"periodic": map[string]any{"exporter": exporter("otlp_grpc")}}},
+		})
+		var cfg MetricsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.Equal(t, "https://127.0.0.1:4317", *cfg.Readers[0].Periodic.Exporter.OTLPGrpc.Endpoint)
+	})
+}
