@@ -50,13 +50,6 @@ func poolFromPEM(t *testing.T, caPEM string) *x509.CertPool {
 	return pool
 }
 
-func readTestdata(t *testing.T, name string) configopaque.String {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("testdata", name))
-	require.NoError(t, err)
-	return configopaque.String(b)
-}
-
 func TestLoadTLSConfigRejectsCAFileReload(t *testing.T) {
 	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "ca-1.crt")}}
 	_, err := cfg.LoadTLSConfig(t.Context())
@@ -64,6 +57,8 @@ func TestLoadTLSConfigRejectsCAFileReload(t *testing.T) {
 }
 
 func TestLoadReloadableTLSConfigDisabled(t *testing.T) {
+	caPEM, err := os.ReadFile(filepath.Join("testdata", "ca-1.crt"))
+	require.NoError(t, err)
 	tests := []struct {
 		name string
 		cfg  ClientConfig
@@ -74,7 +69,7 @@ func TestLoadReloadableTLSConfigDisabled(t *testing.T) {
 		},
 		{
 			name: "no ca_file",
-			cfg:  ClientConfig{ReloadCAFile: true, Config: Config{CAPem: readTestdata(t, "ca-1.crt")}},
+			cfg:  ClientConfig{ReloadCAFile: true, Config: Config{CAPem: configopaque.String(caPEM)}},
 		},
 	}
 	for _, tt := range tests {
