@@ -301,6 +301,8 @@ func formatStatusDetails(details []*anypb.Any) string {
 // For more, see https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/protocol/otlp.md#failures-1
 func isRetryableStatusCode(code int) bool {
 	switch code {
+	case http.StatusRequestTimeout:
+		return true
 	case http.StatusTooManyRequests:
 		return true
 	case http.StatusBadGateway:
