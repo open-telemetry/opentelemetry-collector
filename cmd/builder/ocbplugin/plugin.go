@@ -11,7 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 	"golang.org/x/mod/semver"
 
 	"go.opentelemetry.io/collector/cmd/builder/ocbplugin/internal/helper"
