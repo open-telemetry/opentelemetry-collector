@@ -47,7 +47,8 @@
 {{- if .Status.Codeowners }}
 {{- $codeowners := userLinks .Status.Codeowners.Active }}
 {{- $emeritus := userLinks .Status.Codeowners.Emeritus }}
-| [Code Owners](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#becoming-a-code-owner)    | {{ stringsJoin $codeowners ", " }} {{ if .Status.Codeowners.SeekingNew }}\| Seeking more code owners! {{ end }}|
+{{- $codeownersURL := .GetCodeownersURL }}
+| {{ if $codeownersURL }}[Code Owners]({{ $codeownersURL }}){{ else }}Code Owners{{ end }}    | {{ stringsJoin $codeowners ", " }} {{ if .Status.Codeowners.SeekingNew }}\| Seeking more code owners! {{ end }}|
 {{- if $emeritus }}
 | Emeritus      | {{ stringsJoin $emeritus ", " }} |
 {{- end }}
