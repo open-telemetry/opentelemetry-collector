@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	otelconf "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/contrib/propagators/b3"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
@@ -19,6 +19,7 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configtelemetry"
+	"go.opentelemetry.io/collector/service/internal/metadata"
 	"go.opentelemetry.io/collector/service/telemetry"
 )
 
@@ -38,6 +39,10 @@ func createTracerProvider(
 		set.Logger.Warn("Telemetry traces configuration is using the deprecated v0.2.0 Declarative Configuration format, please migrate to the v0.3.0 format",
 			zap.String("url", "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration"))
 	}
+	if cfg.Traces.MigratedFromV03 && metadata.PkgServiceTelemetryV1SchemaFeatureGate.IsEnabled() {
+		set.Logger.Warn("Telemetry traces configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format",
+			zap.String("url", "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration"))
+	}
 	resourceConfig, err := createFixedResourceConfig(set.Resource, set.SchemaURL)
 	if err != nil {
 		return nil, err
@@ -54,7 +59,7 @@ func createTracerProvider(
 	}
 	otel.SetTextMapPropagator(propagator)
 
-	sdk, err := otelconf.NewSDK(otelconf.WithContext(ctx), otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
+	sdk, err := xotelconf.NewSDK(xotelconf.WithContext(ctx), xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
 		Resource:       resourceConfig,
 		TracerProvider: &cfg.Traces.TracerProvider,
 	}))

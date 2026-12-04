@@ -17,7 +17,8 @@ import (
 	"github.com/prometheus/common/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	configv030 "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"go.uber.org/zap"
@@ -94,17 +95,17 @@ func TestCreateMeterProvider(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
 		cfg.Metrics = MetricsConfig{
 			Level: configtelemetry.LevelDetailed,
-			MeterProvider: config.MeterProvider{
-				Readers: []config.MetricReader{{
-					Pull: &config.PullMetricReader{
-						Exporter: config.PullMetricExporter{Prometheus: prom},
+			MeterProvider: xotelconf.MeterProvider{
+				Readers: []xotelconf.MetricReader{{
+					Pull: &xotelconf.PullMetricReader{
+						Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: prom},
 					},
 				}},
 			},
 		}
-		cfg.Resource = migration.ResourceConfigV030{
-			Resource: config.Resource{
-				Attributes: []config.AttributeNameValue{
+		cfg.Resource = migration.ResourceConfigV120{
+			Resource: xotelconf.Resource{
+				Attributes: []xotelconf.AttributeNameValue{
 					{Name: "service.name", Value: "otelcol"},
 					{Name: "service.version", Value: "latest"},
 					{Name: "service.instance.id", Value: testInstanceID},
@@ -140,6 +141,16 @@ func TestCreateMeterProvider(t *testing.T) {
 				labels := make(map[string]string)
 				for _, pair := range mf.Metric[0].Label {
 					labels[pair.GetName()] = pair.GetValue()
+				}
+
+				// The collector is instrumented with the OTel SDK, which identifies itself.
+				if metricName == "target_info" {
+					assert.Equal(t, "opentelemetry", labels["telemetry_sdk_name"])
+					assert.Equal(t, "go", labels["telemetry_sdk_language"])
+					assert.NotEmpty(t, labels["telemetry_sdk_version"])
+					delete(labels, "telemetry_sdk_name")
+					delete(labels, "telemetry_sdk_language")
+					delete(labels, "telemetry_sdk_version")
 				}
 
 				require.Equal(t, metricValue.labels, labels, "labels for metric %q was different than expected", metricName)
@@ -205,8 +216,8 @@ func TestCreateMeterProvider_020MigrationWarning(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Metrics.MigratedFromV02 = true
-	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{Prometheus: promtest.GetAvailableLocalAddressPrometheus(t)}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -232,8 +243,8 @@ func TestCreateMeterProvider_NoMigrationWarning(t *testing.T) {
 	core, observedLogs := observer.New(zapcore.DebugLevel)
 
 	cfg := createDefaultConfig().(*Config)
-	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{Prometheus: promtest.GetAvailableLocalAddressPrometheus(t)}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -255,9 +266,9 @@ func TestCreateMeterProvider_Invalid(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Logs.Level = zapcore.FatalLevel
 	cfg.Traces.Level = configtelemetry.LevelNone
-	cfg.Metrics.Readers = []config.MetricReader{{
-		// Invalid -- no OTLP protocol defined
-		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{OTLP: &config.OTLPMetric{}}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		// Invalid -- no exporter defined
+		Periodic: &xotelconf.PeriodicMetricReader{Exporter: xotelconf.PushMetricExporter{}},
 	}}
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -265,7 +276,7 @@ func TestCreateMeterProvider_Invalid(t *testing.T) {
 	_, err = createMeterProvider(t.Context(), telemetry.MeterSettings{
 		Settings: telemetry.Settings{Resource: &resource},
 	}, cfg)
-	require.EqualError(t, err, "no valid metric exporter")
+	require.EqualError(t, err, "invalid config: no valid metric exporter")
 }
 
 func TestCreateMeterProvider_MissingResource(t *testing.T) {
@@ -278,9 +289,9 @@ func TestCreateMeterProvider_MissingResource(t *testing.T) {
 
 func TestCreateMeterProvider_Disabled(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
-	cfg.Metrics.Readers = []config.MetricReader{{
-		// Invalid -- no OTLP protocol defined
-		Periodic: &config.PeriodicMetricReader{Exporter: config.PushMetricExporter{OTLP: &config.OTLPMetric{}}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		// Invalid -- no exporter defined
+		Periodic: &xotelconf.PeriodicMetricReader{Exporter: xotelconf.PushMetricExporter{}},
 	}}
 
 	core, observedLogs := observer.New(zapcore.DebugLevel)
@@ -295,7 +306,7 @@ func TestCreateMeterProvider_Disabled(t *testing.T) {
 	settings.Logger = zap.New(core)
 
 	_, err = factory.CreateMeterProvider(context.Background(), settings, cfg)
-	require.EqualError(t, err, "no valid metric exporter")
+	require.EqualError(t, err, "invalid config: no valid metric exporter")
 	assert.Zero(t, observedLogs.Len())
 
 	// Setting Metrics.Level to LevelNone disables metrics,
@@ -318,8 +329,8 @@ func TestCreateMeterProvider_Disabled(t *testing.T) {
 func TestInstrumentEnabled(t *testing.T) {
 	prom := promtest.GetAvailableLocalAddressPrometheus(t)
 	cfg := createDefaultConfig().(*Config)
-	cfg.Metrics.Readers = []config.MetricReader{{
-		Pull: &config.PullMetricReader{Exporter: config.PullMetricExporter{Prometheus: prom}},
+	cfg.Metrics.Readers = []xotelconf.MetricReader{{
+		Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: prom}},
 	}}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -372,19 +383,20 @@ func TestInstrumentEnabled(t *testing.T) {
 
 func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 	type testcase struct {
-		configuredViews    []config.View
+		configuredViews    []xotelconf.View
 		expectedMeterNames []string
 	}
 
-	defaultViews := func(level configtelemetry.Level) []config.View {
+	// DefaultViews is part of the telemetry API, which still uses the v0.3.0 types.
+	defaultViews := func(level configtelemetry.Level) []configv030.View {
 		assert.Equal(t, configtelemetry.LevelDetailed, level)
-		return []config.View{{
-			Selector: &config.ViewSelector{
+		return []configv030.View{{
+			Selector: &configv030.ViewSelector{
 				MeterName: new("a"),
 			},
-			Stream: &config.ViewStream{
-				Aggregation: &config.ViewStreamAggregation{
-					Drop: config.ViewStreamAggregationDrop{},
+			Stream: &configv030.ViewStream{
+				Aggregation: &configv030.ViewStreamAggregation{
+					Drop: configv030.ViewStreamAggregationDrop{},
 				},
 			},
 		}}
@@ -395,13 +407,13 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 			expectedMeterNames: []string{"b", "c"},
 		},
 		"configured_views": {
-			configuredViews: []config.View{{
-				Selector: &config.ViewSelector{
+			configuredViews: []xotelconf.View{{
+				Selector: xotelconf.ViewSelector{
 					MeterName: new("b"),
 				},
-				Stream: &config.ViewStream{
-					Aggregation: &config.ViewStreamAggregation{
-						Drop: config.ViewStreamAggregationDrop{},
+				Stream: xotelconf.ViewStream{
+					Aggregation: &xotelconf.Aggregation{
+						Drop: xotelconf.DropAggregation{},
 					},
 				},
 			}},
@@ -423,13 +435,11 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 			cfg := createDefaultConfig().(*Config)
 			cfg.Metrics.Level = configtelemetry.LevelDetailed
 			cfg.Metrics.Views = tc.configuredViews
-			cfg.Metrics.Readers = []config.MetricReader{{
-				Periodic: &config.PeriodicMetricReader{
-					Exporter: config.PushMetricExporter{
-						OTLP: &config.OTLPMetric{
+			cfg.Metrics.Readers = []xotelconf.MetricReader{{
+				Periodic: &xotelconf.PeriodicMetricReader{
+					Exporter: xotelconf.PushMetricExporter{
+						OTLPHttp: &xotelconf.OTLPHttpMetricExporter{
 							Endpoint: new(srv.URL),
-							Protocol: new("http/protobuf"),
-							Insecure: new(true),
 						},
 					},
 				},
@@ -459,6 +469,50 @@ func TestTelemetryMetrics_DefaultViews(t *testing.T) {
 				}
 			}
 			assert.ElementsMatch(t, tc.expectedMeterNames, scopes)
+		})
+	}
+}
+
+func TestCreateMeterProvider_030MigrationWarning(t *testing.T) {
+	// The v0.3.0 warning is only emitted once the v1Schema gate is enabled.
+	for name, tc := range map[string]struct {
+		gate     bool
+		wantWarn bool
+	}{
+		"gate enabled warns":        {gate: true, wantWarn: true},
+		"gate disabled stays quiet": {gate: false, wantWarn: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setV1SchemaGate(t, tc.gate)
+			core, observedLogs := observer.New(zapcore.DebugLevel)
+
+			cfg := createDefaultConfig().(*Config)
+			cfg.Metrics.MigratedFromV03 = true
+			cfg.Metrics.Readers = []xotelconf.MetricReader{{
+				Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: promtest.GetAvailableLocalAddressPrometheus(t)}},
+			}}
+
+			resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
+			require.NoError(t, err)
+
+			mp, err := createMeterProvider(t.Context(), telemetry.MeterSettings{
+				Settings: telemetry.Settings{Resource: &resource},
+				Logger:   zap.New(core),
+			}, cfg)
+			require.NoError(t, err)
+			defer func() {
+				assert.NoError(t, mp.Shutdown(t.Context()))
+			}()
+
+			if !tc.wantWarn {
+				assert.Zero(t, observedLogs.Len())
+				return
+			}
+			require.Equal(t, 1, observedLogs.Len())
+			entry := observedLogs.All()[0]
+			assert.Equal(t, zapcore.WarnLevel, entry.Level)
+			assert.Equal(t, "Telemetry metrics configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format", entry.Message)
+			assert.Equal(t, "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration", entry.ContextMap()["url"])
 		})
 	}
 }

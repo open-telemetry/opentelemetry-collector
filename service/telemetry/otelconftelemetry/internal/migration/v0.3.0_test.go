@@ -9,8 +9,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
+	"go.uber.org/zap/zapcore"
 
+	"go.opentelemetry.io/collector/config/configtelemetry"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/confmap/confmaptest"
 )
@@ -304,5 +307,177 @@ func TestResourceConfigV030UnmarshalDeclarativeFormat(t *testing.T) {
 		var cfg ResourceConfigV030
 		require.NoError(t, conf.Unmarshal(&cfg))
 		require.NoError(t, confmap.Validate(&cfg))
+	})
+}
+
+func TestOTLPV03ToV120_TLS(t *testing.T) {
+	endpoint := "http://127.0.0.1:4317"
+	plain := &config.OTLP{Endpoint: &endpoint}
+	withCA := &config.OTLP{Endpoint: &endpoint, Certificate: new("ca.pem")}
+	plainMetric := &config.OTLPMetric{Endpoint: &endpoint}
+	withCAMetric := &config.OTLPMetric{Endpoint: &endpoint, Certificate: new("ca.pem")}
+
+	// otelconf rejects a TLS block on plain http:// endpoints, so no TLS block
+	// may be emitted unless an option is set.
+	assert.Nil(t, otlpHTTPV03ToV120(plain).Tls)
+	assert.Nil(t, otlpGRPCV03ToV120(plain).Tls)
+	assert.Nil(t, otlpMetricHTTPV03ToV120(plainMetric).Tls)
+	assert.Nil(t, otlpMetricGRPCV03ToV120(plainMetric).Tls)
+
+	assert.Equal(t, "ca.pem", *otlpHTTPV03ToV120(withCA).Tls.CaFile)
+	assert.Equal(t, "ca.pem", *otlpGRPCV03ToV120(withCA).Tls.CaFile)
+	assert.Equal(t, "ca.pem", *otlpMetricHTTPV03ToV120(withCAMetric).Tls.CaFile)
+	assert.Equal(t, "ca.pem", *otlpMetricGRPCV03ToV120(withCAMetric).Tls.CaFile)
+
+	// insecure alone is enough to require a gRPC TLS block
+	insecure := &config.OTLP{Endpoint: &endpoint, Insecure: new(true)}
+	require.NotNil(t, otlpGRPCV03ToV120(insecure).Tls)
+	assert.True(t, *otlpGRPCV03ToV120(insecure).Tls.Insecure)
+
+	assert.Nil(t, otlpHTTPV03ToV120(nil))
+	assert.Nil(t, otlpGRPCV03ToV120(nil))
+}
+
+func TestUnmarshalTracesConfigV120FromV030_NoEmptyTLS(t *testing.T) {
+	cm := confmap.NewFromStringMap(map[string]any{
+		"processors": []any{map[string]any{"simple": map[string]any{"exporter": map[string]any{
+			"otlp": map[string]any{"protocol": "http/protobuf", "endpoint": "http://127.0.0.1:4318"},
+		}}}},
+	})
+	var cfg TracesConfigV120
+	require.NoError(t, cm.Unmarshal(&cfg))
+	require.Len(t, cfg.Processors, 1)
+	exp := cfg.Processors[0].Simple.Exporter.OTLPHttp
+	require.NotNil(t, exp)
+	assert.Equal(t, "http://127.0.0.1:4318", *exp.Endpoint)
+	assert.Nil(t, exp.Tls)
+	// the otlp shape is shared by v0.2.0 and v0.3.0, either legacy path is valid
+	assert.True(t, cfg.MigratedFromV02 || cfg.MigratedFromV03)
+}
+
+// The v0.3.0 testdata uses name/value header lists, which the v0.2.0 types
+// reject, so these exercise the v0.3.0 fallback of the V120 unmarshalers.
+
+func TestUnmarshalTracesConfigV030ToV120(t *testing.T) {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "v0.3.0_traces.yaml"))
+	require.NoError(t, err)
+
+	cfg := TracesConfigV120{Level: configtelemetry.LevelBasic}
+	require.NoError(t, cm.Unmarshal(&cfg))
+	assert.True(t, cfg.MigratedFromV03)
+	assert.False(t, cfg.MigratedFromV02)
+	assert.Equal(t, configtelemetry.LevelNone, cfg.Level)
+	require.Len(t, cfg.Processors, 3)
+
+	batch := cfg.Processors[0].Batch
+	require.NotNil(t, batch)
+	require.NotNil(t, batch.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *batch.Exporter.OTLPHttp.Endpoint)
+	assert.Nil(t, batch.Exporter.OTLPHttp.Tls)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, batch.Exporter.OTLPHttp.Headers)
+
+	require.NotNil(t, cfg.Processors[1].Simple)
+	assert.NotNil(t, cfg.Processors[1].Simple.Exporter.Console)
+
+	simple := cfg.Processors[2].Simple
+	require.NotNil(t, simple)
+	require.NotNil(t, simple.Exporter.OTLPHttp)
+	assert.Equal(t, "http://127.0.0.1:4317", *simple.Exporter.OTLPHttp.Endpoint)
+}
+
+func TestUnmarshalMetricsConfigV030ToV120(t *testing.T) {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "v0.3.0_metrics.yaml"))
+	require.NoError(t, err)
+
+	cfg := MetricsConfigV120{Level: configtelemetry.LevelBasic}
+	require.NoError(t, cm.Unmarshal(&cfg))
+	assert.True(t, cfg.MigratedFromV03)
+	assert.False(t, cfg.MigratedFromV02)
+	assert.Equal(t, configtelemetry.LevelDetailed, cfg.Level)
+	require.Len(t, cfg.Readers, 2)
+
+	periodic := cfg.Readers[0].Periodic
+	require.NotNil(t, periodic)
+	require.NotNil(t, periodic.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *periodic.Exporter.OTLPHttp.Endpoint)
+	assert.Nil(t, periodic.Exporter.OTLPHttp.Tls)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, periodic.Exporter.OTLPHttp.Headers)
+
+	// the stable `prometheus` key becomes `prometheus/development`
+	pull := cfg.Readers[1].Pull
+	require.NotNil(t, pull)
+	require.NotNil(t, pull.Exporter.PrometheusDevelopment)
+	assert.Equal(t, "127.0.0.1", *pull.Exporter.PrometheusDevelopment.Host)
+	assert.Equal(t, 8902, *pull.Exporter.PrometheusDevelopment.Port)
+}
+
+func TestUnmarshalLogsConfigV030ToV120(t *testing.T) {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "v0.3.0_logs.yaml"))
+	require.NoError(t, err)
+
+	cfg := LogsConfigV120{}
+	require.NoError(t, cm.Unmarshal(&cfg))
+	assert.True(t, cfg.MigratedFromV03)
+	assert.False(t, cfg.MigratedFromV02)
+	assert.Equal(t, zapcore.InfoLevel, cfg.Level)
+	require.Len(t, cfg.Processors, 3)
+
+	batch := cfg.Processors[0].Batch
+	require.NotNil(t, batch)
+	require.NotNil(t, batch.Exporter.OTLPHttp)
+	assert.Equal(t, "https://127.0.0.1:4317", *batch.Exporter.OTLPHttp.Endpoint)
+	assert.Nil(t, batch.Exporter.OTLPHttp.Tls)
+	assert.Equal(t, []xotelconf.NameStringValuePair{{Name: "key1", Value: new("value1")}}, batch.Exporter.OTLPHttp.Headers)
+
+	require.NotNil(t, cfg.Processors[1].Simple)
+	assert.NotNil(t, cfg.Processors[1].Simple.Exporter.Console)
+
+	simple := cfg.Processors[2].Simple
+	require.NotNil(t, simple)
+	require.NotNil(t, simple.Exporter.OTLPHttp)
+	assert.Equal(t, "http://127.0.0.1:4317", *simple.Exporter.OTLPHttp.Endpoint)
+}
+
+func TestUnmarshalGRPCExportersV030ToV120(t *testing.T) {
+	// v0.3.0 headers are a name/value list, which v0.2.0 rejects.
+	insecure, secure := grpcExporterInputs([]any{map[string]any{"name": "key1", "value": "value1"}})
+
+	t.Run("traces", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"processors": []any{
+			map[string]any{"batch": map[string]any{"exporter": insecure}},
+			map[string]any{"simple": map[string]any{"exporter": secure}},
+		}})
+		var cfg TracesConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV03)
+		assert.False(t, cfg.MigratedFromV02)
+		require.Len(t, cfg.Processors, 2)
+		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, spanGRPC)
+	})
+
+	t.Run("metrics", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"readers": []any{
+			map[string]any{"periodic": map[string]any{"exporter": insecure}},
+			map[string]any{"periodic": map[string]any{"exporter": secure}},
+		}})
+		var cfg MetricsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV03)
+		assert.False(t, cfg.MigratedFromV02)
+		require.Len(t, cfg.Readers, 2)
+		requireGRPCExporters(t, cfg.Readers[0].Periodic.Exporter, cfg.Readers[1].Periodic.Exporter, metricGRPC)
+	})
+
+	t.Run("logs", func(t *testing.T) {
+		cm := confmap.NewFromStringMap(map[string]any{"processors": []any{
+			map[string]any{"batch": map[string]any{"exporter": insecure}},
+			map[string]any{"simple": map[string]any{"exporter": secure}},
+		}})
+		var cfg LogsConfigV120
+		require.NoError(t, cm.Unmarshal(&cfg))
+		assert.True(t, cfg.MigratedFromV03)
+		assert.False(t, cfg.MigratedFromV02)
+		require.Len(t, cfg.Processors, 2)
+		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, logGRPC)
 	})
 }

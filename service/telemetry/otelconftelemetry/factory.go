@@ -7,12 +7,14 @@ import (
 	"time"
 
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap/zapcore"
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configtelemetry"
 	"go.opentelemetry.io/collector/service/telemetry"
+	"go.opentelemetry.io/collector/service/telemetry/otelconftelemetry/internal/migration"
 )
 
 // NewFactory creates a new telemetry.Factory that uses otelconf
@@ -48,6 +50,51 @@ func createDefaultConfig() component.Config {
 		},
 		Metrics: MetricsConfig{
 			Level: configtelemetry.LevelNormal,
+			MeterProvider: xotelconf.MeterProvider{
+				Readers: []xotelconf.MetricReader{
+					{
+						Pull: &xotelconf.PullMetricReader{Exporter: xotelconf.PullMetricExporter{PrometheusDevelopment: &xotelconf.ExperimentalPrometheusMetricExporter{
+							WithoutScopeInfo:    new(true),
+							TranslationStrategy: new(xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes),
+							Host:                new("localhost"),
+							Port:                new(8888),
+						}}},
+					},
+				},
+			},
+		},
+		Resource: ResourceConfig{
+			Resource: xotelconf.Resource{
+				SchemaUrl: new(semconv.SchemaURL),
+			},
+		},
+	}
+}
+
+// defaultConfigV030 returns the default configuration expressed with the
+// legacy v0.3.0 types, used as the base when reading user configuration
+// while the v1Schema feature gate is disabled.
+func defaultConfigV030() configV030 {
+	return configV030{
+		Logs: migration.LogsConfigV030{
+			Level:       zapcore.InfoLevel,
+			Development: false,
+			Encoding:    "console",
+			Sampling: &migration.LogsSamplingConfig{
+				Enabled:    true,
+				Tick:       10 * time.Second,
+				Initial:    10,
+				Thereafter: 100,
+			},
+			OutputPaths:        []string{"stderr"},
+			ErrorOutputPaths:   []string{"stderr"},
+			DisableCaller:      false,
+			DisableStacktrace:  false,
+			InitialFields:      map[string]any(nil),
+			DisableZapResource: false,
+		},
+		Metrics: migration.MetricsConfigV030{
+			Level: configtelemetry.LevelNormal,
 			MeterProvider: config.MeterProvider{
 				Readers: []config.MetricReader{
 					{
@@ -62,7 +109,7 @@ func createDefaultConfig() component.Config {
 				},
 			},
 		},
-		Resource: ResourceConfig{
+		Resource: migration.ResourceConfigV030{
 			Resource: config.Resource{
 				SchemaUrl: new(semconv.SchemaURL),
 			},
