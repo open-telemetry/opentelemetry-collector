@@ -43,7 +43,8 @@ func NewDefaultClientConfig() ClientConfig {
 // Note: Since there isn't anything specific to a server connection. Components with server connections should use Config.
 type Config struct {
 	// CAFile path to the CA cert. For a client this verifies the server certificate.
-	// For a server this verifies client certificates. If empty uses system root CA. (optional)
+	// If empty uses system root CA. Not used by servers: to verify client certificates
+	// a server must set client_ca_file instead. (optional)
 	CAFile string `mapstructure:"ca_file,omitempty"`
 
 	// CAPem in memory PEM encoded cert. (optional)
@@ -129,11 +130,13 @@ func NewDefaultServerConfig() ServerConfig {
 
 // TPMConfig defines trusted platform module configuration for storing TLS keys.
 type TPMConfig struct {
-	Auth string `mapstructure:"auth,omitempty"`
+	// Auth the authorization value of the TLS key stored in the TPM. (optional)
+	Auth configopaque.String `mapstructure:"auth,omitempty"`
 
 	Enabled bool `mapstructure:"enabled,omitempty"`
 
-	OwnerAuth string `mapstructure:"owner_auth,omitempty"`
+	// OwnerAuth the owner authorization value of the TPM. (optional)
+	OwnerAuth configopaque.String `mapstructure:"owner_auth,omitempty"`
 
 	// Path the path to the TPM device or Unix domain socket. For instance /dev/tpm0 or /dev/tpmrm0.
 	Path string `mapstructure:"path,omitempty"`
