@@ -343,10 +343,7 @@ possibility of accidentally disclosing the vulnerability via an unintended Git a
    ask before resolving.
 4. **Build and test in the fork directory** (the whole affected test project,
    on every target framework that runs locally), and confirm the working tree is
-   clean afterwards, including ignored files (see
-   [Keep investigation artifacts out of the checkout](#keep-investigation-artifacts-out-of-the-checkout)).
-   If the fixes may impact performance, measure and report it using the existing
-   `performance-benchmark` skill.
+   clean afterwards, including ignored files.
 5. **Do not push** unless asked. When asked, confirm the remote again first.
    Pushing to the private fork lets the advisory's collaborators review it.
 6. **Report** the resulting commit, what was verified, and what was not.
@@ -426,7 +423,7 @@ Once (and only once) the maintainer has authorized it:
    - Push to the maintainer's fork remote and open the PR against the upstream
      repository's `main`, as a **draft**.
    - Fill in the
-     [pull request template](../../../.github/PULL_REQUEST_TEMPLATE.md).
+     [pull request template](../../../.github/pull_request_template.md).
      Tick the boxes that are objectively true (tests added, CHANGELOG updated,
      AI-assisted) and leave the maintainer's own attestations (guidelines
      followed, "I have the experience and knowledge...") for the maintainer.
