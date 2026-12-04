@@ -7,6 +7,7 @@ import (
 )
 
 // PortNumber a port number to connect to.
+// Must be between 1 and 65535.
 type PortNumber int
 
 // Validate validates the PortNumber fields according to schema annotations.

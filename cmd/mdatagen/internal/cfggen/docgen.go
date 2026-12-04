@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // PropDoc holds documentation for a single config property row.
@@ -174,6 +174,13 @@ func escapeTableCell(s string) string {
 	return strings.ReplaceAll(s, "|", `\|`)
 }
 
+// CfgDocCell makes s safe to place in a Markdown table cell: every run of
+// whitespace (including newlines) is collapsed into a single space and
+// column separators are escaped.
+func CfgDocCell(s string) string {
+	return escapeTableCell(strings.Join(strings.Fields(s), " "))
+}
+
 // CfgDocDefault returns a human-readable default value for display in the docs table.
 // Primitives are returned as-is; slices and maps are marshaled to a compact single-line
 // YAML flow representation to avoid breaking Markdown table cells.
@@ -234,6 +241,7 @@ func NewCfgDocFns() map[string]any {
 		"cfgExportedSections": CfgExportedSections,
 		"cfgDocConstraints":   CfgDocConstraints,
 		"cfgExportedRef":      CfgExportedRef,
+		"cfgDocCell":          CfgDocCell,
 	}
 }
 
