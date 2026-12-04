@@ -378,6 +378,10 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 }
 
 func (col *Collector) DryRun(ctx context.Context) error {
+	return col.dryRun(ctx, nil)
+}
+
+func (col *Collector) dryRun(ctx context.Context, logger *zap.Logger) error {
 	factories, err := col.set.Factories()
 	if err != nil {
 		return fmt.Errorf("failed to initialize factories: %w", err)
@@ -393,6 +397,7 @@ func (col *Collector) DryRun(ctx context.Context) error {
 	}
 
 	return service.Validate(ctx, service.Settings{
+		ValidationLogger:    logger,
 		BuildInfo:           col.set.BuildInfo,
 		ReceiversConfigs:    cfg.Receivers,
 		ReceiversFactories:  factories.Receivers,

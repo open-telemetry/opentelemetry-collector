@@ -28,6 +28,7 @@ import (
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configtelemetry"
 	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/exporter"
 	"go.opentelemetry.io/collector/extension"
 	"go.opentelemetry.io/collector/extension/extensioncapabilities"
 	"go.opentelemetry.io/collector/extension/zpagesextension"
@@ -602,6 +603,48 @@ func newConfigSnapshotWatcherExtensionFactory(name component.Type) extension.Fac
 		},
 		component.StabilityLevelDevelopment,
 	)
+}
+
+func TestValidateLogger(t *testing.T) {
+	for _, useLogger := range []bool{false, true} {
+		name := "default"
+		if useLogger {
+			name = "custom_logger"
+		}
+		t.Run(name, func(t *testing.T) {
+			core, logs := observer.New(zapcore.WarnLevel)
+			set := newNopSettings()
+			if useLogger {
+				set.ValidationLogger = zap.New(core)
+			}
+			factory := set.ExportersFactories[nopType]
+			created := false
+			set.ExportersFactories[nopType] = exporter.NewFactory(
+				nopType,
+				factory.CreateDefaultConfig,
+				exporter.WithTraces(func(ctx context.Context, set exporter.Settings, cfg component.Config) (exporter.Traces, error) {
+					created = true
+					assert.NotNil(t, set.MeterProvider)
+					assert.NotNil(t, set.TracerProvider)
+					assert.Equal(t, useLogger, set.Logger.Core().Enabled(zapcore.WarnLevel))
+					set.Logger.Warn("validation warning")
+					return factory.CreateTraces(ctx, set, cfg)
+				}, component.StabilityLevelStable),
+			)
+			cfg := newNopConfig()
+			delete(cfg.Pipelines, pipeline.NewID(pipeline.SignalMetrics))
+			delete(cfg.Pipelines, pipeline.NewID(pipeline.SignalLogs))
+			delete(cfg.Pipelines, pipeline.NewID(xpipeline.SignalProfiles))
+
+			require.NoError(t, Validate(t.Context(), set, cfg))
+			assert.True(t, created)
+			if useLogger {
+				assert.Equal(t, 1, logs.FilterMessage("validation warning").Len())
+			} else {
+				assert.Zero(t, logs.Len())
+			}
+		})
+	}
 }
 
 func TestValidateGraph(t *testing.T) {
