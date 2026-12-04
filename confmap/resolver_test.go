@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"go.opentelemetry.io/collector/confmap/internal/metadata"
 	"go.opentelemetry.io/collector/featuregate"
@@ -125,9 +125,71 @@ func TestNewResolverInvalidSchemeInURI(t *testing.T) {
 	assert.EqualError(t, err, `invalid uri: "s_3:has invalid char"`)
 }
 
+func TestNewResolverInvalidProviderScheme(t *testing.T) {
+	for _, scheme := range []string{"bad_scheme", "123ab", "foo!bar", "a"} {
+		t.Run(scheme, func(t *testing.T) {
+			_, err := NewResolver(ResolverSettings{
+				URIs:              []string{"mock:something"},
+				ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: scheme})},
+			})
+			assert.EqualError(t, err, `invalid 'confmap.Provider' scheme "`+scheme+`"`)
+		})
+	}
+}
+
 func TestNewResolverDuplicateScheme(t *testing.T) {
 	_, err := NewResolver(ResolverSettings{URIs: []string{"mock:something"}, ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: "mock"}), newMockProvider(&mockProvider{scheme: "mock"})}})
 	assert.EqualError(t, err, `duplicate 'confmap.Provider' scheme "mock"`)
+}
+
+func TestNewResolverWindowsDriveLetter(t *testing.T) {
+	tests := []struct {
+		uri      string
+		expected location
+	}{
+		{
+			uri:      `C:\test.yaml`,
+			expected: location{scheme: "file", opaqueValue: `C:\test.yaml`},
+		},
+		{
+			uri:      `c:/test.yaml`,
+			expected: location{scheme: "file", opaqueValue: `c:/test.yaml`},
+		},
+		{
+			uri:      `Z:config.yaml`,
+			expected: location{scheme: "file", opaqueValue: `Z:config.yaml`},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.uri, func(t *testing.T) {
+			r, err := NewResolver(ResolverSettings{
+				URIs:              []string{tt.uri},
+				ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: "file"})},
+			})
+			require.NoError(t, err)
+			assert.Equal(t, []location{tt.expected}, r.uris)
+		})
+	}
+}
+
+func TestNewResolverNonDriveLetterPunctuation(t *testing.T) {
+	// Ensure characters in ASCII between 'Z' and 'a' (_, [, \, ], ^, `) are not treated as drive letters.
+	invalidURIs := []string{
+		"_:invalid",
+		"[:invalid",
+		"^:invalid",
+	}
+
+	for _, uri := range invalidURIs {
+		t.Run(uri, func(t *testing.T) {
+			_, err := NewResolver(ResolverSettings{
+				URIs:              []string{uri},
+				ProviderFactories: []ProviderFactory{newMockProvider(&mockProvider{scheme: "file"})},
+			})
+			assert.EqualError(t, err, `invalid uri: "`+uri+`"`)
+		})
+	}
 }
 
 func TestResolverErrors(t *testing.T) {
