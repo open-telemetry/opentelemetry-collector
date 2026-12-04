@@ -667,9 +667,12 @@ func TestUpdate_ProcessorLifecycleErrors(t *testing.T) {
 		require.True(t, applied)
 
 		// The second reload shuts it down.
+		recorder := &statusRecorder{Reporter: host.Reporter}
+		host.Reporter = recorder
 		applied, err = update(pg, host, set, factories)
 		require.ErrorContains(t, err, "failed to shutdown processor")
 		assert.True(t, applied)
+		assert.Zero(t, recorder.removedCount(), "a failed shutdown must leave every instance known to the reporter")
 	})
 }
 
@@ -1000,6 +1003,46 @@ func TestUpdate_ReplacesProcessorsWithSameIDInOtherPipelines(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, processorNames(procC, procA), logs)
 	})
+}
+
+// A partial reload removes from the status reporter the instances of the
+// processors it removes or rebuilds, in every pipeline and only after reporting
+// them stopped, and keeps the instance of an unchanged trailing processor.
+func TestUpdate_ProcessorsRemovesReplacedInstances(t *testing.T) {
+	cfg := processorTestPipelines([]component.ID{procA, procB, procC}, []component.ID{procB})
+	pg, host, set := buildProcessorTestGraph(t, cfg, nil)
+	recorder := &statusRecorder{Reporter: host.Reporter}
+	host.Reporter = recorder
+
+	instanceOf := func(pid pipeline.ID, id component.ID) *componentstatus.InstanceID {
+		return pg.instanceIDs[newProcessorNode(pid, id).ID()]
+	}
+	removed := instanceOf(tracesID, procA)
+	rebuilt := instanceOf(tracesID, procB)
+	rebuiltInLogs := instanceOf(logsID, procB)
+	kept := instanceOf(tracesID, procC)
+	require.NotNil(t, removed)
+	require.NotNil(t, rebuilt)
+	require.NotNil(t, rebuiltInLogs)
+	require.NotNil(t, kept)
+
+	// Remove procA from traces and change the config of procB, which logs uses too.
+	newCfg := processorTestPipelines([]component.ID{procB, procC}, []component.ID{procB})
+	applied, err := updateProcessors(t, pg, host, set, newCfg, procB)
+	require.NoError(t, err)
+	require.True(t, applied)
+
+	assert.Equal(t, stopThenRemove, recorder.history(removed), "the removed processor")
+	assert.Equal(t, stopThenRemove, recorder.history(rebuilt), "the old instance of the rebuilt processor")
+	assert.Equal(t, stopThenRemove, recorder.history(rebuiltInLogs), "the old instance of the processor rebuilt in the other pipeline")
+	assert.Empty(t, recorder.history(kept), "the unchanged trailing processor")
+	assert.Equal(t, 5, recorder.removedCount(), "three processors and the receiver of each pipeline")
+
+	assert.NotContains(t, pg.instanceIDs, newProcessorNode(tracesID, procA).ID(), "the removed processor")
+	assert.Same(t, kept, instanceOf(tracesID, procC), "the unchanged trailing processor should keep its instance")
+	for _, id := range pg.instanceIDs {
+		assert.NotContains(t, recorder.history(id), removedEvent, "an instance of the graph must stay known to the reporter")
+	}
 }
 
 func TestAddSharedProcessorToSecondPipeline(t *testing.T) {
