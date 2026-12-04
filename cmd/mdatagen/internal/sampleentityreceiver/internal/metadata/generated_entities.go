@@ -8,7 +8,7 @@ import (
 )
 
 // K8sReplicasetEntity represents a k8s.replicaset entity.
-// Create one with NewK8sReplicasetEntity and pass it to ForK8sReplicaset on a signal builder.
+// Create one with NewK8sReplicasetEntity and pass it to ForK8sReplicaset on the MetricsBuilder.
 type K8sReplicasetEntity struct {
 	k8sReplicasetUID  string
 	k8sReplicasetName string
@@ -50,7 +50,7 @@ func (e *K8sReplicasetEntity) copyToResource(cfg ResourceAttributesConfig, res p
 }
 
 // K8sPodEntity represents a k8s.pod entity.
-// Create one with NewK8sPodEntity and pass it to ForK8sPod on a signal builder.
+// Create one with NewK8sPodEntity and pass it to ForK8sPod on the MetricsBuilder.
 type K8sPodEntity struct {
 	k8sPodUID                 string
 	k8sPodName                string

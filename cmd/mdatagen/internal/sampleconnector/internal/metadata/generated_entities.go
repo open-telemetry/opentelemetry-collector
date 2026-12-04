@@ -8,7 +8,7 @@ import (
 )
 
 // TestEntityEntity represents a test.entity entity.
-// Create one with NewTestEntityEntity and pass it to ForTestEntity on a signal builder.
+// Create one with NewTestEntityEntity and pass it to ForTestEntity on the MetricsBuilder.
 type TestEntityEntity struct {
 	stringResourceAttr string
 	mapResourceAttr    map[string]any
