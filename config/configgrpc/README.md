@@ -53,12 +53,13 @@ exporters:
       "test 2": "value 2"
 ```
 
-For gRPC clients using a file-backed TLS client certificate or key, a positive
-`tls.reload_interval` also enables connection rotation. After a valid certificate
-chain changes, the client waits a short random delay and refreshes its connections.
-RPCs already running on an old connection can finish there. Rotation relies on
-the resolver and load balancer preserving transport address attributes. A custom
-per-channel resolver or a proxy that replaces the resolved addresses can bypass it.
+With the Collector's `round_robin` or `pick_first` policy and a file-backed
+TLS client certificate or key, a positive `tls.reload_interval` enables
+connection rotation. When a valid certificate chain changes, the client
+waits a short random delay and refreshes its connections. In-flight RPCs
+can finish on the old connections. Custom resolvers are supported, but a
+service config that overrides the Collector's load balancing policy or a
+caller that replaces the TLS credentials can bypass rotation.
 
 ### Compression Comparison
 

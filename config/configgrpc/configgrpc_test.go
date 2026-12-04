@@ -343,7 +343,7 @@ func TestDefaultServiceConfig(t *testing.T) {
 			cfg.BalancerName = tt.balancerName
 			cfg.PickFirst = tt.pickFirst
 			require.NoError(t, cfg.Validate())
-			assert.Equal(t, tt.expected, cfg.defaultServiceConfig())
+			assert.Equal(t, tt.expected, cfg.defaultServiceConfig(""))
 
 			// grpc.NewClient rejects a service config that the balancer cannot parse.
 			conn, err := cfg.ToClientConn(context.Background(), nil, componenttest.NewNopTelemetrySettings())

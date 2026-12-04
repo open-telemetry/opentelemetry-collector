@@ -134,11 +134,15 @@ func (cc *ClientConfig) grpcDialTarget() string {
 // defaultServiceConfig returns the gRPC service config for the configured balancer.
 // loadBalancingPolicy cannot carry policy options, so the pick_first block is passed
 // through loadBalancingConfig instead.
-func (cc *ClientConfig) defaultServiceConfig() string {
+func (cc *ClientConfig) defaultServiceConfig(prefix string) string {
 	if cc.PickFirst.HasValue() && cc.usesPickFirst() {
-		return fmt.Sprintf(`{"loadBalancingConfig":[{%q:{"shuffleAddressList":%t}}]}`, pickfirst.Name, cc.PickFirst.Get().ShuffleAddressList)
+		return fmt.Sprintf(`{"loadBalancingConfig":[{%q:{"shuffleAddressList":%t}}]}`, prefix+pickfirst.Name, cc.PickFirst.Get().ShuffleAddressList)
 	}
-	return fmt.Sprintf(`{"loadBalancingPolicy":%q}`, cc.BalancerName)
+	name := cc.BalancerName
+	if name == "" && prefix != "" {
+		name = pickfirst.Name
+	}
+	return fmt.Sprintf(`{"loadBalancingPolicy":%q}`, prefix+name)
 }
 
 // usesPickFirst treats an empty balancer_name as pick_first because gRPC
@@ -248,6 +252,12 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	} else if cc.isSchemeHTTPS() {
 		cred = credentials.NewTLS(&tls.Config{})
 	}
+	var prefix string
+	if tlsCfg != nil && cc.TLS.ReloadInterval > 0 && (cc.TLS.CertFile != "" || cc.TLS.KeyFile != "") &&
+		tlsCfg.GetClientCertificate != nil && (cc.usesPickFirst() || cc.BalancerName == DefaultBalancerName) {
+		cred = &rotationCredentials{cred, cc.TLS.ReloadInterval, tlsCfg.GetClientCertificate}
+		prefix = rotationPrefix
+	}
 	opts = append(opts, grpc.WithTransportCredentials(cred))
 
 	if cc.ReadBufferSize > 0 {
@@ -285,8 +295,8 @@ func (cc *ClientConfig) getGrpcDialOptions(
 		opts = append(opts, grpc.WithPerRPCCredentials(perRPCCredentials))
 	}
 
-	if cc.BalancerName != "" || cc.PickFirst.HasValue() {
-		opts = append(opts, grpc.WithDefaultServiceConfig(cc.defaultServiceConfig()))
+	if prefix != "" || cc.BalancerName != "" || cc.PickFirst.HasValue() {
+		opts = append(opts, grpc.WithDefaultServiceConfig(cc.defaultServiceConfig(prefix)))
 	}
 
 	if cc.Authority != "" {
@@ -329,13 +339,6 @@ func (cc *ClientConfig) getGrpcDialOptions(
 		if wrapper, ok := opt.(grpcDialOptionWrapper); ok {
 			opts = append(opts, wrapper.opt)
 		}
-	}
-
-	// gRPC uses the first matching per-channel resolver. Register wrapped
-	// global resolvers after middleware and caller options so they remain fallbacks.
-	if tlsCfg != nil && cc.TLS.ReloadInterval > 0 && (cc.TLS.CertFile != "" || cc.TLS.KeyFile != "") && tlsCfg.GetClientCertificate != nil {
-		builders := certificateResolvers(cc.grpcDialTarget(), cc.TLS.ReloadInterval, tlsCfg.GetClientCertificate)
-		opts = append(opts, grpc.WithResolvers(builders...))
 	}
 
 	if cc.UserAgent != "" {

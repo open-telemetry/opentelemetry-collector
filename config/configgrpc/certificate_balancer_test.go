@@ -17,6 +17,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/balancer"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
@@ -26,18 +27,22 @@ import (
 	"google.golang.org/grpc/resolver/manual"
 
 	"go.opentelemetry.io/collector/component/componenttest"
+	"go.opentelemetry.io/collector/config/configoptional"
 )
 
 func TestClientCertificateRotation(t *testing.T) {
 	const interval = 20 * time.Millisecond
 	for _, tc := range []struct {
-		name   string
-		policy string
-		reload time.Duration
+		name               string
+		policy             string
+		reload             time.Duration
+		perChannelResolver bool
 	}{
-		{"round_robin", "round_robin", interval},
-		{"pick_first", "pick_first", interval},
-		{"disabled", "pick_first", 0},
+		{"round_robin", "round_robin", interval, false},
+		{"pick_first", "pick_first", interval, false},
+		{"per_channel_resolver", "pick_first", interval, true},
+		{"per_channel_round_robin", "round_robin", interval, true},
+		{"disabled", "pick_first", 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			serverPair, err := tls.LoadX509KeyPair("testdata/server.crt", "testdata/server.key")
@@ -89,12 +94,22 @@ func TestClientCertificateRotation(t *testing.T) {
 			cfg := NewDefaultClientConfig()
 			cfg.Endpoint = ln.Addr().String()
 			cfg.BalancerName = tc.policy
+			if tc.perChannelResolver && tc.policy == "pick_first" {
+				cfg.PickFirst = configoptional.Some(PickFirstConfig{ShuffleAddressList: true})
+			}
 			cfg.TLS.CertFile = filepath.Join(dir, "cert")
 			cfg.TLS.KeyFile = filepath.Join(dir, "key")
 			cfg.TLS.CAFile = "testdata/ca.crt"
 			cfg.TLS.ServerName = "localhost"
 			cfg.TLS.ReloadInterval = tc.reload
-			conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings())
+			var opts []ToClientConnOption
+			if tc.perChannelResolver {
+				builder := manual.NewBuilderWithScheme("rotation-test")
+				builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: ln.Addr().String()}}})
+				cfg.Endpoint = builder.Scheme() + ":///backend"
+				opts = append(opts, WithGrpcDialOption(grpc.WithResolvers(builder)))
+			}
+			conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(), opts...)
 			require.NoError(t, err)
 			t.Cleanup(func() { require.NoError(t, conn.Close()) })
 			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
@@ -158,28 +173,28 @@ func TestClientCertificateRotation(t *testing.T) {
 	}
 }
 
-type recordingResolverConn struct {
-	resolver.ClientConn
+type recordingBalancer struct {
+	balancer.Balancer
 	updates []time.Time
 }
 
-func (r *recordingResolverConn) UpdateState(resolver.State) error {
+func (r *recordingBalancer) UpdateClientConnState(balancer.ClientConnState) error {
 	r.updates = append(r.updates, time.Now())
 	return nil
 }
+
+func (*recordingBalancer) Close() {}
 
 func TestCertificateRotationLifecycle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		const interval = time.Minute
 		start := time.Now()
 		var reads atomic.Int64
-		var conns []*recordingResolverConn
-		var resolvers []resolver.Resolver
+		var conns []*recordingBalancer
+		var watchers []*certificateBalancer
 		for range 8 {
-			child := manual.NewBuilderWithScheme("test")
-			child.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}})
-			builder := certificateResolverBuilder{
-				Builder: child, interval: interval,
+			creds := &rotationCredentials{
+				interval: interval,
 				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
 					reads.Add(1)
 					version := byte(1)
@@ -189,21 +204,21 @@ func TestCertificateRotationLifecycle(t *testing.T) {
 					return &tls.Certificate{Certificate: [][]byte{{version}}}, nil
 				},
 			}
-			cc := &recordingResolverConn{}
-			r, err := builder.Build(resolver.Target{}, cc, resolver.BuildOptions{})
-			require.NoError(t, err)
+			cc := &recordingBalancer{}
+			r := watchCertificates(cc, creds)
+			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}}}))
 			conns = append(conns, cc)
-			resolvers = append(resolvers, r)
+			watchers = append(watchers, r)
 		}
 		time.Sleep(interval)
 		synctest.Wait()
-		require.EqualValues(t, 2*len(resolvers), reads.Load())
-		resolvers[0].Close()
+		require.EqualValues(t, 2*len(watchers), reads.Load())
+		watchers[0].Close()
 		time.Sleep(time.Second)
 		synctest.Wait()
 		require.Len(t, conns[0].updates, 1)
 		times := map[time.Time]bool{}
-		for i, r := range resolvers[1:] {
+		for i, r := range watchers[1:] {
 			require.Len(t, conns[i+1].updates, 2)
 			times[conns[i+1].updates[1]] = true
 			r.Close()
