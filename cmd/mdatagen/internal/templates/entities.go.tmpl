@@ -14,7 +14,7 @@ import (
 {{ $entityStructType := printf "%sEntity" (publicVar $entityType) }}
 
 // {{ $entityStructType }} represents a {{ $entityType }} entity.
-// Create one with New{{ $entityStructType }} and pass it to For{{ publicVar $entityType }} on a signal builder.
+// Create one with New{{ $entityStructType }} and pass it to For{{ publicVar $entityType }} on the MetricsBuilder.
 type {{ $entityStructType }} struct {
 	{{- range $idAttr := $ent.Identity }}
 	{{- $attr := index $resourceAttributes $idAttr.Ref }}
