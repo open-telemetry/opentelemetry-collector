@@ -150,6 +150,8 @@ func TestRunContents(t *testing.T) {
 		wantGoleakSetup                   bool
 		wantGoleakTeardown                bool
 		wantFeatureGatesGenerated         bool
+		wantEntitiesGenerated             bool
+		wantEntityMetricsGenerated        bool
 		wantConfigSchemaGenerated         bool
 		wantMetricsSchemaYamlGenerated    bool
 		wantConfigDocGenerated            bool
@@ -310,6 +312,25 @@ func TestRunContents(t *testing.T) {
 			wantReadmeGenerated:        true,
 			wantComponentTestGenerated: true,
 			wantLogsGenerated:          true,
+		},
+		{
+			yml:                             "entity_valid.yaml",
+			wantConfigGenerated:             true,
+			wantResourceAttributesGenerated: true,
+			wantStatusGenerated:             true,
+			wantReadmeGenerated:             true,
+			wantComponentTestGenerated:      true,
+		},
+		{
+			yml:                        "entity_metrics_events_valid.yaml",
+			wantConfigGenerated:        true,
+			wantMetricsGenerated:       true,
+			wantEventsGenerated:        true,
+			wantStatusGenerated:        true,
+			wantReadmeGenerated:        true,
+			wantComponentTestGenerated: true,
+			wantEntitiesGenerated:      true,
+			wantEntityMetricsGenerated: true,
 		},
 		{
 			yml:                        "feature_gates.yaml",
@@ -499,6 +520,20 @@ foo
 				}
 			} else {
 				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_telemetry.go"))
+			}
+
+			if tt.wantEntitiesGenerated {
+				require.FileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entities.go"))
+			} else {
+				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entities.go"))
+			}
+
+			if tt.wantEntityMetricsGenerated {
+				require.FileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_metrics.go"))
+				require.FileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_metrics_test.go"))
+			} else {
+				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_metrics.go"))
+				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_metrics_test.go"))
 			}
 
 			if tt.wantFeatureGatesGenerated {
