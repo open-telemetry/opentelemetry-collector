@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -1006,43 +1007,57 @@ func TestDefaultHTTPServerSettings(t *testing.T) {
 func TestHTTPServerKeepAlives(t *testing.T) {
 	tests := []struct {
 		name               string
+		conf               map[string]any
 		expectedKeepAlives bool
 	}{
 		{
-			name:               "KeepAlives enabled",
+			name:               "default",
+			conf:               map[string]any{},
 			expectedKeepAlives: true,
 		},
 		{
-			name:               "KeepAlives disabled",
+			name:               "enabled",
+			conf:               map[string]any{"keepalive": map[string]any{"enabled": true}},
+			expectedKeepAlives: true,
+		},
+		{
+			name:               "disabled",
+			conf:               map[string]any{"keepalive": map[string]any{"enabled": false}},
 			expectedKeepAlives: false,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			sc := &ServerConfig{
-				NetAddr: confignet.AddrConfig{
-					Endpoint:  "localhost:0",
-					Transport: confignet.TransportTypeTCP,
-				},
-			}
+			sc := NewDefaultServerConfig()
+			require.NoError(t, confmap.NewFromStringMap(tt.conf).Unmarshal(&sc))
+			sc.NetAddr.Endpoint = "localhost:0"
 
 			ln, err := sc.ToListener(context.Background())
 			require.NoError(t, err)
 
-			startServer(t, sc, ln, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			startServer(t, &sc, ln, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusOK)
 			}))
 
-			// Since http.Server.disableKeepAlives is a private field and difficult to test directly,
-			// we'll verify the configuration was set by testing the server behavior.
-			// The main verification is that ToServer() succeeds without error when DisableKeepAlives is set.
+			client := &http.Client{Transport: &http.Transport{}}
+			t.Cleanup(client.CloseIdleConnections)
 
-			resp, err := http.Get("http://" + ln.Addr().String())
-			require.NoError(t, err)
-			require.NotNil(t, resp)
-			_ = resp.Body.Close()
-			assert.Equal(t, http.StatusOK, resp.StatusCode)
+			var reused []bool
+			for range 2 {
+				ctx := httptrace.WithClientTrace(t.Context(), &httptrace.ClientTrace{
+					GotConn: func(info httptrace.GotConnInfo) { reused = append(reused, info.Reused) },
+				})
+				req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ln.Addr().String(), http.NoBody)
+				require.NoError(t, err)
+				resp, err := client.Do(req)
+				require.NoError(t, err)
+				_, _ = io.Copy(io.Discard, resp.Body)
+				require.NoError(t, resp.Body.Close())
+				assert.Equal(t, http.StatusOK, resp.StatusCode)
+				assert.Equal(t, !tt.expectedKeepAlives, resp.Close, "server should ask the client to close the connection only when keep-alives are disabled")
+			}
+			assert.Equal(t, []bool{false, tt.expectedKeepAlives}, reused, "second request should reuse the connection only when keep-alives are enabled")
 		})
 	}
 }
