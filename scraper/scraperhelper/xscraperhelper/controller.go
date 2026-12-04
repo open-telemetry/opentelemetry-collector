@@ -107,8 +107,8 @@ func NewProfilesController(cfg *scraperhelper.ControllerConfig,
 		scrapers = append(scrapers, s)
 	}
 	return controller.NewController[xscraper.Profiles](
-		cfg, rSet, scrapers, func(ctx context.Context, c *controller.Controller[xscraper.Profiles]) error {
-			return scrapeProfiles(ctx, c, nextConsumer)
+		cfg, rSet, scrapers, func(ctx context.Context, c *controller.Controller[xscraper.Profiles], scrapers []xscraper.Profiles) error {
+			return scrapeProfiles(ctx, c, scrapers, nextConsumer)
 		}, co.tickerCh,
 	)
 }
@@ -121,11 +121,11 @@ func getOptions(options []ControllerOption) controllerOptions {
 	return co
 }
 
-func scrapeProfiles(ctx context.Context, c *controller.Controller[xscraper.Profiles], nextConsumer xconsumer.Profiles) error {
+func scrapeProfiles(ctx context.Context, c *controller.Controller[xscraper.Profiles], scrapers []xscraper.Profiles, nextConsumer xconsumer.Profiles) error {
 	var errs []error
 	profiles := pprofile.NewProfiles()
-	for i := range c.Scrapers {
-		md, err := c.Scrapers[i].ScrapeProfiles(ctx)
+	for i := range scrapers {
+		md, err := scrapers[i].ScrapeProfiles(ctx)
 		if err != nil {
 			errs = append(errs, err)
 			if !scrapererror.IsPartialScrapeError(err) {
