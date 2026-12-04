@@ -1,0 +1,4 @@
+change_type: enhancement
+component: configgrpc
+note: Rotate client connections when a file-backed TLS client certificate changes and reload_interval is enabled.
+issues: [16536]

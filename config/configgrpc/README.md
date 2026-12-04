@@ -53,6 +53,13 @@ exporters:
       "test 2": "value 2"
 ```
 
+For gRPC clients using a file-backed TLS client certificate or key, a positive
+`tls.reload_interval` also enables connection rotation. After a valid certificate
+chain changes, the client waits a short random delay and refreshes its connections.
+RPCs already running on an old connection can finish there. Rotation relies on
+the resolver and load balancer preserving transport address attributes. A custom
+per-channel resolver or a proxy that replaces the resolved addresses can bypass it.
+
 ### Compression Comparison
 
 [configgrpc_benchmark_test.go](./configgrpc_benchmark_test.go) contains benchmarks comparing the supported compression algorithms. It performs compression using `gzip`, `zstd`, and `snappy` compression on small, medium, and large sized log, trace, and metric payloads. Each test case outputs the uncompressed payload size, the compressed payload size, and the average nanoseconds spent on compression.
