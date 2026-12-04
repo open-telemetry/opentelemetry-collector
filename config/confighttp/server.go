@@ -291,11 +291,9 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 		return nil, err // If an error occurs while creating the logger, return nil and the error
 	}
 
-	keepAlivesEnabled := true
+	keepAlivesEnabled := sc.Keepalive.HasValue()
 	var idleTimeout time.Duration
 	if kaCfg := sc.Keepalive.Get(); kaCfg != nil {
-		// Unmarshal always leaves Keepalive at None, so a value here was set
-		// programmatically afterwards and takes precedence.
 		idleTimeout = kaCfg.IdleTimeout
 	}
 
