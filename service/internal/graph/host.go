@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"path"
 	"runtime"
+	"sync/atomic"
 	"time"
 
 	"go.opentelemetry.io/collector/component"
@@ -43,6 +44,10 @@ type Host struct {
 	ServiceExtensions *extensions.Extensions
 
 	Reporter status.Reporter
+
+	// exportersExposed is set once a component has been handed the exporters
+	// by GetExporters, and stays set for the life of the host.
+	exportersExposed atomic.Bool
 }
 
 func (host *Host) GetFactory(kind component.Kind, componentType component.Type) component.Factory {
@@ -76,6 +81,7 @@ func (host *Host) GetModuleInfos() moduleinfo.ModuleInfos {
 // https://github.com/open-telemetry/opentelemetry-collector/pull/7390#issuecomment-1483710184
 // for additional information.
 func (host *Host) GetExporters() map[pipeline.Signal]map[component.ID]component.Component {
+	host.exportersExposed.Store(true)
 	return host.Pipelines.GetExporters()
 }
 

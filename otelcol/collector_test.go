@@ -670,7 +670,7 @@ func TestCollectorPartialReceiverReloadAddRemove(t *testing.T) {
 }
 
 // TestCollectorNonReceiverChangeFullReload verifies that when a config change is
-// not receiver-only (here an exporter changes), tryPartialReload reports
+// not supported by partial reload (here an extension is added), tryPartialReload reports
 // it cannot handle the change and the collector falls back to a full restart.
 func TestCollectorNonReceiverChangeFullReload(t *testing.T) {
 	require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReload", true))
@@ -680,16 +680,20 @@ func TestCollectorNonReceiverChangeFullReload(t *testing.T) {
 
 	observerCore, observedLogs := observer.New(zapcore.InfoLevel)
 
-	var exporterChanged atomic.Bool
+	var extensionAdded atomic.Bool
 	confMap := func() map[string]any {
-		exporterEndpoint := "exporter"
-		if exporterChanged.Load() {
-			exporterEndpoint = "exporter-changed"
+		extensions := map[string]any{}
+		serviceExtensions := []any{}
+		if extensionAdded.Load() {
+			extensions["nop"] = map[string]any{}
+			serviceExtensions = append(serviceExtensions, "nop")
 		}
 		return map[string]any{
-			"receivers": map[string]any{"normalizing": map[string]any{"endpoint": "receiver"}},
-			"exporters": map[string]any{"normalizing": map[string]any{"endpoint": exporterEndpoint}},
+			"receivers":  map[string]any{"normalizing": map[string]any{"endpoint": "receiver"}},
+			"exporters":  map[string]any{"normalizing": map[string]any{"endpoint": "exporter"}},
+			"extensions": extensions,
 			"service": map[string]any{
+				"extensions": serviceExtensions,
 				"pipelines": map[string]any{
 					"traces": map[string]any{
 						"receivers": []any{"normalizing"},
@@ -729,9 +733,9 @@ func TestCollectorNonReceiverChangeFullReload(t *testing.T) {
 		return StateRunning == col.GetState()
 	}, 2*time.Second, 200*time.Millisecond)
 
-	// Change the exporter config, then trigger a reload. Because the change is
-	// not receiver-only, the collector must perform a full restart.
-	exporterChanged.Store(true)
+	// Add an extension, then trigger a reload. Because extensions cannot be
+	// reloaded partially, the collector must perform a full restart.
+	extensionAdded.Store(true)
 	watcher(&confmap.ChangeEvent{})
 
 	assert.Eventually(t, func() bool {
