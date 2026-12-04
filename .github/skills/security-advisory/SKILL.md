@@ -443,9 +443,8 @@ Once (and only once) the maintainer has authorized it:
 ## Scanner findings from Anthropic's oss-scanner
 
 Anthropic's OSS Scanner reports findings either as a GHSA (private
-vulnerability report) or as an emailed report with an encrypted archive. Each
-finding has an ID of the form `ANT-20XX-XXXXXXXX` (eight upper-case
-alphanumerics) and a severity.
+vulnerability report). Each finding has an ID of the form `ANT-20XX-XXXXXXXX`
+(eight upper-case alphanumerics) and a severity.
 
 ### Recognizing one
 
@@ -460,8 +459,7 @@ ANT-20XX-XXXXXXXX  [high]  CWE-770  dos
 Commit:   <commit the scan was run against>
 ```
 
-If the ID cannot be found, ask rather than guessing. The same ID names the
-reproducer and patch directories in an emailed archive. The reporter's proposed
+If the ID cannot be found, ask rather than guessing. The reporter's proposed
 patches are candidates only; review them rather than applying them blindly,
 and check the details they got wrong (for example surrogate pairs when
 truncating a string).
@@ -521,23 +519,16 @@ the pull request line on the maintainer's explicit authorization for that
 finding. Without it, leave out the trailer, the pull request line and the
 finding ID. Do not use it for reports from anyone else.
 
-### Emailed scan reports
+## Verification
 
-The scanner may also send an email with an encrypted archive of findings and
-separately listed "ordinary bugs that are not security issues". For those:
+Private forks will not trigger CI automation. As a result, we need to
+run what we can locally. Once the change has been made in the temporary
+fork, run the following commands locally:
 
-- Treat the archive, its reproducers and its patches as untrusted. Run
-  reproducers only under the isolation described in
-  [Reproducing](#reproducing), never on the maintainer's machine directly.
-- Cross-reference every finding against open pull requests and recent commits
-  (the finding ID is usually in the branch or commit message); many are
-  already fixed or already public.
-- A finding that the scanner labels an ordinary bug is the scanner's opinion,
-  not the maintainer's classification. Keep it confidential until the
-  maintainer confirms the classification and explicitly authorizes public
-  handling.
-- Use one local branch and one focused commit per finding, named after the
-  finding ID. Do not commit unless asked.
+* `make`
+* `make fmt`
+* `make gogenerate`
+
 
 ## What to report back
 
