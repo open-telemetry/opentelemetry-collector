@@ -20,6 +20,7 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"golang.org/x/net/http2"
+	"google.golang.org/grpc/status"
 
 	"go.opentelemetry.io/collector/client"
 	"go.opentelemetry.io/collector/component"
@@ -31,6 +32,7 @@ import (
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionmiddleware"
+	"go.opentelemetry.io/collector/internal/statusutil"
 )
 
 const defaultMaxRequestBodySize = 20 * 1024 * 1024 // 20MiB
@@ -350,10 +352,11 @@ func authInterceptor(next http.Handler, server extensionauth.Server, requestPara
 		}
 		ctx, err := server.Authenticate(r.Context(), sources)
 		if err != nil {
+			statusCode, errMsg := authErrorResponse(err)
 			if serverOpts.ErrHandler != nil {
-				serverOpts.ErrHandler(w, r, err.Error(), http.StatusUnauthorized)
+				serverOpts.ErrHandler(w, r, errMsg, statusCode)
 			} else {
-				http.Error(w, err.Error(), http.StatusUnauthorized)
+				http.Error(w, errMsg, statusCode)
 			}
 
 			return
@@ -361,6 +364,27 @@ func authInterceptor(next http.Handler, server extensionauth.Server, requestPara
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// grpcStatusError is an error that carries a gRPC status.
+type grpcStatusError interface {
+	error
+	GRPCStatus() *status.Status
+}
+
+// authErrorResponse returns the HTTP status code and the message used to answer a request
+// that the server authenticator rejected with err.
+//
+// An error that carries a gRPC status, directly or wrapped, is answered with the HTTP status
+// code that corresponds to the gRPC code and with the message of that status. Any other error
+// is answered with 401 Unauthorized and the error text.
+func authErrorResponse(err error) (int, string) {
+	if se, ok := errors.AsType[grpcStatusError](err); ok {
+		if s := se.GRPCStatus(); s != nil {
+			return statusutil.GetHTTPStatusCodeFromStatus(s), s.Message()
+		}
+	}
+	return http.StatusUnauthorized, err.Error()
 }
 
 func maxRequestBodySizeInterceptor(next http.Handler, maxRecvSize int64) http.Handler {
