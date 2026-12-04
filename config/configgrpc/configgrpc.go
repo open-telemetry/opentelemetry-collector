@@ -36,6 +36,7 @@ import (
 	"go.opentelemetry.io/collector/config/configgrpc/internal/grpccompression/snappy"
 	"go.opentelemetry.io/collector/config/configgrpc/internal/grpccompression/zstd"
 	"go.opentelemetry.io/collector/config/configmiddleware"
+	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/extension/extensionauth"
@@ -56,6 +57,9 @@ func validateClientConfig(cc *ClientConfig) error {
 	if after, ok := strings.CutPrefix(cc.Endpoint, "unix://"); ok {
 		if after == "" {
 			return errors.New("unix socket path cannot be empty")
+		}
+		if cc.DSCP != 0 {
+			return errors.New("dscp is not supported for unix socket endpoints")
 		}
 		return nil
 	}
@@ -194,10 +198,26 @@ func (cc *ClientConfig) ToClientConn(
 			return nil, rerr
 		}
 		grpcOpts = append(grpcOpts, grpc.WithContextDialer(func(ctx context.Context, address string) (net.Conn, error) {
-			return fn(ctx, "tcp", address)
+			conn, derr := fn(ctx, "tcp", address)
+			if derr != nil {
+				return nil, derr
+			}
+			// The middleware owns dialing, so DSCP is applied to the connection it returns.
+			if derr = confignet.ApplyDSCP(conn, cc.DSCP); derr != nil {
+				_ = conn.Close()
+				return nil, derr
+			}
+			return conn, nil
 		}))
 	}
-	conn, err := grpc.NewClient(cc.grpcDialTarget(), grpcOpts...)
+	target := cc.grpcDialTarget()
+	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
+		// The DSCP dialer handles the proxy itself, see dscpDialTarget.
+		if target, err = cc.dscpDialTarget(); err != nil {
+			return nil, err
+		}
+	}
+	conn, err := grpc.NewClient(target, grpcOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -333,6 +353,16 @@ func (cc *ClientConfig) getGrpcDialOptions(
 
 	if cc.UserAgent != "" {
 		opts = append(opts, grpc.WithUserAgent(cc.UserAgent))
+	}
+
+	// Set DSCP marking on outgoing connections if configured. A custom dialer
+	// disables gRPC's proxy support, so dialWithDSCP honors the proxy from the
+	// environment. With a dialer middleware, DSCP is applied to the connection it
+	// returns (see ToClientConn).
+	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
+		opts = append(opts, grpc.WithContextDialer(func(ctx context.Context, addr string) (net.Conn, error) {
+			return dialWithDSCP(ctx, addr, cc.DSCP, cc.UserAgent)
+		}))
 	}
 
 	return opts, nil
