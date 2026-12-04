@@ -61,30 +61,6 @@ func (tt *TransportType) UnmarshalText(in []byte) error {
 	}
 }
 
-// supportsDSCP reports whether connections of this transport type carry an IP
-// header, so that a DSCP value can be applied to them.
-func (tt TransportType) supportsDSCP() bool {
-	switch tt {
-	case TransportTypeTCP, TransportTypeTCP4, TransportTypeTCP6,
-		TransportTypeUDP, TransportTypeUDP4, TransportTypeUDP6,
-		TransportTypeIP, TransportTypeIP4, TransportTypeIP6:
-		return true
-	default:
-		return false
-	}
-}
-
-// Dialer returns a net.Dialer configured according to this DialerConfig.
-// If DSCP is set (non-zero), the dialer's Control function will apply the
-// DSCP value to the socket before the connection is established.
-func (dc *DialerConfig) Dialer() net.Dialer {
-	d := net.Dialer{Timeout: dc.Timeout}
-	if dc.DSCP > 0 {
-		d.Control = DSCPDialControl(dc.DSCP)
-	}
-	return d
-}
-
 // Dial equivalent with net.Dialer's DialContext for this address.
 func (na *AddrConfig) Dial(ctx context.Context) (net.Conn, error) {
 	switch na.Transport {
@@ -96,7 +72,7 @@ func (na *AddrConfig) Dial(ctx context.Context) (net.Conn, error) {
 		}
 		return dialVsock(ctx, na.Endpoint, na.DialerConfig.Timeout)
 	}
-	d := na.DialerConfig.Dialer()
+	d := net.Dialer{Timeout: na.DialerConfig.Timeout}
 	return d.DialContext(ctx, string(na.Transport), na.Endpoint)
 }
 
@@ -116,11 +92,6 @@ func (na *AddrConfig) Listen(ctx context.Context) (net.Listener, error) {
 }
 
 func (na *AddrConfig) Validate() error {
-	// The DSCP range is checked by the generated DialerConfig.Validate, which
-	// confmap calls for nested configs; only the transport compatibility is checked here.
-	if na.DialerConfig.DSCP != 0 && !na.Transport.supportsDSCP() {
-		return fmt.Errorf("dscp is not supported for transport type %q", na.Transport)
-	}
 	switch na.Transport {
 	case TransportTypeTCP,
 		TransportTypeTCP4,
@@ -214,7 +185,7 @@ func parseVsockEndpoint(endpoint string) (uint32, uint32, error) {
 
 // Dial equivalent with net.Dialer's DialContext for this address.
 func (na *TCPAddrConfig) Dial(ctx context.Context) (net.Conn, error) {
-	d := na.DialerConfig.Dialer()
+	d := net.Dialer{Timeout: na.DialerConfig.Timeout}
 	return d.DialContext(ctx, string(TransportTypeTCP), na.Endpoint)
 }
 

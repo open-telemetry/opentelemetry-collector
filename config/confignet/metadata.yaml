@@ -38,17 +38,6 @@ exported_configs:
       timeout:
         description: The maximum amount of time a dial will wait for a connect to complete. The default is no timeout.
         type: duration
-      dscp:
-        description: |
-          Sets the Differentiated Services Code Point (DSCP) value on outgoing connections.
-          Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),
-          46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).
-          Default is 0 (disabled, no marking applied).
-        type: int
-        minimum: 0
-        maximum: 63
-        go_struct:
-          field_name: DSCP
   tcp_addr_config:
     description: Represents a TCP endpoint address.
     properties:

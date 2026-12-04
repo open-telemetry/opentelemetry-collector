@@ -42,6 +42,25 @@ func tosOf(t *testing.T, c net.Conn) int {
 	return v
 }
 
+func TestDSCPDialControlMarksSocket(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+	go func() {
+		c, aerr := ln.Accept()
+		if aerr == nil {
+			t.Cleanup(func() { _ = c.Close() })
+		}
+	}()
+	for _, dscp := range []int{34, 46} {
+		d := net.Dialer{Control: DSCPDialControl(dscp)}
+		c, derr := d.Dial("tcp", ln.Addr().String())
+		require.NoError(t, derr)
+		assert.Equal(t, dscp<<2, tosOf(t, c))
+		_ = c.Close()
+	}
+}
+
 func TestApplyDSCP(t *testing.T) {
 	t.Run("tcp_conn", func(t *testing.T) {
 		c := dialLoopback(t)

@@ -2,22 +2,4 @@
 
 package confignet
 
-import (
-	"testing"
-
-	"github.com/stretchr/testify/require"
-)
-
-func TestDialerConfigValidate_MinimumDSCP(t *testing.T) {
-	cfg := NewDefaultDialerConfig()
-	cfg.DSCP = 0 - 1
-
-	require.ErrorContains(t, cfg.Validate(), "DSCP value must be greater than or equal to 0")
-}
-
-func TestDialerConfigValidate_MaximumDSCP(t *testing.T) {
-	cfg := NewDefaultDialerConfig()
-	cfg.DSCP = 63 + 1
-
-	require.ErrorContains(t, cfg.Validate(), "DSCP value must be less than or equal to 63")
-}
+// No supported validation rules found in the schema, no tests generated.

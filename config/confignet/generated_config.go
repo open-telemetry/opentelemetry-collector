@@ -3,7 +3,6 @@
 package confignet
 
 import (
-	"errors"
 	"time"
 )
 
@@ -44,29 +43,8 @@ type DialerConfig struct {
 	// Timeout the maximum amount of time a dial will wait for a connect to complete. The default is no timeout.
 	Timeout time.Duration `mapstructure:"timeout,omitempty"`
 
-	// DSCP sets the Differentiated Services Code Point (DSCP) value on outgoing connections.
-	// Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),
-	// 46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).
-	// Default is 0 (disabled, no marking applied).
-	DSCP int `mapstructure:"dscp,omitempty"`
-
 	// prevent unkeyed literal initialization
 	_ struct{}
-}
-
-// Validate validates the DialerConfig fields according to schema annotations.
-// Called by confmap on config resolution. Don't call it explicitly to avoid duplicate errors.
-func (c *DialerConfig) Validate() error {
-	var err error
-
-	if c.DSCP < 0 {
-		err = errors.Join(err, errors.New("DSCP value must be greater than or equal to 0"))
-	}
-	if c.DSCP > 63 {
-		err = errors.Join(err, errors.New("DSCP value must be less than or equal to 63"))
-	}
-
-	return err
 }
 
 // NewDefaultDialerConfig returns a new DialerConfig with its default values applied.
