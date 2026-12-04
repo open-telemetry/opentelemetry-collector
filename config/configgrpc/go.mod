@@ -23,6 +23,7 @@ require (
 	go.opentelemetry.io/collector/extension/extensionmiddleware v0.166.0
 	go.opentelemetry.io/collector/extension/extensionmiddleware/extensionmiddlewaretest v0.166.0
 	go.opentelemetry.io/collector/featuregate v1.72.0
+	go.opentelemetry.io/collector/internal/testutil v0.166.0
 	go.opentelemetry.io/collector/pdata v1.72.0
 	go.opentelemetry.io/collector/pdata/pprofile v0.166.0
 	go.opentelemetry.io/collector/pdata/testdata v0.166.0
