@@ -115,9 +115,9 @@ func (mq *memoryQueue[T]) abandon(n *node[T], bd *blockingDone[T]) bool {
 	if !n.queued {
 		return false
 	}
-	// Leave the element in place for Read to drop, which keeps this O(1), but free its capacity now
-	// so that a producer blocked on overflow does not wait for a consumer to get here.
-	n.abandoned = true
+	// Unlink the element together with giving its capacity back, otherwise the queue would keep
+	// alive a request that its capacity no longer accounts for until a consumer gets here.
+	mq.items.remove(n)
 	mq.freeCapacity(bd)
 	return true
 }
@@ -168,11 +168,6 @@ func (mq *memoryQueue[T]) Read(context.Context) (context.Context, T, Done, bool)
 	for {
 		if mq.items.hasElements() {
 			n := mq.items.pop()
-			// The caller that gave up on an abandoned element owns the request, so it must neither
-			// be read here nor handed to a consumer.
-			if mq.waitForResult && n.abandoned {
-				continue
-			}
 			return n.ctx, n.data, n.done, true
 		}
 
@@ -228,12 +223,11 @@ type node[T any] struct {
 	ctx  context.Context
 	data T
 	done Done
+	prev *node[T]
 	next *node[T]
-	// queued is false once the element left the queue, either handed to a consumer or dropped.
+	// queued is false once the element left the queue, either handed to a consumer or removed
+	// because the caller that was waiting for it has given up.
 	queued bool
-	// abandoned tells Read to drop the element instead of handing it to a consumer, because the
-	// caller that was waiting for it has given up.
-	abandoned bool
 }
 
 type linkedQueue[T any] struct {
@@ -249,6 +243,7 @@ func (l *linkedQueue[T]) push(ctx context.Context, data T, done Done) *node[T] {
 		l.tail = n
 		return n
 	}
+	n.prev = l.tail
 	l.tail.next = n
 	l.tail = n
 	return n
@@ -260,14 +255,25 @@ func (l *linkedQueue[T]) hasElements() bool {
 
 func (l *linkedQueue[T]) pop() *node[T] {
 	n := l.head
-	l.head = n.next
-	// If it gets to the last element, then update tail as well.
-	if l.head == nil {
-		l.tail = nil
+	l.remove(n)
+	return n
+}
+
+// remove unlinks a queued element from any position in the queue.
+func (l *linkedQueue[T]) remove(n *node[T]) {
+	if n.prev == nil {
+		l.head = n.next
+	} else {
+		n.prev.next = n.next
 	}
+	if n.next == nil {
+		l.tail = n.prev
+	} else {
+		n.next.prev = n.prev
+	}
+	n.prev = nil
 	n.next = nil
 	n.queued = false
-	return n
 }
 
 type blockingDone[T request.Request] struct {
