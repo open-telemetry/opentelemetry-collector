@@ -215,7 +215,7 @@ config:
 # Optional: map of resource attribute definitions with the key being the attribute name.
 resource_attributes:
   <attribute.name>:
-    # Required: whether the resource attribute is added the emitted metrics by default.
+    # Required: whether the resource attribute is added to the emitted metrics by default.
     enabled: bool
     # Required: description of the attribute.
     description:
@@ -249,6 +249,8 @@ resource_attributes:
 entities:
   - # Required: the type of the entity.
     type: string
+    # Optional: whether the entity is added to the emitted metrics. Default: true.
+    enabled: bool
     # Required: a brief description of the entity.
     brief: string
     # Optional: the stability level of the entity.

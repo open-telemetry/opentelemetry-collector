@@ -51,6 +51,13 @@ func TestMetricsBuilderConfig(t *testing.T) {
 					{{- end }}
 				},
 				{{- end }}
+				{{- if .Entities }}
+				Entities: EntitiesConfig{
+					{{- range $e := .Entities }}
+					{{ $e.ID }}: {{ $e.ID }}EntityConfig{Enabled: true},
+					{{- end }}
+				},
+				{{- end }}
 			},
 		},
 		{
@@ -72,6 +79,13 @@ func TestMetricsBuilderConfig(t *testing.T) {
 				ResourceAttributes: ResourceAttributesConfig{
 					{{- range $name, $_ := .ResourceAttributes }}
 					{{ $name.Render }}: {{ if $.OverrideValueEnabled }}{{ $name.Render }}{{ end }}ResourceAttributeConfig{Enabled: false},
+					{{- end }}
+				},
+				{{- end }}
+				{{- if .Entities }}
+				Entities: EntitiesConfig{
+					{{- range $e := .Entities }}
+					{{ $e.ID }}: {{ $e.ID }}EntityConfig{Enabled: false},
 					{{- end }}
 				},
 				{{- end }}
@@ -210,6 +224,55 @@ func loadResourceAttributesConfig(t *testing.T, name string) ResourceAttributesC
 	sub, err = sub.Sub("resource_attributes")
 	require.NoError(t, err)
 	cfg := DefaultResourceAttributesConfig()
+	require.NoError(t, sub.Unmarshal(&cfg))
+	return cfg
+}
+{{- end }}
+{{- if .Entities }}
+
+func TestEntitiesConfig(t *testing.T) {
+	tests := []struct {
+		name string
+		want EntitiesConfig
+	}{
+		{
+			name: "default",
+			want: DefaultEntitiesConfig(),
+		},
+		{
+			name: "all_set",
+			want: EntitiesConfig{
+				{{- range $e := .Entities }}
+				{{ $e.ID }}: {{ $e.ID }}EntityConfig{Enabled: true},
+				{{- end }}
+			},
+		},
+		{
+			name: "none_set",
+			want: EntitiesConfig{
+				{{- range $e := .Entities }}
+				{{ $e.ID }}: {{ $e.ID }}EntityConfig{Enabled: false},
+				{{- end }}
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := loadEntitiesConfig(t, tt.name)
+			diff := cmp.Diff(tt.want, cfg)
+			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
+		})
+	}
+}
+
+func loadEntitiesConfig(t *testing.T, name string) EntitiesConfig {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
+	require.NoError(t, err)
+	sub, err := cm.Sub(name)
+	require.NoError(t, err)
+	sub, err = sub.Sub("entities")
+	require.NoError(t, err)
+	cfg := DefaultEntitiesConfig()
 	require.NoError(t, sub.Unmarshal(&cfg))
 	return cfg
 }

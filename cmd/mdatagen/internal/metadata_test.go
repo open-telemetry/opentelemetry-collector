@@ -1313,3 +1313,37 @@ func TestMigrationTargetHelpers(t *testing.T) {
 		})
 	}
 }
+
+func TestEntityID(t *testing.T) {
+	tests := []struct {
+		entityType string
+		want       string
+	}{
+		{entityType: "host", want: "Host"},
+		{entityType: "k8s.pod", want: "K8sPod"},
+		{entityType: "cloud.provider_account", want: "CloudProviderAccount"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.entityType, func(t *testing.T) {
+			assert.Equal(t, tt.want, (&Entity{Type: tt.entityType}).ID())
+		})
+	}
+}
+
+func TestEntityEnabled(t *testing.T) {
+	enabled, disabled := true, false
+	tests := []struct {
+		name string
+		ptr  *bool
+		want bool
+	}{
+		{name: "unset defaults to true", ptr: nil, want: true},
+		{name: "explicitly enabled", ptr: &enabled, want: true},
+		{name: "explicitly disabled", ptr: &disabled, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, (&Entity{EnabledPtr: tt.ptr}).Enabled())
+		})
+	}
+}

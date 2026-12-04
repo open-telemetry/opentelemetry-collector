@@ -29,21 +29,29 @@ func (e *K8sReplicasetEntity) SetK8sReplicasetName(val string) {
 	e.k8sReplicasetName = val
 }
 
+// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sReplicasetEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.K8sReplicaset.Enabled && attrs.K8sReplicasetUID.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *K8sReplicasetEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.K8sReplicasetUID.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *K8sReplicasetEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.IsEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.replicaset")
 		ent.IdentifyingAttributes().PutStr("k8s.replicaset.uid", e.k8sReplicasetUID)
-		if cfg.K8sReplicasetName.Enabled {
+		if resCfg.K8sReplicasetName.Enabled {
 			ent.DescriptiveAttributes().PutStr("k8s.replicaset.name", e.k8sReplicasetName)
 		}
 	} else {
-		if cfg.K8sReplicasetUID.Enabled {
+		if resCfg.K8sReplicasetUID.Enabled {
 			res.Attributes().PutStr("k8s.replicaset.uid", e.k8sReplicasetUID)
 		}
-		if cfg.K8sReplicasetName.Enabled {
+		if resCfg.K8sReplicasetName.Enabled {
 			res.Attributes().PutStr("k8s.replicaset.name", e.k8sReplicasetName)
 		}
 	}
@@ -89,27 +97,35 @@ func (e *K8sPodEntity) SetControlledByK8sReplicaset(target *K8sReplicasetEntity)
 	e.controlledByK8sReplicaset = target
 }
 
+// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sPodEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.K8sPod.Enabled && attrs.K8sPodUID.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *K8sPodEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.K8sPodUID.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *K8sPodEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.IsEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.pod")
 		ent.IdentifyingAttributes().PutStr("k8s.pod.uid", e.k8sPodUID)
-		if cfg.K8sPodName.Enabled {
+		if resCfg.K8sPodName.Enabled {
 			ent.DescriptiveAttributes().PutStr("k8s.pod.name", e.k8sPodName)
 		}
-		if cfg.K8sNamespaceName.Enabled {
+		if resCfg.K8sNamespaceName.Enabled {
 			res.Attributes().PutStr("k8s.namespace.name", e.k8sNamespaceName)
 		}
 	} else {
-		if cfg.K8sPodUID.Enabled {
+		if resCfg.K8sPodUID.Enabled {
 			res.Attributes().PutStr("k8s.pod.uid", e.k8sPodUID)
 		}
-		if cfg.K8sPodName.Enabled {
+		if resCfg.K8sPodName.Enabled {
 			res.Attributes().PutStr("k8s.pod.name", e.k8sPodName)
 		}
-		if cfg.K8sNamespaceName.Enabled {
+		if resCfg.K8sNamespaceName.Enabled {
 			res.Attributes().PutStr("k8s.namespace.name", e.k8sNamespaceName)
 		}
 	}
@@ -127,14 +143,15 @@ func (eb *K8sReplicasetMetricsBuilder) RecordK8sReplicasetDesiredDataPoint(ts pc
 	eb.mb.metricK8sReplicasetDesired.recordDataPoint(eb.mb.startTime, ts, val)
 }
 
-// Emit emits all pending metrics for the entity. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *K8sReplicasetMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
-	cfg := eb.mb.config.ResourceAttributes
+	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
-	cfg.applyOverrideValues(res)
+	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
 }
 
@@ -155,16 +172,19 @@ func (eb *K8sPodMetricsBuilder) RecordK8sPodPhaseDataPoint(ts pcommon.Timestamp,
 	eb.mb.metricK8sPodPhase.recordDataPoint(eb.mb.startTime, ts, val, phaseAttributeValue.String())
 }
 
-// Emit emits all pending metrics for the entity. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *K8sPodMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
-	cfg := eb.mb.config.ResourceAttributes
+	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
-	if eb.entity.controlledByK8sReplicaset != nil {
-		eb.entity.controlledByK8sReplicaset.copyToResource(cfg, res)
+	if cfg.Entities.K8sPod.Enabled {
+		if eb.entity.controlledByK8sReplicaset != nil && cfg.Entities.K8sReplicaset.Enabled {
+			eb.entity.controlledByK8sReplicaset.copyToResource(cfg, res)
+		}
 	}
-	cfg.applyOverrideValues(res)
+	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
 }

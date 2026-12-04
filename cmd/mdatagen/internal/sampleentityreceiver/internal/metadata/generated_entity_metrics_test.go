@@ -17,7 +17,10 @@ func TestEntityBuilders(t *testing.T) {
 	start := pcommon.Timestamp(1_000_000_000)
 	ts := pcommon.Timestamp(1_000_001_000)
 	settings := receivertest.NewNopSettings(receivertest.NopType)
-	mb := NewMetricsBuilder(NewDefaultMetricsBuilderConfig(), settings, WithStartTime(start))
+	defaultCfg := NewDefaultMetricsBuilderConfig()
+	defaultCfg.Entities.K8sReplicaset.Enabled = true
+	defaultCfg.Entities.K8sPod.Enabled = true
+	mb := NewMetricsBuilder(defaultCfg, settings, WithStartTime(start))
 
 	t.Run("k8s.replicaset", func(t *testing.T) {
 		e := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
@@ -44,10 +47,45 @@ func TestEntityBuilders(t *testing.T) {
 		ms := rm.ScopeMetrics().At(0).Metrics()
 		assert.Equal(t, 1, ms.Len())
 	})
+	t.Run("k8s.replicaset/disabled_entity", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sReplicaset.Enabled = false
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
+
+		eb := mb.ForK8sReplicaset(e)
+		eb.RecordK8sReplicasetDesiredDataPoint(ts, 1)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("k8s.replicaset")
+		assert.False(t, ok)
+	})
+
+	t.Run("k8s.replicaset/enabled_entity", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sReplicaset.Enabled = true
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
+
+		eb := mb.ForK8sReplicaset(e)
+		eb.RecordK8sReplicasetDesiredDataPoint(ts, 1)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("k8s.replicaset")
+		assert.True(t, ok)
+	})
+
 	t.Run("k8s.replicaset/disabled_identity_attr", func(t *testing.T) {
 		// When an identity attribute is disabled, the entity is not produced but
 		// other enabled attributes are still added to the resource directly.
 		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sReplicaset.Enabled = true
 		cfg.ResourceAttributes.K8sReplicasetUID.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 
@@ -72,6 +110,7 @@ func TestEntityBuilders(t *testing.T) {
 		// When a descriptive attribute is disabled, the entity is still produced
 		// with its identity but the disabled attribute is not added.
 		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sReplicaset.Enabled = true
 		cfg.ResourceAttributes.K8sReplicasetName.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 
@@ -130,10 +169,100 @@ func TestEntityBuilders(t *testing.T) {
 		ms := rm.ScopeMetrics().At(0).Metrics()
 		assert.Equal(t, 2, ms.Len())
 	})
+	t.Run("k8s.pod/disabled_entity_excludes_related", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sPod.Enabled = false
+		cfg.Entities.K8sReplicaset.Enabled = true
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewK8sPodEntity("k8s.pod.uid-val")
+		relatedK8sReplicaset := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
+		relatedK8sReplicaset.SetK8sReplicasetName("k8s.replicaset.name-val")
+		e.SetControlledByK8sReplicaset(relatedK8sReplicaset)
+
+		eb := mb.ForK8sPod(e)
+		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
+		eb.RecordK8sPodPhaseDataPoint(ts, 1, AttributePhasePending)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		res := metrics.ResourceMetrics().At(0).Resource()
+		entities := entity.ResourceEntities(res)
+		_, ok := entities.Get("k8s.replicaset")
+		assert.False(t, ok)
+		_, ok = res.Attributes().Get("k8s.replicaset.uid")
+		assert.False(t, ok)
+		_, ok = res.Attributes().Get("k8s.replicaset.name")
+		assert.False(t, ok)
+	})
+	t.Run("k8s.pod/disabled_identity_attr_keeps_related", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sPod.Enabled = true
+		cfg.ResourceAttributes.K8sPodUID.Enabled = false
+		cfg.Entities.K8sReplicaset.Enabled = true
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewK8sPodEntity("k8s.pod.uid-val")
+		relatedK8sReplicaset := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
+		relatedK8sReplicaset.SetK8sReplicasetName("k8s.replicaset.name-val")
+		e.SetControlledByK8sReplicaset(relatedK8sReplicaset)
+
+		eb := mb.ForK8sPod(e)
+		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
+		eb.RecordK8sPodPhaseDataPoint(ts, 1, AttributePhasePending)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		res := metrics.ResourceMetrics().At(0).Resource()
+		entities := entity.ResourceEntities(res)
+		_, ok := entities.Get("k8s.replicaset")
+		assert.True(t, ok)
+		_, ok = entities.Get("k8s.pod")
+		assert.False(t, ok)
+	})
+	t.Run("k8s.pod/disabled_entity", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sPod.Enabled = false
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewK8sPodEntity("k8s.pod.uid-val")
+
+		eb := mb.ForK8sPod(e)
+		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
+		eb.RecordK8sPodPhaseDataPoint(ts, 1, AttributePhasePending)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("k8s.pod")
+		assert.False(t, ok)
+	})
+
+	t.Run("k8s.pod/enabled_entity", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sPod.Enabled = true
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewK8sPodEntity("k8s.pod.uid-val")
+
+		eb := mb.ForK8sPod(e)
+		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
+		eb.RecordK8sPodPhaseDataPoint(ts, 1, AttributePhasePending)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("k8s.pod")
+		assert.True(t, ok)
+	})
+
 	t.Run("k8s.pod/disabled_identity_attr", func(t *testing.T) {
 		// When an identity attribute is disabled, the entity is not produced but
 		// other enabled attributes are still added to the resource directly.
 		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sPod.Enabled = true
 		cfg.ResourceAttributes.K8sPodUID.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 
@@ -159,6 +288,7 @@ func TestEntityBuilders(t *testing.T) {
 		// When a descriptive attribute is disabled, the entity is still produced
 		// with its identity but the disabled attribute is not added.
 		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.K8sPod.Enabled = true
 		cfg.ResourceAttributes.K8sPodName.Enabled = false
 		cfg.ResourceAttributes.K8sNamespaceName.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))

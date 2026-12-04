@@ -290,6 +290,33 @@ func DefaultResourceAttributesConfig() ResourceAttributesConfig {
 	}
 }
 
+// K8sReplicasetEntityConfig provides config for the k8s.replicaset entity.
+type K8sReplicasetEntityConfig struct {
+	Enabled bool `mapstructure:"enabled"`
+}
+
+// K8sPodEntityConfig provides config for the k8s.pod entity.
+type K8sPodEntityConfig struct {
+	Enabled bool `mapstructure:"enabled"`
+}
+
+// EntitiesConfig provides config for entities associated with sampleentity resource.
+type EntitiesConfig struct {
+	K8sReplicaset K8sReplicasetEntityConfig `mapstructure:"k8s.replicaset"`
+	K8sPod        K8sPodEntityConfig        `mapstructure:"k8s.pod"`
+}
+
+func DefaultEntitiesConfig() EntitiesConfig {
+	return EntitiesConfig{
+		K8sReplicaset: K8sReplicasetEntityConfig{
+			Enabled: true,
+		},
+		K8sPod: K8sPodEntityConfig{
+			Enabled: false,
+		},
+	}
+}
+
 // applyOverrideValues applies override values to the given resource.
 // For each enabled resource attribute with a non-nil OverrideValue,
 // the override replaces any existing value in the resource.
@@ -315,11 +342,13 @@ func (rac *ResourceAttributesConfig) applyOverrideValues(res pcommon.Resource) {
 type MetricsBuilderConfig struct {
 	Metrics            MetricsConfig            `mapstructure:"metrics"`
 	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
+	Entities           EntitiesConfig           `mapstructure:"entities"`
 }
 
 func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 	return MetricsBuilderConfig{
 		Metrics:            DefaultMetricsConfig(),
 		ResourceAttributes: DefaultResourceAttributesConfig(),
+		Entities:           DefaultEntitiesConfig(),
 	}
 }
