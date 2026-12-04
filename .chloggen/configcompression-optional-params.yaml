@@ -1,4 +1,4 @@
-change_type: enchantment 
+change_type: enhancement 
 component: pkg/configcompression
 note: Add an optional `MaxBytes` field.
 issues: [16556]
