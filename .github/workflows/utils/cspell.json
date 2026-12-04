@@ -248,6 +248,7 @@
     "filestorageextension",
     "filterprocessor",
     "filterset",
+    "flate",
     "florianl",
     "fluentbit",
     "fluentforward",
