@@ -25,6 +25,8 @@ import (
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
+	"google.golang.org/grpc/resolver"
+	"google.golang.org/grpc/resolver/manual"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -433,6 +435,25 @@ func TestValidateGrpcSchemeEndpoint(t *testing.T) {
 	assert.NoError(t, cfg.Validate())
 	cfg.Endpoint = "dns:///backend.example.com:4317"
 	assert.NoError(t, cfg.Validate())
+}
+
+func TestClientCertificateReloadPreservesResolver(t *testing.T) {
+	cfg := NewDefaultClientConfig()
+	cfg.Endpoint = "dns:///127.0.0.1:4317"
+	cfg.TLS.CertFile = "testdata/client.crt"
+	cfg.TLS.KeyFile = "testdata/client.key"
+	cfg.TLS.ReloadInterval = time.Minute
+
+	builder := manual.NewBuilderWithScheme("dns")
+	var selected atomic.Bool
+	builder.BuildCallback = func(resolver.Target, resolver.ClientConn, resolver.BuildOptions) {
+		selected.Store(true)
+	}
+	conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
+		WithGrpcDialOption(grpc.WithResolvers(builder)))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, conn.Close()) })
+	require.True(t, selected.Load(), "the caller's DNS resolver should be selected")
 }
 
 func TestToClientConnWithPassthroughEndpoint(t *testing.T) {

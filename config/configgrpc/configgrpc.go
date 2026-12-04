@@ -245,10 +245,6 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	cred := insecure.NewCredentials()
 	if tlsCfg != nil {
 		cred = credentials.NewTLS(tlsCfg)
-		if cc.TLS.ReloadInterval > 0 && (cc.TLS.CertFile != "" || cc.TLS.KeyFile != "") && tlsCfg.GetClientCertificate != nil {
-			builders := certificateResolvers(cc.grpcDialTarget(), cc.TLS.ReloadInterval, tlsCfg.GetClientCertificate)
-			opts = append(opts, grpc.WithResolvers(builders...))
-		}
 	} else if cc.isSchemeHTTPS() {
 		cred = credentials.NewTLS(&tls.Config{})
 	}
@@ -333,6 +329,13 @@ func (cc *ClientConfig) getGrpcDialOptions(
 		if wrapper, ok := opt.(grpcDialOptionWrapper); ok {
 			opts = append(opts, wrapper.opt)
 		}
+	}
+
+	// gRPC uses the first matching per-channel resolver. Register wrapped
+	// global resolvers after middleware and caller options so they remain fallbacks.
+	if tlsCfg != nil && cc.TLS.ReloadInterval > 0 && (cc.TLS.CertFile != "" || cc.TLS.KeyFile != "") && tlsCfg.GetClientCertificate != nil {
+		builders := certificateResolvers(cc.grpcDialTarget(), cc.TLS.ReloadInterval, tlsCfg.GetClientCertificate)
+		opts = append(opts, grpc.WithResolvers(builders...))
 	}
 
 	if cc.UserAgent != "" {
