@@ -6,6 +6,7 @@ package confighttp
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -33,6 +34,8 @@ import (
 	"go.opentelemetry.io/collector/extension"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionauth/extensionauthtest"
+	"go.opentelemetry.io/collector/extension/extensionmiddleware"
+	"go.opentelemetry.io/collector/extension/extensionmiddleware/extensionmiddlewaretest"
 )
 
 var (
@@ -755,4 +758,269 @@ func TestClientMiddlewaresFieldCompatibility(t *testing.T) {
 	assert.Equal(t, "http://localhost:4318", clientConfig.Endpoint)
 	assert.Len(t, clientConfig.Middlewares, 1)
 	assert.Equal(t, component.MustNewID("test_middleware"), clientConfig.Middlewares[0].ID)
+}
+
+func TestClientMaxResponseBodySize(t *testing.T) {
+	const limit = 16
+	full := strings.Repeat("a", limit)
+	tests := []struct {
+		name           string
+		body           string
+		chunked        bool
+		maxBodyHandler string
+		wantBody       string
+		wantErr        bool
+	}{
+		{name: "under limit", body: full[:limit-1], wantBody: full[:limit-1]},
+		{name: "at limit", body: full, wantBody: full},
+		{name: "over limit truncates", body: full + "a", wantBody: full},
+		{name: "over limit truncates chunked", body: strings.Repeat("a", 4*limit), chunked: true, wantBody: full},
+		{name: "empty"},
+		{name: "error mode under limit", body: full[:limit-1], maxBodyHandler: "error", wantBody: full[:limit-1]},
+		{name: "error mode at limit", body: full, maxBodyHandler: "error", wantBody: full},
+		{name: "error mode over limit", body: full + "a", maxBodyHandler: "error", wantErr: true},
+		{name: "error mode over limit chunked", body: strings.Repeat("a", 4*limit), chunked: true, maxBodyHandler: "error", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if tt.chunked {
+					w.(http.Flusher).Flush()
+				}
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer srv.Close()
+
+			cc := NewDefaultClientConfig()
+			cc.Endpoint = srv.URL
+			cc.ResponseBody.GetOrInsertDefault().MaxSize = limit
+			cc.ResponseBody.GetOrInsertDefault().MaxSizeHandler = tt.maxBodyHandler
+			client, err := cc.ToClient(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+			require.NoError(t, err)
+
+			resp, err := client.Get(srv.URL)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			got, err := io.ReadAll(resp.Body)
+			if tt.wantErr {
+				var sizeErr *MaxResponseBodySizeError
+				require.ErrorAs(t, err, &sizeErr)
+				assert.Equal(t, int64(limit), sizeErr.Limit)
+				assert.LessOrEqual(t, len(got), limit)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantBody, string(got))
+		})
+	}
+}
+
+// errReader returns the configured data and then err on the same call.
+type errReader struct {
+	data  string
+	err   error
+	calls int
+}
+
+func (r *errReader) Read(p []byte) (int, error) {
+	r.calls++
+	n := copy(p, r.data)
+	r.data = r.data[n:]
+	return n, r.err
+}
+
+func (*errReader) Close() error { return nil }
+
+func TestErrorOnMaxReadCloser(t *testing.T) {
+	t.Run("empty buffer does not read from the body", func(t *testing.T) {
+		rc := &errReader{data: "abc"}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		n, err := e.Read(nil)
+		require.NoError(t, err)
+		assert.Zero(t, n)
+		n, err = e.Read([]byte{})
+		require.NoError(t, err)
+		assert.Zero(t, n)
+
+		assert.Zero(t, rc.calls)
+		assert.Equal(t, int64(10), e.remaining)
+	})
+
+	t.Run("empty buffer after limit exceeded returns the sticky error", func(t *testing.T) {
+		e := &errorOnMaxReadCloser{rc: io.NopCloser(strings.NewReader("0123456789")), remaining: 4, maxSize: 4}
+
+		buf := make([]byte, 16)
+		n, err := e.Read(buf)
+		assert.Equal(t, 4, n)
+		var sizeErr *MaxResponseBodySizeError
+		require.ErrorAs(t, err, &sizeErr)
+		assert.Equal(t, int64(4), sizeErr.Limit)
+
+		n, err = e.Read(nil)
+		assert.Zero(t, n)
+		require.ErrorAs(t, err, &sizeErr)
+	})
+
+	t.Run("body error within the limit is propagated", func(t *testing.T) {
+		rc := &errReader{data: "abc", err: io.ErrUnexpectedEOF}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		buf := make([]byte, 16)
+		n, err := e.Read(buf)
+		assert.Equal(t, 3, n)
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		var sizeErr *MaxResponseBodySizeError
+		assert.NotErrorAs(t, err, &sizeErr)
+		assert.Equal(t, int64(7), e.remaining)
+	})
+
+	t.Run("body error without data is propagated", func(t *testing.T) {
+		rc := &errReader{err: errors.New("boom")}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		n, err := e.Read(make([]byte, 8))
+		assert.Zero(t, n)
+		require.EqualError(t, err, "boom")
+		assert.Equal(t, int64(10), e.remaining)
+	})
+
+	t.Run("body error is not sticky, a later read still reaches the body", func(t *testing.T) {
+		rc := &errReader{data: "ab", err: io.EOF}
+		e := &errorOnMaxReadCloser{rc: rc, remaining: 10, maxSize: 10}
+
+		_, err := e.Read(make([]byte, 8))
+		require.ErrorIs(t, err, io.EOF)
+		_, err = e.Read(make([]byte, 8))
+		require.ErrorIs(t, err, io.EOF)
+		assert.Equal(t, 2, rc.calls)
+	})
+}
+
+// TestClientMaxResponseBodySizeRoundTripperCondition covers both operands of the
+// `ResponseBody.HasValue() && ResponseBody.Get().MaxSize > 0` condition in ToClient.
+// The limiting round tripper is only observable through its effect on the body.
+func TestClientMaxResponseBodySizeRoundTripperCondition(t *testing.T) {
+	const (
+		limit    = 16
+		bodySize = 4 * limit
+	)
+	tests := []struct {
+		name         string
+		responseBody configoptional.Optional[ResponseBody]
+		wantLen      int
+		wantErr      bool
+	}{
+		{
+			name:         "value set and max_size > 0 limits the body",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: limit, MaxSizeHandler: "truncate"}),
+			wantLen:      limit,
+		},
+		{
+			name:         "value set and max_size > 0 honors the error handler",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: limit, MaxSizeHandler: "error"}),
+			wantLen:      limit,
+			wantErr:      true,
+		},
+		{
+			name:         "value set but max_size is zero is unlimited",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: 0, MaxSizeHandler: "truncate"}),
+			wantLen:      bodySize,
+		},
+		{
+			name:         "value set but max_size is negative is unlimited",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: -1, MaxSizeHandler: "truncate"}),
+			wantLen:      bodySize,
+		},
+		{
+			name:         "value not set is unlimited",
+			responseBody: configoptional.None[ResponseBody](),
+			wantLen:      bodySize,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = io.WriteString(w, strings.Repeat("a", bodySize))
+			}))
+			defer srv.Close()
+
+			cc := NewDefaultClientConfig()
+			cc.Endpoint = srv.URL
+			cc.ResponseBody = tt.responseBody
+			client, err := cc.ToClient(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+			require.NoError(t, err)
+
+			resp, err := client.Get(srv.URL)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			got, err := io.ReadAll(resp.Body)
+			if tt.wantErr {
+				var sizeErr *MaxResponseBodySizeError
+				require.ErrorAs(t, err, &sizeErr)
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Len(t, got, tt.wantLen)
+		})
+	}
+}
+
+func TestClientMaxResponseBodySizeDefault(t *testing.T) {
+	assert.False(t, NewDefaultClientConfig().ResponseBody.HasValue())
+	assert.Equal(t, int64(0), NewDefaultResponseBody().MaxSize)
+	assert.Equal(t, "truncate", NewDefaultResponseBody().MaxSizeHandler)
+}
+
+func TestClientMaxResponseBodySizeUnlimitedByDefault(t *testing.T) {
+	body := strings.Repeat("a", 1<<20)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	cc := NewDefaultClientConfig()
+	cc.Endpoint = srv.URL
+	client, err := cc.ToClient(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+	require.NoError(t, err)
+	resp, err := client.Get(srv.URL)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	got, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Len(t, got, len(body))
+}
+
+func TestMaxResponseBodySizeBypassedByMiddleware(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, strings.Repeat("a", 1024))
+	}))
+	defer srv.Close()
+
+	var read int64
+	id := component.MustNewID("read")
+	mw := &testClientMiddleware{
+		Extension: extensionmiddlewaretest.NewNop(),
+		GetHTTPRoundTripperFunc: func(context.Context) (extensionmiddleware.WrapHTTPRoundTripperFunc, error) {
+			return func(_ context.Context, next http.RoundTripper) (http.RoundTripper, error) {
+				return extensionmiddlewaretest.RoundTripperFunc(func(req *http.Request) (*http.Response, error) {
+					resp, err := next.RoundTrip(req)
+					require.NoError(t, err)
+					read, _ = io.Copy(io.Discard, resp.Body)
+					return resp, nil
+				}), nil
+			}, nil
+		},
+	}
+
+	cc := NewDefaultClientConfig()
+	cc.ResponseBody.GetOrInsertDefault().MaxSize = 16
+	cc.Middlewares = []configmiddleware.Config{{ID: id}}
+	client, err := cc.ToClient(context.Background(), map[component.ID]component.Component{id: mw}, componenttest.NewNopTelemetrySettings())
+	require.NoError(t, err)
+
+	resp, err := client.Get(srv.URL)
+	require.NoError(t, err)
+	resp.Body.Close()
+	require.LessOrEqual(t, read, int64(16))
 }

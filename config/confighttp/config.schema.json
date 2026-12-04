@@ -153,6 +153,21 @@
           "type": "integer",
           "description": "Is the read buffer size for the HTTP client. See http.Transport.ReadBufferSize.\nDefault is 0.\n"
         },
+        "response_body": {
+          "type": "object",
+          "properties": {
+            "max_size": {
+              "type": "integer",
+              "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+            },
+            "max_size_handler": {
+              "type": "string",
+              "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+              "default": "truncate"
+            }
+          },
+          "description": "Defines settings for handling response body limits."
+        },
         "timeout": {
           "type": "string",
           "description": "Is a parameter that configures `http.Client.Timeout`.\nDefault is 0 (unlimited).\n",
@@ -335,6 +350,21 @@
           "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
         }
       }
+    },
+    "response_body": {
+      "type": "object",
+      "properties": {
+        "max_size": {
+          "type": "integer",
+          "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+        },
+        "max_size_handler": {
+          "type": "string",
+          "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+          "default": "truncate"
+        }
+      },
+      "description": "Defines settings for handling response body limits."
     },
     "server_config": {
       "type": "object",

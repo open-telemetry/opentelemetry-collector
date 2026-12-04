@@ -275,7 +275,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 			pre: map[string]any{
 				"exporters": map[string]any{
 					"foo": map[string]any{
-						"headers": map[string]any{ // #nosec G101
+						"headers": map[string]any{
 							"token": "abc",
 							"other": "${env:HEADER}",
 						},
@@ -295,7 +295,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 			want: map[string]any{
 				"exporters": map[string]any{
 					"foo": map[string]any{
-						"headers": map[string]any{ // #nosec G101
+						"headers": map[string]any{
 							"token": redactedMask,
 							"other": "${env:HEADER}",
 						},
@@ -308,7 +308,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 			pre: map[string]any{
 				"exporters": map[string]any{
 					"foo": map[string]any{
-						"headers": map[string]any{ // #nosec G101
+						"headers": map[string]any{
 							"non-map":         "unchanged",
 							"123":             "unchanged",
 							"missing-value":   "unchanged",
@@ -336,7 +336,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 			want: map[string]any{
 				"exporters": map[string]any{
 					"foo": map[string]any{
-						"headers": map[string]any{ // #nosec G101
+						"headers": map[string]any{
 							"non-map":         "unchanged",
 							"123":             "unchanged",
 							"missing-value":   "unchanged",
@@ -354,7 +354,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 				"receivers": map[string]any{
 					"foo": map[string]any{
 						"endpoint": "localhost:4318",
-						"tls": map[string]any{ // #nosec G101
+						"tls": map[string]any{
 							"enabled":   false,
 							"key_pem":   "secret",
 							"ca_file":   "${env:CA_FILE}",
@@ -376,7 +376,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 				"receivers": map[string]any{
 					"foo": map[string]any{
 						"endpoint": "localhost:4318",
-						"tls": map[string]any{ // #nosec G101
+						"tls": map[string]any{
 							"enabled":   false,
 							"key_pem":   redactedMask,
 							"ca_file":   "${env:CA_FILE}",
@@ -395,7 +395,7 @@ func TestRedactWithPreExpansion(t *testing.T) {
 					"foo": map[string]any{
 						"grpc": map[string]any{
 							"enabled": false,
-							"tls": map[string]any{ // #nosec G101
+							"tls": map[string]any{
 								"key_pem": "secret",
 							},
 						},
