@@ -76,5 +76,5 @@ linked in the issue. The voting result should be documented in the RFC itself.
 Non-trivial modifications to this document and to existing RFCs should be done through the RFC
 process itself and have the same merge criteria.
 
-[1]: https://github.com/open-telemetry/oteps
-[2]: https://github.com/open-telemetry/oteps/blob/main/0000-template.md
+[1]: https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/
+[2]: https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/0000-template.md
