@@ -81,12 +81,13 @@ func TestLoadReloadableTLSConfigDisabled(t *testing.T) {
 	}
 }
 
-func TestLoadReloadableTLSConfigFeatureGateDisabled(t *testing.T) {
+func TestClientConfigValidateCAFileReloadFeatureGateDisabled(t *testing.T) {
 	testutil.SetFeatureGate(t, metadata.PkgConfigtlsReloadCAFileFeatureGate.ID(), false)
 	cfg := ClientConfig{ReloadCAFile: true, Config: Config{CAFile: filepath.Join("testdata", "ca-1.crt")}}
-	_, rootCAsFunc, err := cfg.LoadReloadableTLSConfig(t.Context())
-	require.NoError(t, err)
-	assert.Nil(t, rootCAsFunc)
+	require.EqualError(t, cfg.Validate(), "ca_file_reload requires the pkg.configtls.ReloadCAFile feature gate to be enabled")
+
+	cfg.ReloadCAFile = false
+	require.NoError(t, cfg.Validate())
 }
 
 func TestClientConfigValidateCAFileReload(t *testing.T) {
