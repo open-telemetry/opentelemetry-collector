@@ -274,13 +274,10 @@ func run(ymlPath string) error {
 		}
 	}
 
-	if len(md.Entities) > 0 {
+	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity code if entities are defined and used by metrics
 		toGenerate[filepath.Join(tmplDir, "entities.go.tmpl")] = filepath.Join(codeDir, "generated_entities.go")
-
-		if len(md.Metrics) > 0 {
-			toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
-			toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
-		}
+		toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
+		toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
 	}
 
 	// If at least one file to generate, will need the codeDir

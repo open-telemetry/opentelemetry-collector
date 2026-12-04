@@ -320,7 +320,6 @@ func TestRunContents(t *testing.T) {
 			wantStatusGenerated:             true,
 			wantReadmeGenerated:             true,
 			wantComponentTestGenerated:      true,
-			wantEntitiesGenerated:           true,
 		},
 		{
 			yml:                        "entity_metrics_events_valid.yaml",
