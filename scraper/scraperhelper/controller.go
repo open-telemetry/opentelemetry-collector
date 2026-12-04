@@ -6,6 +6,8 @@ package scraperhelper // import "go.opentelemetry.io/collector/scraper/scraperhe
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"time"
 
 	"go.opentelemetry.io/collector/component"
@@ -54,6 +56,22 @@ func AddFactoryWithConfig(f scraper.Factory, cfg component.Config) ControllerOpt
 	})
 }
 
+// AddFactoryWithConfigAndInterval is AddFactoryWithConfig, except that the
+// created scraper is scraped on its own collection interval rather than the
+// controller's. A non-positive interval means the controller's
+// ControllerConfig.CollectionInterval.
+//
+// Scrapers that end up on the same interval share a ticker and are scraped
+// together, so they are still emitted in a single batch. Only a scraper on a
+// different interval is scheduled separately. A controller whose scrapers all
+// resolve to one interval behaves exactly as it would without this option.
+func AddFactoryWithConfigAndInterval(f scraper.Factory, cfg component.Config, interval time.Duration) ControllerOption {
+	return optionFunc(func(o *controllerOptions) {
+		o.factoriesWithConfig = append(o.factoriesWithConfig,
+			factoryWithConfig{f: f, cfg: cfg, interval: interval})
+	})
+}
+
 // WithTickerChannel allows you to override the scraper controller's ticker
 // channel to specify when scrape is called. This is only expected to be
 // used by tests.
@@ -66,6 +84,9 @@ func WithTickerChannel(tickerCh <-chan time.Time) ControllerOption {
 type factoryWithConfig struct {
 	f   scraper.Factory
 	cfg component.Config
+	// interval is the scraper's own collection interval; non-positive means the
+	// controller's.
+	interval time.Duration
 }
 
 type controllerOptions struct {
@@ -80,7 +101,7 @@ func NewLogsController(cfg *ControllerConfig,
 	options ...ControllerOption,
 ) (receiver.Logs, error) {
 	co := getOptions(options)
-	scrapers := make([]scraper.Logs, 0, len(co.factoriesWithConfig))
+	byInterval := newIntervalGrouper[scraper.Logs](len(co.factoriesWithConfig))
 	for _, fwc := range co.factoriesWithConfig {
 		set := controller.GetSettings(fwc.f.Type(), rSet)
 		s, err := fwc.f.CreateLogs(context.Background(), set, fwc.cfg)
@@ -91,11 +112,11 @@ func NewLogsController(cfg *ControllerConfig,
 		if err != nil {
 			return nil, err
 		}
-		scrapers = append(scrapers, s)
+		byInterval.add(fwc.interval, s)
 	}
-	return controller.NewController[scraper.Logs](
-		cfg, rSet, scrapers, func(ctx context.Context, c *controller.Controller[scraper.Logs]) error {
-			return scrapeLogs(ctx, c, nextConsumer)
+	return controller.NewGroupedController[scraper.Logs](
+		cfg, rSet, byInterval.groups(), func(ctx context.Context, c *controller.Controller[scraper.Logs], scrapers []scraper.Logs) error {
+			return scrapeLogs(ctx, c, scrapers, nextConsumer)
 		}, co.tickerCh,
 	)
 }
@@ -107,7 +128,7 @@ func NewMetricsController(cfg *ControllerConfig,
 	options ...ControllerOption,
 ) (receiver.Metrics, error) {
 	co := getOptions(options)
-	scrapers := make([]scraper.Metrics, 0, len(co.factoriesWithConfig))
+	byInterval := newIntervalGrouper[scraper.Metrics](len(co.factoriesWithConfig))
 	for _, fwc := range co.factoriesWithConfig {
 		set := controller.GetSettings(fwc.f.Type(), rSet)
 		s, err := fwc.f.CreateMetrics(context.Background(), set, fwc.cfg)
@@ -118,20 +139,20 @@ func NewMetricsController(cfg *ControllerConfig,
 		if err != nil {
 			return nil, err
 		}
-		scrapers = append(scrapers, s)
+		byInterval.add(fwc.interval, s)
 	}
-	return controller.NewController[scraper.Metrics](
-		cfg, rSet, scrapers, func(ctx context.Context, c *controller.Controller[scraper.Metrics]) error {
-			return scrapeMetrics(ctx, c, nextConsumer)
+	return controller.NewGroupedController[scraper.Metrics](
+		cfg, rSet, byInterval.groups(), func(ctx context.Context, c *controller.Controller[scraper.Metrics], scrapers []scraper.Metrics) error {
+			return scrapeMetrics(ctx, c, scrapers, nextConsumer)
 		}, co.tickerCh,
 	)
 }
 
-func scrapeLogs(ctx context.Context, c *controller.Controller[scraper.Logs], nextConsumer consumer.Logs) error {
+func scrapeLogs(ctx context.Context, c *controller.Controller[scraper.Logs], scrapers []scraper.Logs, nextConsumer consumer.Logs) error {
 	var errs []error
 	logs := plog.NewLogs()
-	for i := range c.Scrapers {
-		md, err := c.Scrapers[i].ScrapeLogs(ctx)
+	for i := range scrapers {
+		md, err := scrapers[i].ScrapeLogs(ctx)
 		if err != nil {
 			errs = append(errs, err)
 			if !scrapererror.IsPartialScrapeError(err) {
@@ -148,11 +169,11 @@ func scrapeLogs(ctx context.Context, c *controller.Controller[scraper.Logs], nex
 	return errors.Join(append(errs, err)...)
 }
 
-func scrapeMetrics(ctx context.Context, c *controller.Controller[scraper.Metrics], nextConsumer consumer.Metrics) error {
+func scrapeMetrics(ctx context.Context, c *controller.Controller[scraper.Metrics], scrapers []scraper.Metrics, nextConsumer consumer.Metrics) error {
 	var errs []error
 	metrics := pmetric.NewMetrics()
-	for i := range c.Scrapers {
-		md, err := c.Scrapers[i].ScrapeMetrics(ctx)
+	for i := range scrapers {
+		md, err := scrapers[i].ScrapeMetrics(ctx)
 		if err != nil {
 			errs = append(errs, err)
 			if !scrapererror.IsPartialScrapeError(err) {
@@ -175,4 +196,35 @@ func getOptions(options []ControllerOption) controllerOptions {
 		op.apply(&co)
 	}
 	return co
+}
+
+// intervalGrouper collects scrapers into groups that share a collection
+// interval, so that each distinct interval gets its own ticker and scrapers on
+// the same interval keep being scraped together.
+type intervalGrouper[T component.Component] struct {
+	byInterval map[time.Duration][]T
+}
+
+func newIntervalGrouper[T component.Component](hint int) *intervalGrouper[T] {
+	return &intervalGrouper[T]{byInterval: make(map[time.Duration][]T, hint)}
+}
+
+// add places a scraper in the group for its interval. Non-positive intervals
+// all mean "the controller's interval", so they are normalised to one key and
+// share a single group.
+func (g *intervalGrouper[T]) add(interval time.Duration, s T) {
+	if interval < 0 {
+		interval = 0
+	}
+	g.byInterval[interval] = append(g.byInterval[interval], s)
+}
+
+// groups returns the groups ordered by interval, so that a given set of
+// scrapers always produces the same controller layout.
+func (g *intervalGrouper[T]) groups() []controller.ScraperGroup[T] {
+	out := make([]controller.ScraperGroup[T], 0, len(g.byInterval))
+	for _, interval := range slices.Sorted(maps.Keys(g.byInterval)) {
+		out = append(out, controller.ScraperGroup[T]{Interval: interval, Scrapers: g.byInterval[interval]})
+	}
+	return out
 }
