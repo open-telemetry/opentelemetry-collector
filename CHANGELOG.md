@@ -7,6 +7,135 @@ If you are looking for developer-facing changes, check out [CHANGELOG-API.md](./
 
 <!-- next version -->
 
+## v1.72.0/v0.166.0
+
+### 💡 Enhancements 💡
+
+- `pkg/configgrpc`: Add the `pick_first.shuffle_address_list` option to shuffle the resolved address list for gRPC clients that use the `pick_first` balancer. (#16235)
+  When enabled, clients that receive the same address list no longer all connect to the first address (gRFC A62).
+  The option is disabled by default.
+  
+- `pkg/configmiddleware`: allow listener middleware extensions to create HTTP and gRPC server listeners (#16029)
+- `pkg/service`: Log whether the Collector runs in FIPS 140-3 mode in the startup log line. (#16346)
+  The `Starting ...` log line gets a `FIPS140` field with the value of `crypto/fips140.Enabled()`,
+  so operators can confirm from the Collector's own logs that `GODEBUG=fips140=on` is in effect.
+  
+- `pkg/xscraperhelper`: Report receiver telemetry for profiles scraped by `NewProfilesController`, as is done for the other signals. (#16399)
+- `receiver/otlp`: Add `receiver.otlp.sanitizeInvalidUTF8` feature gate to replace invalid UTF-8 in OTLP requests with U+FFFD instead of forwarding invalid data downstream (#11449)
+  This behavior is behind the `receiver.otlp.sanitizeInvalidUTF8` feature gate.
+  When enabled, the OTLP receiver replaces every run of invalid UTF-8 bytes in the string fields of incoming traces, metrics, logs and profiles with the Unicode replacement character U+FFFD.
+  Sanitized requests are forwarded whole, without partial success counts.
+  If `receiver.otlp.rejectInvalidUTF8` is also enabled, it takes precedence and invalid items are rejected instead.
+  
+
+### 🧰 Bug fixes 🧰
+
+- `cmd/builder`: Using invalid characters in `dist.name` (`.`, `/`) now return an error. (#16416)
+- `cmd/builder`: The builder now fails with an error instead of following such a symlink. (#16401)
+- `cmd/builder`: Provide additional validation in processing templates. (#16402)
+- `cmd/mdatagen`: Fix telemetry metric stability schema and missing stability error message (#16363)
+- `cmd/mdatagen`: Ensure metadata values are escaped in templates (#16396)
+- `cmd/mdatagen`: Reject a `generated_package_name` that is not a valid Go identifier instead of using it as a directory and package name. (#16395)
+- `exporter/otlp_grpc`: Limiting logging of the `error_message` of a partial success response to 1 KiB. (#16415)
+- `exporter/otlp_grpc`: Bound the response headers and trailers accepted from the backend to 64 KiB. (#16415)
+- `exporter/otlp_http`: Limit response size parsed by the exporter from upstream errors. (#16407)
+- `exporter/otlp_http`: Do not read the body of a `HTTP 101` response, which blocked the export forever. (#16460)
+- `pkg/confighttp`: Set `ServerName` on the internal telemetry generated instead of the request's `Host` header. (#16433)
+- `pkg/confighttp`: Bound the cookie jar used by clients with `cookies` enabled. (#16421)
+- `pkg/confighttp`: Limit the response headers accepted by clients created by `ClientConfig.ToClient` to 1 MiB (`http.DefaultMaxHeaderBytes`). (#16423)
+- `pkg/configtls`: Update `tpm::auth` and `tpm::owner_auth` fields as opaque so they are redacted like `key_pem`. (#16435)
+- `pkg/confmap`: Honor context cancellation and deadlines when retrieving configuration over HTTP and HTTPS. (#16351)
+- `pkg/exporterhelper`: Limit retry backoff delay to the `max_interval` configured. (#16417)
+- `pkg/otelcol`: Redact values below sections disabled with `enabled: false` in the unexpanded configuration snapshot reported by the OpAMP extension when `reports_raw_config` is enabled (#16441)
+  `ConfigSnapshot.Unexpanded()` learns which leaves are opaque from the marshaled configuration.
+  A section disabled with `enabled: false` and an `omitempty` field set to its zero value are not
+  marshaled, so inline secrets below them were reported verbatim.
+  Every leaf without a counterpart in the marshaled configuration is now masked; nulls, booleans
+  and plain `${...}` provider references stay visible.
+  
+- `pkg/service`: Rebuild a receiver for all of its signals when it is added, removed or rebuilt for one of them during a partial receiver reload, so that a receiver sharing one instance across signals, such as `otlp`, keeps serving the others. (#16260)
+- `provider/http`: Redact password in URI when it is being logged. (#16418)
+- `receiver/otlp`: Limit response size parsed by the receiver from the exporter when it receives upstream errors. (#16407)
+- `receiver/otlp`: Add `receiver.otlp.rejectInvalidUTF8` feature gate to reject invalid UTF-8 in OTLP requests instead of forwarding invalid data downstream (#11449)
+  This behavior is behind the `receiver.otlp.rejectInvalidUTF8` feature gate.
+  When enabled, the OTLP receiver validates incoming traces, metrics, logs, and profiles for invalid UTF-8.
+  Invalid items are rejected at the smallest supported signal unit and reported through OTLP partial success counts.
+  For profiles, an invalid string in the shared profiles dictionary rejects every profile in the request because the dictionary cannot be attributed to a single profile.
+  
+- `receiver/otlp`: Bound the time `Shutdown` waits for in-flight requests so that a peer holding an incomplete request open cannot block collector shutdown or config reload indefinitely. (#16462)
+
+<!-- previous-version -->
+
+## v1.71.0/v0.165.0
+
+### 🛑 Breaking changes 🛑
+
+- `pkg/confighttp`: Remove deprecated fields `IdleConnTimeout`, `MaxIdleConns`, `MaxIdleConnsPerHost`, `DisableKeepAlives`. (#15973)
+
+### 🚀 New components 🚀
+
+- `pkg/xreceiverhelper`: Add xreceiverhelper with an `ObsReport` that reports profile sample metrics per sample type. (#16251)
+  `ObsReport.EndProfilesOpBySampleType` records the
+  `otelcol_receiver_{accepted,refused,failed}_profile_samples` metrics with an additional
+  `sample_type` attribute, formatted as "type:unit", as a single payload can hold multiple profiles
+  with different sample types. Use `ProfileSampleCountsByType` to compute the sample counts before
+  the profiles are passed to the next consumer, as the data may be mutated downstream.
+  The OTLP receiver now uses `EndProfilesOpBySampleType`.
+  
+
+### 💡 Enhancements 💡
+
+- `pkg/configmiddleware`: allow to override the dialer used by confighttp.ToClient and configgrpc.ToClient (#16019)
+- `pkg/featuregate`: Allow underscores in feature gate IDs. (#16243)
+- `pkg/pdata`: Improve performance of pcommon.Map Get, Range, and All functions. (#16282, #16321)
+- `pkg/pdata`: Reduce number of allocations when updating an oneof primitive (#16226)
+- `pkg/service`: Service now supports configuring additional resource detectors for internal telemetry as per the update to otelconf v0.26.0. (#15869)
+- `pkg/service`: Warn at startup when a pipeline combines the batch processor with exporterhelper batching. (#15965)
+  Detection does not cross connectors or inspect exporter wrappers that hide exporterhelper's batching capability.
+- `pkg/xprocessorhelper`: Instrument `xprocessorhelper.NewProfiles` with `otelcol_processor_incoming_items`, `otelcol_processor_outgoing_items`, and `otelcol_processor_internal_duration`, consistent with the other signal constructors. (#15523)
+- `processor/memory_limiter`: Add `garbage_collector` config section to allow disabling forced garbage collection via `enabled` field. (#15081)
+- `processor/queue_batch`: Promote the queue_batch processor to beta for traces, metrics, and logs, and to alpha for profiles. (#12022)
+- `processor/queue_batch`: Report queue and batch metrics as processor metrics (#14038)
+
+### 🧰 Bug fixes 🧰
+
+- `cmd/mdatagen`: Fix panic in `Attribute.TestValue()` and `Attribute.TestValueTwo()` when handling single-element or empty enum attributes. (#15644)
+- `cmd/mdatagen`: Fix generated metrics tests failing when a metric migration's `through_gates` feature gates are promoted past alpha. (#16249)
+  The generated tests now explicitly set the migration feature gates for each test case and restore
+  their previous state on cleanup, instead of assuming the gates are disabled by default.
+  When a gate's stage forbids the state a case needs, such as disabling a stable gate, the metrics-builder
+  test skips only its gate-dependent count and warning assertions, and the per-combination versioned-metric
+  sub-tests for that combination are skipped.
+  
+- `cmd/mdatagen`: Generate README configuration docs for `exported_configs` definitions. (#16164)
+  Object definitions and scalar type aliases under `exported_configs` are now rendered in the README after the `config:` table.
+  Packages that only declare `exported_configs` can now get generated docs once their README contains the config markers.
+  Components that only declare `exported_configs` no longer get an empty configuration table.
+  
+- `cmd/schemagen`: Handle file-not-found errors when loading schemas (#15925)
+- `pkg/configgrpc`: Bound the zstd decoder window by the configured maximum receive message size instead of the library default. (#16280)
+  A zstd frame declares its window in the header and the decoder allocated it
+  before producing any output, so a small crafted message could drive a large
+  allocation regardless of `max_recv_msg_size_mib`. The decoder is also
+  returned to its pool as soon as gRPC is done with a message.
+  
+- `pkg/confighttp`: Bound the zstd decoder window by `max_request_body_size` instead of the library default. (#16280)
+  A zstd frame declares its window in the header and the decoder allocated it
+  before producing any output, so a small crafted body could drive a large
+  allocation regardless of the configured request body size.
+  
+- `pkg/confighttp`: Accept Content-Encoding: identity as equivalent to no encoding. (#15122)
+- `pkg/exporterhelper`: Fix a `Cannot unref freed data` panic when a persistent sending queue forwards requests into another pipeline (#15256)
+- `pkg/exporterhelper`: With `wait_for_result`, canceling a request that the sending queue already accepted no longer returns early (#16255)
+  Previously a canceled context made it return `context.Canceled` while the request was still
+  delivered, so callers could report a failure for data that had been sent. Canceling still takes
+  effect while nothing has been done with the request.
+  
+- `pkg/pdata`: Add recursion depth limit (100) to proto unmarshalling of AnyValue, ArrayValue, KeyValueList, and KeyValue to prevent stack overflow from maliciously crafted deeply nested payloads. (#15301)
+- `pkg/service`: Skip graph nodes that have not been built during shutdown to prevent a panic when a partial receiver reload fails to build a receiver. (#16261)
+
+<!-- previous-version -->
+
 ## v1.70.0/v0.164.0
 
 ### 💡 Enhancements 💡

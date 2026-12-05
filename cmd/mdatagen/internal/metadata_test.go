@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/internal/schemagen"
+	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/pmetric"
 )
 
@@ -27,6 +28,22 @@ func TestValidate(t *testing.T) {
 		{
 			name:    "testdata/no_status.yaml",
 			wantErr: "missing status",
+		},
+		{
+			name:    "testdata/invalid_generated_package_name_traversal.yaml",
+			wantErr: `invalid generated_package_name "../../outside": must be a valid Go identifier`,
+		},
+		{
+			name:    "testdata/invalid_generated_package_name_comment.yaml",
+			wantErr: "invalid generated_package_name",
+		},
+		{
+			name:    "testdata/invalid_generated_package_name_newline.yaml",
+			wantErr: "invalid generated_package_name",
+		},
+		{
+			name:    "testdata/invalid_generated_package_name_keyword.yaml",
+			wantErr: `invalid generated_package_name "func"`,
 		},
 		{
 			name:    "testdata/no_class.yaml",
@@ -199,12 +216,24 @@ func TestValidate(t *testing.T) {
 			wantErr: "",
 		},
 		{
+			name:    "testdata/internal_class_no_stability.yaml",
+			wantErr: "",
+		},
+		{
 			name:    "testdata/versioned_metric.yaml",
 			wantErr: "",
 		},
 		{
 			name:    "testdata/validate_migrations_error.yaml",
 			wantErr: "metric \"system.cpu.time\": migration.to refers to undefined metric \"system.cpu.time@v1\"\nfeature gate \"versioned.metrics.DontEmitV0SystemConventions\": ID must be prefixed with \"receiver.test_versioned.\"\nfeature gate \"versioned.metrics.EmitV1SystemConventions\": ID must be prefixed with \"receiver.test_versioned.\"",
+		},
+		{
+			name:    "testdata/validate_migrations_independent_value_same_name.yaml",
+			wantErr: `metric "system.memory.utilization": migration.independent_value requires the target metric "system.memory.utilization@v1" to have a different emitted name`,
+		},
+		{
+			name:    "testdata/validate_migrations_emitted_name_config_key_not_unique.yaml",
+			wantErr: `metric "system.memory.limit_utilization": migration.emitted_name_config_key requires the emitted name of "system.memory.limit.utilization@v1" to be unique, but it is shared with "system.memory.limit.utilization"`,
 		},
 		{
 			name:    "testdata/feature_gates.yaml",
@@ -1211,4 +1240,76 @@ func TestValidateIncludesSendingQueueErrors(t *testing.T) {
 	}
 
 	require.ErrorContains(t, md.Validate(), "sending_queue is only valid for exporters")
+}
+
+func TestAttributeTestValueEnum(t *testing.T) {
+	tests := []struct {
+		name         string
+		enum         []string
+		wantTestVal  string
+		wantTestVal2 string
+	}{
+		{
+			name:         "nil enum",
+			enum:         nil,
+			wantTestVal:  `"mode-val"`,
+			wantTestVal2: `"mode-val-2"`,
+		},
+		{
+			name:         "empty enum",
+			enum:         []string{},
+			wantTestVal:  `"mode-val"`,
+			wantTestVal2: `"mode-val-2"`,
+		},
+		{
+			name:         "single element enum",
+			enum:         []string{"default"},
+			wantTestVal:  `"default"`,
+			wantTestVal2: `"default"`,
+		},
+		{
+			name:         "multi element enum",
+			enum:         []string{"first", "second", "third"},
+			wantTestVal:  `"first"`,
+			wantTestVal2: `"second"`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			attr := Attribute{FullName: "mode", Enum: tt.enum, Type: ValueType{ValueType: pcommon.ValueTypeStr}}
+			assert.Equal(t, tt.wantTestVal, attr.TestValue())
+			assert.Equal(t, tt.wantTestVal2, attr.TestValueTwo())
+		})
+	}
+}
+
+func TestMigrationTargetHelpers(t *testing.T) {
+	md := &Metadata{
+		Metrics: map[MetricName]Metric{
+			"legacy.plain":         {Migration: &MetricMigration{To: "target.plain@v1"}},
+			"target.plain@v1":      {},
+			"legacy.opt_in":        {Migration: &MetricMigration{To: "target.opt_in@v1", IndependentValue: true, EmittedNameConfigKey: true}},
+			"target.opt_in@v1":     {},
+			"standalone.metric":    {},
+			"standalone.metric@v2": {},
+		},
+	}
+
+	tests := []struct {
+		name                 MetricName
+		wantConfigKey        string
+		wantIndependentValue bool
+	}{
+		{name: "target.plain@v1", wantConfigKey: "target.plain@v1"},
+		{name: "target.opt_in@v1", wantConfigKey: "target.opt_in", wantIndependentValue: true},
+		{name: "legacy.opt_in", wantConfigKey: "legacy.opt_in"},
+		{name: "standalone.metric@v2", wantConfigKey: "standalone.metric@v2"},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.name), func(t *testing.T) {
+			assert.Equal(t, tt.wantConfigKey, md.metricConfigKey(tt.name))
+			assert.Equal(t, tt.wantIndependentValue, md.hasIndependentValue(tt.name))
+		})
+	}
 }
