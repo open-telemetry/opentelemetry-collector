@@ -292,3 +292,28 @@ func TestCfgExportedRef(t *testing.T) {
 	assert.Empty(t, CfgExportedRef(sec, obj("go.opentelemetry.io/collector/config/confignet.addr_config", false)), "external ref")
 	assert.Empty(t, CfgExportedRef(sec, &ConfigMetadata{Type: "string", Ref: "inner"}), "scalar")
 }
+
+func TestCfgDocCell(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name   string
+		in     string
+		expect string
+	}{
+		{"empty", "", ""},
+		{"whitespace only", "  \n\t\n", ""},
+		{"single line unchanged", "request timeout", "request timeout"},
+		{"multi-line block scalar", "Sets the limit.\nIt has effect only for streaming RPCs.\n", "Sets the limit. It has effect only for streaming RPCs."},
+		{"windows line endings", "a\r\nb", "a b"},
+		{"trailing spaces before newline", "line one \nline two \n", "line one line two"},
+		{"tabs and repeated spaces", "a\t\tb   c", "a b c"},
+		{"pipe is escaped", "one | two", `one \| two`},
+		{"multi-line with pipe", "a|b\nc", `a\|b c`},
+		{"pre-escaped pipe", `a\|b`, `a\\|b`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expect, CfgDocCell(tc.in))
+		})
+	}
+}
