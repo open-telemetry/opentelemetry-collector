@@ -61,6 +61,11 @@ can finish on the old connections. Custom resolvers are supported, but a
 service config that overrides the Collector's load balancing policy or a
 caller that replaces the TLS credentials can bypass rotation.
 
+Rotation preserves the configured RPC failure policy. If a replacement
+connection fails its handshake, default calls can return `Unavailable`.
+Calls configured with `wait_for_ready: true` wait for recovery, subject to
+their deadlines. Rotation does not enable retries or wait-for-ready implicitly.
+
 ### Compression Comparison
 
 [configgrpc_benchmark_test.go](./configgrpc_benchmark_test.go) contains benchmarks comparing the supported compression algorithms. It performs compression using `gzip`, `zstd`, and `snappy` compression on small, medium, and large sized log, trace, and metric payloads. Each test case outputs the uncompressed payload size, the compressed payload size, and the average nanoseconds spent on compression.
