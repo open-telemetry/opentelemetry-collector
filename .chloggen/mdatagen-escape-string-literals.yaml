@@ -10,7 +10,7 @@ component: cmd/mdatagen
 note: Escape `scope_name`, `deprecated_type`, attribute names and other metadata values rendered as string literals in generated code.
 
 # One or more tracking issues or pull requests related to the change
-issues: []
+issues: [16590]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.
