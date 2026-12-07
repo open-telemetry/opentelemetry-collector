@@ -24,7 +24,7 @@ func TestEntityBuilders(t *testing.T) {
 	{{ $entityType := $ent.Type }}
 	{{ $entityStructType := printf "%sEntity" (publicVar $entityType) }}
 
-	t.Run("{{ $entityType }}", func(t *testing.T) {
+	t.Run({{ printf "%q" $entityType }}, func(t *testing.T) {
 		e := New{{ $entityStructType }}(
 			{{- range $i, $idAttr := $ent.Identity -}}
 			{{- $attr := index $resourceAttributes $idAttr.Ref -}}
@@ -91,9 +91,9 @@ func TestEntityBuilders(t *testing.T) {
 
 		{{- range $idAttr := $ent.Identity }}
 		{{- $attr := index $resourceAttributes $idAttr.Ref }}
-		entityVal, ok := entity.ResourceEntities(rm.Resource()).Get("{{ $entityType }}")
+		entityVal, ok := entity.ResourceEntities(rm.Resource()).Get({{ printf "%q" $entityType }})
 		require.True(t, ok)
-		{{ $idAttr.Ref.RenderUnexported }}AttrVal, ok := entityVal.IdentifyingAttributes().Get("{{ $idAttr.Ref }}")
+		{{ $idAttr.Ref.RenderUnexported }}AttrVal, ok := entityVal.IdentifyingAttributes().Get({{ printf "%q" $idAttr.Ref }})
 		require.True(t, ok)
 		{{- template "assertResourceAttributeValue" $attr }}
 		{{- end }}
@@ -101,25 +101,25 @@ func TestEntityBuilders(t *testing.T) {
 		{{- range $descAttr := $ent.Description }}
 		{{- $attr := index $resourceAttributes $descAttr.Ref }}
 		{{- if $attr.Enabled }}
-		{{ $descAttr.Ref.RenderUnexported }}AttrVal, ok := entityVal.DescriptiveAttributes().Get("{{ $descAttr.Ref }}")
+		{{ $descAttr.Ref.RenderUnexported }}AttrVal, ok := entityVal.DescriptiveAttributes().Get({{ printf "%q" $descAttr.Ref }})
 		require.True(t, ok)
 		{{- template "assertResourceAttributeValue" $attr }}
 		{{- else }}
-		_, ok = entityVal.DescriptiveAttributes().Get("{{ $descAttr.Ref }}")
+		_, ok = entityVal.DescriptiveAttributes().Get({{ printf "%q" $descAttr.Ref }})
 		assert.False(t, ok)
 		{{- end }}
 		{{- end }}
 
 		{{- range $extraAttr := $ent.ExtraAttributes }}
 		{{- $attr := index $resourceAttributes $extraAttr.Ref }}
-		_, ok = entityVal.DescriptiveAttributes().Get("{{ $extraAttr.Ref }}")
+		_, ok = entityVal.DescriptiveAttributes().Get({{ printf "%q" $extraAttr.Ref }})
 		assert.False(t, ok)
 		{{- if $attr.Enabled }}
-		{{ $extraAttr.Ref.RenderUnexported }}AttrVal, ok := rm.Resource().Attributes().Get("{{ $extraAttr.Ref }}")
+		{{ $extraAttr.Ref.RenderUnexported }}AttrVal, ok := rm.Resource().Attributes().Get({{ printf "%q" $extraAttr.Ref }})
 		require.True(t, ok)
 		{{- template "assertResourceAttributeValue" $attr }}
 		{{- else }}
-		_, ok = rm.Resource().Attributes().Get("{{ $extraAttr.Ref }}")
+		_, ok = rm.Resource().Attributes().Get({{ printf "%q" $extraAttr.Ref }})
 		assert.False(t, ok)
 		{{- end }}
 		{{- end }}
@@ -174,13 +174,13 @@ func TestEntityBuilders(t *testing.T) {
 		require.Equal(t, 1, metrics.ResourceMetrics().Len())
 		rm := metrics.ResourceMetrics().At(0)
 		// Entity must not be present since its identity attribute is disabled.
-		_, ok := entity.ResourceEntities(rm.Resource()).Get("{{ $entityType }}")
+		_, ok := entity.ResourceEntities(rm.Resource()).Get({{ printf "%q" $entityType }})
 		assert.False(t, ok)
 		// Enabled descriptive attributes should still be on the resource directly.
 		{{- range $descAttr := $ent.Description }}
 		{{- $attr := index $resourceAttributes $descAttr.Ref }}
 		{{- if $attr.Enabled }}
-		_, ok = rm.Resource().Attributes().Get("{{ $descAttr.Ref }}")
+		_, ok = rm.Resource().Attributes().Get({{ printf "%q" $descAttr.Ref }})
 		assert.True(t, ok)
 		{{- end }}
 		{{- end }}
@@ -236,21 +236,21 @@ func TestEntityBuilders(t *testing.T) {
 		require.Equal(t, 1, metrics.ResourceMetrics().Len())
 		rm := metrics.ResourceMetrics().At(0)
 		// Entity must still be produced since identity attributes are enabled.
-		entityVal, ok := entity.ResourceEntities(rm.Resource()).Get("{{ $entityType }}")
+		entityVal, ok := entity.ResourceEntities(rm.Resource()).Get({{ printf "%q" $entityType }})
 		require.True(t, ok)
 		{{- range $idAttr := $ent.Identity }}
 		{{- $attr := index $resourceAttributes $idAttr.Ref }}
-		{{ $idAttr.Ref.RenderUnexported }}AttrVal, ok := entityVal.IdentifyingAttributes().Get("{{ $idAttr.Ref }}")
+		{{ $idAttr.Ref.RenderUnexported }}AttrVal, ok := entityVal.IdentifyingAttributes().Get({{ printf "%q" $idAttr.Ref }})
 		require.True(t, ok)
 		{{- template "assertResourceAttributeValue" $attr }}
 		{{- end }}
 		// Disabled descriptive/extra attributes must not be present.
 		{{- range $descAttr := $ent.Description }}
-		_, ok = entityVal.DescriptiveAttributes().Get("{{ $descAttr.Ref }}")
+		_, ok = entityVal.DescriptiveAttributes().Get({{ printf "%q" $descAttr.Ref }})
 		assert.False(t, ok)
 		{{- end }}
 		{{- range $extraAttr := $ent.ExtraAttributes }}
-		_, ok = entityVal.DescriptiveAttributes().Get("{{ $extraAttr.Ref }}")
+		_, ok = entityVal.DescriptiveAttributes().Get({{ printf "%q" $extraAttr.Ref }})
 		assert.False(t, ok)
 		{{- end }}
 	})

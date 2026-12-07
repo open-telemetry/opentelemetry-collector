@@ -1,0 +1,39 @@
+type: metricreceiver
+deprecated_type: old"name
+scope_name: 'scope" + func() string { return "x" }() + "'
+
+status:
+  class: receiver
+  stability:
+    beta: [traces]
+    stable: [metrics]
+
+attributes:
+  state:
+    description: State of the request.
+    type: string
+    name_override: 'state" + func() string { return "x" }() + "'
+
+metrics:
+  metric:
+    enabled: true
+    description: Number of requests.
+    stability: development
+    unit: s
+    gauge:
+      value_type: double
+    attributes: [state]
+
+telemetry:
+  metrics:
+    latency:
+      description: Latency of requests.
+      unit: us
+      enabled: true
+      stability: alpha
+      histogram:
+        value_type: int
+
+tests:
+  skip_lifecycle: true
+  skip_shutdown: true

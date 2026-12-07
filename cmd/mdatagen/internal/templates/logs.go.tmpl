@@ -52,7 +52,7 @@ func (e *event{{ $name.Render }}) recordEvent(ctx context.Context, timestamp pco
 		return
 	}
 	dp := e.data.AppendEmpty()
-	dp.SetEventName("{{ $name }}")
+	dp.SetEventName({{ printf "%q" $name }})
 	dp.SetTimestamp(timestamp)
 
 	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
@@ -169,10 +169,10 @@ func NewLogsBuilder({{ if .Events }}lbc LogsBuilderConfig, {{ end }}settings {{ 
 	{{- if .Events }}
 	{{- range $name, $attr := .ResourceAttributes }}
 	if lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude != nil {
-		lb.resourceAttributeIncludeFilter["{{ $name }}"] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude)
+		lb.resourceAttributeIncludeFilter[{{ printf "%q" $name }}] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude)
 	}
 	if lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude != nil {
-		lb.resourceAttributeExcludeFilter["{{ $name }}"] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude)
+		lb.resourceAttributeExcludeFilter[{{ printf "%q" $name }}] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude)
 	}
 	{{- end }}
 	{{- end }}

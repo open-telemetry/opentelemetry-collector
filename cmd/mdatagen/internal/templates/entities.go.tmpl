@@ -95,15 +95,15 @@ func (e *{{ $entityStructType }}) {{ $relMethod }}(target *{{ publicVar $rel.Tar
 // the enabled attributes are written directly as plain resource attributes.
 func (e *{{ $entityStructType }}) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
 	if {{ range $i, $idAttr := $ent.Identity }}{{ if $i }} && {{ end }}cfg.{{ publicVar $idAttr.Ref.Render }}.Enabled{{ end }} {
-		ent := entity.ResourceEntities(res).PutEmpty("{{ $entityType }}")
+		ent := entity.ResourceEntities(res).PutEmpty({{ printf "%q" $entityType }})
 		{{- range $idAttr := $ent.Identity }}
 		{{- $attr := index $resourceAttributes $idAttr.Ref }}
 		{{- if eq $attr.Type.ValueType.String "Str" }}
-		ent.IdentifyingAttributes().PutStr("{{ $idAttr.Ref }}", e.{{ $idAttr.Ref.RenderUnexported }})
+		ent.IdentifyingAttributes().PutStr({{ printf "%q" $idAttr.Ref }}, e.{{ $idAttr.Ref.RenderUnexported }})
 		{{- else if or (eq $attr.Type.ValueType.String "Map") (eq $attr.Type.ValueType.String "Slice") (eq $attr.Type.ValueType.String "Bytes") }}
-		ent.IdentifyingAttributes().PutEmpty("{{ $idAttr.Ref }}").SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
+		ent.IdentifyingAttributes().PutEmpty({{ printf "%q" $idAttr.Ref }}).SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
 		{{- else }}
-		ent.IdentifyingAttributes().PutEmpty("{{ $idAttr.Ref }}").Set{{ $attr.Type.ValueType }}(e.{{ $idAttr.Ref.RenderUnexported }})
+		ent.IdentifyingAttributes().PutEmpty({{ printf "%q" $idAttr.Ref }}).Set{{ $attr.Type.ValueType }}(e.{{ $idAttr.Ref.RenderUnexported }})
 		{{- end }}
 		{{- end }}
 
@@ -111,11 +111,11 @@ func (e *{{ $entityStructType }}) copyToResource(cfg ResourceAttributesConfig, r
 		{{- $attr := index $resourceAttributes $descAttr.Ref }}
 		if cfg.{{ publicVar $descAttr.Ref.Render }}.Enabled {
 			{{- if eq $attr.Type.ValueType.String "Str" }}
-			ent.DescriptiveAttributes().PutStr("{{ $descAttr.Ref }}", e.{{ $descAttr.Ref.RenderUnexported }})
+			ent.DescriptiveAttributes().PutStr({{ printf "%q" $descAttr.Ref }}, e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- else if or (eq $attr.Type.ValueType.String "Map") (eq $attr.Type.ValueType.String "Slice") (eq $attr.Type.ValueType.String "Bytes") }}
-			ent.DescriptiveAttributes().PutEmpty("{{ $descAttr.Ref }}").SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
+			ent.DescriptiveAttributes().PutEmpty({{ printf "%q" $descAttr.Ref }}).SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- else }}
-			ent.DescriptiveAttributes().PutEmpty("{{ $descAttr.Ref }}").Set{{ $attr.Type.ValueType }}(e.{{ $descAttr.Ref.RenderUnexported }})
+			ent.DescriptiveAttributes().PutEmpty({{ printf "%q" $descAttr.Ref }}).Set{{ $attr.Type.ValueType }}(e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -124,11 +124,11 @@ func (e *{{ $entityStructType }}) copyToResource(cfg ResourceAttributesConfig, r
 		{{- $attr := index $resourceAttributes $extraAttr.Ref }}
 		if cfg.{{ publicVar $extraAttr.Ref.Render }}.Enabled {
 			{{- if eq $attr.Type.ValueType.String "Str" }}
-			res.Attributes().PutStr("{{ $extraAttr.Ref }}", e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutStr({{ printf "%q" $extraAttr.Ref }}, e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- else if or (eq $attr.Type.ValueType.String "Map") (eq $attr.Type.ValueType.String "Slice") (eq $attr.Type.ValueType.String "Bytes") }}
-			res.Attributes().PutEmpty("{{ $extraAttr.Ref }}").SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty({{ printf "%q" $extraAttr.Ref }}).SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().PutEmpty("{{ $extraAttr.Ref }}").Set{{ $attr.Type.ValueType }}(e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty({{ printf "%q" $extraAttr.Ref }}).Set{{ $attr.Type.ValueType }}(e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -137,9 +137,9 @@ func (e *{{ $entityStructType }}) copyToResource(cfg ResourceAttributesConfig, r
 		{{- $attr := index $resourceAttributes $idAttr.Ref }}
 		if cfg.{{ publicVar $idAttr.Ref.Render }}.Enabled {
 			{{- if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-			res.Attributes().PutEmpty{{ $attr.Type }}("{{ $idAttr.Ref }}").FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty{{ $attr.Type }}({{ printf "%q" $idAttr.Ref }}).FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().Put{{ $attr.Type }}("{{ $idAttr.Ref }}", e.{{ $idAttr.Ref.RenderUnexported }})
+			res.Attributes().Put{{ $attr.Type }}({{ printf "%q" $idAttr.Ref }}, e.{{ $idAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -147,9 +147,9 @@ func (e *{{ $entityStructType }}) copyToResource(cfg ResourceAttributesConfig, r
 		{{- $attr := index $resourceAttributes $descAttr.Ref }}
 		if cfg.{{ publicVar $descAttr.Ref.Render }}.Enabled {
 			{{- if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-			res.Attributes().PutEmpty{{ $attr.Type }}("{{ $descAttr.Ref }}").FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty{{ $attr.Type }}({{ printf "%q" $descAttr.Ref }}).FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().Put{{ $attr.Type }}("{{ $descAttr.Ref }}", e.{{ $descAttr.Ref.RenderUnexported }})
+			res.Attributes().Put{{ $attr.Type }}({{ printf "%q" $descAttr.Ref }}, e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -157,9 +157,9 @@ func (e *{{ $entityStructType }}) copyToResource(cfg ResourceAttributesConfig, r
 		{{- $attr := index $resourceAttributes $extraAttr.Ref }}
 		if cfg.{{ publicVar $extraAttr.Ref.Render }}.Enabled {
 			{{- if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-			res.Attributes().PutEmpty{{ $attr.Type }}("{{ $extraAttr.Ref }}").FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty{{ $attr.Type }}({{ printf "%q" $extraAttr.Ref }}).FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().Put{{ $attr.Type }}("{{ $extraAttr.Ref }}", e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().Put{{ $attr.Type }}({{ printf "%q" $extraAttr.Ref }}, e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}

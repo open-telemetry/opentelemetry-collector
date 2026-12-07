@@ -49,7 +49,7 @@ func TestResourceBuilder(t *testing.T) {
 			}
 
 			{{- range $name, $attr := .ResourceAttributes }}
-			{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get("{{ $name }}")
+			{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get({{ printf "%q" $name }})
 			{{- if $attr.Enabled }}
 			assert.True(t, ok)
 			{{- else }}
@@ -80,11 +80,11 @@ func TestResourceBuilderOverrideValue(t *testing.T) {
 	res := rb.Emit()
 	{{- range $name, $attr := .ResourceAttributes }}
 	{
-		val, ok := res.Attributes().Get("{{ $name }}")
+		val, ok := res.Attributes().Get({{ printf "%q" $name }})
 		assert.True(t, ok, "{{ $name }} should be present")
 		if ok {
 			{{- if $attr.Enum }}
-			assert.Equal(t, "{{ index $attr.Enum 0 }}", val.Str())
+			assert.Equal(t, {{ printf "%q" (index $attr.Enum 0) }}, val.Str())
 			{{- else if eq $attr.Type.String "Str" }}
 			assert.Equal(t, "override-{{ $name }}", val.Str())
 			{{- else if eq $attr.Type.String "Int" }}
@@ -112,11 +112,11 @@ func TestResourceBuilderOverrideWithoutSet(t *testing.T) {
 	res := rb.Emit()
 	{{- range $name, $attr := .ResourceAttributes }}
 	{
-		val, ok := res.Attributes().Get("{{ $name }}")
+		val, ok := res.Attributes().Get({{ printf "%q" $name }})
 		assert.True(t, ok, "{{ $name }} should be present even without calling Set")
 		if ok {
 			{{- if $attr.Enum }}
-			assert.Equal(t, "{{ index $attr.Enum 0 }}", val.Str())
+			assert.Equal(t, {{ printf "%q" (index $attr.Enum 0) }}, val.Str())
 			{{- else if eq $attr.Type.String "Str" }}
 			assert.Equal(t, "override-{{ $name }}", val.Str())
 			{{- else if eq $attr.Type.String "Int" }}
@@ -167,7 +167,7 @@ func TestResourceBuilderNoOverride(t *testing.T) {
 	res := rb.Emit()
 	assert.Equal(t, {{ len .ResourceAttributes }}, res.Attributes().Len())
 	{{- range $name, $attr := .ResourceAttributes }}
-	{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get("{{ $name }}")
+	{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get({{ printf "%q" $name }})
 	assert.True(t, ok)
 	if ok {
 		{{- template "assertResourceAttributeValue" $attr }}

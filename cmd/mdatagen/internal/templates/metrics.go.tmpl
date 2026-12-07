@@ -84,7 +84,7 @@ func (av Attribute{{ $name.Render }}) String() string {
 	switch av {
 	{{- range $info.Enum }}
 	case Attribute{{ $name.Render }}{{ . | publicVar }}:
-		return "{{ . }}"
+		return {{ printf "%q" . }}
 	{{- end }}
 	}
 	return ""
@@ -93,7 +93,7 @@ func (av Attribute{{ $name.Render }}) String() string {
 // MapAttribute{{ $name.Render }} is a helper map of string to Attribute{{ $name.Render }} attribute value.
 var MapAttribute{{ $name.Render }} = map[string]Attribute{{ $name.Render }}{
 	{{- range $info.Enum }}
-	"{{ . }}": Attribute{{ $name.Render }}{{ . | publicVar }},
+	{{ printf "%q" . }}: Attribute{{ $name.Render }}{{ . | publicVar }},
 	{{- end }}
 }
 {{- end }}
@@ -102,9 +102,9 @@ var MapAttribute{{ $name.Render }} = map[string]Attribute{{ $name.Render }}{
 var MetricsInfo = metricsInfo{
 	{{- range $name, $metric := .Metrics }}
 	{{ $name.Render }}: metricInfo{
-		Name: "{{ $name.EmittedName }}",
+		Name: {{ printf "%q" $name.EmittedName }},
 		{{- if $metric.Attributes }}
-		Attributes: []string{ {{- range $i, $attr := $metric.Attributes }}{{if $i}}, {{end}}"{{ $attr.EmittedName }}"{{- end }} },
+		Attributes: []string{ {{- range $i, $attr := $metric.Attributes }}{{if $i}}, {{end}}{{ printf "%q" $attr.EmittedName }}{{- end }} },
 		{{- end }}
 	},
 	{{- end }}
@@ -155,7 +155,7 @@ type metric{{ $name.Render }} struct {
 
 // init fills {{ $name }} metric with initial data.
 func (m *metric{{ $name.Render }}) init() {
-	m.data.SetName("{{ $name.EmittedName }}")
+	m.data.SetName({{ printf "%q" $name.EmittedName }})
 	m.data.SetDescription({{ trimRight $metric.Description "\n" | printf "%q" }})
 	m.data.SetUnit("{{ $metric.Unit }}")
 	m.data.SetEmpty{{ $metric.Data.Type }}()
@@ -205,9 +205,9 @@ func (m *metric{{ $name.Render }}) recordDataPoint(start pcommon.Timestamp, ts p
 		{{- range $i, $legacyAttr := $legacyAttrsReag }}
 		{{- $v1Attr := index $metric.Attributes $i }}
 		{{- if or (ne (attributeInfo $v1Attr).Name (attributeInfo $legacyAttr).Name) (ne (attributeInfo $v1Attr).Type.String (attributeInfo $legacyAttr).Type.String) }}
-		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}("{{ (attributeInfo $legacyAttr).Name }}", {{ $legacyAttr.RenderUnexported }}AttributeValue)
+		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}({{ printf "%q" ((attributeInfo $legacyAttr).Name) }}, {{ $legacyAttr.RenderUnexported }}AttributeValue)
 		{{- else }}
-		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}("{{ (attributeInfo $legacyAttr).Name }}", {{ $v1Attr.RenderUnexported }}AttributeValue)
+		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}({{ printf "%q" ((attributeInfo $legacyAttr).Name) }}, {{ $v1Attr.RenderUnexported }}AttributeValue)
 		{{- end }}
 		{{- end }}
 	}
@@ -275,9 +275,9 @@ func (m *metric{{ $name.Render }}) recordDataPoint(start pcommon.Timestamp, ts p
 		{{- range $i, $legacyAttr := $legacyAttrs }}
 		{{- $v1Attr := index $metric.Attributes $i }}
 		{{- if or (ne (attributeInfo $v1Attr).Name (attributeInfo $legacyAttr).Name) (ne (attributeInfo $v1Attr).Type.String (attributeInfo $legacyAttr).Type.String) }}
-		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}("{{ (attributeInfo $legacyAttr).Name }}", {{ $legacyAttr.RenderUnexported }}AttributeValue)
+		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}({{ printf "%q" ((attributeInfo $legacyAttr).Name) }}, {{ $legacyAttr.RenderUnexported }}AttributeValue)
 		{{- else }}
-		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}("{{ (attributeInfo $legacyAttr).Name }}", {{ $v1Attr.RenderUnexported }}AttributeValue)
+		dp.Attributes().Put{{ (attributeInfo $legacyAttr).Type }}({{ printf "%q" ((attributeInfo $legacyAttr).Name) }}, {{ $v1Attr.RenderUnexported }}AttributeValue)
 		{{- end }}
 		{{- end }}
 	}
@@ -414,10 +414,10 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
 	}
 	{{- range $name, $attr := .ResourceAttributes }}
 	if mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["{{ $name }}"] = strmatch.New(mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude)
+		mb.resourceAttributeIncludeFilter[{{ printf "%q" $name }}] = strmatch.New(mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude)
 	}
 	if mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["{{ $name }}"] = strmatch.New(mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude)
+		mb.resourceAttributeExcludeFilter[{{ printf "%q" $name }}] = strmatch.New(mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude)
 	}
 	{{- end }}
 

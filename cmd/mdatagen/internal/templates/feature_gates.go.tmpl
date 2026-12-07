@@ -9,7 +9,7 @@ import (
 {{- range $idx, $gate := .FeatureGates }}
 
 var {{ printf "%s" $gate.ID | publicVar }}FeatureGate = featuregate.GlobalRegistry().MustRegister(
-	"{{ $gate.ID }}",
+	{{ printf "%q" $gate.ID }},
 	featuregate.Stage{{ printf "%s" $gate.Stage | casesTitle }},
 	featuregate.WithRegisterDescription({{ printf "%q" $gate.Description }}),
 	featuregate.WithRegisterReferenceURL({{ printf "%q" $gate.ReferenceURL }}),
