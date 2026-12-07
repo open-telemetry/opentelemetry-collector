@@ -7,58 +7,7 @@ import (
 	"strconv"
 
 	"go.opentelemetry.io/collector/pdata/pcommon"
-	"go.opentelemetry.io/collector/pdata/xpdata/entity"
 )
-
-// TestEntityEntity represents a test.entity entity.
-// Create one with NewTestEntityEntity and pass it to EmitForEntity.
-type TestEntityEntity struct {
-	stringResourceAttr string
-	mapResourceAttr    map[string]any
-}
-
-// NewTestEntityEntity creates a new TestEntityEntity.
-// Identity attributes are required and must be provided at construction time.
-func NewTestEntityEntity(stringResourceAttr string) *TestEntityEntity {
-	return &TestEntityEntity{
-		stringResourceAttr: stringResourceAttr,
-	}
-}
-
-// Description attribute setters for test.entity.
-
-// SetMapResourceAttr sets the map.resource.attr description attribute.
-func (e *TestEntityEntity) SetMapResourceAttr(val map[string]any) {
-	e.mapResourceAttr = val
-}
-
-// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
-func (e *TestEntityEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
-	ents := cfg.Entities
-	attrs := cfg.ResourceAttributes
-	return ents.TestEntity.Enabled && attrs.StringResourceAttr.Enabled
-}
-
-// copyToResource populates res with the entity's attributes according to cfg.
-// If entity and all identity attributes are enabled, an entity ref is produced;
-// otherwise the enabled attributes are written directly as plain resource attributes.
-func (e *TestEntityEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
-	resCfg := cfg.ResourceAttributes
-	if e.IsEnabled(cfg) {
-		ent := entity.ResourceEntities(res).PutEmpty("test.entity")
-		ent.IdentifyingAttributes().PutStr("string.resource.attr", e.stringResourceAttr)
-		if resCfg.MapResourceAttr.Enabled {
-			ent.DescriptiveAttributes().PutEmpty("map.resource.attr").SetEmptyMap().FromRaw(e.mapResourceAttr)
-		}
-	} else {
-		if resCfg.StringResourceAttr.Enabled {
-			res.Attributes().PutStr("string.resource.attr", e.stringResourceAttr)
-		}
-		if resCfg.MapResourceAttr.Enabled {
-			res.Attributes().PutEmptyMap("map.resource.attr").FromRaw(e.mapResourceAttr)
-		}
-	}
-}
 
 // TestEntityMetricsBuilder records metrics for the test.entity entity.
 // Obtain one via MetricsBuilder.ForTestEntity().

@@ -193,9 +193,9 @@ func TestConvertProfilesToReferencesPreservesExistingStringTable(t *testing.T) {
 	require.NoError(t, ConvertProfilesToReferences(request))
 	assert.Equal(t, []string{"key", "existing", "key"}, request.Dictionary.StringTable)
 	assert.Equal(t, int32(2), request.ResourceProfiles[0].Resource.Attributes[0].KeyStrindex)
-	require.NoError(t, ResolveProfilesReferences(request))
-	assert.Equal(t, "key", request.ResourceProfiles[0].Resource.Attributes[0].Key)
-	assert.Equal(t, "existing", request.ResourceProfiles[0].Resource.Attributes[0].Value.Value.(*internal.AnyValue_StringValue).StringValue)
+	// The first entry of the string table is not the empty string, which a
+	// receiver refuses.
+	require.EqualError(t, ResolveProfilesReferences(request), "dictionary: string_table[0] must be the zero value")
 }
 
 func TestProfilesDictionaryReferenceEdges(t *testing.T) {
@@ -334,8 +334,10 @@ func TestResolveProfilesReferencesRejectsInvalidAttributes(t *testing.T) {
 			} else {
 				rp.Resource.Attributes = []internal.KeyValue{tc.attribute}
 			}
+			dict := newZeroDictionary()
+			dict.StringTable = append(dict.StringTable, "key")
 			request := &internal.ExportProfilesServiceRequest{
-				Dictionary:       internal.ProfilesDictionary{StringTable: []string{"", "key"}},
+				Dictionary:       dict,
 				ResourceProfiles: []*internal.ResourceProfiles{rp},
 			}
 			require.EqualError(t, ResolveProfilesReferences(request), prefix+tc.wantError)
@@ -407,4 +409,264 @@ func TestProfilesDictionaryReferencesWithPooling(t *testing.T) {
 	resolved, ok := value.Value.(*internal.AnyValue_StringValue)
 	require.True(t, ok)
 	assert.Equal(t, "pooled-value", resolved.StringValue)
+}
+
+func TestResolveProfilesReferencesRejectsSampleIndicesOutsideOfDictionary(t *testing.T) {
+	// Every table holds the zero entry and one more, every index points to the latter.
+	newRequest := func() *internal.ExportProfilesServiceRequest {
+		dict := newZeroDictionary()
+		dict.AttributeTable = append(dict.AttributeTable, &internal.KeyValueAndUnit{})
+		dict.StackTable = append(dict.StackTable, &internal.Stack{})
+		dict.LinkTable = append(dict.LinkTable, &internal.Link{})
+		return &internal.ExportProfilesServiceRequest{
+			Dictionary: dict,
+			ResourceProfiles: []*internal.ResourceProfiles{{ScopeProfiles: []*internal.ScopeProfiles{{Profiles: []*internal.Profile{{
+				Samples: []*internal.Sample{{StackIndex: 1, LinkIndex: 1, AttributeIndices: []int32{1}}},
+			}}}}}},
+		}
+	}
+	require.NoError(t, ResolveProfilesReferences(newRequest()))
+
+	// Zero means "not set" for a singular index.
+	require.NoError(t, ResolveProfilesReferences(&internal.ExportProfilesServiceRequest{
+		Dictionary: newZeroDictionary(),
+		ResourceProfiles: []*internal.ResourceProfiles{{ScopeProfiles: []*internal.ScopeProfiles{{Profiles: []*internal.Profile{{
+			Samples: []*internal.Sample{{}},
+		}}}}}},
+	}))
+
+	sample := func(r *internal.ExportProfilesServiceRequest) *internal.Sample {
+		return r.ResourceProfiles[0].ScopeProfiles[0].Profiles[0].Samples[0]
+	}
+	const inSample = "resource profiles 0 scope profiles 0 profile 0: sample 0: "
+	for _, tc := range []struct {
+		name  string
+		set   func(s *internal.Sample)
+		field string
+	}{
+		{"stack past the table", func(s *internal.Sample) { s.StackIndex = 2 }, "stack"},
+		{"stack negative", func(s *internal.Sample) { s.StackIndex = -1 }, "stack"},
+		{"link past the table", func(s *internal.Sample) { s.LinkIndex = 2 }, "link"},
+		{"link negative", func(s *internal.Sample) { s.LinkIndex = -1 }, "link"},
+		{"attribute past the table", func(s *internal.Sample) { s.AttributeIndices[0] = 2 }, "attribute"},
+		{"attribute negative", func(s *internal.Sample) { s.AttributeIndices[0] = -1 }, "attribute"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRequest()
+			tc.set(sample(r))
+			require.ErrorContains(t, ResolveProfilesReferences(r), inSample+tc.field+" index")
+		})
+	}
+
+}
+
+func TestResolveProfilesReferencesRejectsDictionaryIndicesOutsideOfDictionary(t *testing.T) {
+	// Every table holds the zero entry and one more, every index points to the latter.
+	newRequest := func() *internal.ExportProfilesServiceRequest {
+		dict := newZeroDictionary()
+		dict.StringTable = append(dict.StringTable, "s")
+		dict.AttributeTable = append(dict.AttributeTable, &internal.KeyValueAndUnit{KeyStrindex: 1, UnitStrindex: 1})
+		dict.FunctionTable = append(dict.FunctionTable, &internal.Function{NameStrindex: 1, SystemNameStrindex: 1, FilenameStrindex: 1})
+		dict.MappingTable = append(dict.MappingTable, &internal.Mapping{FilenameStrindex: 1, AttributeIndices: []int32{1}})
+		dict.LocationTable = append(dict.LocationTable, &internal.Location{MappingIndex: 1, AttributeIndices: []int32{1}, Lines: []*internal.Line{{FunctionIndex: 1}}})
+		dict.StackTable = append(dict.StackTable, &internal.Stack{LocationIndices: []int32{1}})
+		return &internal.ExportProfilesServiceRequest{
+			Dictionary: dict,
+			ResourceProfiles: []*internal.ResourceProfiles{{ScopeProfiles: []*internal.ScopeProfiles{{Profiles: []*internal.Profile{{
+				SampleType:       internal.ValueType{TypeStrindex: 1, UnitStrindex: 1},
+				PeriodType:       internal.ValueType{TypeStrindex: 1, UnitStrindex: 1},
+				AttributeIndices: []int32{1},
+			}}}}}},
+		}
+	}
+	require.NoError(t, ResolveProfilesReferences(newRequest()))
+
+	profile := func(r *internal.ExportProfilesServiceRequest) *internal.Profile {
+		return r.ResourceProfiles[0].ScopeProfiles[0].Profiles[0]
+	}
+	const inProfile = "resource profiles 0 scope profiles 0 profile 0: "
+	for _, tc := range []struct {
+		where string
+		index func(r *internal.ExportProfilesServiceRequest) *int32
+	}{
+		{"attribute table 1: string", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.AttributeTable[1].KeyStrindex
+		}},
+		{"attribute table 1: string", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.AttributeTable[1].UnitStrindex
+		}},
+		{"function table 1: string", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.FunctionTable[1].NameStrindex
+		}},
+		{"function table 1: string", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.FunctionTable[1].SystemNameStrindex
+		}},
+		{"function table 1: string", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.FunctionTable[1].FilenameStrindex
+		}},
+		{"mapping table 1: string", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.MappingTable[1].FilenameStrindex
+		}},
+		{"mapping table 1: attribute", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.MappingTable[1].AttributeIndices[0]
+		}},
+		{"location table 1: mapping", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.LocationTable[1].MappingIndex
+		}},
+		{"location table 1: attribute", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.LocationTable[1].AttributeIndices[0]
+		}},
+		{"location table 1: line 0: function", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.LocationTable[1].Lines[0].FunctionIndex
+		}},
+		{"stack table 1: location", func(r *internal.ExportProfilesServiceRequest) *int32 {
+			return &r.Dictionary.StackTable[1].LocationIndices[0]
+		}},
+		{inProfile + "sample type: string", func(r *internal.ExportProfilesServiceRequest) *int32 { return &profile(r).SampleType.TypeStrindex }},
+		{inProfile + "sample type: string", func(r *internal.ExportProfilesServiceRequest) *int32 { return &profile(r).SampleType.UnitStrindex }},
+		{inProfile + "period type: string", func(r *internal.ExportProfilesServiceRequest) *int32 { return &profile(r).PeriodType.TypeStrindex }},
+		{inProfile + "period type: string", func(r *internal.ExportProfilesServiceRequest) *int32 { return &profile(r).PeriodType.UnitStrindex }},
+		{inProfile + "attribute", func(r *internal.ExportProfilesServiceRequest) *int32 { return &profile(r).AttributeIndices[0] }},
+	} {
+		for _, bad := range []int32{2, -1} {
+			t.Run(fmt.Sprintf("%s/%d", tc.where, bad), func(t *testing.T) {
+				r := newRequest()
+				*tc.index(r) = bad
+				require.ErrorContains(t, ResolveProfilesReferences(r), tc.where+" index")
+			})
+		}
+	}
+}
+
+func TestResolveProfilesReferencesAttributeTableValues(t *testing.T) {
+	newRequest := func(index int32) *internal.ExportProfilesServiceRequest {
+		value := internal.NewAnyValue_StringValueStrindex()
+		value.StringValueStrindex = index
+		dict := newZeroDictionary()
+		dict.StringTable = append(dict.StringTable, "value")
+		dict.AttributeTable = append(dict.AttributeTable, &internal.KeyValueAndUnit{Value: internal.AnyValue{Value: value}})
+		return &internal.ExportProfilesServiceRequest{Dictionary: dict}
+	}
+
+	request := newRequest(1)
+	require.NoError(t, ResolveProfilesReferences(request))
+	resolved, ok := request.Dictionary.AttributeTable[1].Value.Value.(*internal.AnyValue_StringValue)
+	require.True(t, ok)
+	assert.Equal(t, "value", resolved.StringValue)
+
+	for _, index := range []int32{2, -1} {
+		require.ErrorContains(t, ResolveProfilesReferences(newRequest(index)), "attribute table 1 value: invalid string_value_strindex")
+	}
+
+	// Index 0 is the empty string.
+	request = newRequest(0)
+	require.NoError(t, ResolveProfilesReferences(request))
+	resolved, ok = request.Dictionary.AttributeTable[1].Value.Value.(*internal.AnyValue_StringValue)
+	require.True(t, ok)
+	assert.Empty(t, resolved.StringValue)
+}
+
+func TestConvertProfilesToReferencesAddsDictionaryZeroEntries(t *testing.T) {
+	request := &internal.ExportProfilesServiceRequest{
+		Dictionary: internal.ProfilesDictionary{
+			StringTable:   []string{"", "existing"},
+			FunctionTable: []*internal.Function{{}, {NameStrindex: 1}},
+		},
+	}
+
+	require.NoError(t, ConvertProfilesToReferences(request))
+
+	dict := request.Dictionary
+	assert.Equal(t, []string{"", "existing"}, dict.StringTable)
+	assert.Len(t, dict.FunctionTable, 2, "non-empty tables are left untouched")
+	assert.Equal(t, int32(1), dict.FunctionTable[1].NameStrindex)
+	assert.Equal(t, []*internal.Mapping{{}}, dict.MappingTable)
+	assert.Equal(t, []*internal.Location{{}}, dict.LocationTable)
+	assert.Equal(t, []*internal.Link{{}}, dict.LinkTable)
+	assert.Equal(t, []*internal.KeyValueAndUnit{{}}, dict.AttributeTable)
+	assert.Equal(t, []*internal.Stack{{}}, dict.StackTable)
+}
+
+func TestConvertProfilesToReferencesAddsEmptyStringToEmptyTable(t *testing.T) {
+	request := &internal.ExportProfilesServiceRequest{}
+	require.NoError(t, ConvertProfilesToReferences(request))
+	assert.Equal(t, []string{""}, request.Dictionary.StringTable)
+}
+
+// newZeroDictionary returns a dictionary holding only the zero entry of every
+// table, which is the smallest dictionary a request may carry.
+func newZeroDictionary() internal.ProfilesDictionary {
+	return internal.ProfilesDictionary{
+		MappingTable:   []*internal.Mapping{{}},
+		LocationTable:  []*internal.Location{{}},
+		FunctionTable:  []*internal.Function{{}},
+		LinkTable:      []*internal.Link{{}},
+		StringTable:    []string{""},
+		AttributeTable: []*internal.KeyValueAndUnit{{}},
+		StackTable:     []*internal.Stack{{}},
+	}
+}
+
+func TestResolveProfilesReferencesRequiresDictionaryZeroEntries(t *testing.T) {
+	require.NoError(t, ResolveProfilesReferences(&internal.ExportProfilesServiceRequest{Dictionary: newZeroDictionary()}))
+
+	for _, tc := range []struct {
+		table   string
+		remove  func(d *internal.ProfilesDictionary)
+		corrupt func(d *internal.ProfilesDictionary)
+	}{
+		{
+			"mapping_table",
+			func(d *internal.ProfilesDictionary) { d.MappingTable = nil },
+			func(d *internal.ProfilesDictionary) { d.MappingTable[0].MemoryStart = 1 },
+		},
+		{
+			"location_table",
+			func(d *internal.ProfilesDictionary) { d.LocationTable = nil },
+			func(d *internal.ProfilesDictionary) { d.LocationTable[0].Address = 1 },
+		},
+		{
+			"function_table",
+			func(d *internal.ProfilesDictionary) { d.FunctionTable = nil },
+			func(d *internal.ProfilesDictionary) { d.FunctionTable[0].StartLine = 1 },
+		},
+		{
+			"link_table",
+			func(d *internal.ProfilesDictionary) { d.LinkTable = nil },
+			func(d *internal.ProfilesDictionary) { d.LinkTable[0].SpanId[0] = 1 },
+		},
+		{
+			"string_table",
+			func(d *internal.ProfilesDictionary) { d.StringTable = nil },
+			func(d *internal.ProfilesDictionary) { d.StringTable[0] = "not empty" },
+		},
+		{
+			"attribute_table",
+			func(d *internal.ProfilesDictionary) { d.AttributeTable = nil },
+			func(d *internal.ProfilesDictionary) { d.AttributeTable[0].KeyStrindex = 1 },
+		},
+		{
+			"stack_table",
+			func(d *internal.ProfilesDictionary) { d.StackTable = nil },
+			func(d *internal.ProfilesDictionary) { d.StackTable[0].LocationIndices = []int32{0} },
+		},
+	} {
+		t.Run(tc.table+" missing", func(t *testing.T) {
+			dict := newZeroDictionary()
+			tc.remove(&dict)
+			require.EqualError(t, ResolveProfilesReferences(&internal.ExportProfilesServiceRequest{Dictionary: dict}),
+				"dictionary: "+tc.table+"[0] must be present")
+		})
+		t.Run(tc.table+" not zero", func(t *testing.T) {
+			dict := newZeroDictionary()
+			tc.corrupt(&dict)
+			require.EqualError(t, ResolveProfilesReferences(&internal.ExportProfilesServiceRequest{Dictionary: dict}),
+				"dictionary: "+tc.table+"[0] must be the zero value")
+		})
+	}
+
+	t.Run("empty request", func(t *testing.T) {
+		require.EqualError(t, ResolveProfilesReferences(&internal.ExportProfilesServiceRequest{}),
+			"dictionary: mapping_table[0] must be present")
+	})
 }

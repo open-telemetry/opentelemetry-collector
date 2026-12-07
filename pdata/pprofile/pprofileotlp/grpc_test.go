@@ -268,8 +268,10 @@ func TestGRPCExportRejectsInvalidDictionaryReferences(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			dict := newZeroDictionary()
+			dict.StringTable = append(dict.StringTable, "key")
 			response, err := client.Export(t.Context(), &internal.ExportProfilesServiceRequest{
-				Dictionary: internal.ProfilesDictionary{StringTable: []string{"", "key"}},
+				Dictionary: dict,
 				ResourceProfiles: []*internal.ResourceProfiles{{Resource: internal.Resource{
 					Attributes: []internal.KeyValue{tc.attribute},
 				}}},
@@ -284,6 +286,55 @@ func TestGRPCExportRejectsInvalidDictionaryReferences(t *testing.T) {
 			default:
 			}
 		})
+	}
+}
+
+func TestGRPCExportAttributeTableReferences(t *testing.T) {
+	lis := bufconn.Listen(1024 * 1024)
+	received := make(chan ExportRequest, 1)
+	s := grpc.NewServer()
+	RegisterGRPCServer(s, &fakeProfilesServer{received: received})
+	wg := sync.WaitGroup{}
+	wg.Go(func() {
+		assert.NoError(t, s.Serve(lis))
+	})
+	t.Cleanup(func() {
+		s.Stop()
+		wg.Wait()
+	})
+	cc, err := grpc.NewClient("passthrough:///bufnet",
+		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
+			return lis.Dial()
+		}),
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, cc.Close()) })
+
+	// Use the raw client so the attribute table value reaches the server as a reference.
+	client := otelgrpc.NewProfilesServiceClient(cc)
+	request := func(valueIndex int32) *internal.ExportProfilesServiceRequest {
+		dict := newZeroDictionary()
+		dict.StringTable = append(dict.StringTable, "key", "value")
+		dict.AttributeTable = append(dict.AttributeTable, &internal.KeyValueAndUnit{KeyStrindex: 1, Value: internal.AnyValue{
+			Value: &internal.AnyValue_StringValueStrindex{StringValueStrindex: valueIndex},
+		}})
+		return &internal.ExportProfilesServiceRequest{Dictionary: dict}
+	}
+
+	_, err = client.Export(t.Context(), request(2))
+	require.NoError(t, err)
+	got := <-received
+	assert.Equal(t, "value", got.Profiles().Dictionary().AttributeTable().At(1).Value().Str())
+
+	response, err := client.Export(t.Context(), request(3))
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	assert.Equal(t, "attribute table 1 value: invalid string_value_strindex 3", status.Convert(err).Message())
+	assert.Nil(t, response)
+	select {
+	case <-received:
+		t.Fatal("invalid profiles were forwarded to the consumer")
+	default:
 	}
 }
 
@@ -315,7 +366,28 @@ func (f fakeProfilesServer) Export(_ context.Context, request ExportRequest) (Ex
 
 func generateProfilesRequest() ExportRequest {
 	td := pprofile.NewProfiles()
-	td.Dictionary().StringTable().Append("")
+	dic := td.Dictionary()
+	dic.StringTable().Append("")
+	dic.AttributeTable().AppendEmpty()
+	dic.MappingTable().AppendEmpty()
+	dic.LocationTable().AppendEmpty()
+	dic.FunctionTable().AppendEmpty()
+	dic.LinkTable().AppendEmpty()
+	dic.StackTable().AppendEmpty()
 	td.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
 	return NewExportRequestFromProfiles(td)
+}
+
+// newZeroDictionary returns a dictionary holding only the zero entry of every
+// table, which is the smallest dictionary a request may carry.
+func newZeroDictionary() internal.ProfilesDictionary {
+	return internal.ProfilesDictionary{
+		MappingTable:   []*internal.Mapping{{}},
+		LocationTable:  []*internal.Location{{}},
+		FunctionTable:  []*internal.Function{{}},
+		LinkTable:      []*internal.Link{{}},
+		StringTable:    []string{""},
+		AttributeTable: []*internal.KeyValueAndUnit{{}},
+		StackTable:     []*internal.Stack{{}},
+	}
 }
