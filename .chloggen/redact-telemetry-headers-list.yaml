@@ -10,12 +10,12 @@ component: service/telemetry
 note: Redact `headers_list` of OTLP exporters under `service::telemetry` when marshaling the configuration.
 
 # One or more tracking issues or pull requests related to the change
-issues: []
+issues: [16596]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.
 # Use pipe (|) for multiline entries.
-subtext: |
+subtext:
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]' or '[user, api]'
