@@ -33,7 +33,7 @@ type {{ $name.Render }}MetricAttributeKey string
 
 const (
 	{{- range $metric.Attributes }}
-	{{ $name.Render }}MetricAttributeKey{{ .Render }} {{ $name.Render }}MetricAttributeKey = {{ printf "%q" ((attributeInfo .).Name) }}
+	{{ $name.Render }}MetricAttributeKey{{ .Render }} {{ $name.Render }}MetricAttributeKey = {{ quote ((attributeInfo .).Name) }}
 	{{- end }}
 )
 {{- end }}
@@ -236,7 +236,7 @@ func (rac *{{ $name.Render }}ResourceAttributeConfig) Unmarshal(parser *confmap.
 func (rac *{{ $name.Render }}ResourceAttributeConfig) Validate() error {
 	if rac.OverrideValue != nil {
 		switch *rac.OverrideValue {
-		case {{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ printf "%q" $e }}{{ end }}:
+		case {{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ quote $e }}{{ end }}:
 		default:
 			return fmt.Errorf("override_value for {{ $name }} must be one of [{{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ $e }}{{ end }}], got %q", *rac.OverrideValue)
 		}
@@ -273,11 +273,11 @@ func (rac *ResourceAttributesConfig) applyOverrideValues(res pcommon.Resource) {
 	{{- range $name, $attr := .ResourceAttributes }}
 	if rac.{{ $name.Render }}.Enabled && rac.{{ $name.Render }}.OverrideValue != nil {
 		{{- if $attr.Enum }}
-		res.Attributes().PutStr({{ printf "%q" $name }}, *rac.{{ $name.Render }}.OverrideValue)
+		res.Attributes().PutStr({{ quote $name }}, *rac.{{ $name.Render }}.OverrideValue)
 		{{- else if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-		res.Attributes().PutEmpty{{ $attr.Type }}({{ printf "%q" $name }}).FromRaw(rac.{{ $name.Render }}.OverrideValue)
+		res.Attributes().PutEmpty{{ $attr.Type }}({{ quote $name }}).FromRaw(rac.{{ $name.Render }}.OverrideValue)
 		{{- else }}
-		res.Attributes().Put{{ $attr.Type }}({{ printf "%q" $name }}, *rac.{{ $name.Render }}.OverrideValue)
+		res.Attributes().Put{{ $attr.Type }}({{ quote $name }}, *rac.{{ $name.Render }}.OverrideValue)
 		{{- end }}
 	}
 	{{- end }}

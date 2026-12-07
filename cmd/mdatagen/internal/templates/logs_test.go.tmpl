@@ -243,16 +243,16 @@ func TestLogsBuilder(t *testing.T) {
 			for i := 0; i < lrs.Len(); i++ {
 				switch lrs.At(i).EventName() {
 				{{- range $name, $event := .Events }}
-				case {{ printf "%q" $name }}:
-					assert.False(t, validatedEvents[{{ printf "%q" $name }}], "Found a duplicate in the events slice: {{ $name }}")
-					validatedEvents[{{ printf "%q" $name }}] = true
+				case {{ quote $name }}:
+					assert.False(t, validatedEvents[{{ quote $name }}], "Found a duplicate in the events slice: {{ $name }}")
+					validatedEvents[{{ quote $name }}] = true
 					lr := lrs.At(i)
 					assert.Equal(t, timestamp, lr.Timestamp())
 					assert.Equal(t, pcommon.TraceID(traceID), lr.TraceID())
 					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
 
 					{{- range $i, $attr := $event.Attributes }}
-					attrVal, ok {{ if eq $i 0 }}:{{ end }}= lr.Attributes().Get({{ printf "%q" ((attributeInfo $attr).Name) }})
+					attrVal, ok {{ if eq $i 0 }}:{{ end }}= lr.Attributes().Get({{ quote ((attributeInfo $attr).Name) }})
 					assert.True(t, ok)
 					{{- if eq (attributeInfo $attr).Type.String "Bool"}}
 					assert.{{- if eq (attributeInfo $attr).TestValue "true" }}True{{ else }}False{{- end }}(t, attrVal.{{ (attributeInfo $attr).Type }}()

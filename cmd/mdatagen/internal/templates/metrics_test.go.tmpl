@@ -107,7 +107,7 @@ func TestMetricsBuilder(t *testing.T) {
 			aggMap := make(map[string]string) // contains the aggregation strategies for each metric name
 			{{- range $name, $metric := .Metrics }}
 			{{- if hasAggregatableAttributes $metric.Attributes }}
-			aggMap[{{ printf "%q" $name }}] = mb.metric{{ $name.Render }}.config.AggregationStrategy
+			aggMap[{{ quote $name }}] = mb.metric{{ $name.Render }}.config.AggregationStrategy
 			{{- end }}
 			{{- end }}
 			{{- end }}
@@ -349,16 +349,16 @@ func TestMetricsBuilder(t *testing.T) {
 				switch mi.Name() {
 				{{- range $name, $metric := .Metrics }}
 				{{- if and (not $metric.Versioned) (not $metric.Migration) }}
-				case {{ printf "%q" $name.EmittedName }}:
+				case {{ quote $name.EmittedName }}:
 					{{- if hasAggregatableAttributes $metric.Attributes }}
 					if tt.name != "reaggregate_set" {
-						assert.False(t, validatedMetrics[{{ printf "%q" $name }}], "Found a duplicate in the metrics slice: {{ $name }}")
-						validatedMetrics[{{ printf "%q" $name }}] = true
+						assert.False(t, validatedMetrics[{{ quote $name }}], "Found a duplicate in the metrics slice: {{ $name }}")
+						validatedMetrics[{{ quote $name }}] = true
 						assert.Equal(t, pmetric.MetricType{{ $metric.Data.Type }}, mi.Type())
 						assert.Equal(t, 1, mi.{{ $metric.Data.Type }}().DataPoints().Len())
-						assert.Equal(t, {{ trimRight $metric.Description "\n" | printf "%q" }}, mi.Description())
+						assert.Equal(t, {{ trimRight $metric.Description "\n" | quote }}, mi.Description())
 						{{- if len $metric.Unit}}
-						assert.Equal(t, "{{ $metric.Unit }}", mi.Unit())
+						assert.Equal(t, {{ quote $metric.Unit }}, mi.Unit())
 						{{- else }}
 						assert.Empty(t, mi.Unit())
 						{{- end }}
@@ -379,21 +379,21 @@ func TestMetricsBuilder(t *testing.T) {
 						{{- end }}
 						{{- range $i, $attr := $metric.Attributes }}
 						{{- if ne (attributeInfo $attr).RequirementLevel.String "Opt-In" }}
-						{{ $attr.RenderUnexported }}AttrVal, ok := dp.Attributes().Get({{ printf "%q" ((attributeInfo $attr).Name) }})
+						{{ $attr.RenderUnexported }}AttrVal, ok := dp.Attributes().Get({{ quote ((attributeInfo $attr).Name) }})
 						assert.True(t, ok)
 						{{- template "assertMetricAttributeValue" $attr }}
 						{{- end }}
 						{{- end }}
 					} else {
-						assert.False(t, validatedMetrics[{{ printf "%q" $name }}], "Found a duplicate in the metrics slice: {{ $name }}")
-						validatedMetrics[{{ printf "%q" $name }}] = true
+						assert.False(t, validatedMetrics[{{ quote $name }}], "Found a duplicate in the metrics slice: {{ $name }}")
+						validatedMetrics[{{ quote $name }}] = true
 						assert.Equal(t, pmetric.MetricType{{ $metric.Data.Type }}, mi.Type())
 						// 2 points: the merged one above, plus one with a different timestamp that must not have merged with it.
 						assert.Equal(t, 2, mi.{{ $metric.Data.Type }}().DataPoints().Len())
 						assert.Equal(t, ts+1, mi.{{ $metric.Data.Type }}().DataPoints().At(1).Timestamp())
-						assert.Equal(t, {{ trimRight $metric.Description "\n" | printf "%q" }}, mi.Description())
+						assert.Equal(t, {{ trimRight $metric.Description "\n" | quote }}, mi.Description())
 						{{- if len $metric.Unit}}
-						assert.Equal(t, "{{ $metric.Unit }}", mi.Unit())
+						assert.Equal(t, {{ quote $metric.Unit }}, mi.Unit())
 						{{- else }}
 						assert.Empty(t, mi.Unit())
 						{{- end }}
@@ -407,7 +407,7 @@ func TestMetricsBuilder(t *testing.T) {
 						assert.Equal(t, start, dp.StartTimestamp())
 						assert.Equal(t, ts, dp.Timestamp())
 						assert.Equal(t, pmetric.NumberDataPointValueType{{ $metric.Data.MetricValueType }}, dp.ValueType())
-						switch aggMap[{{ printf "%q" $name }}] {
+						switch aggMap[{{ quote $name }}] {
 						case "sum":
 							{{- if eq $metric.Data.MetricValueType.BasicType "float64" }}
 							assert.InDelta(t, {{ $metric.Data.MetricValueType.BasicType }}(4), dp.{{ $metric.Data.MetricValueType }}Value(), 0.01)
@@ -435,26 +435,26 @@ func TestMetricsBuilder(t *testing.T) {
 						}
 						{{- range $i, $attr := $metric.Attributes }}
 						{{- if eq (attributeInfo $attr).RequirementLevel.String "Required" }}
-						_, ok {{ if eq $i 0 }}:{{ end }}= dp.Attributes().Get({{ printf "%q" ((attributeInfo $attr).Name) }})
+						_, ok {{ if eq $i 0 }}:{{ end }}= dp.Attributes().Get({{ quote ((attributeInfo $attr).Name) }})
 						assert.True(t, ok)
 						{{- else if eq (attributeInfo $attr).RequirementLevel.String "Conditionally Required" }}
-						{{ $attr.RenderUnexported }}AttrVal, ok := dp.Attributes().Get({{ printf "%q" ((attributeInfo $attr).Name) }})
+						{{ $attr.RenderUnexported }}AttrVal, ok := dp.Attributes().Get({{ quote ((attributeInfo $attr).Name) }})
 						assert.True(t, ok)
 						{{- template "assertMetricAttributeValue" $attr }}
 						{{- else }}
-						_, ok {{ if eq $i 0 }}:{{ end }}= dp.Attributes().Get({{ printf "%q" ((attributeInfo $attr).Name) }})
+						_, ok {{ if eq $i 0 }}:{{ end }}= dp.Attributes().Get({{ quote ((attributeInfo $attr).Name) }})
 						assert.False(t, ok)
 						{{- end }}
 						{{- end }}
 					}
 					{{- else }}
-					assert.False(t, validatedMetrics[{{ printf "%q" $name }}], "Found a duplicate in the metrics slice: {{ $name }}")
-					validatedMetrics[{{ printf "%q" $name }}] = true
+					assert.False(t, validatedMetrics[{{ quote $name }}], "Found a duplicate in the metrics slice: {{ $name }}")
+					validatedMetrics[{{ quote $name }}] = true
 					assert.Equal(t, pmetric.MetricType{{ $metric.Data.Type }}, mi.Type())
 					assert.Equal(t, 1, mi.{{ $metric.Data.Type }}().DataPoints().Len())
-					assert.Equal(t, {{ trimRight $metric.Description "\n" | printf "%q" }}, mi.Description())
+					assert.Equal(t, {{ trimRight $metric.Description "\n" | quote }}, mi.Description())
 					{{- if len $metric.Unit}}
-					assert.Equal(t, "{{ $metric.Unit }}", mi.Unit())
+					assert.Equal(t, {{ quote $metric.Unit }}, mi.Unit())
 					{{- else }}
 					assert.Empty(t, mi.Unit())
 					{{- end }}
@@ -475,7 +475,7 @@ func TestMetricsBuilder(t *testing.T) {
 					{{- end }}
 
 					{{- range $i, $attr := $metric.Attributes }}
-					{{ $attr.RenderUnexported }}AttrVal, ok := dp.Attributes().Get({{ printf "%q" ((attributeInfo $attr).Name) }})
+					{{ $attr.RenderUnexported }}AttrVal, ok := dp.Attributes().Get({{ quote ((attributeInfo $attr).Name) }})
 					assert.True(t, ok)
 					{{- template "assertMetricAttributeValue" $attr }}
 					{{- end }}
@@ -530,7 +530,7 @@ func TestVersionedMetrics(t *testing.T) {
     {{- range $name, $metric := .Metrics }}
     {{- if $metric.Migration }}
     {{- $targetLegacyAttrs := getLegacyAttributes $metric.Migration.To }}
-    t.Run({{ printf "%q" $name }}, func(t *testing.T) {
+    t.Run({{ quote $name }}, func(t *testing.T) {
         tests := []struct {
             name               string
             disableOld         bool
@@ -644,7 +644,7 @@ func TestVersionedMetrics(t *testing.T) {
                       {{- if eq $name.EmittedName $metric.Migration.To.EmittedName }}
                         {{- if ne $metric.Data.Type $targetMetric.Data.Type }}
                       // Same emitted name, different types - distinguish by type
-                      if m.Name() == {{ printf "%q" $name.EmittedName }} {
+                      if m.Name() == {{ quote $name.EmittedName }} {
                           if m.Type() == pmetric.MetricType{{ $metric.Data.Type }} {
                               legacyFound = true
                           }
@@ -654,14 +654,14 @@ func TestVersionedMetrics(t *testing.T) {
                               dp := m.{{ $targetMetric.Data.Type }}().DataPoints().At(0)
                               if tt.expectLegacyAttrs {
                                   {{- range $targetLegacyAttrs }}
-                                  _, has{{ .Render }} := dp.Attributes().Get({{ printf "%q" ((attributeInfo .).Name) }})
+                                  _, has{{ .Render }} := dp.Attributes().Get({{ quote ((attributeInfo .).Name) }})
                                   assert.True(t, has{{ .Render }}, "expected legacy attr {{ . }}")
                                   {{- end }}
                               } else if tt.enableNew && tt.disableOld {
                                   {{- range $i, $legacyAttr := $targetLegacyAttrs }}
                                   {{- $v1Attr := index $targetMetric.Attributes $i }}
                                   {{- if or (ne (attributeInfo $v1Attr).Name (attributeInfo $legacyAttr).Name) (ne (attributeInfo $v1Attr).Type.String (attributeInfo $legacyAttr).Type.String) }}
-                                  _, has{{ $legacyAttr.Render }} := dp.Attributes().Get({{ printf "%q" ((attributeInfo $legacyAttr).Name) }})
+                                  _, has{{ $legacyAttr.Render }} := dp.Attributes().Get({{ quote ((attributeInfo $legacyAttr).Name) }})
                                   assert.False(t, has{{ $legacyAttr.Render }}, "didn't expect legacy attr {{ $legacyAttr }}")
                                   {{- end }}
                                   {{- end }}
@@ -671,12 +671,12 @@ func TestVersionedMetrics(t *testing.T) {
                       }
                         {{- else }}
                       // Same emitted name, same type - distinguish by attributes
-                      if m.Name() == {{ printf "%q" $name.EmittedName }} {
+                      if m.Name() == {{ quote $name.EmittedName }} {
                           dp := m.{{ $metric.Data.Type }}().DataPoints().At(0)
                           {{- $newAttr := index $targetMetric.Attributes 0 }}
-                          _, hasNewAttr := dp.Attributes().Get({{ printf "%q" ((attributeInfo $newAttr).Name) }})
+                          _, hasNewAttr := dp.Attributes().Get({{ quote ((attributeInfo $newAttr).Name) }})
                           {{- if ne $metric.Unit $targetMetric.Unit }}
-                          if hasNewAttr && m.Unit() == "{{ $targetMetric.Unit }}" {
+                          if hasNewAttr && m.Unit() == {{ quote $targetMetric.Unit }} {
                           {{- else }}
                           if hasNewAttr {
                           {{- end }}
@@ -685,14 +685,14 @@ func TestVersionedMetrics(t *testing.T) {
                               {{- if $targetLegacyAttrs }}
                               if tt.expectLegacyAttrs {
                                   {{- range $targetLegacyAttrs }}
-                                  _, has{{ .Render }} := dp.Attributes().Get({{ printf "%q" ((attributeInfo .).Name) }})
+                                  _, has{{ .Render }} := dp.Attributes().Get({{ quote ((attributeInfo .).Name) }})
                                   assert.True(t, has{{ .Render }}, "expected legacy attr {{ . }}")
                                   {{- end }}
                               } else if tt.enableNew && tt.disableOld {
                                   {{- range $i, $legacyAttr := $targetLegacyAttrs }}
                                   {{- $v1Attr := index $targetMetric.Attributes $i }}
                                   {{- if or (ne (attributeInfo $v1Attr).Name (attributeInfo $legacyAttr).Name) (ne (attributeInfo $v1Attr).Type.String (attributeInfo $legacyAttr).Type.String) }}
-                                  _, has{{ $legacyAttr.Render }} := dp.Attributes().Get({{ printf "%q" ((attributeInfo $legacyAttr).Name) }})
+                                  _, has{{ $legacyAttr.Render }} := dp.Attributes().Get({{ quote ((attributeInfo $legacyAttr).Name) }})
                                   assert.False(t, has{{ $legacyAttr.Render }}, "didn't expect legacy attr {{ $legacyAttr }}")
                                   {{- end }}
                                   {{- end }}
@@ -706,16 +706,16 @@ func TestVersionedMetrics(t *testing.T) {
                         {{- end }}
                       {{- else }}
                       // Different emitted names - distinguish by name
-                      if m.Name() == {{ printf "%q" $name.EmittedName }} {
+                      if m.Name() == {{ quote $name.EmittedName }} {
                           legacyFound = true
                       }
-                      if m.Name() == {{ printf "%q" $metric.Migration.To.EmittedName }} {
+                      if m.Name() == {{ quote $metric.Migration.To.EmittedName }} {
                           newFound = true
                           {{- if $targetLegacyAttrs }}
                           if tt.expectLegacyAttrs {
                               dp := m.{{ $targetMetric.Data.Type }}().DataPoints().At(0)
                               {{- range $targetLegacyAttrs }}
-                              _, has{{ .Render }} := dp.Attributes().Get({{ printf "%q" ((attributeInfo .).Name) }})
+                              _, has{{ .Render }} := dp.Attributes().Get({{ quote ((attributeInfo .).Name) }})
                               assert.True(t, has{{ .Render }}, "expected legacy attr {{ . }}")
                               {{- end }}
                           }
@@ -733,7 +733,7 @@ func TestVersionedMetrics(t *testing.T) {
                   // incorrectly applied to renamed metrics.
                   if tt.enableNew {
                       for _, log := range observedLogs.All() {
-                          if strings.Contains(log.Message, {{ printf "%q" $name }}) {
+                          if strings.Contains(log.Message, {{ quote $name }}) {
                               assert.NotContains(t, log.Message, "same emitted name",
                                   "should not log same name collision warning for metrics with different names")
                           }

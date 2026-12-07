@@ -9,13 +9,13 @@ import (
 {{- range $idx, $gate := .FeatureGates }}
 
 var {{ printf "%s" $gate.ID | publicVar }}FeatureGate = featuregate.GlobalRegistry().MustRegister(
-	{{ printf "%q" $gate.ID }},
+	{{ quote $gate.ID }},
 	featuregate.Stage{{ printf "%s" $gate.Stage | casesTitle }},
-	featuregate.WithRegisterDescription({{ printf "%q" $gate.Description }}),
-	featuregate.WithRegisterReferenceURL({{ printf "%q" $gate.ReferenceURL }}),
-	featuregate.WithRegisterFromVersion({{ printf "%q" $gate.FromVersion }}),
+	featuregate.WithRegisterDescription({{ quote $gate.Description }}),
+	featuregate.WithRegisterReferenceURL({{ quote $gate.ReferenceURL }}),
+	featuregate.WithRegisterFromVersion({{ quote $gate.FromVersion }}),
 	{{- if $gate.ToVersion }}
-	featuregate.WithRegisterToVersion({{ printf "%q" $gate.ToVersion }}),
+	featuregate.WithRegisterToVersion({{ quote $gate.ToVersion }}),
 	{{- end }}
 )
 {{- end }}

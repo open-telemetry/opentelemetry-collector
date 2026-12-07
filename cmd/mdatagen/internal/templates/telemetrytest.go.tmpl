@@ -22,7 +22,7 @@ import (
 {{ if or isConnector isExporter isExtension isProcessor isReceiver isScraper }}
 func NewSettings(tt *componenttest.Telemetry) {{ .Status.Class }}.Settings {
 set := {{ .Status.Class }}test.NewNopSettings({{ .Status.Class }}test.NopType)
-set.ID = component.NewID(component.MustNewType({{ printf "%q" .Type }}))
+set.ID = component.NewID(component.MustNewType({{ quote .Type }}))
 set.TelemetrySettings = tt.NewTelemetrySettings()
 return set
 }
@@ -37,8 +37,8 @@ func AssertEqual{{ $name.Render }}(t *testing.T, tt *componenttest.Telemetry, dp
 		{{ else -}}
 		Name:        "otelcol_{{ $name }}",
 		{{ end -}}
-		Description: {{ printf "%s [%s]" $metric.Description $metric.Stability | printf "%q" }},
-		Unit:        "{{ $metric.Unit }}",
+		Description: {{ printf "%s [%s]" $metric.Description $metric.Stability | quote }},
+		Unit:        {{ quote $metric.Unit }},
 		Data:        metricdata.{{ $metric.Data.Type }}[{{ $metric.Data.BasicType }}]{
 			{{- if $metric.Data.HasAggregated }}
 			Temporality: metricdata.CumulativeTemporality,

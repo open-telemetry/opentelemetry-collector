@@ -29,11 +29,11 @@ import (
 )
 
 func Meter(settings component.TelemetrySettings) metric.Meter {
-	return settings.MeterProvider.Meter({{ printf "%q" .ScopeName }})
+	return settings.MeterProvider.Meter({{ quote .ScopeName }})
 }
 
 func Tracer(settings component.TelemetrySettings) trace.Tracer {
-	return settings.TracerProvider.Tracer({{ printf "%q" .ScopeName }})
+	return settings.TracerProvider.Tracer({{ quote .ScopeName }})
 }
 {{- if .Telemetry.Metrics }}
 
@@ -141,8 +141,8 @@ func NewTelemetryBuilder(settings component.TelemetrySettings, options ...Teleme
 		{{ else -}}
 		"otelcol_{{ $name }}",
 		{{ end -}}
-		metric.WithDescription({{ printf "%s [%s]" $metric.Description $metric.Stability | printf "%q" }}),
-		metric.WithUnit("{{ $metric.Unit }}"),
+		metric.WithDescription({{ printf "%s [%s]" $metric.Description $metric.Stability | quote }}),
+		metric.WithUnit({{ quote $metric.Unit }}),
 		{{ if eq $metric.Data.Type "Histogram" -}}
 		{{- if $metric.Data.Boundaries -}}metric.WithExplicitBucketBoundaries([]float64{ {{- range $metric.Data.Boundaries }} {{.}}, {{- end }} }...),{{- end }}
 		{{- end }}

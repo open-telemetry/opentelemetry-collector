@@ -8,7 +8,7 @@ package {{ .Package }}
 {{- if or $hasConfig $imports }}
 import (
 {{- range $imports }}
-	{{ printf "%q" . }}
+	{{ quote . }}
 {{- end }}
 )
 {{- end }}

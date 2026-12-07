@@ -2799,3 +2799,22 @@ func TestRunQuotedNames(t *testing.T) {
 	assert.Contains(t, read("generated_telemetry_test.go"), strconv.Quote(scopeName))
 	assert.Contains(t, read("generated_metrics.go"), strconv.Quote(overrideName))
 }
+
+func TestQuote(t *testing.T) {
+	s := "a\"b"
+	var nilStr *string
+	for name, tt := range map[string]struct {
+		in   any
+		want string
+	}{
+		"string":      {in: "a\"b", want: `"a\"b"`},
+		"pointer":     {in: &s, want: `"a\"b"`},
+		"nil pointer": {in: nilStr, want: `""`},
+		"stringer":    {in: AttributeName("x\"y"), want: `"x\"y"`},
+		"int":         {in: 1, want: `"1"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tt.want, quote(tt.in))
+		})
+	}
+}
