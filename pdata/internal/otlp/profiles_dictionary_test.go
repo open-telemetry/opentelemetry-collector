@@ -457,7 +457,6 @@ func TestResolveProfilesReferencesRejectsSampleIndicesOutsideOfDictionary(t *tes
 			require.ErrorContains(t, ResolveProfilesReferences(r), inSample+tc.field+" index")
 		})
 	}
-
 }
 
 func TestResolveProfilesReferencesRejectsDictionaryIndicesOutsideOfDictionary(t *testing.T) {
