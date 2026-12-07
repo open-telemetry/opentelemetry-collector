@@ -484,6 +484,43 @@ func TestPersistentQueueShutdownUnblocksBlockedOffer(t *testing.T) {
 	require.ErrorIs(t, pq.Offer(context.Background(), intRequest(1)), errQueueStopped)
 }
 
+func TestPersistentQueueBlockedOfferDoesNotWriteAfterShutdown(t *testing.T) {
+	for range 100 {
+		set := newSettingsWithStorage(request.SizerTypeRequests, 1)
+		set.BlockOnOverflow = true
+		pq := newPersistentQueue[intRequest](set).(*persistentQueue[intRequest])
+		require.NoError(t, pq.Start(context.Background(), hosttest.NewHost(map[component.ID]component.Component{
+			{}: storagetest.NewMockStorageExtension(nil),
+		})))
+		require.NoError(t, pq.Offer(context.Background(), intRequest(1)))
+		// Keep the request in flight, so it holds the last reference to the storage client after Shutdown.
+		_, _, done, ok := pq.Read(context.Background())
+		require.True(t, ok)
+
+		errs := make(chan error, 1)
+		go func() {
+			errs <- pq.Offer(context.Background(), intRequest(1))
+		}()
+		require.Eventually(t, func() bool {
+			pq.mu.Lock()
+			defer pq.mu.Unlock()
+			return pq.hasMoreSpace.waiting == 1
+		}, 5*time.Second, time.Millisecond)
+
+		// The in-flight request finishes after Shutdown, freeing space and closing the storage client,
+		// possibly before the blocked producer runs again.
+		require.NoError(t, pq.Shutdown(context.Background()))
+		done.OnDone(nil)
+
+		select {
+		case err := <-errs:
+			require.ErrorIs(t, err, errQueueStopped)
+		case <-time.After(5 * time.Second):
+			require.FailNow(t, "Offer still blocked after Shutdown")
+		}
+	}
+}
+
 func TestPersistentBlockingQueue(t *testing.T) {
 	tests := []struct {
 		name      string

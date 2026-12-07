@@ -42,10 +42,11 @@ func (c *cond) Signal() {
 	}
 }
 
-// Broadcast wakes all goroutines waiting on c.
+// Broadcast wakes all goroutines waiting on c when it is called.
+// Goroutines that start waiting during the call, while Signal releases c.L, may not be woken.
 // It requires for the caller to hold c.L during the call.
 func (c *cond) Broadcast() {
-	for c.waiting > 0 {
+	for n := c.waiting; n > 0 && c.waiting > 0; n-- {
 		c.Signal()
 	}
 }

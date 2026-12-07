@@ -17,6 +17,7 @@ issues: [16571]
 # Use pipe (|) to create a new paragraph or a new line.
 subtext: |
   Such a request is now rejected immediately with `element size too large`, as the in-memory queue already does.
+  This also applies when `block_on_overflow` is disabled, where it was previously rejected with `sending queue is full`.
   Callers blocked waiting for space are released when the queue is shut down.
 
 # Optional: The change log or logs in which this entry should be included.

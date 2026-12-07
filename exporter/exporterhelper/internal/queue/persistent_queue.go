@@ -229,12 +229,17 @@ func (pq *persistentQueue[T]) Offer(ctx context.Context, req T) error {
 		if !pq.blockOnOverflow {
 			return ErrQueueIsFull
 		}
-		// No space is freed once the queue is stopped, so waiting would never end.
+		// No more space is freed for new requests once the queue is stopped, so waiting could never end.
 		if pq.stopped {
 			return errQueueStopped
 		}
 		if err := pq.hasMoreSpace.Wait(ctx); err != nil {
 			return err
+		}
+		// The space may have been freed by a request that finished after Shutdown, which can also have
+		// closed the storage client, so do not write once the queue is stopped.
+		if pq.stopped {
+			return errQueueStopped
 		}
 	}
 
