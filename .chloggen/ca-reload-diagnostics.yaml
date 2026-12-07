@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: pkg/configtls
+note: Report client CA file reload failures through a configurable error handler.
+issues: [16581]
+change_logs: [user, api]
