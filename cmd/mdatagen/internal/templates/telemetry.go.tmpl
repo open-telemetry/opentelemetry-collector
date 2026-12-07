@@ -137,9 +137,9 @@ func NewTelemetryBuilder(settings component.TelemetrySettings, options ...Teleme
 	{{- range $name, $metric := .Telemetry.Metrics }}
 	builder.{{ $name.Render }}, err = builder.meter.{{ $metric.Data.Instrument }}(
 		{{ if $metric.Prefix -}}
-		"{{ $metric.Prefix }}{{ $name }}",
+		{{ quote $metric.Prefix $name }},
 		{{ else -}}
-		"otelcol_{{ $name }}",
+		{{ quote "otelcol_" $name }},
 		{{ end -}}
 		metric.WithDescription({{ printf "%s [%s]" $metric.Description $metric.Stability | quote }}),
 		metric.WithUnit({{ quote $metric.Unit }}),

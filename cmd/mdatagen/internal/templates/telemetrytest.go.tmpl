@@ -33,9 +33,9 @@ return set
 func AssertEqual{{ $name.Render }}(t *testing.T, tt *componenttest.Telemetry, dps []metricdata.{{- if eq $metric.Data.Type "Histogram" }} {{$metric.Data.Type}} {{- end }}DataPoint[{{ $metric.Data.BasicType }}], opts ...metricdatatest.Option) {
 	want := metricdata.Metrics{
 		{{ if $metric.Prefix -}}
-		Name:        "{{ $metric.Prefix }}{{ $name }}",
+		Name:        {{ quote $metric.Prefix $name }},
 		{{ else -}}
-		Name:        "otelcol_{{ $name }}",
+		Name:        {{ quote "otelcol_" $name }},
 		{{ end -}}
 		Description: {{ printf "%s [%s]" $metric.Description $metric.Stability | quote }},
 		Unit:        {{ quote $metric.Unit }},
@@ -50,9 +50,9 @@ func AssertEqual{{ $name.Render }}(t *testing.T, tt *componenttest.Telemetry, dp
 		},
 	}
 	{{ if $metric.Prefix -}}
-	got, err := tt.GetMetric("{{ $metric.Prefix }}{{ $name }}")
+	got, err := tt.GetMetric({{ quote $metric.Prefix $name }})
 	{{ else -}}
-	got, err := tt.GetMetric("otelcol_{{ $name }}")
+	got, err := tt.GetMetric({{ quote "otelcol_" $name }})
 	{{ end -}}
 	require.NoError(t, err)
 	metricdatatest.AssertEqual(t, want, got, opts...)

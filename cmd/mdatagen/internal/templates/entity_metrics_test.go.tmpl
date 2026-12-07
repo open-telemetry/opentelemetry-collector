@@ -134,7 +134,7 @@ func TestEntityBuilders(t *testing.T) {
 	})
 
 	{{- if gt $count 0 }}
-	t.Run("{{ $entityType }}/disabled_identity_attr", func(t *testing.T) {
+	t.Run({{ quote $entityType "/disabled_identity_attr" }}, func(t *testing.T) {
 		// When an identity attribute is disabled, the entity is not produced but
 		// other enabled attributes are still added to the resource directly.
 		cfg := NewDefaultMetricsBuilderConfig()
@@ -187,7 +187,7 @@ func TestEntityBuilders(t *testing.T) {
 	})
 
 	{{- if or $ent.Description $ent.ExtraAttributes }}
-	t.Run("{{ $entityType }}/disabled_descriptive_attr", func(t *testing.T) {
+	t.Run({{ quote $entityType "/disabled_descriptive_attr" }}, func(t *testing.T) {
 		// When a descriptive attribute is disabled, the entity is still produced
 		// with its identity but the disabled attribute is not added.
 		cfg := NewDefaultMetricsBuilderConfig()

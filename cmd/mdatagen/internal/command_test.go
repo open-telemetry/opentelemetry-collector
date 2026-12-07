@@ -2798,6 +2798,7 @@ func TestRunQuotedNames(t *testing.T) {
 	assert.Contains(t, read("generated_telemetry.go"), "Meter("+strconv.Quote(scopeName)+")")
 	assert.Contains(t, read("generated_telemetry_test.go"), strconv.Quote(scopeName))
 	assert.Contains(t, read("generated_metrics.go"), strconv.Quote(overrideName))
+	assert.Contains(t, read("generated_metrics.go"), "Warn("+strconv.Quote("[WARNING] `metric` should not be enabled: careful\" + func() string { return \"x\" }() + \""))
 }
 
 func TestQuote(t *testing.T) {
@@ -2812,8 +2813,13 @@ func TestQuote(t *testing.T) {
 		"nil pointer": {in: nilStr, want: `""`},
 		"stringer":    {in: AttributeName("x\"y"), want: `"x\"y"`},
 		"int":         {in: 1, want: `"1"`},
+		"parts":       {in: []any{"a ", &s, 2}, want: `"a a\"b2"`},
 	} {
 		t.Run(name, func(t *testing.T) {
+			if parts, ok := tt.in.([]any); ok {
+				assert.Equal(t, tt.want, quote(parts...))
+				return
+			}
 			assert.Equal(t, tt.want, quote(tt.in))
 		})
 	}

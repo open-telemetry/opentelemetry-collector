@@ -368,34 +368,34 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
 	{{- range $name, $metric := .Metrics }}
 	{{- if $metric.Warnings.IfEnabled }}
 	if mbc.Metrics.{{ $name.Render }}.Enabled {
-		settings.Logger.Warn("[WARNING] `{{ metricConfigKey $name }}` should not be enabled: {{ $metric.Warnings.IfEnabled }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" (metricConfigKey $name) "` should not be enabled: " $metric.Warnings.IfEnabled }})
 	}
 	{{- end }}
 	{{- if $metric.Warnings.IfEnabledNotSet }}
 	if !mbc.Metrics.{{ $name.Render }}.enabledSetByUser {
-		settings.Logger.Warn("[WARNING] Please set `enabled` field explicitly for `{{ metricConfigKey $name }}`: {{ $metric.Warnings.IfEnabledNotSet }}")
+		settings.Logger.Warn({{ quote "[WARNING] Please set `enabled` field explicitly for `" (metricConfigKey $name) "`: " $metric.Warnings.IfEnabledNotSet }})
 	}
 	{{- end }}
 	{{- if $metric.Warnings.IfConfigured }}
 	if mbc.Metrics.{{ $name.Render }}.enabledSetByUser {
-		settings.Logger.Warn("[WARNING] `{{ metricConfigKey $name }}` should not be configured: {{ $metric.Warnings.IfConfigured }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" (metricConfigKey $name) "` should not be configured: " $metric.Warnings.IfConfigured }})
 	}
 	{{- end }}
 	{{- end }}
 	{{- range $name, $attr := .ResourceAttributes }}
 	{{- if $attr.Warnings.IfEnabled }}
 	if mbc.ResourceAttributes.{{ $name.Render }}.Enabled {
-		settings.Logger.Warn("[WARNING] `{{ $name }}` should not be enabled: {{ $attr.Warnings.IfEnabled }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be enabled: " $attr.Warnings.IfEnabled }})
 	}
 	{{- end }}
 	{{- if $attr.Warnings.IfEnabledNotSet }}
 	if !mbc.ResourceAttributes.{{ $name.Render }}.enabledSetByUser {
-		settings.Logger.Warn("[WARNING] Please set `enabled` field explicitly for `{{ $name }}`: {{ $attr.Warnings.IfEnabledNotSet }}")
+		settings.Logger.Warn({{ quote "[WARNING] Please set `enabled` field explicitly for `" $name "`: " $attr.Warnings.IfEnabledNotSet }})
 	}
 	{{- end }}
 	{{- if $attr.Warnings.IfConfigured }}
 	if mbc.ResourceAttributes.{{ $name.Render }}.enabledSetByUser || mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude != nil || mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude != nil {
-		settings.Logger.Warn("[WARNING] `{{ $name }}` should not be configured: {{ $attr.Warnings.IfConfigured }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be configured: " $attr.Warnings.IfConfigured }})
 	}
 	{{- end }}
 	{{- end }}
@@ -442,13 +442,13 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
       if mb.metric{{ $name.Render }}.data.Type() != mb.metric{{ $metric.Migration.To.Render }}.data.Type() {
         // Disable legacy metric if legacy and latest have same name but different types
         disable = true
-        settings.Logger.Warn("[WARNING] Legacy metric `{{ metricConfigKey $name }}` disabled: same emitted name as `{{ metricConfigKey $metric.Migration.To }}` with different type; only latest will be emitted")
+        settings.Logger.Warn({{ quote "[WARNING] Legacy metric `" (metricConfigKey $name) "` disabled: same emitted name as `" (metricConfigKey $metric.Migration.To) "` with different type; only latest will be emitted" }})
       }
       if !slices.Equal(MetricsInfo.{{ $name.Render }}.Attributes, MetricsInfo.{{ $metric.Migration.To.Render }}.Attributes) {
         // Disable legacy metric if legacy and latest have same name but different attributes
         // The latest metric will emit both attribute sets during migration
         disable = true
-        settings.Logger.Warn("[WARNING] Legacy metric `{{ metricConfigKey $name }}` disabled: same emitted name as `{{ metricConfigKey $metric.Migration.To }}` with different attributes; only latest will be emitted with combined attributes",
+        settings.Logger.Warn({{ quote "[WARNING] Legacy metric `" (metricConfigKey $name) "` disabled: same emitted name as `" (metricConfigKey $metric.Migration.To) "` with different attributes; only latest will be emitted with combined attributes" }},
           zap.Strings("legacy_attributes", MetricsInfo.{{ $name.Render }}.Attributes),
           zap.Strings("latest_attributes", MetricsInfo.{{ $metric.Migration.To.Render }}.Attributes))
       }
@@ -459,14 +459,14 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
   } else {
     if mb.metric{{ $metric.Migration.To.Render }}.config.Enabled {
       mb.metric{{ $metric.Migration.To.Render }}.config.Enabled = false
-      settings.Logger.Warn("[WARNING] metric `{{ $metric.Migration.To }}` requires feature gate `{{ $metric.Migration.ThroughGates.EnableNew }}` to be enabled, metric has been disabled")
+      settings.Logger.Warn({{ quote "[WARNING] metric `" $metric.Migration.To "` requires feature gate `" $metric.Migration.ThroughGates.EnableNew "` to be enabled, metric has been disabled" }})
     }
   }
   {{- else }}
   {{- /* rename: no wire collision; both names emit during transition. Only gate the v1 metric. */}}
   if !{{ printf "%s" $metric.Migration.ThroughGates.EnableNew | publicVar }}FeatureGate.IsEnabled() && mb.metric{{ $metric.Migration.To.Render }}.config.Enabled {
     mb.metric{{ $metric.Migration.To.Render }}.config.Enabled = false
-    settings.Logger.Warn("[WARNING] metric `{{ $metric.Migration.To }}` requires feature gate `{{ $metric.Migration.ThroughGates.EnableNew }}` to be enabled, metric has been disabled")
+    settings.Logger.Warn({{ quote "[WARNING] metric `" $metric.Migration.To "` requires feature gate `" $metric.Migration.ThroughGates.EnableNew "` to be enabled, metric has been disabled" }})
   }
   {{- end }}
   {{- end }}

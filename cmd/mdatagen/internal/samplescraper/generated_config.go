@@ -132,7 +132,7 @@ func (c *Config) Validate() error {
 	if len(c.JobName) < 1 {
 		err = errors.Join(err, errors.New("job_name must have minimum length of 1"))
 	}
-	if matched, _ := regexp.MatchString(`^[a-zA-Z0-9_.-]+$`, c.JobName); !matched {
+	if matched, _ := regexp.MatchString("^[a-zA-Z0-9_.-]+$", c.JobName); !matched {
 		err = errors.Join(err, errors.New("job_name must match pattern `^[a-zA-Z0-9_.-]+$`"))
 	}
 

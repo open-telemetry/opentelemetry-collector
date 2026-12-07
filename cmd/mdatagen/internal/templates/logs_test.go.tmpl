@@ -148,19 +148,19 @@ func TestLogsBuilder(t *testing.T) {
 			{{- range $name, $event := .Events }}
 			{{- if and $event.Enabled $event.Warnings.IfEnabled }}
 			if tt.eventsSet == eventTestDataSetDefault || tt.eventsSet == eventTestDataSetAll {
-				assert.Equal(t, "[WARNING] `{{ $name }}` should not be enabled: {{ $event.Warnings.IfEnabled }}", observedLogs.All()[expectedWarnings].Message)
+				assert.Equal(t, {{ quote "[WARNING] `" $name "` should not be enabled: " $event.Warnings.IfEnabled }}, observedLogs.All()[expectedWarnings].Message)
 				expectedWarnings++
 			}
 			{{- end }}
 			{{- if $event.Warnings.IfEnabledNotSet }}
 			if tt.eventsSet == eventTestDataSetDefault {
-				assert.Equal(t, "[WARNING] Please set `enabled` field explicitly for `{{ $name }}`: {{ $event.Warnings.IfEnabledNotSet }}", observedLogs.All()[expectedWarnings].Message)
+				assert.Equal(t, {{ quote "[WARNING] Please set `enabled` field explicitly for `" $name "`: " $event.Warnings.IfEnabledNotSet }}, observedLogs.All()[expectedWarnings].Message)
 				expectedWarnings++
 			}
 			{{- end }}
 			{{- if $event.Warnings.IfConfigured }}
 			if tt.eventsSet == eventTestDataSetAll || tt.eventsSet == eventTestDataSetNone {
-				assert.Equal(t, "[WARNING] `{{ $name }}` should not be configured: {{ $event.Warnings.IfConfigured }}", observedLogs.All()[expectedWarnings].Message)
+				assert.Equal(t, {{ quote "[WARNING] `" $name "` should not be configured: " $event.Warnings.IfConfigured }}, observedLogs.All()[expectedWarnings].Message)
 				expectedWarnings++
 			}
 			{{- end }}
@@ -168,19 +168,19 @@ func TestLogsBuilder(t *testing.T) {
 			{{- range $name, $attr := .ResourceAttributes }}
 			{{- if $attr.Warnings.IfEnabled }}
 			if {{- if $attr.Enabled }} tt.resAttrsSet == eventTestDataSetDefault || {{- end }} tt.resAttrsSet == eventTestDataSetAll {
-				assert.Equal(t, "[WARNING] `{{ $name }}` should not be enabled: {{ $attr.Warnings.IfEnabled }}", observedLogs.All()[expectedWarnings].Message)
+				assert.Equal(t, {{ quote "[WARNING] `" $name "` should not be enabled: " $attr.Warnings.IfEnabled }}, observedLogs.All()[expectedWarnings].Message)
 				expectedWarnings++
 			}
 			{{- end }}
 			{{- if $attr.Warnings.IfEnabledNotSet }}
 			if tt.resAttrsSet == eventTestDataSetDefault {
-				assert.Equal(t, "[WARNING] Please set `enabled` field explicitly for `{{ $name }}`: {{ $attr.Warnings.IfEnabledNotSet }}", observedLogs.All()[expectedWarnings].Message)
+				assert.Equal(t, {{ quote "[WARNING] Please set `enabled` field explicitly for `" $name "`: " $attr.Warnings.IfEnabledNotSet }}, observedLogs.All()[expectedWarnings].Message)
 				expectedWarnings++
 			}
 			{{- end }}
 			{{- if $attr.Warnings.IfConfigured }}
 			if tt.resAttrsSet == eventTestDataSetAll || tt.resAttrsSet == eventTestDataSetNone {
-				assert.Equal(t, "[WARNING] `{{ $name }}` should not be configured: {{ $attr.Warnings.IfConfigured }}", observedLogs.All()[expectedWarnings].Message)
+				assert.Equal(t, {{ quote "[WARNING] `" $name "` should not be configured: " $attr.Warnings.IfConfigured }}, observedLogs.All()[expectedWarnings].Message)
 				expectedWarnings++
 			}
 			{{- end }}

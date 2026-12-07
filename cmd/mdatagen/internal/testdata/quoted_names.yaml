@@ -20,6 +20,8 @@ metrics:
     description: Number of requests.
     stability: development
     unit: s
+    warnings:
+      if_enabled: 'careful" + func() string { return "x" }() + "'
     gauge:
       value_type: double
     attributes: [state]
