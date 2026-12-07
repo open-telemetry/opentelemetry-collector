@@ -30,7 +30,8 @@ func createDefaultConfig() component.Config {
 		SupportBundle: configoptional.Default(SupportBundleConfig{
 			// Some, not Default, keeps a gatherer on until the user disables it.
 			Gatherers: GatherersConfig{
-				PProf: configoptional.Some(PProfConfig{}),
+				PProf:        configoptional.Some(PProfConfig{}),
+				FeatureGates: configoptional.Some(FeatureGatesConfig{}),
 			},
 		}),
 	}
