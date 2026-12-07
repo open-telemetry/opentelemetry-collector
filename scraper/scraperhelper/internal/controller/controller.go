@@ -82,6 +82,13 @@ func NewGroupedController[T component.Component](
 		return nil, err
 	}
 
+	// A controller with no groups still runs one scrape loop, so that a caller
+	// that configured no scrapers at all keeps the behaviour it had when the
+	// controller owned a single ticker unconditionally.
+	if len(groups) == 0 {
+		groups = []ScraperGroup[T]{{}}
+	}
+
 	// Keep the caller's slice as-is when there is only one group, which is every
 	// caller that does not use per-scraper intervals.
 	var all []T
@@ -153,7 +160,7 @@ func (sc *Controller[T]) startScraping(ctx context.Context) {
 	// driven together from it instead.
 	if sc.tickerCh != nil {
 		sc.wg.Go(func() {
-			sc.scrapeUntilDone(ctx, sc.Scrapers, sc.tickerCh)
+			sc.scrapeUntilDone(ctx, sc.Scrapers, 0, sc.tickerCh)
 		})
 		return
 	}
@@ -165,24 +172,28 @@ func (sc *Controller[T]) startScraping(ctx context.Context) {
 		}
 		scrapers := g.Scrapers
 		sc.wg.Go(func() {
-			// Created inside the goroutine so that it is stopped by the same
-			// defer that the scrape loop returns through.
-			ticker := time.NewTicker(interval)
-			defer ticker.Stop()
-			sc.scrapeUntilDone(ctx, scrapers, ticker.C)
+			sc.scrapeUntilDone(ctx, scrapers, interval, nil)
 		})
 	}
 }
 
-// scrapeUntilDone scrapes the given scrapers on every tick of tickerCh until
-// the controller is shut down.
-func (sc *Controller[T]) scrapeUntilDone(ctx context.Context, scrapers []T, tickerCh <-chan time.Time) {
+// scrapeUntilDone scrapes the given scrapers on every tick until the controller
+// is shut down. When tickerCh is nil a ticker of the given interval is created,
+// deliberately only after the initial delay has elapsed, so that the delay
+// shifts the whole schedule rather than eating into the first interval.
+func (sc *Controller[T]) scrapeUntilDone(ctx context.Context, scrapers []T, interval time.Duration, tickerCh <-chan time.Time) {
 	if sc.initialDelay > 0 {
 		select {
 		case <-time.After(sc.initialDelay):
 		case <-sc.done:
 			return
 		}
+	}
+
+	if tickerCh == nil {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		tickerCh = ticker.C
 	}
 
 	for {

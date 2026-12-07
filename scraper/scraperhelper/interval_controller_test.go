@@ -17,6 +17,7 @@ import (
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/pdata/plog"
+	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	"go.opentelemetry.io/collector/scraper"
 )
@@ -194,4 +195,82 @@ func TestLogsControllerNonPositiveIntervalUsesControllerInterval(t *testing.T) {
 		assert.ElementsMatch(t, []string{"unset", "negative"}, batch,
 			"a non-positive interval must share the controller's ticker")
 	}
+}
+
+// TestLogsControllerWithNoScrapersStillTicks pins the behaviour of a controller
+// that was given no scrapers at all, which a receiver produces when none of its
+// collections are enabled. Grouping must not turn that into a controller with no
+// scrape loop, because it emitted an (empty) batch per interval before.
+func TestLogsControllerWithNoScrapersStillTicks(t *testing.T) {
+	cfg := NewDefaultControllerConfig()
+	cfg.CollectionInterval = 20 * time.Millisecond
+	cfg.InitialDelay = 0
+
+	rec := &batchRecorder{}
+	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), rec)
+	require.NoError(t, err)
+	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
+	defer func() { require.NoError(t, r.Shutdown(context.Background())) }()
+
+	require.Eventually(t, func() bool {
+		return len(rec.snapshot()) >= 3
+	}, time.Second, 10*time.Millisecond, "a controller with no scrapers should still scrape on its interval")
+}
+
+// countingMetricsScraper records how often it is scraped.
+type countingMetricsScraper struct {
+	mu sync.Mutex
+	n  int
+}
+
+func (c *countingMetricsScraper) scrape(context.Context) (pmetric.Metrics, error) {
+	c.mu.Lock()
+	c.n++
+	c.mu.Unlock()
+	return pmetric.NewMetrics(), nil
+}
+
+func (c *countingMetricsScraper) count() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.n
+}
+
+func newCountingMetricsOption(t *testing.T, c *countingMetricsScraper, interval time.Duration) ControllerOption {
+	t.Helper()
+	s, err := scraper.NewMetrics(c.scrape)
+	require.NoError(t, err)
+	f := scraper.NewFactory(component.MustNewType("nop"), nil,
+		scraper.WithMetrics(func(context.Context, scraper.Settings, component.Config) (scraper.Metrics, error) {
+			return s, nil
+		}, component.StabilityLevelAlpha))
+	return AddFactoryWithConfigAndInterval(f, nil, interval)
+}
+
+// The metrics controller groups by interval through the same path as the logs
+// controller, so a metrics scraper given its own interval must also be scraped
+// on it rather than on the controller's.
+func TestMetricsControllerScrapesOnPerScraperInterval(t *testing.T) {
+	fast := &countingMetricsScraper{}
+	slow := &countingMetricsScraper{}
+
+	cfg := NewDefaultControllerConfig()
+	cfg.CollectionInterval = time.Hour
+	cfg.InitialDelay = 0
+
+	r, err := NewMetricsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), consumertest.NewNop(),
+		newCountingMetricsOption(t, fast, 10*time.Millisecond),
+		newCountingMetricsOption(t, slow, 500*time.Millisecond),
+	)
+	require.NoError(t, err)
+	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
+	defer func() { require.NoError(t, r.Shutdown(context.Background())) }()
+
+	require.Eventually(t, func() bool {
+		return fast.count() >= 10
+	}, time.Second, 5*time.Millisecond, "the 10ms scraper should run repeatedly despite the 1h controller interval")
+
+	// The slow scraper shares the controller but not the ticker, so it must lag
+	// far behind rather than keep pace with the fast one.
+	assert.Less(t, slow.count(), fast.count())
 }
