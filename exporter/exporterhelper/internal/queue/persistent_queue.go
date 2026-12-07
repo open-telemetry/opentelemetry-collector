@@ -30,7 +30,10 @@ const (
 	metadataKey = "qmv0"
 )
 
-var errValueNotSet = errors.New("value not set")
+var (
+	errValueNotSet  = errors.New("value not set")
+	errQueueStopped = errors.New("sending queue is stopped")
+)
 
 var indexDonePool = sync.Pool{
 	New: func() any {
@@ -194,6 +197,8 @@ func (pq *persistentQueue[T]) Shutdown(ctx context.Context) error {
 	// Mark this queue as stopped, so consumer don't start any more work.
 	pq.stopped = true
 	pq.hasMoreElements.Broadcast()
+	// Wake up producers blocked on overflow, so they see the queue is stopped instead of waiting forever.
+	pq.hasMoreSpace.Broadcast()
 	return pq.unrefClient(ctx)
 }
 
@@ -209,15 +214,24 @@ func (pq *persistentQueue[T]) unrefClient(ctx context.Context) error {
 
 // Offer inserts the specified element into this queue if it is possible to do so immediately
 // without violating capacity restrictions. If success returns no error.
-// It returns ErrQueueIsFull if no space is currently available.
+// It returns ErrQueueIsFull if no space is currently available, or errSizeTooLarge if the element
+// is larger than the queue capacity and could therefore never be added.
 func (pq *persistentQueue[T]) Offer(ctx context.Context, req T) error {
 	pq.mu.Lock()
 	defer pq.mu.Unlock()
 
 	size := pq.activeSizer.Sizeof(req)
+	// An element larger than the capacity can never be added, so reject it instead of waiting forever.
+	if size > pq.capacity {
+		return errSizeTooLarge
+	}
 	for pq.internalSize()+size > pq.capacity {
 		if !pq.blockOnOverflow {
 			return ErrQueueIsFull
+		}
+		// No space is freed once the queue is stopped, so waiting would never end.
+		if pq.stopped {
+			return errQueueStopped
 		}
 		if err := pq.hasMoreSpace.Wait(ctx); err != nil {
 			return err

@@ -42,6 +42,14 @@ func (c *cond) Signal() {
 	}
 }
 
+// Broadcast wakes all goroutines waiting on c.
+// It requires for the caller to hold c.L during the call.
+func (c *cond) Broadcast() {
+	for c.waiting > 0 {
+		c.Signal()
+	}
+}
+
 // Wait atomically unlocks c.L and suspends execution of the calling goroutine. After later resuming execution, Wait locks c.L before returning.
 func (c *cond) Wait(ctx context.Context) error {
 	c.waiting++
