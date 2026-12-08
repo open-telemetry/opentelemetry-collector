@@ -227,7 +227,7 @@ do
 done
 
 test_init init
-test_init init-from-config --from-config "${PWD}/test/init-from-config.yaml"
+test_init init-from-config --from-config "${PWD}/test/init-from-config.yaml" --copy-config
 
 if [[ "$failed" == "true" ]]; then
     exit 1
