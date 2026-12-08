@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"go.opentelemetry.io/collector/featuregate"
 )
