@@ -75,11 +75,8 @@ func TestResolveNoComponents(t *testing.T) {
 		t.Fatal("versions must not be looked up without components")
 		return Versions{}, nil
 	}}
-	got, err := r.Resolve(t.Context(), []byte("service: {}"))
-	require.NoError(t, err)
-	assert.Equal(t, "v0.162.0", got.Release)
-	assert.Empty(t, got.Resolved)
-	assert.Empty(t, got.Unresolved)
+	_, err := r.Resolve(t.Context(), []byte("service: {}"))
+	require.ErrorContains(t, err, "does not reference any component")
 	assert.Empty(t, proxy.calls)
 }
 

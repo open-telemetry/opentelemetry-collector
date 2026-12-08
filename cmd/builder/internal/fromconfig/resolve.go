@@ -5,6 +5,7 @@ package fromconfig // import "go.opentelemetry.io/collector/cmd/builder/internal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 )
 
@@ -50,13 +51,14 @@ type Resolver struct {
 
 // Resolve matches the components referenced by the configuration to modules.
 // Components that cannot be matched are reported in the result, not as an error.
+// A configuration without any component is an error.
 func (r *Resolver) Resolve(ctx context.Context, config []byte) (Result, error) {
 	components, err := ParseComponents(config)
 	if err != nil {
 		return Result{}, err
 	}
 	if len(components) == 0 {
-		return Result{Release: r.Release}, nil
+		return Result{}, errors.New("the configuration does not reference any component")
 	}
 
 	list, versionsOf := r.List, r.Versions
