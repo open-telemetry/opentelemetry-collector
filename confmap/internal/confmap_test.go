@@ -1419,3 +1419,22 @@ func TestUnmarshalWithForceUnmarshaler(t *testing.T) {
 	assert.Equal(t, "test_value", out.inner.Value)
 	assert.True(t, out.inner.unmarshaled)
 }
+
+func TestMergeAppendNonListDest(t *testing.T) {
+	tests := []struct {
+		name     string
+		dest     any
+		expected []any
+	}{
+		{name: "nil dest", dest: nil, expected: []any{"a"}},
+		{name: "string dest", dest: "b", expected: []any{"a"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			left := NewFromStringMap(map[string]any{"service": map[string]any{"extensions": tc.dest}})
+			right := NewFromStringMap(map[string]any{"service": map[string]any{"extensions": []any{"a"}}})
+			require.NotPanics(t, func() { require.NoError(t, left.mergeAppend(right)) })
+			assert.Equal(t, map[string]any{"service": map[string]any{"extensions": tc.expected}}, left.ToStringMap())
+		})
+	}
+}
