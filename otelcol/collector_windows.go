@@ -54,26 +54,42 @@ func (s *windowsService) Execute(args []string, requests <-chan svc.ChangeReques
 	}
 	changes <- svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
 
-	for req := range requests {
-		switch req.Cmd {
-		case svc.Interrogate:
-			changes <- req.CurrentStatus
-
-		case svc.Stop, svc.Shutdown:
-			changes <- svc.Status{State: svc.StopPending}
-			if err = s.stop(colErrorChannel); err != nil {
-				_ = elog.Error(3, fmt.Sprintf("errors occurred while shutting down the service: %v", err))
-			}
+	for {
+		select {
+		case err = <-colErrorChannel:
 			changes <- svc.Status{State: svc.Stopped}
-			return false, 0
+			if err == nil {
+				_ = elog.Warning(2, "collector stopped unexpectedly")
+				return false, 0
+			}
+			_ = elog.Error(3, fmt.Sprintf("collector terminated unexpectedly: %v", err))
+			return false, 1064 // 1064: ERROR_EXCEPTION_IN_SERVICE
 
-		default:
-			_ = elog.Error(3, fmt.Sprintf("unexpected service control request #%d", req.Cmd))
-			return false, 1052 // 1052: ERROR_INVALID_SERVICE_CONTROL
+		case req, ok := <-requests:
+			if !ok {
+				return false, 0
+			}
+			switch req.Cmd {
+			case svc.Interrogate:
+				changes <- req.CurrentStatus
+
+			case svc.Stop, svc.Shutdown:
+				changes <- svc.Status{State: svc.StopPending}
+				if err = s.stop(colErrorChannel); err != nil {
+					_ = elog.Error(3, fmt.Sprintf("errors occurred while shutting down the service: %v", err))
+				}
+				changes <- svc.Status{State: svc.Stopped}
+				if err != nil {
+					return false, 1064 // 1064: ERROR_EXCEPTION_IN_SERVICE
+				}
+				return false, 0
+
+			default:
+				_ = elog.Error(3, fmt.Sprintf("unexpected service control request #%d", req.Cmd))
+				return false, 1052 // 1052: ERROR_INVALID_SERVICE_CONTROL
+			}
 		}
 	}
-
-	return false, 0
 }
 
 func (s *windowsService) start(elog *eventlog.Log, colErrorChannel chan error) error {
