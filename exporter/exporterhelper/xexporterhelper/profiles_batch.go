@@ -121,7 +121,12 @@ func extractProfiles(srcProfiles pprofile.Profiles, capacity int, sz sizer.Profi
 		srcRP.MoveTo(destProfiles.ResourceProfiles().AppendEmpty())
 		return true
 	})
-	return destProfiles, removedSize
+	// Keep only the dictionary entries the batch references.
+	pruned := pprofile.NewProfiles()
+	if err := destProfiles.MergeTo(pruned); err != nil {
+		return destProfiles, removedSize
+	}
+	return pruned, removedSize
 }
 
 // extractResourceProfiles extracts profiles and returns a new resource profiles with the specified number of profiles.

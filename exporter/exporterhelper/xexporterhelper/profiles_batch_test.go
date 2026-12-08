@@ -133,7 +133,11 @@ func TestMergeSplitProfiles(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, res, len(tt.expected))
 			for i, r := range res {
-				assert.Equal(t, tt.expected[i].(*profilesRequest).pd, r.(*profilesRequest).pd)
+				want := tt.expected[i].(*profilesRequest).pd
+				if i < len(res)-1 {
+					want = pruneDictionary(t, want)
+				}
+				assert.Equal(t, want, r.(*profilesRequest).pd)
 			}
 		})
 	}
@@ -637,4 +641,35 @@ func TestExtractProfilesDictionaryExceedsCapacity(t *testing.T) {
 	assert.Zero(t, removedSize)
 	assert.Zero(t, dest.ResourceProfiles().Len())
 	assert.Equal(t, 2, pd.SampleCount(), "the source must be left untouched")
+}
+
+// pruneDictionary returns a copy of pd that keeps only the dictionary entries it references.
+func pruneDictionary(t *testing.T, pd pprofile.Profiles) pprofile.Profiles {
+	cp := pprofile.NewProfiles()
+	pd.Dictionary().CopyTo(cp.Dictionary())
+	pd.ResourceProfiles().CopyTo(cp.ResourceProfiles())
+	pruned := pprofile.NewProfiles()
+	require.NoError(t, cp.MergeTo(pruned))
+	return pruned
+}
+
+func TestMergeSplitProfilesBatchesDropUnreferencedDictionary(t *testing.T) {
+	// Every batch cut from the source must carry only the dictionary entries it references.
+	const maxSize = 300
+	pd := pprofile.NewProfiles()
+	addDictionaryStrings(pd, 5, 20)
+	ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+	for range 12 {
+		addProfile(ps, strings.Repeat("v", 40))
+	}
+	total := pd.Dictionary().StringTable().Len()
+
+	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
+	require.NoError(t, err)
+	require.Greater(t, len(res), 1)
+	for _, r := range res[:len(res)-1] {
+		pr := r.(*profilesRequest)
+		assert.Less(t, pr.pd.Dictionary().StringTable().Len(), total, "batch must not carry unreferenced strings")
+		assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), maxSize)
+	}
 }
