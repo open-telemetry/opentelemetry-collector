@@ -1,9062 +1,8 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796690022722,
+  "lastUpdate": 1796693610070,
   "repoUrl": "https://github.com/open-telemetry/opentelemetry-collector",
   "entries": {
     "Benchmark": [
-      {
-        "commit": {
-          "author": {
-            "email": "yashraj.dns@gmail.com",
-            "name": "Yash Verma",
-            "username": "yashdotrv"
-          },
-          "committer": {
-            "email": "noreply@github.com",
-            "name": "GitHub",
-            "username": "web-flow"
-          },
-          "distinct": true,
-          "id": "267bd0aeb72e43887002ee41ac807e02421efe90",
-          "message": "[chore] [processor/memorylimiter] document min_gc_interval_when_* settings in readme (#16440)\n\n#### Description\n\ndocuments `min_gc_interval_when_soft_limited` and\n`min_gc_interval_when_hard_limited` in\n`processor/memorylimiterprocessor/README.md`:\n- `min_gc_interval_when_soft_limited` (default 10s), explaining its\nbehavior in soft-limited mode and relationship to\n`min_gc_interval_when_hard_limited`(default 0s), explaining its behavior\nin hard-limited mode.\n\n#### Link to tracking issue\n\nfixes #16355\n\n#### Testing\n\ndocumentation-only change. Verified markdown formatting and syntax.\n\n#### Documentation\n\nupdated `processor/memorylimiterprocessor/README.md`.\n\n#### Authorship\n\n- [x] I, a human, wrote this pull request description myself.\n\nSigned-off-by: Yash Verma <yashraj.dns@gmail.com>",
-          "timestamp": "2026-11-18T10:12:30Z",
-          "tree_id": "bc04b3af6bcdccc19c77d1869771d53cc9df5314",
-          "url": "https://github.com/open-telemetry/opentelemetry-collector/commit/267bd0aeb72e43887002ee41ac807e02421efe90"
-        },
-        "date": 1795002839066,
-        "tool": "go",
-        "benches": [
-          {
-            "name": "BenchmarkRecordDataPoint_N150",
-            "value": 89564,
-            "unit": "ns/op\t   73503 B/op\t    1386 allocs/op",
-            "extra": "14050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N150 - ns/op",
-            "value": 89564,
-            "unit": "ns/op",
-            "extra": "14050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N150 - B/op",
-            "value": 73503,
-            "unit": "B/op",
-            "extra": "14050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N150 - allocs/op",
-            "value": 1386,
-            "unit": "allocs/op",
-            "extra": "14050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N200",
-            "value": 112528,
-            "unit": "ns/op\t   91911 B/op\t    1836 allocs/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N200 - ns/op",
-            "value": 112528,
-            "unit": "ns/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N200 - B/op",
-            "value": 91911,
-            "unit": "B/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N200 - allocs/op",
-            "value": 1836,
-            "unit": "allocs/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1",
-            "value": 775.4,
-            "unit": "ns/op\t     744 B/op\t      18 allocs/op",
-            "extra": "1484457 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1 - ns/op",
-            "value": 775.4,
-            "unit": "ns/op",
-            "extra": "1484457 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1 - B/op",
-            "value": 744,
-            "unit": "B/op",
-            "extra": "1484457 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1 - allocs/op",
-            "value": 18,
-            "unit": "allocs/op",
-            "extra": "1484457 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N30",
-            "value": 17901,
-            "unit": "ns/op\t   14534 B/op\t     296 allocs/op",
-            "extra": "66964 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N30 - ns/op",
-            "value": 17901,
-            "unit": "ns/op",
-            "extra": "66964 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N30 - B/op",
-            "value": 14534,
-            "unit": "B/op",
-            "extra": "66964 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N30 - allocs/op",
-            "value": 296,
-            "unit": "allocs/op",
-            "extra": "66964 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N40",
-            "value": 23326,
-            "unit": "ns/op\t   19240 B/op\t     388 allocs/op",
-            "extra": "51172 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N40 - ns/op",
-            "value": 23326,
-            "unit": "ns/op",
-            "extra": "51172 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N40 - B/op",
-            "value": 19240,
-            "unit": "B/op",
-            "extra": "51172 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N40 - allocs/op",
-            "value": 388,
-            "unit": "allocs/op",
-            "extra": "51172 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N50",
-            "value": 30309,
-            "unit": "ns/op\t   22921 B/op\t     478 allocs/op",
-            "extra": "41588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N50 - ns/op",
-            "value": 30309,
-            "unit": "ns/op",
-            "extra": "41588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N50 - B/op",
-            "value": 22921,
-            "unit": "B/op",
-            "extra": "41588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N50 - allocs/op",
-            "value": 478,
-            "unit": "allocs/op",
-            "extra": "41588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N500",
-            "value": 286144,
-            "unit": "ns/op\t  239303 B/op\t    4542 allocs/op",
-            "extra": "4262 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N500 - ns/op",
-            "value": 286144,
-            "unit": "ns/op",
-            "extra": "4262 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N500 - B/op",
-            "value": 239303,
-            "unit": "B/op",
-            "extra": "4262 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N500 - allocs/op",
-            "value": 4542,
-            "unit": "allocs/op",
-            "extra": "4262 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1000",
-            "value": 574145,
-            "unit": "ns/op\t  485580 B/op\t    9050 allocs/op",
-            "extra": "2023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1000 - ns/op",
-            "value": 574145,
-            "unit": "ns/op",
-            "extra": "2023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1000 - B/op",
-            "value": 485580,
-            "unit": "B/op",
-            "extra": "2023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N1000 - allocs/op",
-            "value": 9050,
-            "unit": "allocs/op",
-            "extra": "2023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N2",
-            "value": 1333,
-            "unit": "ns/op\t    1144 B/op\t      29 allocs/op",
-            "extra": "846004 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N2 - ns/op",
-            "value": 1333,
-            "unit": "ns/op",
-            "extra": "846004 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N2 - B/op",
-            "value": 1144,
-            "unit": "B/op",
-            "extra": "846004 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N2 - allocs/op",
-            "value": 29,
-            "unit": "allocs/op",
-            "extra": "846004 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N10",
-            "value": 6015,
-            "unit": "ns/op\t    4865 B/op\t     110 allocs/op",
-            "extra": "193506 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N10 - ns/op",
-            "value": 6015,
-            "unit": "ns/op",
-            "extra": "193506 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N10 - B/op",
-            "value": 4865,
-            "unit": "B/op",
-            "extra": "193506 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N10 - allocs/op",
-            "value": 110,
-            "unit": "allocs/op",
-            "extra": "193506 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N80",
-            "value": 45748,
-            "unit": "ns/op\t   38480 B/op\t     752 allocs/op",
-            "extra": "24559 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N80 - ns/op",
-            "value": 45748,
-            "unit": "ns/op",
-            "extra": "24559 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N80 - B/op",
-            "value": 38480,
-            "unit": "B/op",
-            "extra": "24559 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N80 - allocs/op",
-            "value": 752,
-            "unit": "allocs/op",
-            "extra": "24559 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N100",
-            "value": 55844,
-            "unit": "ns/op\t   45842 B/op\t     932 allocs/op",
-            "extra": "21489 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N100 - ns/op",
-            "value": 55844,
-            "unit": "ns/op",
-            "extra": "21489 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N100 - B/op",
-            "value": 45842,
-            "unit": "B/op",
-            "extra": "21489 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRecordDataPoint_N100 - allocs/op",
-            "value": 932,
-            "unit": "allocs/op",
-            "extra": "21489 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles",
-            "value": 91361502,
-            "unit": "ns/op\t59477022 B/op\t 1190840 allocs/op",
-            "extra": "12 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles - ns/op",
-            "value": 91361502,
-            "unit": "ns/op",
-            "extra": "12 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles - B/op",
-            "value": 59477022,
-            "unit": "B/op",
-            "extra": "12 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles - allocs/op",
-            "value": 1190840,
-            "unit": "allocs/op",
-            "extra": "12 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles",
-            "value": 4723753200,
-            "unit": "ns/op\t4235478568 B/op\t110212261 allocs/op",
-            "extra": "1 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles - ns/op",
-            "value": 4723753200,
-            "unit": "ns/op",
-            "extra": "1 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles - B/op",
-            "value": 4235478568,
-            "unit": "B/op",
-            "extra": "1 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles - allocs/op",
-            "value": 110212261,
-            "unit": "allocs/op",
-            "extra": "1 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit",
-            "value": 117817168,
-            "unit": "ns/op\t96005278 B/op\t 2101751 allocs/op",
-            "extra": "9 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit - ns/op",
-            "value": 117817168,
-            "unit": "ns/op",
-            "extra": "9 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit - B/op",
-            "value": 96005278,
-            "unit": "B/op",
-            "extra": "9 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit - allocs/op",
-            "value": 2101751,
-            "unit": "allocs/op",
-            "extra": "9 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMemoryQueueWaitForResult",
-            "value": 101152,
-            "unit": "ns/op\t    6401 B/op\t     100 allocs/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMemoryQueueWaitForResult - ns/op",
-            "value": 101152,
-            "unit": "ns/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMemoryQueueWaitForResult - B/op",
-            "value": 6401,
-            "unit": "B/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMemoryQueueWaitForResult - allocs/op",
-            "value": 100,
-            "unit": "allocs/op",
-            "extra": "10000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkPersistentQueue",
-            "value": 213766,
-            "unit": "ns/op\t   98316 B/op\t    3131 allocs/op",
-            "extra": "5647 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkPersistentQueue - ns/op",
-            "value": 213766,
-            "unit": "ns/op",
-            "extra": "5647 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkPersistentQueue - B/op",
-            "value": 98316,
-            "unit": "B/op",
-            "extra": "5647 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkPersistentQueue - allocs/op",
-            "value": 3131,
-            "unit": "allocs/op",
-            "extra": "5647 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4",
-            "value": 216.2,
-            "unit": "ns/op\t      96 B/op\t       5 allocs/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - ns/op",
-            "value": 216.2,
-            "unit": "ns/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - B/op",
-            "value": 96,
-            "unit": "B/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - allocs/op",
-            "value": 5,
-            "unit": "allocs/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0",
-            "value": 8.959,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - ns/op",
-            "value": 8.959,
-            "unit": "ns/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1",
-            "value": 78.19,
-            "unit": "ns/op\t      24 B/op\t       2 allocs/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - ns/op",
-            "value": 78.19,
-            "unit": "ns/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - B/op",
-            "value": 24,
-            "unit": "B/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - allocs/op",
-            "value": 2,
-            "unit": "allocs/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2",
-            "value": 121,
-            "unit": "ns/op\t      48 B/op\t       3 allocs/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - ns/op",
-            "value": 121,
-            "unit": "ns/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - B/op",
-            "value": 48,
-            "unit": "B/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3",
-            "value": 170.1,
-            "unit": "ns/op\t      72 B/op\t       4 allocs/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - ns/op",
-            "value": 170.1,
-            "unit": "ns/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - B/op",
-            "value": 72,
-            "unit": "B/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4",
-            "value": 216.2,
-            "unit": "ns/op\t      96 B/op\t       5 allocs/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - ns/op",
-            "value": 216.2,
-            "unit": "ns/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - B/op",
-            "value": 96,
-            "unit": "B/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - allocs/op",
-            "value": 5,
-            "unit": "allocs/op",
-            "extra": "5475283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0",
-            "value": 8.959,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - ns/op",
-            "value": 8.959,
-            "unit": "ns/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "133768227 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1",
-            "value": 78.19,
-            "unit": "ns/op\t      24 B/op\t       2 allocs/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - ns/op",
-            "value": 78.19,
-            "unit": "ns/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - B/op",
-            "value": 24,
-            "unit": "B/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - allocs/op",
-            "value": 2,
-            "unit": "allocs/op",
-            "extra": "16229024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2",
-            "value": 121,
-            "unit": "ns/op\t      48 B/op\t       3 allocs/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - ns/op",
-            "value": 121,
-            "unit": "ns/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - B/op",
-            "value": 48,
-            "unit": "B/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "9929367 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3",
-            "value": 170.1,
-            "unit": "ns/op\t      72 B/op\t       4 allocs/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - ns/op",
-            "value": 170.1,
-            "unit": "ns/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - B/op",
-            "value": 72,
-            "unit": "B/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "7100551 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary",
-            "value": 4943,
-            "unit": "ns/op\t    3473 B/op\t      62 allocs/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary - ns/op",
-            "value": 4943,
-            "unit": "ns/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary - B/op",
-            "value": 3473,
-            "unit": "B/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary - allocs/op",
-            "value": 62,
-            "unit": "allocs/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3",
-            "value": 7063,
-            "unit": "ns/op\t    4194 B/op\t      70 allocs/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - ns/op",
-            "value": 7063,
-            "unit": "ns/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - B/op",
-            "value": 4194,
-            "unit": "B/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - allocs/op",
-            "value": 70,
-            "unit": "allocs/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3",
-            "value": 10926,
-            "unit": "ns/op\t    7354 B/op\t     122 allocs/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3 - ns/op",
-            "value": 10926,
-            "unit": "ns/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3 - B/op",
-            "value": 7354,
-            "unit": "B/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3 - allocs/op",
-            "value": 122,
-            "unit": "allocs/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max",
-            "value": 41960212,
-            "unit": "ns/op\t175289544 B/op\t   36848 allocs/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - ns/op",
-            "value": 41960212,
-            "unit": "ns/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - B/op",
-            "value": 175289544,
-            "unit": "B/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - allocs/op",
-            "value": 36848,
-            "unit": "allocs/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max",
-            "value": 66450,
-            "unit": "ns/op\t  264569 B/op\t      46 allocs/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max - ns/op",
-            "value": 66450,
-            "unit": "ns/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max - B/op",
-            "value": 264569,
-            "unit": "B/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max - allocs/op",
-            "value": 46,
-            "unit": "allocs/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary",
-            "value": 3513,
-            "unit": "ns/op\t    2281 B/op\t      42 allocs/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - ns/op",
-            "value": 3513,
-            "unit": "ns/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - B/op",
-            "value": 2281,
-            "unit": "B/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - allocs/op",
-            "value": 42,
-            "unit": "allocs/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary",
-            "value": 4943,
-            "unit": "ns/op\t    3473 B/op\t      62 allocs/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary - ns/op",
-            "value": 4943,
-            "unit": "ns/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary - B/op",
-            "value": 3473,
-            "unit": "B/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/ordinary - allocs/op",
-            "value": 62,
-            "unit": "allocs/op",
-            "extra": "247411 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3",
-            "value": 7063,
-            "unit": "ns/op\t    4194 B/op\t      70 allocs/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - ns/op",
-            "value": 7063,
-            "unit": "ns/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - B/op",
-            "value": 4194,
-            "unit": "B/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - allocs/op",
-            "value": 70,
-            "unit": "allocs/op",
-            "extra": "189924 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3",
-            "value": 10926,
-            "unit": "ns/op\t    7354 B/op\t     122 allocs/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3 - ns/op",
-            "value": 10926,
-            "unit": "ns/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3 - B/op",
-            "value": 7354,
-            "unit": "B/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_3 - allocs/op",
-            "value": 122,
-            "unit": "allocs/op",
-            "extra": "107755 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max",
-            "value": 41960212,
-            "unit": "ns/op\t175289544 B/op\t   36848 allocs/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - ns/op",
-            "value": 41960212,
-            "unit": "ns/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - B/op",
-            "value": 175289544,
-            "unit": "B/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - allocs/op",
-            "value": 36848,
-            "unit": "allocs/op",
-            "extra": "24 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max",
-            "value": 66450,
-            "unit": "ns/op\t  264569 B/op\t      46 allocs/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max - ns/op",
-            "value": 66450,
-            "unit": "ns/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max - B/op",
-            "value": 264569,
-            "unit": "B/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/new/nested_max - allocs/op",
-            "value": 46,
-            "unit": "allocs/op",
-            "extra": "20491 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary",
-            "value": 3513,
-            "unit": "ns/op\t    2281 B/op\t      42 allocs/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - ns/op",
-            "value": 3513,
-            "unit": "ns/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - B/op",
-            "value": 2281,
-            "unit": "B/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - allocs/op",
-            "value": 42,
-            "unit": "allocs/op",
-            "extra": "334929 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTraceSizeBytes",
-            "value": 214395,
-            "unit": "ns/op",
-            "extra": "5478 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTraceSizeSpanCount",
-            "value": 5.622,
-            "unit": "ns/op",
-            "extra": "219975870 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192",
-            "value": 6108,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - ns/op",
-            "value": 6108,
-            "unit": "ns/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192",
-            "value": 5908,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - ns/op",
-            "value": 5908,
-            "unit": "ns/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64",
-            "value": 5482,
-            "unit": "ns/op\t    1008 B/op\t      33 allocs/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - ns/op",
-            "value": 5482,
-            "unit": "ns/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - B/op",
-            "value": 1008,
-            "unit": "B/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - allocs/op",
-            "value": 33,
-            "unit": "allocs/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192",
-            "value": 5411,
-            "unit": "ns/op\t    1009 B/op\t      33 allocs/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - ns/op",
-            "value": 5411,
-            "unit": "ns/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - B/op",
-            "value": 1009,
-            "unit": "B/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - allocs/op",
-            "value": 33,
-            "unit": "allocs/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64",
-            "value": 1744,
-            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - ns/op",
-            "value": 1744,
-            "unit": "ns/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - B/op",
-            "value": 336,
-            "unit": "B/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - allocs/op",
-            "value": 11,
-            "unit": "allocs/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192",
-            "value": 1774,
-            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - ns/op",
-            "value": 1774,
-            "unit": "ns/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - B/op",
-            "value": 336,
-            "unit": "B/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - allocs/op",
-            "value": 11,
-            "unit": "allocs/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64",
-            "value": 5745,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - ns/op",
-            "value": 5745,
-            "unit": "ns/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192",
-            "value": 6108,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - ns/op",
-            "value": 6108,
-            "unit": "ns/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "238854 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64",
-            "value": 5757,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - ns/op",
-            "value": 5757,
-            "unit": "ns/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192",
-            "value": 5908,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - ns/op",
-            "value": 5908,
-            "unit": "ns/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "193161 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64",
-            "value": 5482,
-            "unit": "ns/op\t    1008 B/op\t      33 allocs/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - ns/op",
-            "value": 5482,
-            "unit": "ns/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - B/op",
-            "value": 1008,
-            "unit": "B/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - allocs/op",
-            "value": 33,
-            "unit": "allocs/op",
-            "extra": "235376 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192",
-            "value": 5411,
-            "unit": "ns/op\t    1009 B/op\t      33 allocs/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - ns/op",
-            "value": 5411,
-            "unit": "ns/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - B/op",
-            "value": 1009,
-            "unit": "B/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - allocs/op",
-            "value": 33,
-            "unit": "allocs/op",
-            "extra": "224416 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64",
-            "value": 14931,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - ns/op",
-            "value": 14931,
-            "unit": "ns/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192",
-            "value": 15182,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - ns/op",
-            "value": 15182,
-            "unit": "ns/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64",
-            "value": 14998,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - ns/op",
-            "value": 14998,
-            "unit": "ns/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192",
-            "value": 15378,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - ns/op",
-            "value": 15378,
-            "unit": "ns/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64",
-            "value": 1744,
-            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - ns/op",
-            "value": 1744,
-            "unit": "ns/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - B/op",
-            "value": 336,
-            "unit": "B/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - allocs/op",
-            "value": 11,
-            "unit": "allocs/op",
-            "extra": "664716 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64",
-            "value": 5757,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - ns/op",
-            "value": 5757,
-            "unit": "ns/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "209640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64",
-            "value": 14931,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - ns/op",
-            "value": 14931,
-            "unit": "ns/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "76213 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192",
-            "value": 15182,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - ns/op",
-            "value": 15182,
-            "unit": "ns/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "79039 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64",
-            "value": 14998,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - ns/op",
-            "value": 14998,
-            "unit": "ns/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "79808 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192",
-            "value": 15378,
-            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - ns/op",
-            "value": 15378,
-            "unit": "ns/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - B/op",
-            "value": 1369,
-            "unit": "B/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - allocs/op",
-            "value": 45,
-            "unit": "allocs/op",
-            "extra": "76372 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192",
-            "value": 1774,
-            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - ns/op",
-            "value": 1774,
-            "unit": "ns/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - B/op",
-            "value": 336,
-            "unit": "B/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - allocs/op",
-            "value": 11,
-            "unit": "allocs/op",
-            "extra": "646024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64",
-            "value": 5745,
-            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - ns/op",
-            "value": 5745,
-            "unit": "ns/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - allocs/op",
-            "value": 15,
-            "unit": "allocs/op",
-            "extra": "190594 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info",
-            "value": 3337,
-            "unit": "ns/op\t    1440 B/op\t      34 allocs/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - ns/op",
-            "value": 3337,
-            "unit": "ns/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - B/op",
-            "value": 1440,
-            "unit": "B/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - allocs/op",
-            "value": 34,
-            "unit": "allocs/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3",
-            "value": 12921,
-            "unit": "ns/op\t    6452 B/op\t     126 allocs/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - ns/op",
-            "value": 12921,
-            "unit": "ns/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - B/op",
-            "value": 6452,
-            "unit": "B/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - allocs/op",
-            "value": 126,
-            "unit": "allocs/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max",
-            "value": 37927256,
-            "unit": "ns/op\t175121841 B/op\t   36875 allocs/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - ns/op",
-            "value": 37927256,
-            "unit": "ns/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - B/op",
-            "value": 175121841,
-            "unit": "B/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - allocs/op",
-            "value": 36875,
-            "unit": "allocs/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max",
-            "value": 31676,
-            "unit": "ns/op\t  133711 B/op\t      55 allocs/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - ns/op",
-            "value": 31676,
-            "unit": "ns/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - B/op",
-            "value": 133711,
-            "unit": "B/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - allocs/op",
-            "value": 55,
-            "unit": "allocs/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info",
-            "value": 1064,
-            "unit": "ns/op\t     456 B/op\t      10 allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - ns/op",
-            "value": 1064,
-            "unit": "ns/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - allocs/op",
-            "value": 10,
-            "unit": "allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary",
-            "value": 1653,
-            "unit": "ns/op\t     792 B/op\t      16 allocs/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - ns/op",
-            "value": 1653,
-            "unit": "ns/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - B/op",
-            "value": 792,
-            "unit": "B/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - allocs/op",
-            "value": 16,
-            "unit": "allocs/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary",
-            "value": 6320,
-            "unit": "ns/op\t    3026 B/op\t      66 allocs/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - ns/op",
-            "value": 6320,
-            "unit": "ns/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - B/op",
-            "value": 3026,
-            "unit": "B/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - allocs/op",
-            "value": 66,
-            "unit": "allocs/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3",
-            "value": 4777,
-            "unit": "ns/op\t    2600 B/op\t      48 allocs/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - ns/op",
-            "value": 4777,
-            "unit": "ns/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - B/op",
-            "value": 2600,
-            "unit": "B/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - allocs/op",
-            "value": 48,
-            "unit": "allocs/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max",
-            "value": 50612,
-            "unit": "ns/op\t  262435 B/op\t       8 allocs/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - ns/op",
-            "value": 50612,
-            "unit": "ns/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - B/op",
-            "value": 262435,
-            "unit": "B/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max",
-            "value": 25749,
-            "unit": "ns/op\t  132144 B/op\t      23 allocs/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - ns/op",
-            "value": 25749,
-            "unit": "ns/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - B/op",
-            "value": 132144,
-            "unit": "B/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - allocs/op",
-            "value": 23,
-            "unit": "allocs/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info",
-            "value": 2964,
-            "unit": "ns/op\t    1240 B/op\t      29 allocs/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - ns/op",
-            "value": 2964,
-            "unit": "ns/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - B/op",
-            "value": 1240,
-            "unit": "B/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - allocs/op",
-            "value": 29,
-            "unit": "allocs/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3",
-            "value": 9209,
-            "unit": "ns/op\t    4563 B/op\t      86 allocs/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - ns/op",
-            "value": 9209,
-            "unit": "ns/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - B/op",
-            "value": 4563,
-            "unit": "B/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - allocs/op",
-            "value": 86,
-            "unit": "allocs/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info",
-            "value": 705.3,
-            "unit": "ns/op\t     256 B/op\t       5 allocs/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - ns/op",
-            "value": 705.3,
-            "unit": "ns/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - B/op",
-            "value": 256,
-            "unit": "B/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - allocs/op",
-            "value": 5,
-            "unit": "allocs/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info",
-            "value": 1064,
-            "unit": "ns/op\t     456 B/op\t      10 allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - ns/op",
-            "value": 1064,
-            "unit": "ns/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - B/op",
-            "value": 456,
-            "unit": "B/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - allocs/op",
-            "value": 10,
-            "unit": "allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary",
-            "value": 964.6,
-            "unit": "ns/op\t     464 B/op\t       8 allocs/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - ns/op",
-            "value": 964.6,
-            "unit": "ns/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - B/op",
-            "value": 464,
-            "unit": "B/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary",
-            "value": 1653,
-            "unit": "ns/op\t     792 B/op\t      16 allocs/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - ns/op",
-            "value": 1653,
-            "unit": "ns/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - B/op",
-            "value": 792,
-            "unit": "B/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - allocs/op",
-            "value": 16,
-            "unit": "allocs/op",
-            "extra": "724830 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3",
-            "value": 1107,
-            "unit": "ns/op\t     704 B/op\t       8 allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - ns/op",
-            "value": 1107,
-            "unit": "ns/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - B/op",
-            "value": 704,
-            "unit": "B/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3",
-            "value": 4777,
-            "unit": "ns/op\t    2600 B/op\t      48 allocs/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - ns/op",
-            "value": 4777,
-            "unit": "ns/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - B/op",
-            "value": 2600,
-            "unit": "B/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - allocs/op",
-            "value": 48,
-            "unit": "allocs/op",
-            "extra": "242074 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max",
-            "value": 50612,
-            "unit": "ns/op\t  262435 B/op\t       8 allocs/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - ns/op",
-            "value": 50612,
-            "unit": "ns/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - B/op",
-            "value": 262435,
-            "unit": "B/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "23467 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max",
-            "value": 25749,
-            "unit": "ns/op\t  132144 B/op\t      23 allocs/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - ns/op",
-            "value": 25749,
-            "unit": "ns/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - B/op",
-            "value": 132144,
-            "unit": "B/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - allocs/op",
-            "value": 23,
-            "unit": "allocs/op",
-            "extra": "46800 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info",
-            "value": 2964,
-            "unit": "ns/op\t    1240 B/op\t      29 allocs/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - ns/op",
-            "value": 2964,
-            "unit": "ns/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - B/op",
-            "value": 1240,
-            "unit": "B/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - allocs/op",
-            "value": 29,
-            "unit": "allocs/op",
-            "extra": "387570 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info",
-            "value": 3337,
-            "unit": "ns/op\t    1440 B/op\t      34 allocs/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - ns/op",
-            "value": 3337,
-            "unit": "ns/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - B/op",
-            "value": 1440,
-            "unit": "B/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - allocs/op",
-            "value": 34,
-            "unit": "allocs/op",
-            "extra": "369026 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary",
-            "value": 5725,
-            "unit": "ns/op\t    2698 B/op\t      58 allocs/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - ns/op",
-            "value": 5725,
-            "unit": "ns/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - B/op",
-            "value": 2698,
-            "unit": "B/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - allocs/op",
-            "value": 58,
-            "unit": "allocs/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary",
-            "value": 6320,
-            "unit": "ns/op\t    3026 B/op\t      66 allocs/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - ns/op",
-            "value": 6320,
-            "unit": "ns/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - B/op",
-            "value": 3026,
-            "unit": "B/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - allocs/op",
-            "value": 66,
-            "unit": "allocs/op",
-            "extra": "186650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3",
-            "value": 9209,
-            "unit": "ns/op\t    4563 B/op\t      86 allocs/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - ns/op",
-            "value": 9209,
-            "unit": "ns/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - B/op",
-            "value": 4563,
-            "unit": "B/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - allocs/op",
-            "value": 86,
-            "unit": "allocs/op",
-            "extra": "130266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3",
-            "value": 12921,
-            "unit": "ns/op\t    6452 B/op\t     126 allocs/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - ns/op",
-            "value": 12921,
-            "unit": "ns/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - B/op",
-            "value": 6452,
-            "unit": "B/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - allocs/op",
-            "value": 126,
-            "unit": "allocs/op",
-            "extra": "92337 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max",
-            "value": 37927256,
-            "unit": "ns/op\t175121841 B/op\t   36875 allocs/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - ns/op",
-            "value": 37927256,
-            "unit": "ns/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - B/op",
-            "value": 175121841,
-            "unit": "B/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - allocs/op",
-            "value": 36875,
-            "unit": "allocs/op",
-            "extra": "27 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max",
-            "value": 31676,
-            "unit": "ns/op\t  133711 B/op\t      55 allocs/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - ns/op",
-            "value": 31676,
-            "unit": "ns/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - B/op",
-            "value": 133711,
-            "unit": "B/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - allocs/op",
-            "value": 55,
-            "unit": "allocs/op",
-            "extra": "37244 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info",
-            "value": 705.3,
-            "unit": "ns/op\t     256 B/op\t       5 allocs/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - ns/op",
-            "value": 705.3,
-            "unit": "ns/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - B/op",
-            "value": 256,
-            "unit": "B/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - allocs/op",
-            "value": 5,
-            "unit": "allocs/op",
-            "extra": "1723966 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary",
-            "value": 964.6,
-            "unit": "ns/op\t     464 B/op\t       8 allocs/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - ns/op",
-            "value": 964.6,
-            "unit": "ns/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - B/op",
-            "value": 464,
-            "unit": "B/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "1242315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3",
-            "value": 1107,
-            "unit": "ns/op\t     704 B/op\t       8 allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - ns/op",
-            "value": 1107,
-            "unit": "ns/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - B/op",
-            "value": 704,
-            "unit": "B/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "1000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary",
-            "value": 5725,
-            "unit": "ns/op\t    2698 B/op\t      58 allocs/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - ns/op",
-            "value": 5725,
-            "unit": "ns/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - B/op",
-            "value": 2698,
-            "unit": "B/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - allocs/op",
-            "value": 58,
-            "unit": "allocs/op",
-            "extra": "205239 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent",
-            "value": 156.8,
-            "unit": "ns/op\t     208 B/op\t       4 allocs/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - ns/op",
-            "value": 156.8,
-            "unit": "ns/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - B/op",
-            "value": 208,
-            "unit": "B/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent",
-            "value": 254.9,
-            "unit": "ns/op\t     352 B/op\t       7 allocs/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - ns/op",
-            "value": 254.9,
-            "unit": "ns/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - B/op",
-            "value": 352,
-            "unit": "B/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - allocs/op",
-            "value": 7,
-            "unit": "allocs/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent",
-            "value": 156.8,
-            "unit": "ns/op\t     208 B/op\t       4 allocs/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - ns/op",
-            "value": 156.8,
-            "unit": "ns/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - B/op",
-            "value": 208,
-            "unit": "B/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "7528315 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent",
-            "value": 254.9,
-            "unit": "ns/op\t     352 B/op\t       7 allocs/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - ns/op",
-            "value": 254.9,
-            "unit": "ns/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - B/op",
-            "value": 352,
-            "unit": "B/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - allocs/op",
-            "value": 7,
-            "unit": "allocs/op",
-            "extra": "4572577 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details",
-            "value": 5.271,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details - ns/op",
-            "value": 5.271,
-            "unit": "ns/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info",
-            "value": 275.8,
-            "unit": "ns/op\t     128 B/op\t       3 allocs/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info - ns/op",
-            "value": 275.8,
-            "unit": "ns/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info - B/op",
-            "value": 128,
-            "unit": "B/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary",
-            "value": 953.8,
-            "unit": "ns/op\t    1120 B/op\t      12 allocs/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary - ns/op",
-            "value": 953.8,
-            "unit": "ns/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary - B/op",
-            "value": 1120,
-            "unit": "B/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary - allocs/op",
-            "value": 12,
-            "unit": "allocs/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info",
-            "value": 494.5,
-            "unit": "ns/op\t     304 B/op\t       6 allocs/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info - ns/op",
-            "value": 494.5,
-            "unit": "ns/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info - B/op",
-            "value": 304,
-            "unit": "B/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info - allocs/op",
-            "value": 6,
-            "unit": "allocs/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details",
-            "value": 118.2,
-            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details - ns/op",
-            "value": 118.2,
-            "unit": "ns/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details - B/op",
-            "value": 96,
-            "unit": "B/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary",
-            "value": 854.8,
-            "unit": "ns/op\t    1016 B/op\t      11 allocs/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary - ns/op",
-            "value": 854.8,
-            "unit": "ns/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary - B/op",
-            "value": 1016,
-            "unit": "B/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary - allocs/op",
-            "value": 11,
-            "unit": "allocs/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3",
-            "value": 3541,
-            "unit": "ns/op\t    1888 B/op\t      40 allocs/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3 - ns/op",
-            "value": 3541,
-            "unit": "ns/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3 - B/op",
-            "value": 1888,
-            "unit": "B/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3 - allocs/op",
-            "value": 40,
-            "unit": "allocs/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3",
-            "value": 769.8,
-            "unit": "ns/op\t     488 B/op\t       8 allocs/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3 - ns/op",
-            "value": 769.8,
-            "unit": "ns/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3 - B/op",
-            "value": 488,
-            "unit": "B/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3 - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3",
-            "value": 683.4,
-            "unit": "ns/op\t     560 B/op\t       9 allocs/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3 - ns/op",
-            "value": 683.4,
-            "unit": "ns/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3 - B/op",
-            "value": 560,
-            "unit": "B/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3 - allocs/op",
-            "value": 9,
-            "unit": "allocs/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max",
-            "value": 21910,
-            "unit": "ns/op\t  131448 B/op\t       8 allocs/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max - ns/op",
-            "value": 21910,
-            "unit": "ns/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max - B/op",
-            "value": 131448,
-            "unit": "B/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max",
-            "value": 19320,
-            "unit": "ns/op\t  131473 B/op\t       9 allocs/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max - ns/op",
-            "value": 19320,
-            "unit": "ns/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max - B/op",
-            "value": 131473,
-            "unit": "B/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max - allocs/op",
-            "value": 9,
-            "unit": "allocs/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request",
-            "value": 3557058,
-            "unit": "ns/op\t 4181839 B/op\t   30027 allocs/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request - ns/op",
-            "value": 3557058,
-            "unit": "ns/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request - B/op",
-            "value": 4181839,
-            "unit": "B/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request - allocs/op",
-            "value": 30027,
-            "unit": "allocs/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request",
-            "value": 10971,
-            "unit": "ns/op\t   65936 B/op\t       9 allocs/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request - ns/op",
-            "value": 10971,
-            "unit": "ns/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request - B/op",
-            "value": 65936,
-            "unit": "B/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request - allocs/op",
-            "value": 9,
-            "unit": "allocs/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details",
-            "value": 5.271,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details - ns/op",
-            "value": 5.271,
-            "unit": "ns/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/no_details - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "229599642 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details",
-            "value": 120.3,
-            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details - ns/op",
-            "value": 120.3,
-            "unit": "ns/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details - B/op",
-            "value": 96,
-            "unit": "B/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info",
-            "value": 275.8,
-            "unit": "ns/op\t     128 B/op\t       3 allocs/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info - ns/op",
-            "value": 275.8,
-            "unit": "ns/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info - B/op",
-            "value": 128,
-            "unit": "B/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/retry_info - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "4380381 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info",
-            "value": 494.5,
-            "unit": "ns/op\t     304 B/op\t       6 allocs/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info - ns/op",
-            "value": 494.5,
-            "unit": "ns/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info - B/op",
-            "value": 304,
-            "unit": "B/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/retry_info - allocs/op",
-            "value": 6,
-            "unit": "allocs/op",
-            "extra": "2403360 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary",
-            "value": 1462,
-            "unit": "ns/op\t    1264 B/op\t      14 allocs/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary - ns/op",
-            "value": 1462,
-            "unit": "ns/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary - B/op",
-            "value": 1264,
-            "unit": "B/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary - allocs/op",
-            "value": 14,
-            "unit": "allocs/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary",
-            "value": 953.8,
-            "unit": "ns/op\t    1120 B/op\t      12 allocs/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary - ns/op",
-            "value": 953.8,
-            "unit": "ns/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary - B/op",
-            "value": 1120,
-            "unit": "B/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/ordinary - allocs/op",
-            "value": 12,
-            "unit": "allocs/op",
-            "extra": "1251295 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details",
-            "value": 120.3,
-            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details - ns/op",
-            "value": 120.3,
-            "unit": "ns/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details - B/op",
-            "value": 96,
-            "unit": "B/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/no_details - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "9080683 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info",
-            "value": 336.9,
-            "unit": "ns/op\t     200 B/op\t       5 allocs/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info - ns/op",
-            "value": 336.9,
-            "unit": "ns/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info - B/op",
-            "value": 200,
-            "unit": "B/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info - allocs/op",
-            "value": 5,
-            "unit": "allocs/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max",
-            "value": 26387,
-            "unit": "ns/op\t  131744 B/op\t      16 allocs/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max - ns/op",
-            "value": 26387,
-            "unit": "ns/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max - B/op",
-            "value": 131744,
-            "unit": "B/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max - allocs/op",
-            "value": 16,
-            "unit": "allocs/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3",
-            "value": 769.8,
-            "unit": "ns/op\t     488 B/op\t       8 allocs/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3 - ns/op",
-            "value": 769.8,
-            "unit": "ns/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3 - B/op",
-            "value": 488,
-            "unit": "B/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_3 - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "1580905 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3",
-            "value": 683.4,
-            "unit": "ns/op\t     560 B/op\t       9 allocs/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3 - ns/op",
-            "value": 683.4,
-            "unit": "ns/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3 - B/op",
-            "value": 560,
-            "unit": "B/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_3 - allocs/op",
-            "value": 9,
-            "unit": "allocs/op",
-            "extra": "1762761 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max",
-            "value": 19320,
-            "unit": "ns/op\t  131473 B/op\t       9 allocs/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max - ns/op",
-            "value": 19320,
-            "unit": "ns/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max - B/op",
-            "value": 131473,
-            "unit": "B/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/nested_max - allocs/op",
-            "value": 9,
-            "unit": "allocs/op",
-            "extra": "57475 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary",
-            "value": 1462,
-            "unit": "ns/op\t    1264 B/op\t      14 allocs/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary - ns/op",
-            "value": 1462,
-            "unit": "ns/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary - B/op",
-            "value": 1264,
-            "unit": "B/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/ordinary - allocs/op",
-            "value": 14,
-            "unit": "allocs/op",
-            "extra": "791722 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details",
-            "value": 118.2,
-            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details - ns/op",
-            "value": 118.2,
-            "unit": "ns/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details - B/op",
-            "value": 96,
-            "unit": "B/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/no_details - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "10011492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info",
-            "value": 336.9,
-            "unit": "ns/op\t     200 B/op\t       5 allocs/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info - ns/op",
-            "value": 336.9,
-            "unit": "ns/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info - B/op",
-            "value": 200,
-            "unit": "B/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/retry_info - allocs/op",
-            "value": 5,
-            "unit": "allocs/op",
-            "extra": "3554203 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary",
-            "value": 854.8,
-            "unit": "ns/op\t    1016 B/op\t      11 allocs/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary - ns/op",
-            "value": 854.8,
-            "unit": "ns/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary - B/op",
-            "value": 1016,
-            "unit": "B/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/ordinary - allocs/op",
-            "value": 11,
-            "unit": "allocs/op",
-            "extra": "1403248 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3",
-            "value": 3541,
-            "unit": "ns/op\t    1888 B/op\t      40 allocs/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3 - ns/op",
-            "value": 3541,
-            "unit": "ns/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3 - B/op",
-            "value": 1888,
-            "unit": "B/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_3 - allocs/op",
-            "value": 40,
-            "unit": "allocs/op",
-            "extra": "334526 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max",
-            "value": 26387,
-            "unit": "ns/op\t  131744 B/op\t      16 allocs/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max - ns/op",
-            "value": 26387,
-            "unit": "ns/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max - B/op",
-            "value": 131744,
-            "unit": "B/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/nested_max - allocs/op",
-            "value": 16,
-            "unit": "allocs/op",
-            "extra": "44086 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request",
-            "value": 15049,
-            "unit": "ns/op\t   65832 B/op\t       8 allocs/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request - ns/op",
-            "value": 15049,
-            "unit": "ns/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request - B/op",
-            "value": 65832,
-            "unit": "B/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request",
-            "value": 15049,
-            "unit": "ns/op\t   65832 B/op\t       8 allocs/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request - ns/op",
-            "value": 15049,
-            "unit": "ns/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request - B/op",
-            "value": 65832,
-            "unit": "B/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkBoundDetails/big_bad_request - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "89131 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max",
-            "value": 21910,
-            "unit": "ns/op\t  131448 B/op\t       8 allocs/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max - ns/op",
-            "value": 21910,
-            "unit": "ns/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max - B/op",
-            "value": 131448,
-            "unit": "B/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/nested_max - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "53822 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request",
-            "value": 3557058,
-            "unit": "ns/op\t 4181839 B/op\t   30027 allocs/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request - ns/op",
-            "value": 3557058,
-            "unit": "ns/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request - B/op",
-            "value": 4181839,
-            "unit": "B/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/old/big_bad_request - allocs/op",
-            "value": 30027,
-            "unit": "allocs/op",
-            "extra": "331 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request",
-            "value": 10971,
-            "unit": "ns/op\t   65936 B/op\t       9 allocs/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request - ns/op",
-            "value": 10971,
-            "unit": "ns/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request - B/op",
-            "value": 65936,
-            "unit": "B/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkGetRetryInfo/new/big_bad_request - allocs/op",
-            "value": 9,
-            "unit": "allocs/op",
-            "extra": "107538 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/2.0,_shared_client_(like_load_balancer)",
-            "value": 801501,
-            "unit": "ns/op",
-            "extra": "1298 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/1.1,_shared_client_(like_load_balancer)",
-            "value": 795825,
-            "unit": "ns/op",
-            "extra": "1321 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/2.0,_client_per_thread_(like_single_app)",
-            "value": 792039,
-            "unit": "ns/op",
-            "extra": "1342 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/1.1,_client_per_thread_(like_single_app)",
-            "value": 792610,
-            "unit": "ns/op",
-            "extra": "1335 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/2.0,_shared_client_(like_load_balancer)",
-            "value": 801501,
-            "unit": "ns/op",
-            "extra": "1298 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/1.1,_shared_client_(like_load_balancer)",
-            "value": 795825,
-            "unit": "ns/op",
-            "extra": "1321 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/2.0,_client_per_thread_(like_single_app)",
-            "value": 792039,
-            "unit": "ns/op",
-            "extra": "1342 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkHTTPRequest/HTTP/1.1,_client_per_thread_(like_single_app)",
-            "value": 792610,
-            "unit": "ns/op",
-            "extra": "1335 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_256/compressor_gzip",
-            "value": 27873,
-            "unit": "ns/op",
-            "extra": "43174 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_294/compressor_snappy",
-            "value": 940.8,
-            "unit": "ns/op",
-            "extra": "1276389 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_538/compressor_zstd",
-            "value": 14838,
-            "unit": "ns/op",
-            "extra": "81189 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_1033/compressor_snappy",
-            "value": 4731,
-            "unit": "ns/op",
-            "extra": "255934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_210/compressor_zstd",
-            "value": 9141,
-            "unit": "ns/op",
-            "extra": "131599 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_615/compressor_snappy",
-            "value": 2622,
-            "unit": "ns/op",
-            "extra": "435925 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_138/compressor_zstd",
-            "value": 7244,
-            "unit": "ns/op",
-            "extra": "161323 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_193/compressor_gzip",
-            "value": 26075,
-            "unit": "ns/op",
-            "extra": "46094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_587/compressor_gzip",
-            "value": 66532,
-            "unit": "ns/op",
-            "extra": "18033 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_164/compressor_gzip",
-            "value": 22499,
-            "unit": "ns/op",
-            "extra": "53102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_178/compressor_snappy",
-            "value": 745.7,
-            "unit": "ns/op",
-            "extra": "1598116 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_zstd",
-            "value": 7998,
-            "unit": "ns/op",
-            "extra": "147595 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_265/compressor_zstd",
-            "value": 8791,
-            "unit": "ns/op",
-            "extra": "136038 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_313/compressor_gzip",
-            "value": 44160,
-            "unit": "ns/op",
-            "extra": "27166 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_155/compressor_snappy",
-            "value": 714.7,
-            "unit": "ns/op",
-            "extra": "1688098 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_215/compressor_snappy",
-            "value": 874.3,
-            "unit": "ns/op",
-            "extra": "1373164 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_220/compressor_gzip",
-            "value": 24612,
-            "unit": "ns/op",
-            "extra": "48741 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_253/compressor_gzip",
-            "value": 34888,
-            "unit": "ns/op",
-            "extra": "34266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_217/compressor_zstd",
-            "value": 11063,
-            "unit": "ns/op",
-            "extra": "110637 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_gzip",
-            "value": 26410,
-            "unit": "ns/op",
-            "extra": "46044 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_258/compressor_snappy",
-            "value": 862.8,
-            "unit": "ns/op",
-            "extra": "1398314 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_269/compressor_zstd",
-            "value": 11338,
-            "unit": "ns/op",
-            "extra": "105644 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_141/compressor_gzip",
-            "value": 22477,
-            "unit": "ns/op",
-            "extra": "50986 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_203/compressor_zstd",
-            "value": 8076,
-            "unit": "ns/op",
-            "extra": "141679 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_164/compressor_gzip",
-            "value": 22499,
-            "unit": "ns/op",
-            "extra": "53102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_159/compressor_zstd",
-            "value": 8442,
-            "unit": "ns/op",
-            "extra": "143092 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_178/compressor_snappy",
-            "value": 745.7,
-            "unit": "ns/op",
-            "extra": "1598116 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_220/compressor_gzip",
-            "value": 24612,
-            "unit": "ns/op",
-            "extra": "48741 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_210/compressor_zstd",
-            "value": 9141,
-            "unit": "ns/op",
-            "extra": "131599 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_260/compressor_snappy",
-            "value": 898.9,
-            "unit": "ns/op",
-            "extra": "1317759 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_253/compressor_gzip",
-            "value": 34888,
-            "unit": "ns/op",
-            "extra": "34266 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_217/compressor_zstd",
-            "value": 11063,
-            "unit": "ns/op",
-            "extra": "110637 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_463/compressor_snappy",
-            "value": 2081,
-            "unit": "ns/op",
-            "extra": "571087 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_gzip",
-            "value": 26410,
-            "unit": "ns/op",
-            "extra": "46044 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_zstd",
-            "value": 7998,
-            "unit": "ns/op",
-            "extra": "147595 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_258/compressor_snappy",
-            "value": 862.8,
-            "unit": "ns/op",
-            "extra": "1398314 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_256/compressor_gzip",
-            "value": 27873,
-            "unit": "ns/op",
-            "extra": "43174 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_265/compressor_zstd",
-            "value": 8791,
-            "unit": "ns/op",
-            "extra": "136038 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_294/compressor_snappy",
-            "value": 940.8,
-            "unit": "ns/op",
-            "extra": "1276389 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_313/compressor_gzip",
-            "value": 44160,
-            "unit": "ns/op",
-            "extra": "27166 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_269/compressor_zstd",
-            "value": 11338,
-            "unit": "ns/op",
-            "extra": "105644 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_615/compressor_snappy",
-            "value": 2622,
-            "unit": "ns/op",
-            "extra": "435925 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_141/compressor_gzip",
-            "value": 22477,
-            "unit": "ns/op",
-            "extra": "50986 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_138/compressor_zstd",
-            "value": 7244,
-            "unit": "ns/op",
-            "extra": "161323 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_155/compressor_snappy",
-            "value": 714.7,
-            "unit": "ns/op",
-            "extra": "1688098 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_193/compressor_gzip",
-            "value": 26075,
-            "unit": "ns/op",
-            "extra": "46094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_203/compressor_zstd",
-            "value": 8076,
-            "unit": "ns/op",
-            "extra": "141679 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_215/compressor_snappy",
-            "value": 874.3,
-            "unit": "ns/op",
-            "extra": "1373164 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_587/compressor_gzip",
-            "value": 66532,
-            "unit": "ns/op",
-            "extra": "18033 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_538/compressor_zstd",
-            "value": 14838,
-            "unit": "ns/op",
-            "extra": "81189 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_1033/compressor_snappy",
-            "value": 4731,
-            "unit": "ns/op",
-            "extra": "255934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_159/compressor_zstd",
-            "value": 8442,
-            "unit": "ns/op",
-            "extra": "143092 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_260/compressor_snappy",
-            "value": 898.9,
-            "unit": "ns/op",
-            "extra": "1317759 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_463/compressor_snappy",
-            "value": 2081,
-            "unit": "ns/op",
-            "extra": "571087 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMappingSwitchDictionary",
-            "value": 925.8,
-            "unit": "ns/op\t      72 B/op\t       3 allocs/op",
-            "extra": "1300275 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMappingSwitchDictionary - ns/op",
-            "value": 925.8,
-            "unit": "ns/op",
-            "extra": "1300275 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMappingSwitchDictionary - B/op",
-            "value": 72,
-            "unit": "B/op",
-            "extra": "1300275 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMappingSwitchDictionary - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "1300275 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs",
-            "value": 5929,
-            "unit": "ns/op\t    3328 B/op\t      14 allocs/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs - ns/op",
-            "value": 5929,
-            "unit": "ns/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs - B/op",
-            "value": 3328,
-            "unit": "B/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs - allocs/op",
-            "value": 14,
-            "unit": "allocs/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs",
-            "value": 7313862,
-            "unit": "ns/op\t 2124936 B/op\t     134 allocs/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs - ns/op",
-            "value": 7313862,
-            "unit": "ns/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs - B/op",
-            "value": 2124936,
-            "unit": "B/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs - allocs/op",
-            "value": 134,
-            "unit": "allocs/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesUsage",
-            "value": 3428,
-            "unit": "ns/op\t     592 B/op\t      24 allocs/op",
-            "extra": "332199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesUsage - ns/op",
-            "value": 3428,
-            "unit": "ns/op",
-            "extra": "332199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesUsage - B/op",
-            "value": 592,
-            "unit": "B/op",
-            "extra": "332199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesUsage - allocs/op",
-            "value": 24,
-            "unit": "allocs/op",
-            "extra": "332199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkResourceProfilesSwitchDictionary",
-            "value": 127.6,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "9559170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkResourceProfilesSwitchDictionary - ns/op",
-            "value": 127.6,
-            "unit": "ns/op",
-            "extra": "9559170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkResourceProfilesSwitchDictionary - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "9559170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkResourceProfilesSwitchDictionary - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "9559170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSampleSwitchDictionary",
-            "value": 3.599,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "333140023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSampleSwitchDictionary - ns/op",
-            "value": 3.599,
-            "unit": "ns/op",
-            "extra": "333140023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSampleSwitchDictionary - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "333140023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSampleSwitchDictionary - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "333140023 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through",
-            "value": 254.7,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - ns/op",
-            "value": 254.7,
-            "unit": "ns/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium",
-            "value": 1031109,
-            "unit": "ns/op\t 1079587 B/op\t   20437 allocs/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium - ns/op",
-            "value": 1031109,
-            "unit": "ns/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium - B/op",
-            "value": 1079587,
-            "unit": "B/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium - allocs/op",
-            "value": 20437,
-            "unit": "allocs/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function",
-            "value": 4.024,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function - ns/op",
-            "value": 4.024,
-            "unit": "ns/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0%",
-            "value": 188945069,
-            "unit": "ns/op\t105690877 B/op\t 1103135 allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - ns/op",
-            "value": 188945069,
-            "unit": "ns/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - B/op",
-            "value": 105690877,
-            "unit": "B/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - allocs/op",
-            "value": 1103135,
-            "unit": "allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueTypeSwitchDictionary",
-            "value": 492,
-            "unit": "ns/op\t      64 B/op\t       1 allocs/op",
-            "extra": "2470215 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueTypeSwitchDictionary - ns/op",
-            "value": 492,
-            "unit": "ns/op",
-            "extra": "2470215 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueTypeSwitchDictionary - B/op",
-            "value": 64,
-            "unit": "B/op",
-            "extra": "2470215 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueTypeSwitchDictionary - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "2470215 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x",
-            "value": 59717299,
-            "unit": "ns/op\t17517579 B/op\t  194255 allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x - ns/op",
-            "value": 59717299,
-            "unit": "ns/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x - B/op",
-            "value": 17517579,
-            "unit": "B/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x - allocs/op",
-            "value": 194255,
-            "unit": "allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link",
-            "value": 4.128,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link - ns/op",
-            "value": 4.128,
-            "unit": "ns/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link",
-            "value": 4.117,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link - ns/op",
-            "value": 4.117,
-            "unit": "ns/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link",
-            "value": 4.089,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link - ns/op",
-            "value": 4.089,
-            "unit": "ns/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through",
-            "value": 4.12,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - ns/op",
-            "value": 4.12,
-            "unit": "ns/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link",
-            "value": 4.089,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link - ns/op",
-            "value": 4.089,
-            "unit": "ns/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_duplicate_link - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "294279571 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large",
-            "value": 33155459,
-            "unit": "ns/op\t31749484 B/op\t  604610 allocs/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large - ns/op",
-            "value": 33155459,
-            "unit": "ns/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large - B/op",
-            "value": 31749484,
-            "unit": "B/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large - allocs/op",
-            "value": 604610,
-            "unit": "allocs/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs",
-            "value": 3092,
-            "unit": "ns/op\t    2088 B/op\t       4 allocs/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs - ns/op",
-            "value": 3092,
-            "unit": "ns/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs - B/op",
-            "value": 2088,
-            "unit": "B/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs",
-            "value": 5190389,
-            "unit": "ns/op\t 2117034 B/op\t       4 allocs/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs - ns/op",
-            "value": 5190389,
-            "unit": "ns/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs - B/op",
-            "value": 2117034,
-            "unit": "B/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfileSwitchDictionary",
-            "value": 935.4,
-            "unit": "ns/op\t      72 B/op\t       3 allocs/op",
-            "extra": "1279448 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfileSwitchDictionary - ns/op",
-            "value": 935.4,
-            "unit": "ns/op",
-            "extra": "1279448 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfileSwitchDictionary - B/op",
-            "value": 72,
-            "unit": "B/op",
-            "extra": "1279448 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfileSwitchDictionary - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "1279448 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack",
-            "value": 5.05,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack - ns/op",
-            "value": 5.05,
-            "unit": "ns/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute",
-            "value": 9.039,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute - ns/op",
-            "value": 9.039,
-            "unit": "ns/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location",
-            "value": 8.659,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location - ns/op",
-            "value": 8.659,
-            "unit": "ns/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through",
-            "value": 8.714,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - ns/op",
-            "value": 8.714,
-            "unit": "ns/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value",
-            "value": 4.963,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value - ns/op",
-            "value": 4.963,
-            "unit": "ns/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesFromProto",
-            "value": 7753,
-            "unit": "ns/op\t   13016 B/op\t     145 allocs/op",
-            "extra": "155401 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesFromProto - ns/op",
-            "value": 7753,
-            "unit": "ns/op",
-            "extra": "155401 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesFromProto - B/op",
-            "value": 13016,
-            "unit": "B/op",
-            "extra": "155401 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesFromProto - allocs/op",
-            "value": 145,
-            "unit": "allocs/op",
-            "extra": "155401 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small",
-            "value": 12458,
-            "unit": "ns/op\t   13904 B/op\t     270 allocs/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small - ns/op",
-            "value": 12458,
-            "unit": "ns/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small - B/op",
-            "value": 13904,
-            "unit": "B/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small - allocs/op",
-            "value": 270,
-            "unit": "allocs/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium",
-            "value": 1031109,
-            "unit": "ns/op\t 1079587 B/op\t   20437 allocs/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium - ns/op",
-            "value": 1031109,
-            "unit": "ns/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium - B/op",
-            "value": 1079587,
-            "unit": "B/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/medium - allocs/op",
-            "value": 20437,
-            "unit": "allocs/op",
-            "extra": "1173 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large",
-            "value": 33155459,
-            "unit": "ns/op\t31749484 B/op\t  604610 allocs/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large - ns/op",
-            "value": 33155459,
-            "unit": "ns/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large - B/op",
-            "value": 31749484,
-            "unit": "B/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/large - allocs/op",
-            "value": 604610,
-            "unit": "allocs/op",
-            "extra": "36 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20",
-            "value": 60093145,
-            "unit": "ns/op\t17525010 B/op\t  194255 allocs/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20 - ns/op",
-            "value": 60093145,
-            "unit": "ns/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20 - B/op",
-            "value": 17525010,
-            "unit": "B/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20 - allocs/op",
-            "value": 194255,
-            "unit": "allocs/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500",
-            "value": 891007,
-            "unit": "ns/op\t  689936 B/op\t    9303 allocs/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - ns/op",
-            "value": 891007,
-            "unit": "ns/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - B/op",
-            "value": 689936,
-            "unit": "B/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - allocs/op",
-            "value": 9303,
-            "unit": "allocs/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLineSwitchDictionary",
-            "value": 54.79,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "21844453 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLineSwitchDictionary - ns/op",
-            "value": 54.79,
-            "unit": "ns/op",
-            "extra": "21844453 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLineSwitchDictionary - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "21844453 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLineSwitchDictionary - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "21844453 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromLocationIndices",
-            "value": 2224,
-            "unit": "ns/op\t    3648 B/op\t      53 allocs/op",
-            "extra": "509586 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromLocationIndices - ns/op",
-            "value": 2224,
-            "unit": "ns/op",
-            "extra": "509586 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromLocationIndices - B/op",
-            "value": 3648,
-            "unit": "B/op",
-            "extra": "509586 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromLocationIndices - allocs/op",
-            "value": 53,
-            "unit": "allocs/op",
-            "extra": "509586 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location",
-            "value": 8.639,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location - ns/op",
-            "value": 8.639,
-            "unit": "ns/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location",
-            "value": 8.659,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location - ns/op",
-            "value": 8.659,
-            "unit": "ns/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_an_existing_location - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "138453049 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location",
-            "value": 8.502,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location - ns/op",
-            "value": 8.502,
-            "unit": "ns/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through",
-            "value": 264.9,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - ns/op",
-            "value": 264.9,
-            "unit": "ns/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute",
-            "value": 8.965,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute - ns/op",
-            "value": 8.965,
-            "unit": "ns/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute",
-            "value": 9.039,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute - ns/op",
-            "value": 9.039,
-            "unit": "ns/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_an_existing_attribute - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "132459667 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute",
-            "value": 9.057,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - ns/op",
-            "value": 9.057,
-            "unit": "ns/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through",
-            "value": 13.36,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - ns/op",
-            "value": 13.36,
-            "unit": "ns/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0%",
-            "value": 188945069,
-            "unit": "ns/op\t105690877 B/op\t 1103135 allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - ns/op",
-            "value": 188945069,
-            "unit": "ns/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - B/op",
-            "value": 105690877,
-            "unit": "B/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - allocs/op",
-            "value": 1103135,
-            "unit": "allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50%",
-            "value": 109524471,
-            "unit": "ns/op\t55906291 B/op\t  593499 allocs/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - ns/op",
-            "value": 109524471,
-            "unit": "ns/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - B/op",
-            "value": 55906291,
-            "unit": "B/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - allocs/op",
-            "value": 593499,
-            "unit": "allocs/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90%",
-            "value": 59560642,
-            "unit": "ns/op\t17491690 B/op\t  194254 allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - ns/op",
-            "value": 59560642,
-            "unit": "ns/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - B/op",
-            "value": 17491690,
-            "unit": "B/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - allocs/op",
-            "value": 194254,
-            "unit": "allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99%",
-            "value": 52253762,
-            "unit": "ns/op\t10627856 B/op\t  104656 allocs/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - ns/op",
-            "value": 52253762,
-            "unit": "ns/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - B/op",
-            "value": 10627856,
-            "unit": "B/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - allocs/op",
-            "value": 104656,
-            "unit": "allocs/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5",
-            "value": 14595872,
-            "unit": "ns/op\t 3598156 B/op\t   41639 allocs/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5 - ns/op",
-            "value": 14595872,
-            "unit": "ns/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5 - B/op",
-            "value": 3598156,
-            "unit": "B/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5 - allocs/op",
-            "value": 41639,
-            "unit": "allocs/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20",
-            "value": 60093145,
-            "unit": "ns/op\t17525010 B/op\t  194255 allocs/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20 - ns/op",
-            "value": 60093145,
-            "unit": "ns/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20 - B/op",
-            "value": 17525010,
-            "unit": "B/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=20 - allocs/op",
-            "value": 194255,
-            "unit": "allocs/op",
-            "extra": "18 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50",
-            "value": 183647743,
-            "unit": "ns/op\t72005032 B/op\t  772823 allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50 - ns/op",
-            "value": 183647743,
-            "unit": "ns/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50 - B/op",
-            "value": 72005032,
-            "unit": "B/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50 - allocs/op",
-            "value": 772823,
-            "unit": "allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x",
-            "value": 29491381,
-            "unit": "ns/op\t 8723270 B/op\t   97399 allocs/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - ns/op",
-            "value": 29491381,
-            "unit": "ns/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - B/op",
-            "value": 8723270,
-            "unit": "B/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - allocs/op",
-            "value": 97399,
-            "unit": "allocs/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x",
-            "value": 59717299,
-            "unit": "ns/op\t17517579 B/op\t  194255 allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x - ns/op",
-            "value": 59717299,
-            "unit": "ns/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x - B/op",
-            "value": 17517579,
-            "unit": "B/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=1x - allocs/op",
-            "value": 194255,
-            "unit": "allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x",
-            "value": 126343663,
-            "unit": "ns/op\t35457104 B/op\t  388159 allocs/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x - ns/op",
-            "value": 126343663,
-            "unit": "ns/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x - B/op",
-            "value": 35457104,
-            "unit": "B/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x - allocs/op",
-            "value": 388159,
-            "unit": "allocs/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkKeyValueAndUnitSwitchDictionary",
-            "value": 55.87,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "21517333 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkKeyValueAndUnitSwitchDictionary - ns/op",
-            "value": 55.87,
-            "unit": "ns/op",
-            "extra": "21517333 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkKeyValueAndUnitSwitchDictionary - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "21517333 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkKeyValueAndUnitSwitchDictionary - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "21517333 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link",
-            "value": 4.117,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link - ns/op",
-            "value": 4.117,
-            "unit": "ns/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_an_existing_link - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "291856936 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping",
-            "value": 5.953,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - ns/op",
-            "value": 5.953,
-            "unit": "ns/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small",
-            "value": 12458,
-            "unit": "ns/op\t   13904 B/op\t     270 allocs/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small - ns/op",
-            "value": 12458,
-            "unit": "ns/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small - B/op",
-            "value": 13904,
-            "unit": "B/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProfiles/small - allocs/op",
-            "value": 270,
-            "unit": "allocs/op",
-            "extra": "94959 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through",
-            "value": 13.36,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - ns/op",
-            "value": 13.36,
-            "unit": "ns/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "88404308 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link",
-            "value": 4.128,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link - ns/op",
-            "value": 4.128,
-            "unit": "ns/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_new_link - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "289889084 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesSwitchDictionary",
-            "value": 1381,
-            "unit": "ns/op\t     400 B/op\t       8 allocs/op",
-            "extra": "917118 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesSwitchDictionary - ns/op",
-            "value": 1381,
-            "unit": "ns/op",
-            "extra": "917118 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesSwitchDictionary - B/op",
-            "value": 400,
-            "unit": "B/op",
-            "extra": "917118 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesSwitchDictionary - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "917118 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack",
-            "value": 5.05,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack - ns/op",
-            "value": 5.05,
-            "unit": "ns/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_new_stack - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "236656135 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack",
-            "value": 5.584,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack - ns/op",
-            "value": 5.584,
-            "unit": "ns/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack",
-            "value": 5.019,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack - ns/op",
-            "value": 5.019,
-            "unit": "ns/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through",
-            "value": 254.7,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - ns/op",
-            "value": 254.7,
-            "unit": "ns/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "4722081 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute",
-            "value": 9.057,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - ns/op",
-            "value": 9.057,
-            "unit": "ns/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "131592840 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50%",
-            "value": 109524471,
-            "unit": "ns/op\t55906291 B/op\t  593499 allocs/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - ns/op",
-            "value": 109524471,
-            "unit": "ns/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - B/op",
-            "value": 55906291,
-            "unit": "B/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - allocs/op",
-            "value": 593499,
-            "unit": "allocs/op",
-            "extra": "10 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x",
-            "value": 29491381,
-            "unit": "ns/op\t 8723270 B/op\t   97399 allocs/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - ns/op",
-            "value": 29491381,
-            "unit": "ns/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - B/op",
-            "value": 8723270,
-            "unit": "B/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - allocs/op",
-            "value": 97399,
-            "unit": "allocs/op",
-            "extra": "42 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping",
-            "value": 5.978,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping - ns/op",
-            "value": 5.978,
-            "unit": "ns/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack",
-            "value": 5.019,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack - ns/op",
-            "value": 5.019,
-            "unit": "ns/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_a_duplicate_stack - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "237879885 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through",
-            "value": 4.12,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - ns/op",
-            "value": 4.12,
-            "unit": "ns/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "289451534 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000",
-            "value": 19618694,
-            "unit": "ns/op\t10787675 B/op\t  146961 allocs/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - ns/op",
-            "value": 19618694,
-            "unit": "ns/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - B/op",
-            "value": 10787675,
-            "unit": "B/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - allocs/op",
-            "value": 146961,
-            "unit": "allocs/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function",
-            "value": 4.024,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function - ns/op",
-            "value": 4.024,
-            "unit": "ns/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_new_function - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "299539820 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function",
-            "value": 4.026,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function - ns/op",
-            "value": 4.026,
-            "unit": "ns/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function",
-            "value": 3.974,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function - ns/op",
-            "value": 3.974,
-            "unit": "ns/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through",
-            "value": 5.064,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - ns/op",
-            "value": 5.064,
-            "unit": "ns/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function",
-            "value": 4.026,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function - ns/op",
-            "value": 4.026,
-            "unit": "ns/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_an_existing_function - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "298884969 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through",
-            "value": 5.064,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - ns/op",
-            "value": 5.064,
-            "unit": "ns/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "231914703 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLocationSwitchDictionary",
-            "value": 953.3,
-            "unit": "ns/op\t      72 B/op\t       3 allocs/op",
-            "extra": "1260068 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLocationSwitchDictionary - ns/op",
-            "value": 953.3,
-            "unit": "ns/op",
-            "extra": "1260068 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLocationSwitchDictionary - B/op",
-            "value": 72,
-            "unit": "B/op",
-            "extra": "1260068 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLocationSwitchDictionary - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "1260068 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value",
-            "value": 4.954,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value - ns/op",
-            "value": 4.954,
-            "unit": "ns/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through",
-            "value": 116.7,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - ns/op",
-            "value": 116.7,
-            "unit": "ns/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through",
-            "value": 264.9,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - ns/op",
-            "value": 264.9,
-            "unit": "ns/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "4520304 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute",
-            "value": 8.965,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute - ns/op",
-            "value": 8.965,
-            "unit": "ns/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetAttribute/with_a_new_attribute - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "133781492 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50",
-            "value": 183647743,
-            "unit": "ns/op\t72005032 B/op\t  772823 allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50 - ns/op",
-            "value": 183647743,
-            "unit": "ns/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50 - B/op",
-            "value": 72005032,
-            "unit": "B/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=50 - allocs/op",
-            "value": 772823,
-            "unit": "allocs/op",
-            "extra": "6 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500",
-            "value": 891007,
-            "unit": "ns/op\t  689936 B/op\t    9303 allocs/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - ns/op",
-            "value": 891007,
-            "unit": "ns/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - B/op",
-            "value": 689936,
-            "unit": "B/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - allocs/op",
-            "value": 9303,
-            "unit": "allocs/op",
-            "extra": "1330 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000",
-            "value": 4575416,
-            "unit": "ns/op\t 2650755 B/op\t   36836 allocs/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - ns/op",
-            "value": 4575416,
-            "unit": "ns/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - B/op",
-            "value": 2650755,
-            "unit": "B/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - allocs/op",
-            "value": 36836,
-            "unit": "allocs/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000",
-            "value": 19618694,
-            "unit": "ns/op\t10787675 B/op\t  146961 allocs/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - ns/op",
-            "value": 19618694,
-            "unit": "ns/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - B/op",
-            "value": 10787675,
-            "unit": "B/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - allocs/op",
-            "value": 146961,
-            "unit": "allocs/op",
-            "extra": "58 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location",
-            "value": 8.639,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location - ns/op",
-            "value": 8.639,
-            "unit": "ns/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_new_location - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "138786442 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location",
-            "value": 8.502,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location - ns/op",
-            "value": 8.502,
-            "unit": "ns/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetLocation/with_a_duplicate_location - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "141988620 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStackSwitchDictionary",
-            "value": 941.5,
-            "unit": "ns/op\t     112 B/op\t       3 allocs/op",
-            "extra": "1272741 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStackSwitchDictionary - ns/op",
-            "value": 941.5,
-            "unit": "ns/op",
-            "extra": "1272741 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStackSwitchDictionary - B/op",
-            "value": 112,
-            "unit": "B/op",
-            "extra": "1272741 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStackSwitchDictionary - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "1272741 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value",
-            "value": 4.954,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value - ns/op",
-            "value": 4.954,
-            "unit": "ns/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_new_value - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "242128446 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value",
-            "value": 5.003,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value - ns/op",
-            "value": 5.003,
-            "unit": "ns/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value",
-            "value": 4.963,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value - ns/op",
-            "value": 4.963,
-            "unit": "ns/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_duplicate_value - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "241602886 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through",
-            "value": 116.7,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - ns/op",
-            "value": 116.7,
-            "unit": "ns/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "10277283 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value",
-            "value": 5.003,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value - ns/op",
-            "value": 5.003,
-            "unit": "ns/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetString/with_an_existing_value - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "241604107 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5",
-            "value": 14595872,
-            "unit": "ns/op\t 3598156 B/op\t   41639 allocs/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5 - ns/op",
-            "value": 14595872,
-            "unit": "ns/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5 - B/op",
-            "value": 3598156,
-            "unit": "B/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/batch/batch=5 - allocs/op",
-            "value": 41639,
-            "unit": "allocs/op",
-            "extra": "82 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90%",
-            "value": 59560642,
-            "unit": "ns/op\t17491690 B/op\t  194254 allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - ns/op",
-            "value": 59560642,
-            "unit": "ns/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - B/op",
-            "value": 17491690,
-            "unit": "B/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - allocs/op",
-            "value": 194254,
-            "unit": "allocs/op",
-            "extra": "19 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x",
-            "value": 126343663,
-            "unit": "ns/op\t35457104 B/op\t  388159 allocs/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x - ns/op",
-            "value": 126343663,
-            "unit": "ns/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x - B/op",
-            "value": 35457104,
-            "unit": "B/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/size/scale=2x - allocs/op",
-            "value": 388159,
-            "unit": "allocs/op",
-            "extra": "8 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000",
-            "value": 4575416,
-            "unit": "ns/op\t 2650755 B/op\t   36836 allocs/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - ns/op",
-            "value": 4575416,
-            "unit": "ns/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - B/op",
-            "value": 2650755,
-            "unit": "B/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - allocs/op",
-            "value": 36836,
-            "unit": "allocs/op",
-            "extra": "264 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function",
-            "value": 3.974,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function - ns/op",
-            "value": 3.974,
-            "unit": "ns/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetFunction/with_a_duplicate_function - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "303749616 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping",
-            "value": 6.085,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping - ns/op",
-            "value": 6.085,
-            "unit": "ns/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs",
-            "value": 247478,
-            "unit": "ns/op\t   78976 B/op\t      41 allocs/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs - ns/op",
-            "value": 247478,
-            "unit": "ns/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs - B/op",
-            "value": 78976,
-            "unit": "B/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs - allocs/op",
-            "value": 41,
-            "unit": "allocs/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromAttributeIndices",
-            "value": 231.6,
-            "unit": "ns/op\t     224 B/op\t       7 allocs/op",
-            "extra": "5153088 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromAttributeIndices - ns/op",
-            "value": 231.6,
-            "unit": "ns/op",
-            "extra": "5153088 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromAttributeIndices - B/op",
-            "value": 224,
-            "unit": "B/op",
-            "extra": "5153088 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFromAttributeIndices - allocs/op",
-            "value": 7,
-            "unit": "allocs/op",
-            "extra": "5153088 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99%",
-            "value": 52253762,
-            "unit": "ns/op\t10627856 B/op\t  104656 allocs/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - ns/op",
-            "value": 52253762,
-            "unit": "ns/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - B/op",
-            "value": 10627856,
-            "unit": "B/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - allocs/op",
-            "value": 104656,
-            "unit": "allocs/op",
-            "extra": "21 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping",
-            "value": 5.978,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping - ns/op",
-            "value": 5.978,
-            "unit": "ns/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_new_mapping - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "199403494 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping",
-            "value": 6.085,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping - ns/op",
-            "value": 6.085,
-            "unit": "ns/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_an_existing_mapping - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "198552942 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping",
-            "value": 5.953,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - ns/op",
-            "value": 5.953,
-            "unit": "ns/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "204662034 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through",
-            "value": 8.714,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - ns/op",
-            "value": 8.714,
-            "unit": "ns/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "137904985 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesToProto",
-            "value": 1623,
-            "unit": "ns/op\t     312 B/op\t       2 allocs/op",
-            "extra": "692006 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesToProto - ns/op",
-            "value": 1623,
-            "unit": "ns/op",
-            "extra": "692006 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesToProto - B/op",
-            "value": 312,
-            "unit": "B/op",
-            "extra": "692006 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkProfilesToProto - allocs/op",
-            "value": 2,
-            "unit": "allocs/op",
-            "extra": "692006 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFunctionSwitchDictionary",
-            "value": 505.3,
-            "unit": "ns/op\t      64 B/op\t       1 allocs/op",
-            "extra": "2388956 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFunctionSwitchDictionary - ns/op",
-            "value": 505.3,
-            "unit": "ns/op",
-            "extra": "2388956 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFunctionSwitchDictionary - B/op",
-            "value": 64,
-            "unit": "B/op",
-            "extra": "2388956 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFunctionSwitchDictionary - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "2388956 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs",
-            "value": 3092,
-            "unit": "ns/op\t    2088 B/op\t       4 allocs/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs - ns/op",
-            "value": 3092,
-            "unit": "ns/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs - B/op",
-            "value": 2088,
-            "unit": "B/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/with_refs - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "368052 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs",
-            "value": 5929,
-            "unit": "ns/op\t    3328 B/op\t      14 allocs/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs - ns/op",
-            "value": 5929,
-            "unit": "ns/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs - B/op",
-            "value": 3328,
-            "unit": "B/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/small/without_refs - allocs/op",
-            "value": 14,
-            "unit": "allocs/op",
-            "extra": "203316 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs",
-            "value": 174879,
-            "unit": "ns/op\t   75560 B/op\t       4 allocs/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs - ns/op",
-            "value": 174879,
-            "unit": "ns/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs - B/op",
-            "value": 75560,
-            "unit": "B/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs",
-            "value": 247478,
-            "unit": "ns/op\t   78976 B/op\t      41 allocs/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs - ns/op",
-            "value": 247478,
-            "unit": "ns/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs - B/op",
-            "value": 78976,
-            "unit": "B/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/without_refs - allocs/op",
-            "value": 41,
-            "unit": "allocs/op",
-            "extra": "4994 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs",
-            "value": 5190389,
-            "unit": "ns/op\t 2117034 B/op\t       4 allocs/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs - ns/op",
-            "value": 5190389,
-            "unit": "ns/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs - B/op",
-            "value": 2117034,
-            "unit": "B/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/with_refs - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs",
-            "value": 7313862,
-            "unit": "ns/op\t 2124936 B/op\t     134 allocs/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs - ns/op",
-            "value": 7313862,
-            "unit": "ns/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs - B/op",
-            "value": 2124936,
-            "unit": "B/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/large/without_refs - allocs/op",
-            "value": 134,
-            "unit": "allocs/op",
-            "extra": "170 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs",
-            "value": 174879,
-            "unit": "ns/op\t   75560 B/op\t       4 allocs/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs - ns/op",
-            "value": 174879,
-            "unit": "ns/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs - B/op",
-            "value": 75560,
-            "unit": "B/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMarshalProfiles/medium/with_refs - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "6646 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkScopeProfilesSwitchDictionary",
-            "value": 17.93,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "67553946 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkScopeProfilesSwitchDictionary - ns/op",
-            "value": 17.93,
-            "unit": "ns/op",
-            "extra": "67553946 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkScopeProfilesSwitchDictionary - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "67553946 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkScopeProfilesSwitchDictionary - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "67553946 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack",
-            "value": 5.584,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack - ns/op",
-            "value": 5.584,
-            "unit": "ns/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSetStack/with_an_existing_stack - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "214238953 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueFlat",
-            "value": 196,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "6099217 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueFlat - ns/op",
-            "value": 196,
-            "unit": "ns/op",
-            "extra": "6099217 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueFlat - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "6099217 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueFlat - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "6099217 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkAssertMutable",
-            "value": 1.277,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "977107438 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkAssertMutable - ns/op",
-            "value": 1.277,
-            "unit": "ns/op",
-            "extra": "977107438 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkAssertMutable - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "977107438 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkAssertMutable - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "977107438 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid",
-            "value": 986304,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - ns/op",
-            "value": 986304,
-            "unit": "ns/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid",
-            "value": 1437869,
-            "unit": "ns/op\t      18 B/op\t       1 allocs/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - ns/op",
-            "value": 1437869,
-            "unit": "ns/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - B/op",
-            "value": 18,
-            "unit": "B/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid",
-            "value": 1818293,
-            "unit": "ns/op\t  160001 B/op\t   10000 allocs/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - ns/op",
-            "value": 1818293,
-            "unit": "ns/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - B/op",
-            "value": 160001,
-            "unit": "B/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - allocs/op",
-            "value": 10000,
-            "unit": "allocs/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid",
-            "value": 986304,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - ns/op",
-            "value": 986304,
-            "unit": "ns/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "1204 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid",
-            "value": 1818293,
-            "unit": "ns/op\t  160001 B/op\t   10000 allocs/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - ns/op",
-            "value": 1818293,
-            "unit": "ns/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - B/op",
-            "value": 160001,
-            "unit": "B/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - allocs/op",
-            "value": 10000,
-            "unit": "allocs/op",
-            "extra": "660 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValue",
-            "value": 14416,
-            "unit": "ns/op\t 111.06 MB/s\t   10416 B/op\t     396 allocs/op",
-            "extra": "82226 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValue - ns/op",
-            "value": 14416,
-            "unit": "ns/op",
-            "extra": "82226 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValue - MB/s",
-            "value": 111.06,
-            "unit": "MB/s",
-            "extra": "82226 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValue - B/op",
-            "value": 10416,
-            "unit": "B/op",
-            "extra": "82226 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValue - allocs/op",
-            "value": 396,
-            "unit": "allocs/op",
-            "extra": "82226 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueList",
-            "value": 55637,
-            "unit": "ns/op\t 112.73 MB/s\t   40800 B/op\t    1548 allocs/op",
-            "extra": "21410 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueList - ns/op",
-            "value": 55637,
-            "unit": "ns/op",
-            "extra": "21410 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueList - MB/s",
-            "value": 112.73,
-            "unit": "MB/s",
-            "extra": "21410 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueList - B/op",
-            "value": 40800,
-            "unit": "B/op",
-            "extra": "21410 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValueList - allocs/op",
-            "value": 1548,
-            "unit": "allocs/op",
-            "extra": "21410 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValue",
-            "value": 14334,
-            "unit": "ns/op\t 112.11 MB/s\t   10416 B/op\t     396 allocs/op",
-            "extra": "82731 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValue - ns/op",
-            "value": 14334,
-            "unit": "ns/op",
-            "extra": "82731 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValue - MB/s",
-            "value": 112.11,
-            "unit": "MB/s",
-            "extra": "82731 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValue - B/op",
-            "value": 10416,
-            "unit": "B/op",
-            "extra": "82731 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoKeyValue - allocs/op",
-            "value": 396,
-            "unit": "allocs/op",
-            "extra": "82731 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid",
-            "value": 1437869,
-            "unit": "ns/op\t      18 B/op\t       1 allocs/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - ns/op",
-            "value": 1437869,
-            "unit": "ns/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - B/op",
-            "value": 18,
-            "unit": "B/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "788 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoArrayValue",
-            "value": 54791,
-            "unit": "ns/op\t 113.45 MB/s\t   40432 B/op\t    1540 allocs/op",
-            "extra": "21873 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoArrayValue - ns/op",
-            "value": 54791,
-            "unit": "ns/op",
-            "extra": "21873 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoArrayValue - MB/s",
-            "value": 113.45,
-            "unit": "MB/s",
-            "extra": "21873 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoArrayValue - B/op",
-            "value": 40432,
-            "unit": "B/op",
-            "extra": "21873 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoArrayValue - allocs/op",
-            "value": 1540,
-            "unit": "allocs/op",
-            "extra": "21873 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValueFlat",
-            "value": 174.8,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "6454231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValueFlat - ns/op",
-            "value": 174.8,
-            "unit": "ns/op",
-            "extra": "6454231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValueFlat - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "6454231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUnmarshalProtoAnyValueFlat - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "6454231 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkWriteInt64",
-            "value": 27.65,
-            "unit": "ns/op",
-            "extra": "42300801 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkWriteUint64",
-            "value": 27.18,
-            "unit": "ns/op",
-            "extra": "43750234 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold",
-            "value": 259735,
-            "unit": "ns/op\t  262365 B/op\t       4 allocs/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - ns/op",
-            "value": 259735,
-            "unit": "ns/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - B/op",
-            "value": 262365,
-            "unit": "B/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm",
-            "value": 47888,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - ns/op",
-            "value": 47888,
-            "unit": "ns/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold",
-            "value": 58804,
-            "unit": "ns/op\t   65662 B/op\t       4 allocs/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - ns/op",
-            "value": 58804,
-            "unit": "ns/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - B/op",
-            "value": 65662,
-            "unit": "B/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm",
-            "value": 98161,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - ns/op",
-            "value": 98161,
-            "unit": "ns/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold",
-            "value": 123454,
-            "unit": "ns/op\t  131225 B/op\t       4 allocs/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - ns/op",
-            "value": 123454,
-            "unit": "ns/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - B/op",
-            "value": 131225,
-            "unit": "B/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm",
-            "value": 197536,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - ns/op",
-            "value": 197536,
-            "unit": "ns/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold",
-            "value": 259735,
-            "unit": "ns/op\t  262365 B/op\t       4 allocs/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - ns/op",
-            "value": 259735,
-            "unit": "ns/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - B/op",
-            "value": 262365,
-            "unit": "B/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "4447 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm",
-            "value": 47888,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - ns/op",
-            "value": 47888,
-            "unit": "ns/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "25002 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold",
-            "value": 58804,
-            "unit": "ns/op\t   65662 B/op\t       4 allocs/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - ns/op",
-            "value": 58804,
-            "unit": "ns/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - B/op",
-            "value": 65662,
-            "unit": "B/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "20301 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm",
-            "value": 98161,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - ns/op",
-            "value": 98161,
-            "unit": "ns/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "12229 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold",
-            "value": 123454,
-            "unit": "ns/op\t  131225 B/op\t       4 allocs/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - ns/op",
-            "value": 123454,
-            "unit": "ns/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - B/op",
-            "value": 131225,
-            "unit": "B/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - allocs/op",
-            "value": 4,
-            "unit": "allocs/op",
-            "extra": "8803 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm",
-            "value": 197536,
-            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - ns/op",
-            "value": 197536,
-            "unit": "ns/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - B/op",
-            "value": 16,
-            "unit": "B/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "5923 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last",
-            "value": 5.06,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last - ns/op",
-            "value": 5.06,
-            "unit": "ns/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing",
-            "value": 12.97,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing - ns/op",
-            "value": 12.97,
-            "unit": "ns/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32",
-            "value": 52.5,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32 - ns/op",
-            "value": 52.5,
-            "unit": "ns/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128",
-            "value": 219,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128 - ns/op",
-            "value": 219,
-            "unit": "ns/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices",
-            "value": 19.52,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices - ns/op",
-            "value": 19.52,
-            "unit": "ns/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapEqual",
-            "value": 15.98,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "75018499 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapEqual - ns/op",
-            "value": 15.98,
-            "unit": "ns/op",
-            "extra": "75018499 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "75018499 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "75018499 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing",
-            "value": 2.09,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing - ns/op",
-            "value": 2.09,
-            "unit": "ns/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first",
-            "value": 5.155,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first - ns/op",
-            "value": 5.155,
-            "unit": "ns/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last",
-            "value": 105.7,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last - ns/op",
-            "value": 105.7,
-            "unit": "ns/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices",
-            "value": 12.49,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices - ns/op",
-            "value": 12.49,
-            "unit": "ns/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt32SliceEqual",
-            "value": 4.142,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "311068911 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt32SliceEqual - ns/op",
-            "value": 4.142,
-            "unit": "ns/op",
-            "extra": "311068911 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt32SliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "311068911 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt32SliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "311068911 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing",
-            "value": 1.282,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing - ns/op",
-            "value": 1.282,
-            "unit": "ns/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first",
-            "value": 5.236,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first - ns/op",
-            "value": 5.236,
-            "unit": "ns/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last",
-            "value": 374.6,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last - ns/op",
-            "value": 374.6,
-            "unit": "ns/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32",
-            "value": 64.64,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32 - ns/op",
-            "value": 64.64,
-            "unit": "ns/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128",
-            "value": 260.4,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128 - ns/op",
-            "value": 260.4,
-            "unit": "ns/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints",
-            "value": 7.009,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints - ns/op",
-            "value": 7.009,
-            "unit": "ns/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles",
-            "value": 7.112,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles - ns/op",
-            "value": 7.112,
-            "unit": "ns/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt64SliceEqual",
-            "value": 2.803,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "414736050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt64SliceEqual - ns/op",
-            "value": 2.803,
-            "unit": "ns/op",
-            "extra": "414736050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt64SliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "414736050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkInt64SliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "414736050 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing",
-            "value": 44.3,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing - ns/op",
-            "value": 44.3,
-            "unit": "ns/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil",
-            "value": 2.804,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil - ns/op",
-            "value": 2.804,
-            "unit": "ns/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings",
-            "value": 9.728,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings - ns/op",
-            "value": 9.728,
-            "unit": "ns/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans",
-            "value": 7.436,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans - ns/op",
-            "value": 7.436,
-            "unit": "ns/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints",
-            "value": 7.009,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints - ns/op",
-            "value": 7.009,
-            "unit": "ns/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/ints - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "169414104 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles",
-            "value": 7.112,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles - ns/op",
-            "value": 7.112,
-            "unit": "ns/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/doubles - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "168747688 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices",
-            "value": 12.49,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices - ns/op",
-            "value": 12.49,
-            "unit": "ns/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/byte_slices - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "98148325 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices",
-            "value": 19.52,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices - ns/op",
-            "value": 19.52,
-            "unit": "ns/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/slices - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "63211094 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps",
-            "value": 26.22,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps - ns/op",
-            "value": 26.22,
-            "unit": "ns/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil",
-            "value": 2.804,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil - ns/op",
-            "value": 2.804,
-            "unit": "ns/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/nil - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "431974516 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings",
-            "value": 9.728,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings - ns/op",
-            "value": 9.728,
-            "unit": "ns/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/strings - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "123165346 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first",
-            "value": 5,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first - ns/op",
-            "value": 5,
-            "unit": "ns/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkByteSliceEqual",
-            "value": 3.634,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "331793874 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkByteSliceEqual - ns/op",
-            "value": 3.634,
-            "unit": "ns/op",
-            "extra": "331793874 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkByteSliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "331793874 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkByteSliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "331793874 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFloat64SliceEqual",
-            "value": 2.721,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "448308320 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFloat64SliceEqual - ns/op",
-            "value": 2.721,
-            "unit": "ns/op",
-            "extra": "448308320 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFloat64SliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "448308320 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkFloat64SliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "448308320 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first",
-            "value": 1.401,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first - ns/op",
-            "value": 1.401,
-            "unit": "ns/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last",
-            "value": 1.393,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last - ns/op",
-            "value": 1.393,
-            "unit": "ns/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing",
-            "value": 1.282,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing - ns/op",
-            "value": 1.282,
-            "unit": "ns/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "1000000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first",
-            "value": 5,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first - ns/op",
-            "value": 5,
-            "unit": "ns/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "238087102 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last",
-            "value": 5.06,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last - ns/op",
-            "value": 5.06,
-            "unit": "ns/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "236715981 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing",
-            "value": 2.09,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing - ns/op",
-            "value": 2.09,
-            "unit": "ns/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/1/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "605135606 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first",
-            "value": 5.155,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first - ns/op",
-            "value": 5.155,
-            "unit": "ns/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "217407090 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last",
-            "value": 29.47,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last - ns/op",
-            "value": 29.47,
-            "unit": "ns/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing",
-            "value": 6.173,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing - ns/op",
-            "value": 6.173,
-            "unit": "ns/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first",
-            "value": 5.236,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first - ns/op",
-            "value": 5.236,
-            "unit": "ns/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "234687588 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last",
-            "value": 105.7,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last - ns/op",
-            "value": 105.7,
-            "unit": "ns/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "10979355 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing",
-            "value": 12.97,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing - ns/op",
-            "value": 12.97,
-            "unit": "ns/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/32/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "93968608 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first",
-            "value": 5.077,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first - ns/op",
-            "value": 5.077,
-            "unit": "ns/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last",
-            "value": 374.6,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last - ns/op",
-            "value": 374.6,
-            "unit": "ns/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "2981806 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing",
-            "value": 44.3,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing - ns/op",
-            "value": 44.3,
-            "unit": "ns/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "27173287 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8",
-            "value": 14.26,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8 - ns/op",
-            "value": 14.26,
-            "unit": "ns/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32",
-            "value": 52.5,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32 - ns/op",
-            "value": 52.5,
-            "unit": "ns/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/32 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "22864867 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128",
-            "value": 219,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128 - ns/op",
-            "value": 219,
-            "unit": "ns/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/128 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "5466126 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStringSliceEqual",
-            "value": 6.323,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "190454974 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStringSliceEqual - ns/op",
-            "value": 6.323,
-            "unit": "ns/op",
-            "extra": "190454974 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStringSliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "190454974 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkStringSliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "190454974 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last",
-            "value": 29.47,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last - ns/op",
-            "value": 29.47,
-            "unit": "ns/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "39058618 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8",
-            "value": 17.77,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8 - ns/op",
-            "value": 17.77,
-            "unit": "ns/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans",
-            "value": 7.436,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans - ns/op",
-            "value": 7.436,
-            "unit": "ns/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/booleans - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "160875060 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps",
-            "value": 26.22,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps - ns/op",
-            "value": 26.22,
-            "unit": "ns/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkValueEqual/maps - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "47939374 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8",
-            "value": 14.26,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8 - ns/op",
-            "value": 14.26,
-            "unit": "ns/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapRange/8 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "79373199 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUInt64SliceEqual",
-            "value": 3.798,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "315514918 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUInt64SliceEqual - ns/op",
-            "value": 3.798,
-            "unit": "ns/op",
-            "extra": "315514918 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUInt64SliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "315514918 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkUInt64SliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "315514918 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first",
-            "value": 1.401,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first - ns/op",
-            "value": 1.401,
-            "unit": "ns/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "857927934 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last",
-            "value": 1.393,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last - ns/op",
-            "value": 1.393,
-            "unit": "ns/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/0/last - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "892962324 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing",
-            "value": 6.173,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing - ns/op",
-            "value": 6.173,
-            "unit": "ns/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/8/missing - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "195394368 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8",
-            "value": 17.77,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8 - ns/op",
-            "value": 17.77,
-            "unit": "ns/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/8 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "67725031 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32",
-            "value": 64.64,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32 - ns/op",
-            "value": 64.64,
-            "unit": "ns/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/32 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "18589356 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128",
-            "value": 260.4,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128 - ns/op",
-            "value": 260.4,
-            "unit": "ns/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapAll/128 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "4600908 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first",
-            "value": 5.077,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first - ns/op",
-            "value": 5.077,
-            "unit": "ns/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapLookup/128/first - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "231751190 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapGetOrPutExisting/128",
-            "value": 142.6,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "8576024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapGetOrPutExisting/128 - ns/op",
-            "value": 142.6,
-            "unit": "ns/op",
-            "extra": "8576024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapGetOrPutExisting/128 - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "8576024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapGetOrPutExisting/128 - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "8576024 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSliceEqual",
-            "value": 14.25,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "85318717 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSliceEqual - ns/op",
-            "value": 14.25,
-            "unit": "ns/op",
-            "extra": "85318717 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSliceEqual - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "85318717 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkSliceEqual - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "85318717 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsUsage",
-            "value": 2535,
-            "unit": "ns/op\t     608 B/op\t      22 allocs/op",
-            "extra": "435650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsUsage - ns/op",
-            "value": 2535,
-            "unit": "ns/op",
-            "extra": "435650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsUsage - B/op",
-            "value": 608,
-            "unit": "B/op",
-            "extra": "435650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsUsage - allocs/op",
-            "value": 22,
-            "unit": "allocs/op",
-            "extra": "435650 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsMarshalJSON",
-            "value": 3746,
-            "unit": "ns/op\t    1888 B/op\t       3 allocs/op",
-            "extra": "317158 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsMarshalJSON - ns/op",
-            "value": 3746,
-            "unit": "ns/op",
-            "extra": "317158 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsMarshalJSON - B/op",
-            "value": 1888,
-            "unit": "B/op",
-            "extra": "317158 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsMarshalJSON - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "317158 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsToProto2k",
-            "value": 42118,
-            "unit": "ns/op",
-            "extra": "28558 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsFromProto2k",
-            "value": 184565,
-            "unit": "ns/op\t  304537 B/op\t    2019 allocs/op",
-            "extra": "6548 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsFromProto2k - ns/op",
-            "value": 184565,
-            "unit": "ns/op",
-            "extra": "6548 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsFromProto2k - B/op",
-            "value": 304537,
-            "unit": "B/op",
-            "extra": "6548 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkLogsFromProto2k - allocs/op",
-            "value": 2019,
-            "unit": "allocs/op",
-            "extra": "6548 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsFromProto10k",
-            "value": 617324,
-            "unit": "ns/op\t  576543 B/op\t   14019 allocs/op",
-            "extra": "1917 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsFromProto10k - ns/op",
-            "value": 617324,
-            "unit": "ns/op",
-            "extra": "1917 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsFromProto10k - B/op",
-            "value": 576543,
-            "unit": "B/op",
-            "extra": "1917 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsFromProto10k - allocs/op",
-            "value": 14019,
-            "unit": "allocs/op",
-            "extra": "1917 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkOtlpToFromInternal_PassThrough",
-            "value": 2.13,
-            "unit": "ns/op",
-            "extra": "569486454 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkOtlpToFromInternal_Gauge_MutateOneLabel",
-            "value": 10.54,
-            "unit": "ns/op",
-            "extra": "100000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkOtlpToFromInternal_Sum_MutateOneLabel",
-            "value": 10.59,
-            "unit": "ns/op",
-            "extra": "100000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkOtlpToFromInternal_HistogramPoints_MutateOneLabel",
-            "value": 10.53,
-            "unit": "ns/op",
-            "extra": "100000000 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsUsage",
-            "value": 1303,
-            "unit": "ns/op\t     128 B/op\t       8 allocs/op",
-            "extra": "897610 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsUsage - ns/op",
-            "value": 1303,
-            "unit": "ns/op",
-            "extra": "897610 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsUsage - B/op",
-            "value": 128,
-            "unit": "B/op",
-            "extra": "897610 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsUsage - allocs/op",
-            "value": 8,
-            "unit": "allocs/op",
-            "extra": "897610 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsMarshalJSON",
-            "value": 4711,
-            "unit": "ns/op\t    2401 B/op\t       3 allocs/op",
-            "extra": "263151 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsMarshalJSON - ns/op",
-            "value": 4711,
-            "unit": "ns/op",
-            "extra": "263151 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsMarshalJSON - B/op",
-            "value": 2401,
-            "unit": "B/op",
-            "extra": "263151 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsMarshalJSON - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "263151 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMetricsToProto2k",
-            "value": 88196,
-            "unit": "ns/op",
-            "extra": "13638 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesToProto2k",
-            "value": 70337,
-            "unit": "ns/op",
-            "extra": "17020 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesFromProto2k",
-            "value": 327789,
-            "unit": "ns/op\t  496538 B/op\t    4019 allocs/op",
-            "extra": "3404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesFromProto2k - ns/op",
-            "value": 327789,
-            "unit": "ns/op",
-            "extra": "3404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesFromProto2k - B/op",
-            "value": 496538,
-            "unit": "B/op",
-            "extra": "3404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesFromProto2k - allocs/op",
-            "value": 4019,
-            "unit": "allocs/op",
-            "extra": "3404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesUsage",
-            "value": 4805,
-            "unit": "ns/op\t    1008 B/op\t      32 allocs/op",
-            "extra": "253371 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesUsage - ns/op",
-            "value": 4805,
-            "unit": "ns/op",
-            "extra": "253371 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesUsage - B/op",
-            "value": 1008,
-            "unit": "B/op",
-            "extra": "253371 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesUsage - allocs/op",
-            "value": 32,
-            "unit": "allocs/op",
-            "extra": "253371 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesMarshalJSON",
-            "value": 5675,
-            "unit": "ns/op\t    3169 B/op\t       3 allocs/op",
-            "extra": "191640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesMarshalJSON - ns/op",
-            "value": 5675,
-            "unit": "ns/op",
-            "extra": "191640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesMarshalJSON - B/op",
-            "value": 3169,
-            "unit": "B/op",
-            "extra": "191640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkTracesMarshalJSON - allocs/op",
-            "value": 3,
-            "unit": "allocs/op",
-            "extra": "191640 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashFourItems",
-            "value": 179.4,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "6694404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashFourItems - ns/op",
-            "value": 179.4,
-            "unit": "ns/op",
-            "extra": "6694404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashFourItems - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "6694404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashFourItems - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "6694404 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashEightItems",
-            "value": 420.3,
-            "unit": "ns/op\t       8 B/op\t       1 allocs/op",
-            "extra": "2860393 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashEightItems - ns/op",
-            "value": 420.3,
-            "unit": "ns/op",
-            "extra": "2860393 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashEightItems - B/op",
-            "value": 8,
-            "unit": "B/op",
-            "extra": "2860393 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashEightItems - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "2860393 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap",
-            "value": 697,
-            "unit": "ns/op\t       8 B/op\t       1 allocs/op",
-            "extra": "1711864 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap - ns/op",
-            "value": 697,
-            "unit": "ns/op",
-            "extra": "1711864 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap - B/op",
-            "value": 8,
-            "unit": "B/op",
-            "extra": "1711864 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap - allocs/op",
-            "value": 1,
-            "unit": "allocs/op",
-            "extra": "1711864 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWideMap",
-            "value": 8657,
-            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
-            "extra": "140727 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWideMap - ns/op",
-            "value": 8657,
-            "unit": "ns/op",
-            "extra": "140727 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWideMap - B/op",
-            "value": 0,
-            "unit": "B/op",
-            "extra": "140727 times\n4 procs"
-          },
-          {
-            "name": "BenchmarkMapHashWideMap - allocs/op",
-            "value": 0,
-            "unit": "allocs/op",
-            "extra": "140727 times\n4 procs"
-          }
-        ]
-      },
       {
         "commit": {
           "author": {
@@ -915192,6 +906138,9252 @@ window.BENCHMARK_DATA = {
             "value": 46,
             "unit": "allocs/op",
             "extra": "17869 times\n4 procs"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "29139614+renovate[bot]@users.noreply.github.com",
+            "name": "renovate[bot]",
+            "username": "renovate[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": false,
+          "id": "6a019029c68909f239d6772ec948f739867b3e1c",
+          "message": "Update opentelemetry-go monorepo to v1.48.0 (#16602)\n\nThis PR contains the following updates:\n\n| Package | Change |\n[Age](https://docs.renovatebot.com/merge-confidence/) |\n[Confidence](https://docs.renovatebot.com/merge-confidence/) |\n|---|---|---|---|\n|\n[go.opentelemetry.io/otel](https://redirect.github.com/open-telemetry/opentelemetry-go)\n| `v1.47.0` → `v1.48.0` |\n![age](https://developer.mend.io/api/mc/badges/age/go/go.opentelemetry.io%2fotel/v1.48.0?slim=true)\n|\n![confidence](https://developer.mend.io/api/mc/badges/confidence/go/go.opentelemetry.io%2fotel/v1.47.0/v1.48.0?slim=true)\n|\n|\n[go.opentelemetry.io/otel/metric](https://redirect.github.com/open-telemetry/opentelemetry-go)\n| `v1.47.0` → `v1.48.0` |\n![age](https://developer.mend.io/api/mc/badges/age/go/go.opentelemetry.io%2fotel%2fmetric/v1.48.0?slim=true)\n|\n![confidence](https://developer.mend.io/api/mc/badges/confidence/go/go.opentelemetry.io%2fotel%2fmetric/v1.47.0/v1.48.0?slim=true)\n|\n|\n[go.opentelemetry.io/otel/sdk](https://redirect.github.com/open-telemetry/opentelemetry-go)\n| `v1.47.0` → `v1.48.0` |\n![age](https://developer.mend.io/api/mc/badges/age/go/go.opentelemetry.io%2fotel%2fsdk/v1.48.0?slim=true)\n|\n![confidence](https://developer.mend.io/api/mc/badges/confidence/go/go.opentelemetry.io%2fotel%2fsdk/v1.47.0/v1.48.0?slim=true)\n|\n|\n[go.opentelemetry.io/otel/sdk/metric](https://redirect.github.com/open-telemetry/opentelemetry-go)\n| `v1.47.0` → `v1.48.0` |\n![age](https://developer.mend.io/api/mc/badges/age/go/go.opentelemetry.io%2fotel%2fsdk%2fmetric/v1.48.0?slim=true)\n|\n![confidence](https://developer.mend.io/api/mc/badges/confidence/go/go.opentelemetry.io%2fotel%2fsdk%2fmetric/v1.47.0/v1.48.0?slim=true)\n|\n|\n[go.opentelemetry.io/otel/trace](https://redirect.github.com/open-telemetry/opentelemetry-go)\n| `v1.47.0` → `v1.48.0` |\n![age](https://developer.mend.io/api/mc/badges/age/go/go.opentelemetry.io%2fotel%2ftrace/v1.48.0?slim=true)\n|\n![confidence](https://developer.mend.io/api/mc/badges/confidence/go/go.opentelemetry.io%2fotel%2ftrace/v1.47.0/v1.48.0?slim=true)\n|\n\n---\n\n### Release Notes\n\n<details>\n<summary>open-telemetry/opentelemetry-go\n(go.opentelemetry.io/otel)</summary>\n\n###\n[`v1.48.0`](https://redirect.github.com/open-telemetry/opentelemetry-go/releases/tag/v1.48.0):\n/v0.70.0/v0.24.0/v0.1.1\n\n[Compare\nSource](https://redirect.github.com/open-telemetry/opentelemetry-go/compare/v1.47.0...v1.48.0)\n\nThis release contains the first stable release of the OpenTelemetry Go\nstdout log exporter.\nOur project stability guarantees now apply to the\n`go.opentelemetry.io/otel/exporters/stdout/stdoutlog` module.\nSee our [versioning\npolicy](https://redirect.github.com/open-telemetry/opentelemetry-go/blob/main/VERSIONING.md)\nfor more information about these stability guarantees.\n\n##### Added\n\n- Add `go.opentelemetry.io/otel/semconv/v1.45.0` and its metric\nconvenience subpackages from OpenTelemetry Semantic Conventions v1.45.0.\nSee the [migration\ndocumentation](https://redirect.github.com/open-telemetry/opentelemetry-go/blob/main/semconv/v1.45.0/MIGRATION.md)\nfor upgrading from `go.opentelemetry.io/otel/semconv/v1.44.0`.\n([#&#8203;9484](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9484))\n- Add experimental `WithFinish` support for `Int64UpDownCounter` and\n`Float64UpDownCounter` Sum aggregation in\n`go.opentelemetry.io/otel/sdk/metric/x`.\n([#&#8203;9251](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9251))\n- Add experimental `WithFinish` support for `Int64Gauge` and\n`Float64Gauge` LastValue aggregation in\n`go.opentelemetry.io/otel/sdk/metric/x`.\nIgnore delayed Finish calls that predate the resolved series lifetime.\n([#&#8203;9252](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9252))\n- Support the `OTEL_METRIC_EXPORT_MAX_BATCH_SIZE` environment variable\nin `NewPeriodicReader` in `go.opentelemetry.io/otel/sdk/metric`. The\n`WithMaxExportBatchSize` option takes precedence.\n([#&#8203;9316](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9316))\n- Add `go.opentelemetry.io/otel/semconv/v1.44.0` package. The package\ncontains semantic conventions from the `v1.44.0` version of the\nOpenTelemetry Semantic Conventions.\nSee the [migration\ndocumentation](https://redirect.github.com/open-telemetry/opentelemetry-go/blob/main/semconv/v1.44.0/MIGRATION.md)\nfor information on how to upgrade from\n`go.opentelemetry.io/otel/semconv/v1.43.0`.\n([#&#8203;9265](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9265))\n- Generate floating-point instruments for metrics that record fractional\nvalues in `go.opentelemetry.io/otel/semconv/v1.44.0` and let\ncaller-supplied histogram options override the recommended boundaries\nwithout mutating the option slice.\n([#&#8203;9332](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9332))\n- Implement per-series start timestamps for cumulative asynchronous\ninstruments when `OTEL_GO_X_PER_SERIES_START_TIMESTAMPS=true` is set in\n`go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9311](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9311))\n- Add experimental `WithOptIn` instrument option in\n`go.opentelemetry.io/otel/metric/x` and experimental View `Enabled`\nconfiguration (`Stream`, `View`, `NewView`, and `WithView`) in\n`go.opentelemetry.io/otel/sdk/metric/x`.\n([#&#8203;9298](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9298))\n- Add experimental `WithFinish` support for `Float64Counter` Sum\naggregation in `go.opentelemetry.io/otel/sdk/metric/x`.\n([#&#8203;9186](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9186))\n- Add experimental `WithFinish` support for `Int64Counter` Sum\naggregation,\nincluding cancellable provider shutdown and parked waits for in-flight\nmeasurements,\nin `go.opentelemetry.io/otel/sdk/metric/x`.\n([#&#8203;8962](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8962))\n- Add experimental support for enabling/disabling `Meter`s per\ninstrumentation scope via `MeterConfigurator`, `MeterConfig`, and\n`MeterConfiguratorHandle` in `go.opentelemetry.io/otel/sdk/metric/x`.\nConfiguration is set at `MeterProvider` construction via\n`WithMeterConfigurator` and can be updated live through\n`MeterConfiguratorHandle.Set`. This gates recording\n(`Add`/`Record`/`Observe`) only. `MeterProvider`s without it are\nunaffected.\n([#&#8203;8743](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8743))\n- Add `WithViewMatchingMode` and `ViewMatchingMode` in\n`go.opentelemetry.io/otel/sdk/metric/x` to support composable view\nmatching.\n([#&#8203;8510](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8510))\n\n##### Changed\n\n- Move `go.opentelemetry.io/otel/log/global` from the Logs API to a\ndeprecated compatibility module with a single planned release, v1.48.0.\nTo keep using the existing import, run `go mod tidy` after upgrading the\nLogs API to record the compatibility module and its checksums.\nTo migrate, use `Logger`, `GetLoggerProvider`, and `SetLoggerProvider`\nfrom `go.opentelemetry.io/otel`.\n([#&#8203;9639](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9639))\n- Adopt OpenTelemetry Semantic Conventions v1.45.0 across SDK components\nand exporters, including the schema URL reported by resource detectors\nand SDK metric instrumentation scopes.\n([#&#8203;9492](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9492))\n- Use one unbounded histogram bucket by default for the experimental\n`otel.sdk.exporter.operation.duration` and\n`otel.sdk.metric_reader.collection.duration` metrics. This preserves\ncount and sum. Configure a View with explicit aggregation to collect a\nbucket distribution.\n([#&#8203;9492](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9492))\n- Rename `rpc.response.status_code` to `rpc.status_code` in experimental\nself-observability metrics emitted by\n  `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`.\n([#&#8203;9492](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9492))\n- Stabilize the `go.opentelemetry.io/otel/exporters/stdout/stdoutlog`\nmodule.\nThe exporter's output format may still change, as documented in the\n[package\ndocumentation](https://pkg.go.dev/go.opentelemetry.io/otel/exporters/stdout/stdoutlog).\n([#&#8203;9472](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9472))\n- `ErrorType` in `go.opentelemetry.io/otel/semconv/v1.44.0` now unwraps\nsingle-error `errors.Join` wrappers when deriving the `error.type`\nattribute.\n([#&#8203;9466](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9466))\n- `go.opentelemetry.io/otel/sdk/log` now unwraps single-error\n`errors.Join` wrappers when deriving the `exception.type` attribute from\nerrors on log records.\n([#&#8203;9466](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9466))\n- Clarify in `go.opentelemetry.io/otel/exporters/stdout/stdouttrace`\nthat the exporter is intended for testing and debugging and its output\nformat has no stability or compatibility guarantees.\n([#&#8203;9473](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9473))\n- Document the concurrency guarantees of the `Exporter` in\n`go.opentelemetry.io/otel/exporters/stdout/stdoutlog`.\n([#&#8203;9444](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9444))\n- Clarify the security-related versioning exception by linking to the\nOpenTelemetry client specification.\n([#&#8203;9436](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9436))\n- Emit attributes using the [OpenTelemetry representation for non-OTLP\nprotocols](https://opentelemetry.io/docs/specs/otel/common/#anyvalue-representation-for-non-otlp-protocols)\nin `go.opentelemetry.io/otel/exporters/stdout/stdouttrace`.\n([#&#8203;9307](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9307))\n- Emit attributes using the [OpenTelemetry representation for non-OTLP\nprotocols](https://opentelemetry.io/docs/specs/otel/common/#anyvalue-representation-for-non-otlp-protocols)\nin `go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`.\nThe default JSON encoder rejects unsupported aggregation types with an\nexplicit error.\n([#&#8203;9308](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9308))\n- Support custom encoders implementing `SetIndent` with\n`WithPrettyPrint` in\n`go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`.\n([#&#8203;9308](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9308))\n- Emit log bodies and attributes using the [OpenTelemetry representation\nfor non-OTLP\nprotocols](https://opentelemetry.io/docs/specs/otel/common/#anyvalue-representation-for-non-otlp-protocols)\nin `go.opentelemetry.io/otel/exporters/stdout/stdoutlog`.\n([#&#8203;9150](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9150))\n- Reduce scrape allocations in\n`go.opentelemetry.io/otel/exporters/prometheus` by reusing label data\nand descriptors within each scrape.\n([#&#8203;9248](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9248),\n[#&#8203;9325](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9325),\n[#&#8203;9337](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9337))\n- Improve performance of exponential histogram measurements in\n`go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9277](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9277),\n[#&#8203;9481](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9481))\n- Improve the performance of sum, last-value, and explicit-bucket\nhistogram measurements immediately after collection in\n`go.opentelemetry.io/otel/sdk/metric` for delta temporality by lazily\nclearing storage.\n([#&#8203;8276](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8276))\n- Document a compatibility regression introduced in\n`go.opentelemetry.io/otel` v1.47.0 that breaks compilation with\n`go.opentelemetry.io/otel/bridge/opentracing` v1.46.0 and earlier.\n  Include instructions for upgrading the bridge to v1.47.0.\nSee the [bridge version compatibility\ndocumentation](https://redirect.github.com/open-telemetry/opentelemetry-go/blob/main/bridge/opentracing/README.md#version-compatibility).\n([#&#8203;9209](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9209))\n- Document the concurrency guarantees of the `Exporter` in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n([#&#8203;9244](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9244))\n- Upgrade `github.com/cenkalti/backoff` from `v5` to `v7` in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9267](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9267))\n- `TracerProvider.Shutdown` and `TracerProvider.UnregisterSpanProcessor`\nin `go.opentelemetry.io/otel/sdk/trace` now wait for in-flight\n`OnStart`, `OnEnd`, and `ForceFlush` calls to complete before invoking\nthe processor's `Shutdown`.\nAs a result, they must no longer be called directly or indirectly from a\n`SpanProcessor` method, and `Shutdown` returns `ctx.Err()` without\nshutting down any processor if `ctx` is done while waiting.\n([#&#8203;9070](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9070))\n\n##### Deprecated\n\n- The `go.opentelemetry.io/otel/bridge/opentracing` module and its\n`opentracing` and `migration` packages are deprecated.\n  v1.48.0 is the final planned release of this module.\nUse native OpenTelemetry APIs and SDKs instead; see [Migrating from\nOpenTracing](https://opentelemetry.io/docs/compatibility/migration/opentracing/).\n([#&#8203;9218](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9218))\n- The `go.opentelemetry.io/otel/bridge/opencensus` module and package\nare deprecated.\n  v1.48.0 is the final planned release of this module.\nUse native OpenTelemetry APIs and SDKs instead; see [Migrating from\nOpenCensus](https://opentelemetry.io/docs/specs/otel/compatibility/opencensus/#migration-path).\n([#&#8203;9221](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9221))\n\n##### Fixed\n\n- ⚠️ **Breaking Change:** Let an `http` or `https` scheme in\n`OTEL_EXPORTER_OTLP_ENDPOINT` or the signal-specific endpoint\nenvironment variable take precedence over `OTEL_EXPORTER_OTLP_INSECURE`\nand the signal-specific insecure environment variable in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([#&#8203;9273](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9273))\nPreviously, `OTEL_EXPORTER_OTLP_INSECURE=true` made these exporters send\nplaintext to an `https://` endpoint.\n  Programmatic options still take precedence over environment variables.\n- Prevent credential exposure in malformed header and endpoint\nenvironment-variable diagnostics in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Redact invalid `WithEndpointURL` inputs and timeout\nenvironment-variable values from diagnostics in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Redact invalid compression environment-variable values from\ndiagnostics in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`, and\ninvalid insecure environment-variable values from diagnostics in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Redact invalid numeric environment-variable values from log SDK\nsetting diagnostics in `go.opentelemetry.io/otel/sdk/log` and periodic\nmetric reader duration and maximum export batch size diagnostics in\n`go.opentelemetry.io/otel/sdk/metric`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Redact invalid temporality preference and default histogram\naggregation environment-variable values from warnings in\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Redact invalid integer settings, `OTEL_TRACES_SAMPLER` and\n`OTEL_TRACES_SAMPLER_ARG` values from diagnostics in\n`go.opentelemetry.io/otel/sdk/trace`, and malformed\n`OTEL_RESOURCE_ATTRIBUTES` entries from diagnostics in\n`go.opentelemetry.io/otel/sdk/resource`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Redact invalid `WithCompressor` values from diagnostics in\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Remove raw endpoint and target strings from observability Debug logs\nin `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Drop headers with invalid names passed to `WithHeaders` and report an\nerror that does not include the name in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`. The\ngRPC exporters now also reject header names gRPC metadata does not\naccept, in both `WithHeaders` and the environment variables.\n([GHSA-g3pw-h497-xqr9](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-g3pw-h497-xqr9))\n- Avoid duration overflow when checking `RetryConfig.MaxElapsedTime`\nagainst the selected retry delay in\n  `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n- Reject a negative or unrepresentable timeout in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`. A\nnegative `WithTimeout` argument and a negative or overflowing\n`OTEL_EXPORTER_OTLP_*_TIMEOUT` value are ignored and reported through\nthe error handler; the default timeout applies only when no other valid\ntimeout is configured.\n([#&#8203;9254](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9254))\n- Remove the leading `v` prefix from the self-observability\ninstrumentation scope version in\n`go.opentelemetry.io/otel/exporters/stdout/stdoutlog` to match other\nexporters.\n([#&#8203;9689](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9689))\n- Preserve percent-encoded surrounding whitespace in\nenvironment-configured header values in\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([#&#8203;9666](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9666))\n- Fix the OTLP retry `MaxElapsedTime` check to include the backoff delay\nin\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n  and `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\nso a retry that cannot fit in the retry budget is abandoned before\nwaiting.\n([#&#8203;9632](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9632))\n- Export the trace state of span links as `Link.trace_state` in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`. It\nwas previously dropped.\n([#&#8203;9611](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9611))\n- Combine multiple `tracestate` header values via `ValuesGetter` in\n`TraceContext.Extract` in `go.opentelemetry.io/otel/propagation`.\n([#&#8203;9581](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9581))\n- Ignore optional whitespace-only list-members when parsing `tracestate`\nheaders in `ParseTraceState` in `go.opentelemetry.io/otel/trace`.\n([#&#8203;9582](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9582))\n- Percent-encoded whitespace in `OTEL_EXPORTER_OTLP_*_HEADERS`\nenvironment values is now preserved by the `convHeaders` functions in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n([#&#8203;9253](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9253))\n- Record `otel.sdk.processor.log.processed` with\n`error.type=\"queue_full\"` synchronously when `BatchProcessor.OnEmit`\ndrops a log record due to a full queue in\n`go.opentelemetry.io/otel/sdk/log`.\n([#&#8203;9524](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9524))\n- Fix `Set.Equivalent` and `Hasher.Distinct` in\n`go.opentelemetry.io/otel/attribute` returning the same `Distinct` for\ndifferent attributes when adjacent strings or nested slices and maps\nshare a boundary, such as `[]string{\"ab\", \"c\"}` and `[]string{\"a\",\n\"bc\"}`.\nThis prevented those attribute sets from being kept as separate metric\nstreams in `go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9508](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9508))\n- Replace `go.opentelemetry.io/proto/otlp` with\n`go.opentelemetry.io/proto/slim/otlp` in\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp` and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`, removing\nthe\n`google.golang.org/grpc` and `github.com/grpc-ecosystem/grpc-gateway/v2`\ndependencies.\n  Public exporter APIs and ordinary OTLP payloads remain compatible.\nApplications depending on OTLP protobuf reflection identities or\nexternal `google.protobuf.Any` type URLs should review the\n[upstream compatibility\nnotes](https://redirect.github.com/open-telemetry/opentelemetry-proto-go/pull/707).\n([#&#8203;9499](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9499))\n- Use `otlp_http_json_span_exporter` for `otel.component.type` and the\ncomponent name prefix when JSON encoding is configured in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9492](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9492))\n- Honor explicitly empty histogram bucket-boundary advice in\n`go.opentelemetry.io/otel/sdk/metric`, producing a single bucket while\npreserving count and sum.\nCalling `WithExplicitBucketBoundaries` in\n`go.opentelemetry.io/otel/metric` with no arguments or a nil slice now\nexplicitly advises a single unbounded bucket.\nOmitting the option preserves the reader's boundaries.\n([#&#8203;9495](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9495))\n- Record Prometheus exporter self-observability\n`otel.sdk.exporter.metric_data_point.inflight` and\n`otel.sdk.exporter.metric_data_point.exported` metrics per scrape batch\ninstead of per metric family, accounting for metrics dropped during\nresource, scope, or metric validation in\n`go.opentelemetry.io/otel/exporters/prometheus`.\n([#&#8203;9465](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9465))\n- Warn and ignore invalid compression environment values instead of\noverriding existing settings in\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`,\n  `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([#&#8203;9516](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9516))\n- Ignore non-positive batch span processor environment sizes in\n`go.opentelemetry.io/otel/sdk/trace` and fall back to the defaults.\n([#&#8203;9490](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9490))\n- Reject `AggregationBase2ExponentialHistogram` with a `MaxScale` below\nthe minimum of `-10`, and report `MaxScale` instead of `MaxSize` when\n`MaxScale` is above the maximum of `20`, in\n`go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9506](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9506))\n- Use `prometheus_http_text_metric_exporter` for `otel.component.type`\nin `go.opentelemetry.io/otel/exporters/prometheus`.\n([#&#8203;9464](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9464))\n- Record `error.type=\"rejected\"` (and `rpc.status_code=\"OK\"` for gRPC)\non partial-success rejections in self-observability metrics for\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9454](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9454))\n- Remove the duplicated `/metric` package path segment from\n`otel.component.type`\n(`go.opentelemetry.io/otel/sdk/metric.ManualReader`) in\n`go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9463](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9463))\n- Do not record a duplicate `otel.sdk.metric_reader.collection.duration`\nmeasurement per scrape in\n`go.opentelemetry.io/otel/exporters/prometheus` when\n`OTEL_GO_X_OBSERVABILITY=true`.\n([#&#8203;9462](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9462))\n- Record `otel.span.parent.origin` as `\"none\"` on\n`otel.sdk.span.started` when a span is started with `trace.WithNewRoot`\nin `go.opentelemetry.io/otel/sdk/trace`.\n([#&#8203;9453](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9453))\n- Do not record a `queue_full` span drop on\n`otel.sdk.processor.span.processed` when `BatchSpanProcessor.ForceFlush`\nis canceled while the queue is full in\n`go.opentelemetry.io/otel/sdk/trace`.\n([#&#8203;9461](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9461))\n- Record `otel.sdk.processor.span.processed` in\n`SimpleSpanProcessor.OnEnd` only when exporting a sampled span in\n`go.opentelemetry.io/otel/sdk/trace`.\n([#&#8203;9460](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9460))\n- Keep experimental Finish Sum collections within the cardinality limit\nand preserve valid timestamps when new series are recorded concurrently\nin `go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9251](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9251))\n- Ignore delayed Finish calls that predate a Sum series lifetime in\n`go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;9252](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9252))\n- Align gRPC endpoint URL handling across\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`.\nPreserve Unix socket targets configured through\n`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`, or\n`WithEndpointURL`, resolver targets, and scheme-less URLs with an\nauthority using only the host and port, while retaining the configured\ntransport security for URL options with unknown or empty schemes.\n([#&#8203;9331](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9331))\n- Skip measurement preparation and recording for disabled observability\ninstruments in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`.\n([#&#8203;9318](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9318))\n- Export non-finite floating-point values as strings in\n`go.opentelemetry.io/otel/exporters/stdout/stdouttrace`.\n([#&#8203;9307](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9307))\n- Export non-finite floating-point values as strings in\n`go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`.\n([#&#8203;9308](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9308))\n- Retry transient OTLP/HTTP network failures such as timeouts, EOF,\nconnection reset, and connection refused in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9300](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9300))\n- Export non-finite floating-point values as strings and retain\npopulated instrumentation scope attributes in\n`go.opentelemetry.io/otel/exporters/stdout/stdoutlog`.\n([#&#8203;9150](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9150))\n- Interpret OTLP log exporter compression environment variables\ncase-insensitively in\n  `go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n`WithCompressor` in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc` now\ninterprets its argument\ncase-insensitively as well, where a differently-cased value previously\nreported an unknown\ncompressor and fell back to no compression.\n([#&#8203;9230](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9230))\n- Record diagnostics via the internal logger for recovered retryable\nexport failures in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9281](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9281))\n- Prevent underflowed measurements from updating sum, min, or max in\nexponential histograms in `go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;8077](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8077))\n- Report the module's registered version from `Version()` in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`, which\nalso corrects the exporter version sent in the default User-Agent.\n([#&#8203;9232](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9232))\n- Preserve caller-provided metric data when removing timestamps from\noutput in `go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`.\n([#&#8203;8843](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8843))\n- Report dropped event and link counts in the span snapshot when the\nevent or link limit is `0` in `go.opentelemetry.io/otel/sdk/trace`.\nPreviously, an ended span reported `0` dropped events and links even\nthough the recording span had counted them.\n([#&#8203;9238](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9238))\n- Decompress gzip OTLP/HTTP log responses when the request sets\n`Accept-Encoding` explicitly in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n([#&#8203;9181](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9181))\n- Preserve escaped endpoint paths and generic endpoint base segments in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([#&#8203;9149](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9149))\n- Reject overflowing log export interval and timeout environment\nvariables in `go.opentelemetry.io/otel/sdk/log`.\n([#&#8203;9081](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9081))\n- Ignore nil writers passed to `WithWriter` in\n`go.opentelemetry.io/otel/exporters/stdout/stdouttrace` and\n`go.opentelemetry.io/otel/exporters/stdout/stdoutmetric`, preserving the\ndefault or previously configured writer or encoder.\n([#&#8203;9164](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9164))\n- Ignore nil writers passed to `WithWriter` in\n`go.opentelemetry.io/otel/exporters/stdout/stdoutlog`, retaining the\ndefault or previously configured writer to prevent a panic during log\nexport.\n([#&#8203;9148](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9148))\n- Ignore nil span processors passed to `WithSpanProcessor` and\n`TracerProvider.RegisterSpanProcessor` in\n`go.opentelemetry.io/otel/sdk/trace`.\n([#&#8203;9168](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9168))\n- Ignore nil processors passed to `WithProcessor` in\n`go.opentelemetry.io/otel/sdk/log` to prevent panics during log emission\nand provider lifecycle operations.\n([#&#8203;9170](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9170))\n- Ignore nil views passed to `WithView` in\n`go.opentelemetry.io/otel/sdk/metric`, preserving valid views and their\norder.\n([#&#8203;9167](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9167))\n- Ignore nil samplers passed to `ParentBased` sampler options in\n`go.opentelemetry.io/otel/sdk/trace`.\n([#&#8203;9169](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9169))\n- Ignore nil temporality, aggregation, cardinality limit selector, and\nproducer options in `go.opentelemetry.io/otel/sdk/metric`, including\naggregation selector and producer options used by\n`go.opentelemetry.io/otel/exporters/prometheus`.\n([#&#8203;9166](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9166))\n- Ignore nil loggers passed to `WithLogger` in\n`go.opentelemetry.io/otel/exporters/zipkin`, preserving the default or\npreviously configured logger.\n([#&#8203;9165](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9165))\n- Ignore nil callbacks passed to `WithInt64Callback` and\n`WithFloat64Callback` in `go.opentelemetry.io/otel/metric`, and to\n`RegisterCallback` in `go.opentelemetry.io/otel/sdk/metric`, including\ndelegation through global meters in `go.opentelemetry.io/otel`, to\nprevent panics during metric collection.\n([#&#8203;9171](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9171))\n- Preserve input span event timestamps when using `WithoutTimestamps` in\n`go.opentelemetry.io/otel/exporters/stdout/stdouttrace`.\n([#&#8203;9092](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9092))\n- Bound export retries by `WithTimeout` in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n([#&#8203;9080](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9080))\n- Fix a data race in `go.opentelemetry.io/otel/bridge/opentracing` when\nOpenTracing baggage is read concurrently with `Span.SetBaggageItem`.\n([#&#8203;9049](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9049))\n- Pass the context containing the new span to the auto-instrumentation\nhook in `go.opentelemetry.io/otel/trace`.\n([#&#8203;9029](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9029))\n- Encode an empty attribute value nested in a slice or map as `{}` in\n`go.opentelemetry.io/otel/trace`, so the auto-instrumentation span that\ncarries it is no longer dropped.\n([#&#8203;9182](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9182))\n- Prevent processor operations from overlapping processor shutdown or\nbeing invoked after `TracerProvider` shutdown in\n`go.opentelemetry.io/otel/sdk/trace`.\n([#&#8203;9070](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9070))\n- Match the response `Content-Type` media type case-insensitively and\nignore parameters when reading OTLP/HTTP protobuf partial-success\nresponses in\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`.\n([#&#8203;9188](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9188))\n- Match the response `Content-Type` media type case-insensitively and\nignore parameters when reading OTLP/HTTP partial-success responses in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp` and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([#&#8203;9303](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9303))\n- Do not report an error through the global error handler when\n`WithCompressor(\"none\")` is passed to\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc` or\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`.\n([#&#8203;9056](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9056))\n- Interpret `OTEL_EXPORTER_OTLP_COMPRESSION`,\n`OTEL_EXPORTER_OTLP_METRICS_COMPRESSION`, and\n`OTEL_EXPORTER_OTLP_TRACES_COMPRESSION` case-insensitively in\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9268](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9268))\n- Decode gzip responses with explicitly configured `Accept-Encoding`\nheaders in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp` and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`,\nenforcing response limits after decompression.\n([#&#8203;9203](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9203))\n- Preserve exemplar trace and span IDs in\n`go.opentelemetry.io/otel/exporters/prometheus` by dropping filtered\nattribute labels instead of the whole exemplar when the combined\nexemplar labels would exceed the prometheus client-go limit.\n([#&#8203;9031](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9031))\n- Do not emit the `target_info` metric in\n`go.opentelemetry.io/otel/exporters/prometheus` when the OpenTelemetry\n`Resource` is empty.\n([#&#8203;9296](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9296))\n- Populate the Prometheus created timestamp from `StartTime` on\nmonotonic `Sum` (counter) and `Histogram` metrics in\n`go.opentelemetry.io/otel/exporters/prometheus`.\n([#&#8203;9297](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9297))\n- Order concatenated values of colliding sanitized attribute keys in\n`go.opentelemetry.io/otel/exporters/prometheus` by the lexicographical\norder of the original keys instead of sorting by attribute value.\n([#&#8203;9294](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9294))\n- Do not add empty `trace_id` or `span_id` exemplar labels in\n`go.opentelemetry.io/otel/exporters/prometheus` when an exemplar has no\ntrace or span ID.\n([#&#8203;9295](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9295))\n- Treat `unix-abstract://` endpoints from `OTEL_EXPORTER_OTLP_ENDPOINT`\nand `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` as insecure in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\nmatching `unix://` endpoints and the metric exporters.\n([#&#8203;9261](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9261))\n- Preserve `ScopeMetrics` slice capacity in `PeriodicReader`'s\n`sync.Pool` by resetting slice length instead of overwriting the struct,\navoiding per-cycle heap allocations in\n`go.opentelemetry.io/otel/sdk/metric`.\n([#&#8203;8535](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/8535))\n- Export strings that are not valid UTF-8 without failing the whole\nexport request in `go.opentelemetry.io/otel/exporters/otlp/otlptrace`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc`,\n`go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp`,\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc`, and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([GHSA-49pp-h3pg-v763](https://redirect.github.com/open-telemetry/opentelemetry-go/security/advisories/GHSA-49pp-h3pg-v763))\n- Reject negative and overflowing `OTEL_EXPORTER_OTLP_TIMEOUT` and\n`OTEL_EXPORTER_OTLP_TRACES_TIMEOUT` values in\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`.\n([#&#8203;9338](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9338))\nPreviously, such a value produced a negative timeout that removed the\nexport deadline.\n- Reject negative and overflowing `OTEL_EXPORTER_OTLP_TIMEOUT` and\n`OTEL_EXPORTER_OTLP_METRICS_TIMEOUT` values in\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc` and\n`go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp`.\n([#&#8203;9338](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9338))\nPreviously, such a value produced a negative timeout that removed the\nexport deadline.\n- Trim surrounding whitespace from an `OTEL_RESOURCE_ATTRIBUTES` value\nthat fails percent-decoding in `go.opentelemetry.io/otel/sdk/resource`.\n([#&#8203;9442](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9442))\n\n##### Removed\n\n- Remove the experimental `WithUnsafeAttributes` option from\n`go.opentelemetry.io/otel/metric/x`.\nUse `metric.WithAttributes` after any other attribute options to\npreserve precedence for duplicate keys.\n([#&#8203;9276](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9276))\n- Remove the deprecated `WithoutUnits` and `WithoutCounterSuffixes`\noptions in `go.opentelemetry.io/otel/exporters/prometheus`.\nUse `WithTranslationStrategy` instead.\n([#&#8203;9275](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9275))\n- Remove support for the deprecated `OTEL_GO_X_CARDINALITY_LIMIT`\nenvironment variable in `go.opentelemetry.io/otel/sdk/metric`.\nUse `WithCardinalityLimit` instead, including `WithCardinalityLimit(0)`\nto disable the default limit of 2000.\n([#&#8203;9210](https://redirect.github.com/open-telemetry/opentelemetry-go/issues/9210))\n\n#### What's Changed\n\n</details>\n\n> [!IMPORTANT]\n> ✂ Section was truncated to here.\n\n---\n\n### Configuration\n\n📅 **Schedule**: (UTC)\n\n- Branch creation\n  - \"on tuesday\"\n- Automerge\n  - At any time (no schedule defined)\n\n🚦 **Automerge**: Disabled by config. Please merge this manually once you\nare satisfied.\n\n♻ **Rebasing**: Whenever PR becomes conflicted, or you tick the\nrebase/retry checkbox.\n\n🔕 **Ignore**: Close this PR and you won't be reminded about these\nupdates again.\n\n---\n\n- [ ] <!-- rebase-check -->If you want to rebase/retry this PR, check\nthis box\n\n---\n\nThis PR was generated by [Mend Renovate](https://mend.io/renovate/).\nView the [repository job\nlog](https://developer.mend.io/github/open-telemetry/opentelemetry-collector).\n\n<!--renovate-debug:eyJjcmVhdGVkSW5WZXIiOiI0NS4yMC4xIiwibGFiZWxzIjpbImRlcGVuZGVuY2llcyIsInJlbm92YXRlYm90Il0sInRhcmdldEJyYW5jaCI6Im1haW4iLCJ1cGRhdGVkSW5WZXIiOiI0NS4yMC4xIn0=-->\n\n---------\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>\nCo-authored-by: otelbot <197425009+otelbot@users.noreply.github.com>",
+          "timestamp": "2026-12-08T00:36:42Z",
+          "tree_id": "9dbbe103fbd3a448bbf43a81f2b51993eb7b69ab",
+          "url": "https://github.com/open-telemetry/opentelemetry-collector/commit/6a019029c68909f239d6772ec948f739867b3e1c"
+        },
+        "date": 1796693574801,
+        "tool": "go",
+        "benches": [
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid",
+            "value": 1559362,
+            "unit": "ns/op\t      17 B/op\t       1 allocs/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - ns/op",
+            "value": 1559362,
+            "unit": "ns/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - B/op",
+            "value": 17,
+            "unit": "B/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoArrayValue",
+            "value": 57543,
+            "unit": "ns/op\t 108.02 MB/s\t   40432 B/op\t    1540 allocs/op",
+            "extra": "20887 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoArrayValue - ns/op",
+            "value": 57543,
+            "unit": "ns/op",
+            "extra": "20887 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoArrayValue - MB/s",
+            "value": 108.02,
+            "unit": "MB/s",
+            "extra": "20887 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoArrayValue - B/op",
+            "value": 40432,
+            "unit": "B/op",
+            "extra": "20887 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoArrayValue - allocs/op",
+            "value": 1540,
+            "unit": "allocs/op",
+            "extra": "20887 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueList",
+            "value": 58110,
+            "unit": "ns/op\t 107.93 MB/s\t   40800 B/op\t    1548 allocs/op",
+            "extra": "20769 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueList - ns/op",
+            "value": 58110,
+            "unit": "ns/op",
+            "extra": "20769 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueList - MB/s",
+            "value": 107.93,
+            "unit": "MB/s",
+            "extra": "20769 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueList - B/op",
+            "value": 40800,
+            "unit": "B/op",
+            "extra": "20769 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueList - allocs/op",
+            "value": 1548,
+            "unit": "allocs/op",
+            "extra": "20769 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkAssertMutable",
+            "value": 0.9617,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "1000000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkAssertMutable - ns/op",
+            "value": 0.9617,
+            "unit": "ns/op",
+            "extra": "1000000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkAssertMutable - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "1000000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkAssertMutable - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "1000000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid",
+            "value": 890310,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - ns/op",
+            "value": 890310,
+            "unit": "ns/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid",
+            "value": 1938032,
+            "unit": "ns/op\t  160001 B/op\t   10000 allocs/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - ns/op",
+            "value": 1938032,
+            "unit": "ns/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - B/op",
+            "value": 160001,
+            "unit": "B/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - allocs/op",
+            "value": 10000,
+            "unit": "allocs/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValue",
+            "value": 15494,
+            "unit": "ns/op\t 103.33 MB/s\t   10416 B/op\t     396 allocs/op",
+            "extra": "79732 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValue - ns/op",
+            "value": 15494,
+            "unit": "ns/op",
+            "extra": "79732 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValue - MB/s",
+            "value": 103.33,
+            "unit": "MB/s",
+            "extra": "79732 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValue - B/op",
+            "value": 10416,
+            "unit": "B/op",
+            "extra": "79732 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValue - allocs/op",
+            "value": 396,
+            "unit": "allocs/op",
+            "extra": "79732 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValue",
+            "value": 15142,
+            "unit": "ns/op\t 106.13 MB/s\t   10416 B/op\t     396 allocs/op",
+            "extra": "79846 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValue - ns/op",
+            "value": 15142,
+            "unit": "ns/op",
+            "extra": "79846 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValue - MB/s",
+            "value": 106.13,
+            "unit": "MB/s",
+            "extra": "79846 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValue - B/op",
+            "value": 10416,
+            "unit": "B/op",
+            "extra": "79846 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValue - allocs/op",
+            "value": 396,
+            "unit": "allocs/op",
+            "extra": "79846 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValueFlat",
+            "value": 205,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "5823811 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValueFlat - ns/op",
+            "value": 205,
+            "unit": "ns/op",
+            "extra": "5823811 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValueFlat - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "5823811 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoAnyValueFlat - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "5823811 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueFlat",
+            "value": 236.2,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "5036103 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueFlat - ns/op",
+            "value": 236.2,
+            "unit": "ns/op",
+            "extra": "5036103 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueFlat - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "5036103 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProtoKeyValueFlat - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "5036103 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid",
+            "value": 890310,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - ns/op",
+            "value": 890310,
+            "unit": "ns/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllValid - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "1318 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid",
+            "value": 1559362,
+            "unit": "ns/op\t      17 B/op\t       1 allocs/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - ns/op",
+            "value": 1559362,
+            "unit": "ns/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - B/op",
+            "value": 17,
+            "unit": "B/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/OneInvalid - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "678 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid",
+            "value": 1938032,
+            "unit": "ns/op\t  160001 B/op\t   10000 allocs/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - ns/op",
+            "value": 1938032,
+            "unit": "ns/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - B/op",
+            "value": 160001,
+            "unit": "B/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSanitizeUTF8ExportLogsServiceRequest/AllInvalid - allocs/op",
+            "value": 10000,
+            "unit": "allocs/op",
+            "extra": "615 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkWriteInt64",
+            "value": 33.92,
+            "unit": "ns/op",
+            "extra": "35223637 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkWriteUint64",
+            "value": 33.13,
+            "unit": "ns/op",
+            "extra": "36304131 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm",
+            "value": 128601,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - ns/op",
+            "value": 128601,
+            "unit": "ns/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold",
+            "value": 159082,
+            "unit": "ns/op\t  131222 B/op\t       4 allocs/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - ns/op",
+            "value": 159082,
+            "unit": "ns/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - B/op",
+            "value": 131222,
+            "unit": "B/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm",
+            "value": 263899,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - ns/op",
+            "value": 263899,
+            "unit": "ns/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold",
+            "value": 336330,
+            "unit": "ns/op\t  262364 B/op\t       4 allocs/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - ns/op",
+            "value": 336330,
+            "unit": "ns/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - B/op",
+            "value": 262364,
+            "unit": "B/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm",
+            "value": 59567,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - ns/op",
+            "value": 59567,
+            "unit": "ns/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold",
+            "value": 79724,
+            "unit": "ns/op\t   65662 B/op\t       4 allocs/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - ns/op",
+            "value": 79724,
+            "unit": "ns/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - B/op",
+            "value": 65662,
+            "unit": "B/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm",
+            "value": 128601,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - ns/op",
+            "value": 128601,
+            "unit": "ns/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=warm - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "9256 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold",
+            "value": 159082,
+            "unit": "ns/op\t  131222 B/op\t       4 allocs/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - ns/op",
+            "value": 159082,
+            "unit": "ns/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - B/op",
+            "value": 131222,
+            "unit": "B/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=100KiB/pool=cold - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "6801 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm",
+            "value": 263899,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - ns/op",
+            "value": 263899,
+            "unit": "ns/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=warm - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "4513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold",
+            "value": 336330,
+            "unit": "ns/op\t  262364 B/op\t       4 allocs/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - ns/op",
+            "value": 336330,
+            "unit": "ns/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - B/op",
+            "value": 262364,
+            "unit": "B/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=200KiB/pool=cold - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "3309 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm",
+            "value": 59567,
+            "unit": "ns/op\t      16 B/op\t       1 allocs/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - ns/op",
+            "value": 59567,
+            "unit": "ns/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - B/op",
+            "value": 16,
+            "unit": "B/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=warm - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "20191 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold",
+            "value": 79724,
+            "unit": "ns/op\t   65662 B/op\t       4 allocs/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - ns/op",
+            "value": 79724,
+            "unit": "ns/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - B/op",
+            "value": 65662,
+            "unit": "B/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCodecMarshal/size=48KiB/pool=cold - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "14566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing",
+            "value": 13.34,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing - ns/op",
+            "value": 13.34,
+            "unit": "ns/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing",
+            "value": 49.36,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing - ns/op",
+            "value": 49.36,
+            "unit": "ns/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1",
+            "value": 7.801,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1 - ns/op",
+            "value": 7.801,
+            "unit": "ns/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128",
+            "value": 172.5,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128 - ns/op",
+            "value": 172.5,
+            "unit": "ns/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8",
+            "value": 22.27,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8 - ns/op",
+            "value": 22.27,
+            "unit": "ns/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkByteSliceEqual",
+            "value": 2.495,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "480497570 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkByteSliceEqual - ns/op",
+            "value": 2.495,
+            "unit": "ns/op",
+            "extra": "480497570 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkByteSliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "480497570 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkByteSliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "480497570 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStringSliceEqual",
+            "value": 7.758,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "157254626 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStringSliceEqual - ns/op",
+            "value": 7.758,
+            "unit": "ns/op",
+            "extra": "157254626 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStringSliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "157254626 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStringSliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "157254626 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first",
+            "value": 4.995,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first - ns/op",
+            "value": 4.995,
+            "unit": "ns/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing",
+            "value": 4.206,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing - ns/op",
+            "value": 4.206,
+            "unit": "ns/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil",
+            "value": 3.125,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil - ns/op",
+            "value": 3.125,
+            "unit": "ns/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings",
+            "value": 8.628,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings - ns/op",
+            "value": 8.628,
+            "unit": "ns/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans",
+            "value": 6.544,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans - ns/op",
+            "value": 6.544,
+            "unit": "ns/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints",
+            "value": 5.611,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints - ns/op",
+            "value": 5.611,
+            "unit": "ns/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles",
+            "value": 6.289,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles - ns/op",
+            "value": 6.289,
+            "unit": "ns/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices",
+            "value": 9.105,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices - ns/op",
+            "value": 9.105,
+            "unit": "ns/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices",
+            "value": 19.02,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices - ns/op",
+            "value": 19.02,
+            "unit": "ns/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps",
+            "value": 25.33,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps - ns/op",
+            "value": 25.33,
+            "unit": "ns/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings",
+            "value": 8.628,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings - ns/op",
+            "value": 8.628,
+            "unit": "ns/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/strings - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "138029782 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices",
+            "value": 9.105,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices - ns/op",
+            "value": 9.105,
+            "unit": "ns/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/byte_slices - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "131578008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first",
+            "value": 1.251,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first - ns/op",
+            "value": 1.251,
+            "unit": "ns/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last",
+            "value": 1.249,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last - ns/op",
+            "value": 1.249,
+            "unit": "ns/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing",
+            "value": 1.253,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing - ns/op",
+            "value": 1.253,
+            "unit": "ns/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first",
+            "value": 4.985,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first - ns/op",
+            "value": 4.985,
+            "unit": "ns/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last",
+            "value": 4.99,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last - ns/op",
+            "value": 4.99,
+            "unit": "ns/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing",
+            "value": 1.562,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing - ns/op",
+            "value": 1.562,
+            "unit": "ns/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first",
+            "value": 4.995,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first - ns/op",
+            "value": 4.995,
+            "unit": "ns/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "239820385 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last",
+            "value": 30.16,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last - ns/op",
+            "value": 30.16,
+            "unit": "ns/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing",
+            "value": 4.206,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing - ns/op",
+            "value": 4.206,
+            "unit": "ns/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "288270002 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first",
+            "value": 4.986,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first - ns/op",
+            "value": 4.986,
+            "unit": "ns/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last",
+            "value": 119.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last - ns/op",
+            "value": 119.3,
+            "unit": "ns/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing",
+            "value": 13.34,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing - ns/op",
+            "value": 13.34,
+            "unit": "ns/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "90487023 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first",
+            "value": 4.998,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first - ns/op",
+            "value": 4.998,
+            "unit": "ns/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last",
+            "value": 449.7,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last - ns/op",
+            "value": 449.7,
+            "unit": "ns/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing",
+            "value": 49.36,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing - ns/op",
+            "value": 49.36,
+            "unit": "ns/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "23743088 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last",
+            "value": 30.16,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last - ns/op",
+            "value": 30.16,
+            "unit": "ns/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/8/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "39826102 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32",
+            "value": 71.81,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32 - ns/op",
+            "value": 71.81,
+            "unit": "ns/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32",
+            "value": 88.12,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32 - ns/op",
+            "value": 88.12,
+            "unit": "ns/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps",
+            "value": 25.33,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps - ns/op",
+            "value": 25.33,
+            "unit": "ns/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/maps - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "47204112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUInt64SliceEqual",
+            "value": 2.809,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "428623884 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUInt64SliceEqual - ns/op",
+            "value": 2.809,
+            "unit": "ns/op",
+            "extra": "428623884 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUInt64SliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "428623884 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUInt64SliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "428623884 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first",
+            "value": 1.251,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first - ns/op",
+            "value": 1.251,
+            "unit": "ns/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "960801423 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first",
+            "value": 4.986,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first - ns/op",
+            "value": 4.986,
+            "unit": "ns/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "238686112 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans",
+            "value": 6.544,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans - ns/op",
+            "value": 6.544,
+            "unit": "ns/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/booleans - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "183462054 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first",
+            "value": 4.985,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first - ns/op",
+            "value": 4.985,
+            "unit": "ns/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "239976066 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32",
+            "value": 96.67,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32 - ns/op",
+            "value": 96.67,
+            "unit": "ns/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128",
+            "value": 285.6,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128 - ns/op",
+            "value": 285.6,
+            "unit": "ns/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8",
+            "value": 22.27,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8 - ns/op",
+            "value": 22.27,
+            "unit": "ns/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/8 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "53864467 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32",
+            "value": 88.12,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32 - ns/op",
+            "value": 88.12,
+            "unit": "ns/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/32 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "13616768 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128",
+            "value": 355.6,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128 - ns/op",
+            "value": 355.6,
+            "unit": "ns/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil",
+            "value": 3.125,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil - ns/op",
+            "value": 3.125,
+            "unit": "ns/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/nil - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "384197281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints",
+            "value": 5.611,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints - ns/op",
+            "value": 5.611,
+            "unit": "ns/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/ints - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "213732553 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt32SliceEqual",
+            "value": 2.497,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "480042996 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt32SliceEqual - ns/op",
+            "value": 2.497,
+            "unit": "ns/op",
+            "extra": "480042996 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt32SliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "480042996 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt32SliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "480042996 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last",
+            "value": 119.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last - ns/op",
+            "value": 119.3,
+            "unit": "ns/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/32/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "10052670 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1",
+            "value": 7.801,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1 - ns/op",
+            "value": 7.801,
+            "unit": "ns/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/1 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "153845815 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8",
+            "value": 34.9,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8 - ns/op",
+            "value": 34.9,
+            "unit": "ns/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32",
+            "value": 96.67,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32 - ns/op",
+            "value": 96.67,
+            "unit": "ns/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/32 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "12408544 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128",
+            "value": 172.5,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128 - ns/op",
+            "value": 172.5,
+            "unit": "ns/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/128 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "7519924 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8",
+            "value": 34.9,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8 - ns/op",
+            "value": 34.9,
+            "unit": "ns/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapGetOrPutExisting/8 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "34247912 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128",
+            "value": 355.6,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128 - ns/op",
+            "value": 355.6,
+            "unit": "ns/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapAll/128 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "3366267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSliceEqual",
+            "value": 11.87,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "99714409 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSliceEqual - ns/op",
+            "value": 11.87,
+            "unit": "ns/op",
+            "extra": "99714409 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "99714409 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "99714409 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles",
+            "value": 6.289,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles - ns/op",
+            "value": 6.289,
+            "unit": "ns/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/doubles - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "191181192 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices",
+            "value": 19.02,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices - ns/op",
+            "value": 19.02,
+            "unit": "ns/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueEqual/slices - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "63135056 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFloat64SliceEqual",
+            "value": 2.24,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "537174740 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFloat64SliceEqual - ns/op",
+            "value": 2.24,
+            "unit": "ns/op",
+            "extra": "537174740 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFloat64SliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "537174740 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFloat64SliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "537174740 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt64SliceEqual",
+            "value": 1.995,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "586956654 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt64SliceEqual - ns/op",
+            "value": 1.995,
+            "unit": "ns/op",
+            "extra": "586956654 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt64SliceEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "586956654 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkInt64SliceEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "586956654 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last",
+            "value": 1.249,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last - ns/op",
+            "value": 1.249,
+            "unit": "ns/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "961613679 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing",
+            "value": 1.253,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing - ns/op",
+            "value": 1.253,
+            "unit": "ns/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/0/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "945230605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first",
+            "value": 4.998,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first - ns/op",
+            "value": 4.998,
+            "unit": "ns/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/first - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "239176989 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last",
+            "value": 449.7,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last - ns/op",
+            "value": 449.7,
+            "unit": "ns/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/128/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "2669719 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8",
+            "value": 18.52,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8 - ns/op",
+            "value": 18.52,
+            "unit": "ns/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last",
+            "value": 4.99,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last - ns/op",
+            "value": 4.99,
+            "unit": "ns/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/last - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240290534 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing",
+            "value": 1.562,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing - ns/op",
+            "value": 1.562,
+            "unit": "ns/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapLookup/1/missing - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "770320471 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8",
+            "value": 18.52,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8 - ns/op",
+            "value": 18.52,
+            "unit": "ns/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/8 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "64742172 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32",
+            "value": 71.81,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32 - ns/op",
+            "value": 71.81,
+            "unit": "ns/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/32 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "16711345 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128",
+            "value": 285.6,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128 - ns/op",
+            "value": 285.6,
+            "unit": "ns/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapRange/128 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "4197622 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapEqual",
+            "value": 14.68,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "81285777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapEqual - ns/op",
+            "value": 14.68,
+            "unit": "ns/op",
+            "extra": "81285777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapEqual - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "81285777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapEqual - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "81285777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsFromProto2k",
+            "value": 199621,
+            "unit": "ns/op\t  304538 B/op\t    2019 allocs/op",
+            "extra": "5587 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsFromProto2k - ns/op",
+            "value": 199621,
+            "unit": "ns/op",
+            "extra": "5587 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsFromProto2k - B/op",
+            "value": 304538,
+            "unit": "B/op",
+            "extra": "5587 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsFromProto2k - allocs/op",
+            "value": 2019,
+            "unit": "allocs/op",
+            "extra": "5587 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsUsage",
+            "value": 2927,
+            "unit": "ns/op\t     608 B/op\t      22 allocs/op",
+            "extra": "378151 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsUsage - ns/op",
+            "value": 2927,
+            "unit": "ns/op",
+            "extra": "378151 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsUsage - B/op",
+            "value": 608,
+            "unit": "B/op",
+            "extra": "378151 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsUsage - allocs/op",
+            "value": 22,
+            "unit": "allocs/op",
+            "extra": "378151 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsMarshalJSON",
+            "value": 4616,
+            "unit": "ns/op\t    1888 B/op\t       3 allocs/op",
+            "extra": "258706 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsMarshalJSON - ns/op",
+            "value": 4616,
+            "unit": "ns/op",
+            "extra": "258706 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsMarshalJSON - B/op",
+            "value": 1888,
+            "unit": "B/op",
+            "extra": "258706 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsMarshalJSON - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "258706 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLogsToProto2k",
+            "value": 61916,
+            "unit": "ns/op",
+            "extra": "19407 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsUsage",
+            "value": 1563,
+            "unit": "ns/op\t     128 B/op\t       8 allocs/op",
+            "extra": "773257 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsUsage - ns/op",
+            "value": 1563,
+            "unit": "ns/op",
+            "extra": "773257 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsUsage - B/op",
+            "value": 128,
+            "unit": "B/op",
+            "extra": "773257 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsUsage - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "773257 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsMarshalJSON",
+            "value": 6220,
+            "unit": "ns/op\t    2400 B/op\t       3 allocs/op",
+            "extra": "189171 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsMarshalJSON - ns/op",
+            "value": 6220,
+            "unit": "ns/op",
+            "extra": "189171 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsMarshalJSON - B/op",
+            "value": 2400,
+            "unit": "B/op",
+            "extra": "189171 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsMarshalJSON - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "189171 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsToProto2k",
+            "value": 110651,
+            "unit": "ns/op",
+            "extra": "10000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsFromProto10k",
+            "value": 667778,
+            "unit": "ns/op\t  576539 B/op\t   14019 allocs/op",
+            "extra": "1837 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsFromProto10k - ns/op",
+            "value": 667778,
+            "unit": "ns/op",
+            "extra": "1837 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsFromProto10k - B/op",
+            "value": 576539,
+            "unit": "B/op",
+            "extra": "1837 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetricsFromProto10k - allocs/op",
+            "value": 14019,
+            "unit": "allocs/op",
+            "extra": "1837 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkOtlpToFromInternal_PassThrough",
+            "value": 1.44,
+            "unit": "ns/op",
+            "extra": "825367958 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkOtlpToFromInternal_Gauge_MutateOneLabel",
+            "value": 14.36,
+            "unit": "ns/op",
+            "extra": "82781371 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkOtlpToFromInternal_Sum_MutateOneLabel",
+            "value": 14.41,
+            "unit": "ns/op",
+            "extra": "83435298 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkOtlpToFromInternal_HistogramPoints_MutateOneLabel",
+            "value": 14.28,
+            "unit": "ns/op",
+            "extra": "81186897 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesToProto2k",
+            "value": 100321,
+            "unit": "ns/op",
+            "extra": "10000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesFromProto2k",
+            "value": 345202,
+            "unit": "ns/op\t  496541 B/op\t    4019 allocs/op",
+            "extra": "3454 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesFromProto2k - ns/op",
+            "value": 345202,
+            "unit": "ns/op",
+            "extra": "3454 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesFromProto2k - B/op",
+            "value": 496541,
+            "unit": "B/op",
+            "extra": "3454 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesFromProto2k - allocs/op",
+            "value": 4019,
+            "unit": "allocs/op",
+            "extra": "3454 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesUsage",
+            "value": 5334,
+            "unit": "ns/op\t    1008 B/op\t      32 allocs/op",
+            "extra": "222486 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesUsage - ns/op",
+            "value": 5334,
+            "unit": "ns/op",
+            "extra": "222486 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesUsage - B/op",
+            "value": 1008,
+            "unit": "B/op",
+            "extra": "222486 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesUsage - allocs/op",
+            "value": 32,
+            "unit": "allocs/op",
+            "extra": "222486 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesMarshalJSON",
+            "value": 7442,
+            "unit": "ns/op\t    3169 B/op\t       3 allocs/op",
+            "extra": "166840 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesMarshalJSON - ns/op",
+            "value": 7442,
+            "unit": "ns/op",
+            "extra": "166840 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesMarshalJSON - B/op",
+            "value": 3169,
+            "unit": "B/op",
+            "extra": "166840 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTracesMarshalJSON - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "166840 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashEightItems",
+            "value": 539.2,
+            "unit": "ns/op\t       8 B/op\t       1 allocs/op",
+            "extra": "2218963 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashEightItems - ns/op",
+            "value": 539.2,
+            "unit": "ns/op",
+            "extra": "2218963 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashEightItems - B/op",
+            "value": 8,
+            "unit": "B/op",
+            "extra": "2218963 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashEightItems - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "2218963 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap",
+            "value": 837.6,
+            "unit": "ns/op\t       8 B/op\t       1 allocs/op",
+            "extra": "1432009 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap - ns/op",
+            "value": 837.6,
+            "unit": "ns/op",
+            "extra": "1432009 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap - B/op",
+            "value": 8,
+            "unit": "B/op",
+            "extra": "1432009 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWithEmbeddedSliceAndMap - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "1432009 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWideMap",
+            "value": 10876,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "110008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWideMap - ns/op",
+            "value": 10876,
+            "unit": "ns/op",
+            "extra": "110008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWideMap - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "110008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashWideMap - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "110008 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashFourItems",
+            "value": 216.5,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "5545881 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashFourItems - ns/op",
+            "value": 216.5,
+            "unit": "ns/op",
+            "extra": "5545881 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashFourItems - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "5545881 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMapHashFourItems - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "5545881 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium",
+            "value": 1309343,
+            "unit": "ns/op\t 1084579 B/op\t   20556 allocs/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium - ns/op",
+            "value": 1309343,
+            "unit": "ns/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium - B/op",
+            "value": 1084579,
+            "unit": "B/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium - allocs/op",
+            "value": 20556,
+            "unit": "allocs/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkResourceProfilesSwitchDictionary",
+            "value": 528.5,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "2340990 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkResourceProfilesSwitchDictionary - ns/op",
+            "value": 528.5,
+            "unit": "ns/op",
+            "extra": "2340990 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkResourceProfilesSwitchDictionary - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "2340990 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkResourceProfilesSwitchDictionary - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "2340990 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value",
+            "value": 6.26,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value - ns/op",
+            "value": 6.26,
+            "unit": "ns/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value",
+            "value": 6.247,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value - ns/op",
+            "value": 6.247,
+            "unit": "ns/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value",
+            "value": 6.243,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value - ns/op",
+            "value": 6.243,
+            "unit": "ns/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through",
+            "value": 107.8,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - ns/op",
+            "value": 107.8,
+            "unit": "ns/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x",
+            "value": 41438419,
+            "unit": "ns/op\t 8742279 B/op\t   97567 allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - ns/op",
+            "value": 41438419,
+            "unit": "ns/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - B/op",
+            "value": 8742279,
+            "unit": "B/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - allocs/op",
+            "value": 97567,
+            "unit": "allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000",
+            "value": 22954716,
+            "unit": "ns/op\t10802033 B/op\t  147083 allocs/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - ns/op",
+            "value": 22954716,
+            "unit": "ns/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - B/op",
+            "value": 10802033,
+            "unit": "B/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - allocs/op",
+            "value": 147083,
+            "unit": "allocs/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through",
+            "value": 13.73,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - ns/op",
+            "value": 13.73,
+            "unit": "ns/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50%",
+            "value": 129450214,
+            "unit": "ns/op\t55985256 B/op\t  593670 allocs/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - ns/op",
+            "value": 129450214,
+            "unit": "ns/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - B/op",
+            "value": 55985256,
+            "unit": "B/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - allocs/op",
+            "value": 593670,
+            "unit": "allocs/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFunctionSwitchDictionary",
+            "value": 857.5,
+            "unit": "ns/op\t      64 B/op\t       1 allocs/op",
+            "extra": "1393606 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFunctionSwitchDictionary - ns/op",
+            "value": 857.5,
+            "unit": "ns/op",
+            "extra": "1393606 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFunctionSwitchDictionary - B/op",
+            "value": 64,
+            "unit": "B/op",
+            "extra": "1393606 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFunctionSwitchDictionary - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "1393606 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through",
+            "value": 5.633,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - ns/op",
+            "value": 5.633,
+            "unit": "ns/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromLocationIndices",
+            "value": 2742,
+            "unit": "ns/op\t    3648 B/op\t      53 allocs/op",
+            "extra": "378556 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromLocationIndices - ns/op",
+            "value": 2742,
+            "unit": "ns/op",
+            "extra": "378556 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromLocationIndices - B/op",
+            "value": 3648,
+            "unit": "B/op",
+            "extra": "378556 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromLocationIndices - allocs/op",
+            "value": 53,
+            "unit": "allocs/op",
+            "extra": "378556 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location",
+            "value": 10.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location - ns/op",
+            "value": 10.3,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack",
+            "value": 7.171,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack - ns/op",
+            "value": 7.171,
+            "unit": "ns/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack",
+            "value": 6.855,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack - ns/op",
+            "value": 6.855,
+            "unit": "ns/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99%",
+            "value": 73287549,
+            "unit": "ns/op\t10640579 B/op\t  104824 allocs/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - ns/op",
+            "value": 73287549,
+            "unit": "ns/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - B/op",
+            "value": 10640579,
+            "unit": "B/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - allocs/op",
+            "value": 104824,
+            "unit": "allocs/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x",
+            "value": 166590762,
+            "unit": "ns/op\t35614232 B/op\t  388336 allocs/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x - ns/op",
+            "value": 166590762,
+            "unit": "ns/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x - B/op",
+            "value": 35614232,
+            "unit": "B/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x - allocs/op",
+            "value": 388336,
+            "unit": "allocs/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function",
+            "value": 4.99,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function - ns/op",
+            "value": 4.99,
+            "unit": "ns/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function",
+            "value": 4.989,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function - ns/op",
+            "value": 4.989,
+            "unit": "ns/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function",
+            "value": 4.985,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function - ns/op",
+            "value": 4.985,
+            "unit": "ns/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through",
+            "value": 6.099,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - ns/op",
+            "value": 6.099,
+            "unit": "ns/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location",
+            "value": 10.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location - ns/op",
+            "value": 10.3,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_new_location - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location",
+            "value": 10.29,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location - ns/op",
+            "value": 10.29,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location",
+            "value": 10.31,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location - ns/op",
+            "value": 10.31,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through",
+            "value": 353.8,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - ns/op",
+            "value": 353.8,
+            "unit": "ns/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMappingSwitchDictionary",
+            "value": 1161,
+            "unit": "ns/op\t      72 B/op\t       3 allocs/op",
+            "extra": "937312 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMappingSwitchDictionary - ns/op",
+            "value": 1161,
+            "unit": "ns/op",
+            "extra": "937312 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMappingSwitchDictionary - B/op",
+            "value": 72,
+            "unit": "B/op",
+            "extra": "937312 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMappingSwitchDictionary - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "937312 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link",
+            "value": 5.615,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link - ns/op",
+            "value": 5.615,
+            "unit": "ns/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through",
+            "value": 11.85,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - ns/op",
+            "value": 11.85,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs",
+            "value": 330475,
+            "unit": "ns/op\t   78976 B/op\t      41 allocs/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs - ns/op",
+            "value": 330475,
+            "unit": "ns/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs - B/op",
+            "value": 78976,
+            "unit": "B/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs - allocs/op",
+            "value": 41,
+            "unit": "allocs/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkScopeProfilesSwitchDictionary",
+            "value": 21.08,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "57281972 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkScopeProfilesSwitchDictionary - ns/op",
+            "value": 21.08,
+            "unit": "ns/op",
+            "extra": "57281972 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkScopeProfilesSwitchDictionary - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "57281972 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkScopeProfilesSwitchDictionary - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "57281972 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack",
+            "value": 6.856,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack - ns/op",
+            "value": 6.856,
+            "unit": "ns/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueTypeSwitchDictionary",
+            "value": 950.5,
+            "unit": "ns/op\t      64 B/op\t       1 allocs/op",
+            "extra": "1261077 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueTypeSwitchDictionary - ns/op",
+            "value": 950.5,
+            "unit": "ns/op",
+            "extra": "1261077 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueTypeSwitchDictionary - B/op",
+            "value": 64,
+            "unit": "B/op",
+            "extra": "1261077 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkValueTypeSwitchDictionary - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "1261077 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs",
+            "value": 5245,
+            "unit": "ns/op\t    2344 B/op\t       4 allocs/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs - ns/op",
+            "value": 5245,
+            "unit": "ns/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs - B/op",
+            "value": 2344,
+            "unit": "B/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs",
+            "value": 8082975,
+            "unit": "ns/op\t 2117035 B/op\t       4 allocs/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs - ns/op",
+            "value": 8082975,
+            "unit": "ns/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs - B/op",
+            "value": 2117035,
+            "unit": "B/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500",
+            "value": 1103707,
+            "unit": "ns/op\t  705144 B/op\t    9425 allocs/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - ns/op",
+            "value": 1103707,
+            "unit": "ns/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - B/op",
+            "value": 705144,
+            "unit": "B/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - allocs/op",
+            "value": 9425,
+            "unit": "allocs/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function",
+            "value": 4.99,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function - ns/op",
+            "value": 4.99,
+            "unit": "ns/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_new_function - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240045442 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small",
+            "value": 22114,
+            "unit": "ns/op\t   18896 B/op\t     389 allocs/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small - ns/op",
+            "value": 22114,
+            "unit": "ns/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small - B/op",
+            "value": 18896,
+            "unit": "B/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small - allocs/op",
+            "value": 389,
+            "unit": "allocs/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium",
+            "value": 1309343,
+            "unit": "ns/op\t 1084579 B/op\t   20556 allocs/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium - ns/op",
+            "value": 1309343,
+            "unit": "ns/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium - B/op",
+            "value": 1084579,
+            "unit": "B/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/medium - allocs/op",
+            "value": 20556,
+            "unit": "allocs/op",
+            "extra": "892 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large",
+            "value": 40384887,
+            "unit": "ns/op\t31754471 B/op\t  604729 allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large - ns/op",
+            "value": 40384887,
+            "unit": "ns/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large - B/op",
+            "value": 31754471,
+            "unit": "B/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large - allocs/op",
+            "value": 604729,
+            "unit": "allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs",
+            "value": 273738,
+            "unit": "ns/op\t   75560 B/op\t       4 allocs/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs - ns/op",
+            "value": 273738,
+            "unit": "ns/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs - B/op",
+            "value": 75560,
+            "unit": "B/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through",
+            "value": 333.1,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - ns/op",
+            "value": 333.1,
+            "unit": "ns/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5",
+            "value": 20013795,
+            "unit": "ns/op\t 3601517 B/op\t   41687 allocs/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5 - ns/op",
+            "value": 20013795,
+            "unit": "ns/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5 - B/op",
+            "value": 3601517,
+            "unit": "B/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5 - allocs/op",
+            "value": 41687,
+            "unit": "allocs/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x",
+            "value": 83888876,
+            "unit": "ns/op\t17527315 B/op\t  194423 allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x - ns/op",
+            "value": 83888876,
+            "unit": "ns/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x - B/op",
+            "value": 17527315,
+            "unit": "B/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x - allocs/op",
+            "value": 194423,
+            "unit": "allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through",
+            "value": 353.8,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - ns/op",
+            "value": 353.8,
+            "unit": "ns/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_hundred_locations_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "3391513 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs",
+            "value": 5245,
+            "unit": "ns/op\t    2344 B/op\t       4 allocs/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs - ns/op",
+            "value": 5245,
+            "unit": "ns/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs - B/op",
+            "value": 2344,
+            "unit": "B/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/with_refs - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "236071 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs",
+            "value": 11307,
+            "unit": "ns/op\t    3584 B/op\t      14 allocs/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs - ns/op",
+            "value": 11307,
+            "unit": "ns/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs - B/op",
+            "value": 3584,
+            "unit": "B/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs - allocs/op",
+            "value": 14,
+            "unit": "allocs/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs",
+            "value": 273738,
+            "unit": "ns/op\t   75560 B/op\t       4 allocs/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs - ns/op",
+            "value": 273738,
+            "unit": "ns/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs - B/op",
+            "value": 75560,
+            "unit": "B/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/with_refs - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "4218 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs",
+            "value": 330475,
+            "unit": "ns/op\t   78976 B/op\t      41 allocs/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs - ns/op",
+            "value": 330475,
+            "unit": "ns/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs - B/op",
+            "value": 78976,
+            "unit": "B/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/medium/without_refs - allocs/op",
+            "value": 41,
+            "unit": "allocs/op",
+            "extra": "4057 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs",
+            "value": 8082975,
+            "unit": "ns/op\t 2117035 B/op\t       4 allocs/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs - ns/op",
+            "value": 8082975,
+            "unit": "ns/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs - B/op",
+            "value": 2117035,
+            "unit": "B/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/with_refs - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs",
+            "value": 11162448,
+            "unit": "ns/op\t 2124936 B/op\t     134 allocs/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs - ns/op",
+            "value": 11162448,
+            "unit": "ns/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs - B/op",
+            "value": 2124936,
+            "unit": "B/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs - allocs/op",
+            "value": 134,
+            "unit": "allocs/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesUsage",
+            "value": 4020,
+            "unit": "ns/op\t     592 B/op\t      24 allocs/op",
+            "extra": "288814 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesUsage - ns/op",
+            "value": 4020,
+            "unit": "ns/op",
+            "extra": "288814 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesUsage - B/op",
+            "value": 592,
+            "unit": "B/op",
+            "extra": "288814 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesUsage - allocs/op",
+            "value": 24,
+            "unit": "allocs/op",
+            "extra": "288814 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through",
+            "value": 6.099,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - ns/op",
+            "value": 6.099,
+            "unit": "ns/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_hundred_functions_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "196597417 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs",
+            "value": 11162448,
+            "unit": "ns/op\t 2124936 B/op\t     134 allocs/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs - ns/op",
+            "value": 11162448,
+            "unit": "ns/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs - B/op",
+            "value": 2124936,
+            "unit": "B/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/large/without_refs - allocs/op",
+            "value": 134,
+            "unit": "allocs/op",
+            "extra": "100 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfileSwitchDictionary",
+            "value": 1195,
+            "unit": "ns/op\t      72 B/op\t       3 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfileSwitchDictionary - ns/op",
+            "value": 1195,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfileSwitchDictionary - B/op",
+            "value": 72,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfileSwitchDictionary - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute",
+            "value": 10.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute - ns/op",
+            "value": 10.3,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute",
+            "value": 10.33,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute - ns/op",
+            "value": 10.33,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute",
+            "value": 10.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - ns/op",
+            "value": 10.3,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through",
+            "value": 13.73,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - ns/op",
+            "value": 13.73,
+            "unit": "ns/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_hundred_locations_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "85878927 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function",
+            "value": 4.985,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function - ns/op",
+            "value": 4.985,
+            "unit": "ns/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_a_duplicate_function - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240546834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLocationSwitchDictionary",
+            "value": 1145,
+            "unit": "ns/op\t      72 B/op\t       3 allocs/op",
+            "extra": "958790 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLocationSwitchDictionary - ns/op",
+            "value": 1145,
+            "unit": "ns/op",
+            "extra": "958790 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLocationSwitchDictionary - B/op",
+            "value": 72,
+            "unit": "B/op",
+            "extra": "958790 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLocationSwitchDictionary - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "958790 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStackSwitchDictionary",
+            "value": 1196,
+            "unit": "ns/op\t     112 B/op\t       3 allocs/op",
+            "extra": "993914 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStackSwitchDictionary - ns/op",
+            "value": 1196,
+            "unit": "ns/op",
+            "extra": "993914 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStackSwitchDictionary - B/op",
+            "value": 112,
+            "unit": "B/op",
+            "extra": "993914 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStackSwitchDictionary - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "993914 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value",
+            "value": 6.243,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value - ns/op",
+            "value": 6.243,
+            "unit": "ns/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_duplicate_value - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "191720520 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping",
+            "value": 8.801,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping - ns/op",
+            "value": 8.801,
+            "unit": "ns/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesToProto",
+            "value": 2017,
+            "unit": "ns/op\t     344 B/op\t       2 allocs/op",
+            "extra": "585481 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesToProto - ns/op",
+            "value": 2017,
+            "unit": "ns/op",
+            "extra": "585481 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesToProto - B/op",
+            "value": 344,
+            "unit": "B/op",
+            "extra": "585481 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesToProto - allocs/op",
+            "value": 2,
+            "unit": "allocs/op",
+            "extra": "585481 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSampleSwitchDictionary",
+            "value": 4.697,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "254610260 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSampleSwitchDictionary - ns/op",
+            "value": 4.697,
+            "unit": "ns/op",
+            "extra": "254610260 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSampleSwitchDictionary - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "254610260 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSampleSwitchDictionary - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "254610260 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack",
+            "value": 6.856,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack - ns/op",
+            "value": 6.856,
+            "unit": "ns/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_new_stack - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "175041040 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack",
+            "value": 7.171,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack - ns/op",
+            "value": 7.171,
+            "unit": "ns/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_an_existing_stack - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "167437208 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack",
+            "value": 6.855,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack - ns/op",
+            "value": 6.855,
+            "unit": "ns/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_duplicate_stack - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "174994946 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through",
+            "value": 333.1,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - ns/op",
+            "value": 333.1,
+            "unit": "ns/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetStack/with_a_hundred_stacks_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "3596775 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value",
+            "value": 6.26,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value - ns/op",
+            "value": 6.26,
+            "unit": "ns/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_new_value - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "192366621 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location",
+            "value": 10.29,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location - ns/op",
+            "value": 10.29,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_an_existing_location - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping",
+            "value": 8.757,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - ns/op",
+            "value": 8.757,
+            "unit": "ns/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesFromProto",
+            "value": 11018,
+            "unit": "ns/op\t   13288 B/op\t     157 allocs/op",
+            "extra": "104647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesFromProto - ns/op",
+            "value": 11018,
+            "unit": "ns/op",
+            "extra": "104647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesFromProto - B/op",
+            "value": 13288,
+            "unit": "B/op",
+            "extra": "104647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesFromProto - allocs/op",
+            "value": 157,
+            "unit": "allocs/op",
+            "extra": "104647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value",
+            "value": 6.247,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value - ns/op",
+            "value": 6.247,
+            "unit": "ns/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_an_existing_value - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "191422758 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0%",
+            "value": 193429609,
+            "unit": "ns/op\t105767378 B/op\t 1103306 allocs/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - ns/op",
+            "value": 193429609,
+            "unit": "ns/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - B/op",
+            "value": 105767378,
+            "unit": "B/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - allocs/op",
+            "value": 1103306,
+            "unit": "allocs/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50%",
+            "value": 129450214,
+            "unit": "ns/op\t55985256 B/op\t  593670 allocs/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - ns/op",
+            "value": 129450214,
+            "unit": "ns/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - B/op",
+            "value": 55985256,
+            "unit": "B/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=50% - allocs/op",
+            "value": 593670,
+            "unit": "allocs/op",
+            "extra": "8 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90%",
+            "value": 82500334,
+            "unit": "ns/op\t17506478 B/op\t  194421 allocs/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - ns/op",
+            "value": 82500334,
+            "unit": "ns/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - B/op",
+            "value": 17506478,
+            "unit": "B/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - allocs/op",
+            "value": 194421,
+            "unit": "allocs/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99%",
+            "value": 73287549,
+            "unit": "ns/op\t10640579 B/op\t  104824 allocs/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - ns/op",
+            "value": 73287549,
+            "unit": "ns/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - B/op",
+            "value": 10640579,
+            "unit": "B/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=99% - allocs/op",
+            "value": 104824,
+            "unit": "allocs/op",
+            "extra": "15 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5",
+            "value": 20013795,
+            "unit": "ns/op\t 3601517 B/op\t   41687 allocs/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5 - ns/op",
+            "value": 20013795,
+            "unit": "ns/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5 - B/op",
+            "value": 3601517,
+            "unit": "B/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=5 - allocs/op",
+            "value": 41687,
+            "unit": "allocs/op",
+            "extra": "60 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20",
+            "value": 84143291,
+            "unit": "ns/op\t17516818 B/op\t  194422 allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20 - ns/op",
+            "value": 84143291,
+            "unit": "ns/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20 - B/op",
+            "value": 17516818,
+            "unit": "B/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20 - allocs/op",
+            "value": 194422,
+            "unit": "allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50",
+            "value": 237920740,
+            "unit": "ns/op\t72107433 B/op\t  773235 allocs/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50 - ns/op",
+            "value": 237920740,
+            "unit": "ns/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50 - B/op",
+            "value": 72107433,
+            "unit": "B/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50 - allocs/op",
+            "value": 773235,
+            "unit": "allocs/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x",
+            "value": 41438419,
+            "unit": "ns/op\t 8742279 B/op\t   97567 allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - ns/op",
+            "value": 41438419,
+            "unit": "ns/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - B/op",
+            "value": 8742279,
+            "unit": "B/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=0.5x - allocs/op",
+            "value": 97567,
+            "unit": "allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x",
+            "value": 83888876,
+            "unit": "ns/op\t17527315 B/op\t  194423 allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x - ns/op",
+            "value": 83888876,
+            "unit": "ns/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x - B/op",
+            "value": 17527315,
+            "unit": "B/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=1x - allocs/op",
+            "value": 194423,
+            "unit": "allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x",
+            "value": 166590762,
+            "unit": "ns/op\t35614232 B/op\t  388336 allocs/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x - ns/op",
+            "value": 166590762,
+            "unit": "ns/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x - B/op",
+            "value": 35614232,
+            "unit": "B/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/size/scale=2x - allocs/op",
+            "value": 388336,
+            "unit": "allocs/op",
+            "extra": "7 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90%",
+            "value": 82500334,
+            "unit": "ns/op\t17506478 B/op\t  194421 allocs/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - ns/op",
+            "value": 82500334,
+            "unit": "ns/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - B/op",
+            "value": 17506478,
+            "unit": "B/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=90% - allocs/op",
+            "value": 194421,
+            "unit": "allocs/op",
+            "extra": "14 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link",
+            "value": 5.615,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link - ns/op",
+            "value": 5.615,
+            "unit": "ns/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_new_link - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "213411058 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link",
+            "value": 5.635,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link - ns/op",
+            "value": 5.635,
+            "unit": "ns/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link",
+            "value": 5.709,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link - ns/op",
+            "value": 5.709,
+            "unit": "ns/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through",
+            "value": 5.633,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - ns/op",
+            "value": 5.633,
+            "unit": "ns/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_hundred_links_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "212132858 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link",
+            "value": 5.635,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link - ns/op",
+            "value": 5.635,
+            "unit": "ns/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_an_existing_link - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "212840872 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping",
+            "value": 8.779,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping - ns/op",
+            "value": 8.779,
+            "unit": "ns/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large",
+            "value": 40384887,
+            "unit": "ns/op\t31754471 B/op\t  604729 allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large - ns/op",
+            "value": 40384887,
+            "unit": "ns/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large - B/op",
+            "value": 31754471,
+            "unit": "B/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/large - allocs/op",
+            "value": 604729,
+            "unit": "allocs/op",
+            "extra": "28 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through",
+            "value": 107.8,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - ns/op",
+            "value": 107.8,
+            "unit": "ns/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetString/with_a_hundred_values_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "11120132 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute",
+            "value": 10.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute - ns/op",
+            "value": 10.3,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_new_attribute - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute",
+            "value": 10.33,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute - ns/op",
+            "value": 10.33,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_an_existing_attribute - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute",
+            "value": 10.3,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - ns/op",
+            "value": 10.3,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetAttribute/with_a_duplicate_attribute - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20",
+            "value": 84143291,
+            "unit": "ns/op\t17516818 B/op\t  194422 allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20 - ns/op",
+            "value": 84143291,
+            "unit": "ns/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20 - B/op",
+            "value": 17516818,
+            "unit": "B/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=20 - allocs/op",
+            "value": 194422,
+            "unit": "allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500",
+            "value": 1103707,
+            "unit": "ns/op\t  705144 B/op\t    9425 allocs/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - ns/op",
+            "value": 1103707,
+            "unit": "ns/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - B/op",
+            "value": 705144,
+            "unit": "B/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=500 - allocs/op",
+            "value": 9425,
+            "unit": "allocs/op",
+            "extra": "1084 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000",
+            "value": 5616328,
+            "unit": "ns/op\t 2669665 B/op\t   36958 allocs/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - ns/op",
+            "value": 5616328,
+            "unit": "ns/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - B/op",
+            "value": 2669665,
+            "unit": "B/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - allocs/op",
+            "value": 36958,
+            "unit": "allocs/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000",
+            "value": 22954716,
+            "unit": "ns/op\t10802033 B/op\t  147083 allocs/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - ns/op",
+            "value": 22954716,
+            "unit": "ns/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - B/op",
+            "value": 10802033,
+            "unit": "B/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=8000 - allocs/op",
+            "value": 147083,
+            "unit": "allocs/op",
+            "extra": "50 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location",
+            "value": 10.31,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location - ns/op",
+            "value": 10.31,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLocation/with_a_duplicate_location - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs",
+            "value": 11307,
+            "unit": "ns/op\t    3584 B/op\t      14 allocs/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs - ns/op",
+            "value": 11307,
+            "unit": "ns/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs - B/op",
+            "value": 3584,
+            "unit": "B/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalProfiles/small/without_refs - allocs/op",
+            "value": 14,
+            "unit": "allocs/op",
+            "extra": "131806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromAttributeIndices",
+            "value": 258,
+            "unit": "ns/op\t     224 B/op\t       7 allocs/op",
+            "extra": "4622440 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromAttributeIndices - ns/op",
+            "value": 258,
+            "unit": "ns/op",
+            "extra": "4622440 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromAttributeIndices - B/op",
+            "value": 224,
+            "unit": "B/op",
+            "extra": "4622440 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFromAttributeIndices - allocs/op",
+            "value": 7,
+            "unit": "allocs/op",
+            "extra": "4622440 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0%",
+            "value": 193429609,
+            "unit": "ns/op\t105767378 B/op\t 1103306 allocs/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - ns/op",
+            "value": 193429609,
+            "unit": "ns/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - B/op",
+            "value": 105767378,
+            "unit": "B/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/overlap/overlap=0% - allocs/op",
+            "value": 1103306,
+            "unit": "allocs/op",
+            "extra": "6 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50",
+            "value": 237920740,
+            "unit": "ns/op\t72107433 B/op\t  773235 allocs/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50 - ns/op",
+            "value": 237920740,
+            "unit": "ns/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50 - B/op",
+            "value": 72107433,
+            "unit": "B/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMerge/batch/batch=50 - allocs/op",
+            "value": 773235,
+            "unit": "allocs/op",
+            "extra": "5 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping",
+            "value": 8.779,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping - ns/op",
+            "value": 8.779,
+            "unit": "ns/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_new_mapping - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "137510751 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping",
+            "value": 8.801,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping - ns/op",
+            "value": 8.801,
+            "unit": "ns/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_an_existing_mapping - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "136651065 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping",
+            "value": 8.757,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - ns/op",
+            "value": 8.757,
+            "unit": "ns/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_duplicate_mapping - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "137105238 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through",
+            "value": 11.85,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - ns/op",
+            "value": 11.85,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetMapping/with_a_hundred_mappings_to_loop_through - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesSwitchDictionary",
+            "value": 1631,
+            "unit": "ns/op\t     400 B/op\t       8 allocs/op",
+            "extra": "699190 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesSwitchDictionary - ns/op",
+            "value": 1631,
+            "unit": "ns/op",
+            "extra": "699190 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesSwitchDictionary - B/op",
+            "value": 400,
+            "unit": "B/op",
+            "extra": "699190 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesSwitchDictionary - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "699190 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesMarshalJSON",
+            "value": 17386,
+            "unit": "ns/op\t    7187 B/op\t       6 allocs/op",
+            "extra": "68671 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesMarshalJSON - ns/op",
+            "value": 17386,
+            "unit": "ns/op",
+            "extra": "68671 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesMarshalJSON - B/op",
+            "value": 7187,
+            "unit": "B/op",
+            "extra": "68671 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkProfilesMarshalJSON - allocs/op",
+            "value": 6,
+            "unit": "allocs/op",
+            "extra": "68671 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000",
+            "value": 5616328,
+            "unit": "ns/op\t 2669665 B/op\t   36958 allocs/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - ns/op",
+            "value": 5616328,
+            "unit": "ns/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - B/op",
+            "value": 2669665,
+            "unit": "B/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkDictionaryMergeHotKey/attrs=2000 - allocs/op",
+            "value": 36958,
+            "unit": "allocs/op",
+            "extra": "213 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLineSwitchDictionary",
+            "value": 219,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "5742422 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLineSwitchDictionary - ns/op",
+            "value": 219,
+            "unit": "ns/op",
+            "extra": "5742422 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLineSwitchDictionary - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "5742422 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkLineSwitchDictionary - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "5742422 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link",
+            "value": 5.709,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link - ns/op",
+            "value": 5.709,
+            "unit": "ns/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetLink/with_a_duplicate_link - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "213397813 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function",
+            "value": 4.989,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function - ns/op",
+            "value": 4.989,
+            "unit": "ns/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSetFunction/with_an_existing_function - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "240794451 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkKeyValueAndUnitSwitchDictionary",
+            "value": 246.9,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "4717987 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkKeyValueAndUnitSwitchDictionary - ns/op",
+            "value": 246.9,
+            "unit": "ns/op",
+            "extra": "4717987 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkKeyValueAndUnitSwitchDictionary - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "4717987 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkKeyValueAndUnitSwitchDictionary - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "4717987 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small",
+            "value": 22114,
+            "unit": "ns/op\t   18896 B/op\t     389 allocs/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small - ns/op",
+            "value": 22114,
+            "unit": "ns/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small - B/op",
+            "value": 18896,
+            "unit": "B/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkUnmarshalProfiles/small - allocs/op",
+            "value": 389,
+            "unit": "allocs/op",
+            "extra": "54261 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192",
+            "value": 13914,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - ns/op",
+            "value": 13914,
+            "unit": "ns/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192",
+            "value": 14376,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - ns/op",
+            "value": 14376,
+            "unit": "ns/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64",
+            "value": 5178,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - ns/op",
+            "value": 5178,
+            "unit": "ns/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64",
+            "value": 5663,
+            "unit": "ns/op\t    1008 B/op\t      33 allocs/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - ns/op",
+            "value": 5663,
+            "unit": "ns/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - B/op",
+            "value": 1008,
+            "unit": "B/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - allocs/op",
+            "value": 33,
+            "unit": "allocs/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192",
+            "value": 5484,
+            "unit": "ns/op\t    1009 B/op\t      33 allocs/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - ns/op",
+            "value": 5484,
+            "unit": "ns/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - B/op",
+            "value": 1009,
+            "unit": "B/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - allocs/op",
+            "value": 33,
+            "unit": "allocs/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64",
+            "value": 13923,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - ns/op",
+            "value": 13923,
+            "unit": "ns/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64",
+            "value": 13912,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - ns/op",
+            "value": 13912,
+            "unit": "ns/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64",
+            "value": 1638,
+            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - ns/op",
+            "value": 1638,
+            "unit": "ns/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - B/op",
+            "value": 336,
+            "unit": "B/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - allocs/op",
+            "value": 11,
+            "unit": "allocs/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192",
+            "value": 1822,
+            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - ns/op",
+            "value": 1822,
+            "unit": "ns/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - B/op",
+            "value": 336,
+            "unit": "B/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - allocs/op",
+            "value": 11,
+            "unit": "allocs/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64",
+            "value": 5005,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - ns/op",
+            "value": 5005,
+            "unit": "ns/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192",
+            "value": 5236,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - ns/op",
+            "value": 5236,
+            "unit": "ns/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64",
+            "value": 5178,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - ns/op",
+            "value": 5178,
+            "unit": "ns/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=64 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "240841 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192",
+            "value": 5824,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - ns/op",
+            "value": 5824,
+            "unit": "ns/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64",
+            "value": 5663,
+            "unit": "ns/op\t    1008 B/op\t      33 allocs/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - ns/op",
+            "value": 5663,
+            "unit": "ns/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - B/op",
+            "value": 1008,
+            "unit": "B/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=64 - allocs/op",
+            "value": 33,
+            "unit": "allocs/op",
+            "extra": "196953 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192",
+            "value": 5484,
+            "unit": "ns/op\t    1009 B/op\t      33 allocs/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - ns/op",
+            "value": 5484,
+            "unit": "ns/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - B/op",
+            "value": 1009,
+            "unit": "B/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=3/items=8192 - allocs/op",
+            "value": 33,
+            "unit": "allocs/op",
+            "extra": "221108 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64",
+            "value": 13923,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - ns/op",
+            "value": 13923,
+            "unit": "ns/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=64 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "85856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192",
+            "value": 13914,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - ns/op",
+            "value": 13914,
+            "unit": "ns/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=3/items=8192 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "85806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64",
+            "value": 13912,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - ns/op",
+            "value": 13912,
+            "unit": "ns/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=64 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "83311 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192",
+            "value": 14376,
+            "unit": "ns/op\t    1369 B/op\t      45 allocs/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - ns/op",
+            "value": 14376,
+            "unit": "ns/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - B/op",
+            "value": 1369,
+            "unit": "B/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=3/items=8192 - allocs/op",
+            "value": 45,
+            "unit": "allocs/op",
+            "extra": "83860 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64",
+            "value": 1638,
+            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - ns/op",
+            "value": 1638,
+            "unit": "ns/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - B/op",
+            "value": 336,
+            "unit": "B/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=64 - allocs/op",
+            "value": 11,
+            "unit": "allocs/op",
+            "extra": "657646 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192",
+            "value": 1822,
+            "unit": "ns/op\t     336 B/op\t      11 allocs/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - ns/op",
+            "value": 1822,
+            "unit": "ns/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - B/op",
+            "value": 336,
+            "unit": "B/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/queue_only/stages=1/items=8192 - allocs/op",
+            "value": 11,
+            "unit": "allocs/op",
+            "extra": "597147 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64",
+            "value": 5005,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - ns/op",
+            "value": 5005,
+            "unit": "ns/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=64 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "230856 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192",
+            "value": 5236,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - ns/op",
+            "value": 5236,
+            "unit": "ns/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_size/stages=1/items=8192 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "242956 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192",
+            "value": 5824,
+            "unit": "ns/op\t     456 B/op\t      15 allocs/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - ns/op",
+            "value": 5824,
+            "unit": "ns/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRightSizedBatchingStages/min_and_max_size/stages=1/items=8192 - allocs/op",
+            "value": 15,
+            "unit": "allocs/op",
+            "extra": "257805 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTraceSizeSpanCount",
+            "value": 3.442,
+            "unit": "ns/op",
+            "extra": "347287819 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkTraceSizeBytes",
+            "value": 377796,
+            "unit": "ns/op",
+            "extra": "3220 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_155/compressor_snappy",
+            "value": 792.5,
+            "unit": "ns/op",
+            "extra": "1515426 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_215/compressor_snappy",
+            "value": 958.3,
+            "unit": "ns/op",
+            "extra": "1250917 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_587/compressor_gzip",
+            "value": 76094,
+            "unit": "ns/op",
+            "extra": "15747 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_1033/compressor_snappy",
+            "value": 4217,
+            "unit": "ns/op",
+            "extra": "270075 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_220/compressor_gzip",
+            "value": 23599,
+            "unit": "ns/op",
+            "extra": "50770 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_463/compressor_snappy",
+            "value": 1984,
+            "unit": "ns/op",
+            "extra": "613537 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_258/compressor_snappy",
+            "value": 955.1,
+            "unit": "ns/op",
+            "extra": "1260438 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_313/compressor_gzip",
+            "value": 49696,
+            "unit": "ns/op",
+            "extra": "24028 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_538/compressor_zstd",
+            "value": 16235,
+            "unit": "ns/op",
+            "extra": "73490 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_164/compressor_gzip",
+            "value": 20958,
+            "unit": "ns/op",
+            "extra": "56834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_159/compressor_zstd",
+            "value": 7077,
+            "unit": "ns/op",
+            "extra": "164143 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_178/compressor_snappy",
+            "value": 807.8,
+            "unit": "ns/op",
+            "extra": "1488878 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_220/compressor_gzip",
+            "value": 23599,
+            "unit": "ns/op",
+            "extra": "50770 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_210/compressor_zstd",
+            "value": 7723,
+            "unit": "ns/op",
+            "extra": "155947 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_260/compressor_snappy",
+            "value": 1069,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_253/compressor_gzip",
+            "value": 38804,
+            "unit": "ns/op",
+            "extra": "31960 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_217/compressor_zstd",
+            "value": 9427,
+            "unit": "ns/op",
+            "extra": "115233 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_463/compressor_snappy",
+            "value": 1984,
+            "unit": "ns/op",
+            "extra": "613537 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_gzip",
+            "value": 25092,
+            "unit": "ns/op",
+            "extra": "47589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_zstd",
+            "value": 8385,
+            "unit": "ns/op",
+            "extra": "142270 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_258/compressor_snappy",
+            "value": 955.1,
+            "unit": "ns/op",
+            "extra": "1260438 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_256/compressor_gzip",
+            "value": 26766,
+            "unit": "ns/op",
+            "extra": "44397 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_265/compressor_zstd",
+            "value": 9189,
+            "unit": "ns/op",
+            "extra": "128605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_294/compressor_snappy",
+            "value": 1038,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_313/compressor_gzip",
+            "value": 49696,
+            "unit": "ns/op",
+            "extra": "24028 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_269/compressor_zstd",
+            "value": 10940,
+            "unit": "ns/op",
+            "extra": "108166 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_615/compressor_snappy",
+            "value": 2554,
+            "unit": "ns/op",
+            "extra": "451756 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_141/compressor_gzip",
+            "value": 20458,
+            "unit": "ns/op",
+            "extra": "56936 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_138/compressor_zstd",
+            "value": 7218,
+            "unit": "ns/op",
+            "extra": "163369 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_155/compressor_snappy",
+            "value": 792.5,
+            "unit": "ns/op",
+            "extra": "1515426 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_193/compressor_gzip",
+            "value": 24605,
+            "unit": "ns/op",
+            "extra": "48284 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_203/compressor_zstd",
+            "value": 8583,
+            "unit": "ns/op",
+            "extra": "138298 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_215/compressor_snappy",
+            "value": 958.3,
+            "unit": "ns/op",
+            "extra": "1250917 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_587/compressor_gzip",
+            "value": 76094,
+            "unit": "ns/op",
+            "extra": "15747 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_538/compressor_zstd",
+            "value": 16235,
+            "unit": "ns/op",
+            "extra": "73490 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_metric_request/raw_bytes_10991/compressed_bytes_1033/compressor_snappy",
+            "value": 4217,
+            "unit": "ns/op",
+            "extra": "270075 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_164/compressor_gzip",
+            "value": 20958,
+            "unit": "ns/op",
+            "extra": "56834 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_178/compressor_snappy",
+            "value": 807.8,
+            "unit": "ns/op",
+            "extra": "1488878 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_253/compressor_gzip",
+            "value": 38804,
+            "unit": "ns/op",
+            "extra": "31960 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_log_request/raw_bytes_4850/compressed_bytes_217/compressor_zstd",
+            "value": 9427,
+            "unit": "ns/op",
+            "extra": "115233 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_zstd",
+            "value": 8385,
+            "unit": "ns/op",
+            "extra": "142270 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_141/compressor_gzip",
+            "value": 20458,
+            "unit": "ns/op",
+            "extra": "56936 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_log_request/raw_bytes_160/compressed_bytes_159/compressor_zstd",
+            "value": 7077,
+            "unit": "ns/op",
+            "extra": "164143 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_210/compressor_zstd",
+            "value": 7723,
+            "unit": "ns/op",
+            "extra": "155947 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_256/compressor_gzip",
+            "value": 26766,
+            "unit": "ns/op",
+            "extra": "44397 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_294/compressor_snappy",
+            "value": 1038,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_269/compressor_zstd",
+            "value": 10940,
+            "unit": "ns/op",
+            "extra": "108166 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/lg_trace_request/raw_bytes_7250/compressed_bytes_615/compressor_snappy",
+            "value": 2554,
+            "unit": "ns/op",
+            "extra": "451756 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_193/compressor_gzip",
+            "value": 24605,
+            "unit": "ns/op",
+            "extra": "48284 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_metric_request/raw_bytes_376/compressed_bytes_203/compressor_zstd",
+            "value": 8583,
+            "unit": "ns/op",
+            "extra": "138298 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_log_request/raw_bytes_242/compressed_bytes_260/compressor_snappy",
+            "value": 1069,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_trace_request/raw_bytes_240/compressed_bytes_211/compressor_gzip",
+            "value": 25092,
+            "unit": "ns/op",
+            "extra": "47589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/md_trace_request/raw_bytes_338/compressed_bytes_265/compressor_zstd",
+            "value": 9189,
+            "unit": "ns/op",
+            "extra": "128605 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkCompressors/sm_metric_request/raw_bytes_183/compressed_bytes_138/compressor_zstd",
+            "value": 7218,
+            "unit": "ns/op",
+            "extra": "163369 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/2.0,_shared_client_(like_load_balancer)",
+            "value": 910973,
+            "unit": "ns/op",
+            "extra": "1153 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/1.1,_shared_client_(like_load_balancer)",
+            "value": 1005873,
+            "unit": "ns/op",
+            "extra": "1165 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/2.0,_client_per_thread_(like_single_app)",
+            "value": 905686,
+            "unit": "ns/op",
+            "extra": "1125 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/1.1,_client_per_thread_(like_single_app)",
+            "value": 911362,
+            "unit": "ns/op",
+            "extra": "1159 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/2.0,_shared_client_(like_load_balancer)",
+            "value": 910973,
+            "unit": "ns/op",
+            "extra": "1153 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/1.1,_shared_client_(like_load_balancer)",
+            "value": 1005873,
+            "unit": "ns/op",
+            "extra": "1165 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/2.0,_client_per_thread_(like_single_app)",
+            "value": 905686,
+            "unit": "ns/op",
+            "extra": "1125 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkHTTPRequest/HTTP/1.1,_client_per_thread_(like_single_app)",
+            "value": 911362,
+            "unit": "ns/op",
+            "extra": "1159 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N200",
+            "value": 124474,
+            "unit": "ns/op\t   91910 B/op\t    1836 allocs/op",
+            "extra": "8929 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N200 - ns/op",
+            "value": 124474,
+            "unit": "ns/op",
+            "extra": "8929 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N200 - B/op",
+            "value": 91910,
+            "unit": "B/op",
+            "extra": "8929 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N200 - allocs/op",
+            "value": 1836,
+            "unit": "allocs/op",
+            "extra": "8929 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N500",
+            "value": 323889,
+            "unit": "ns/op\t  239301 B/op\t    4542 allocs/op",
+            "extra": "3703 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N500 - ns/op",
+            "value": 323889,
+            "unit": "ns/op",
+            "extra": "3703 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N500 - B/op",
+            "value": 239301,
+            "unit": "B/op",
+            "extra": "3703 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N500 - allocs/op",
+            "value": 4542,
+            "unit": "allocs/op",
+            "extra": "3703 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1000",
+            "value": 655579,
+            "unit": "ns/op\t  485557 B/op\t    9050 allocs/op",
+            "extra": "1806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1000 - ns/op",
+            "value": 655579,
+            "unit": "ns/op",
+            "extra": "1806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1000 - B/op",
+            "value": 485557,
+            "unit": "B/op",
+            "extra": "1806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1000 - allocs/op",
+            "value": 9050,
+            "unit": "allocs/op",
+            "extra": "1806 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1",
+            "value": 868,
+            "unit": "ns/op\t     744 B/op\t      18 allocs/op",
+            "extra": "1393476 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1 - ns/op",
+            "value": 868,
+            "unit": "ns/op",
+            "extra": "1393476 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1 - B/op",
+            "value": 744,
+            "unit": "B/op",
+            "extra": "1393476 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N1 - allocs/op",
+            "value": 18,
+            "unit": "allocs/op",
+            "extra": "1393476 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N30",
+            "value": 20585,
+            "unit": "ns/op\t   14533 B/op\t     296 allocs/op",
+            "extra": "58296 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N30 - ns/op",
+            "value": 20585,
+            "unit": "ns/op",
+            "extra": "58296 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N30 - B/op",
+            "value": 14533,
+            "unit": "B/op",
+            "extra": "58296 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N30 - allocs/op",
+            "value": 296,
+            "unit": "allocs/op",
+            "extra": "58296 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N40",
+            "value": 25873,
+            "unit": "ns/op\t   19239 B/op\t     388 allocs/op",
+            "extra": "45930 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N40 - ns/op",
+            "value": 25873,
+            "unit": "ns/op",
+            "extra": "45930 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N40 - B/op",
+            "value": 19239,
+            "unit": "B/op",
+            "extra": "45930 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N40 - allocs/op",
+            "value": 388,
+            "unit": "allocs/op",
+            "extra": "45930 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N50",
+            "value": 31961,
+            "unit": "ns/op\t   22921 B/op\t     478 allocs/op",
+            "extra": "38168 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N50 - ns/op",
+            "value": 31961,
+            "unit": "ns/op",
+            "extra": "38168 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N50 - B/op",
+            "value": 22921,
+            "unit": "B/op",
+            "extra": "38168 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N50 - allocs/op",
+            "value": 478,
+            "unit": "allocs/op",
+            "extra": "38168 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N80",
+            "value": 52040,
+            "unit": "ns/op\t   38479 B/op\t     752 allocs/op",
+            "extra": "22303 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N80 - ns/op",
+            "value": 52040,
+            "unit": "ns/op",
+            "extra": "22303 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N80 - B/op",
+            "value": 38479,
+            "unit": "B/op",
+            "extra": "22303 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N80 - allocs/op",
+            "value": 752,
+            "unit": "allocs/op",
+            "extra": "22303 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N150",
+            "value": 105626,
+            "unit": "ns/op\t   73502 B/op\t    1386 allocs/op",
+            "extra": "12448 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N150 - ns/op",
+            "value": 105626,
+            "unit": "ns/op",
+            "extra": "12448 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N150 - B/op",
+            "value": 73502,
+            "unit": "B/op",
+            "extra": "12448 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N150 - allocs/op",
+            "value": 1386,
+            "unit": "allocs/op",
+            "extra": "12448 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N2",
+            "value": 1453,
+            "unit": "ns/op\t    1144 B/op\t      29 allocs/op",
+            "extra": "776281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N2 - ns/op",
+            "value": 1453,
+            "unit": "ns/op",
+            "extra": "776281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N2 - B/op",
+            "value": 1144,
+            "unit": "B/op",
+            "extra": "776281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N2 - allocs/op",
+            "value": 29,
+            "unit": "allocs/op",
+            "extra": "776281 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N10",
+            "value": 6613,
+            "unit": "ns/op\t    4865 B/op\t     110 allocs/op",
+            "extra": "181428 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N10 - ns/op",
+            "value": 6613,
+            "unit": "ns/op",
+            "extra": "181428 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N10 - B/op",
+            "value": 4865,
+            "unit": "B/op",
+            "extra": "181428 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N10 - allocs/op",
+            "value": 110,
+            "unit": "allocs/op",
+            "extra": "181428 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N100",
+            "value": 62345,
+            "unit": "ns/op\t   45842 B/op\t     932 allocs/op",
+            "extra": "18966 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N100 - ns/op",
+            "value": 62345,
+            "unit": "ns/op",
+            "extra": "18966 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N100 - B/op",
+            "value": 45842,
+            "unit": "B/op",
+            "extra": "18966 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkRecordDataPoint_N100 - allocs/op",
+            "value": 932,
+            "unit": "allocs/op",
+            "extra": "18966 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent",
+            "value": 186.9,
+            "unit": "ns/op\t     208 B/op\t       4 allocs/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - ns/op",
+            "value": 186.9,
+            "unit": "ns/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - B/op",
+            "value": 208,
+            "unit": "B/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent",
+            "value": 291.6,
+            "unit": "ns/op\t     352 B/op\t       7 allocs/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - ns/op",
+            "value": 291.6,
+            "unit": "ns/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - B/op",
+            "value": 352,
+            "unit": "B/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - allocs/op",
+            "value": 7,
+            "unit": "allocs/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent",
+            "value": 186.9,
+            "unit": "ns/op\t     208 B/op\t       4 allocs/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - ns/op",
+            "value": 186.9,
+            "unit": "ns/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - B/op",
+            "value": 208,
+            "unit": "B/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/no_parent - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "6348470 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent",
+            "value": 291.6,
+            "unit": "ns/op\t     352 B/op\t       7 allocs/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - ns/op",
+            "value": 291.6,
+            "unit": "ns/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - B/op",
+            "value": 352,
+            "unit": "B/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkStartTracesOpLongLivedCtx/with_parent - allocs/op",
+            "value": 7,
+            "unit": "allocs/op",
+            "extra": "4072526 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info",
+            "value": 3791,
+            "unit": "ns/op\t    1240 B/op\t      29 allocs/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - ns/op",
+            "value": 3791,
+            "unit": "ns/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - B/op",
+            "value": 1240,
+            "unit": "B/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - allocs/op",
+            "value": 29,
+            "unit": "allocs/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary",
+            "value": 7273,
+            "unit": "ns/op\t    2698 B/op\t      58 allocs/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - ns/op",
+            "value": 7273,
+            "unit": "ns/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - B/op",
+            "value": 2698,
+            "unit": "B/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - allocs/op",
+            "value": 58,
+            "unit": "allocs/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max",
+            "value": 35243751,
+            "unit": "ns/op\t175122810 B/op\t   36890 allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - ns/op",
+            "value": 35243751,
+            "unit": "ns/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - B/op",
+            "value": 175122810,
+            "unit": "B/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - allocs/op",
+            "value": 36890,
+            "unit": "allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info",
+            "value": 781.3,
+            "unit": "ns/op\t     256 B/op\t       5 allocs/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - ns/op",
+            "value": 781.3,
+            "unit": "ns/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - B/op",
+            "value": 256,
+            "unit": "B/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - allocs/op",
+            "value": 5,
+            "unit": "allocs/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary",
+            "value": 1039,
+            "unit": "ns/op\t     464 B/op\t       8 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - ns/op",
+            "value": 1039,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - B/op",
+            "value": 464,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3",
+            "value": 5326,
+            "unit": "ns/op\t    2600 B/op\t      48 allocs/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - ns/op",
+            "value": 5326,
+            "unit": "ns/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - B/op",
+            "value": 2600,
+            "unit": "B/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - allocs/op",
+            "value": 48,
+            "unit": "allocs/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info",
+            "value": 4209,
+            "unit": "ns/op\t    1440 B/op\t      34 allocs/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - ns/op",
+            "value": 4209,
+            "unit": "ns/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - B/op",
+            "value": 1440,
+            "unit": "B/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - allocs/op",
+            "value": 34,
+            "unit": "allocs/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary",
+            "value": 1686,
+            "unit": "ns/op\t     792 B/op\t      16 allocs/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - ns/op",
+            "value": 1686,
+            "unit": "ns/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - B/op",
+            "value": 792,
+            "unit": "B/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - allocs/op",
+            "value": 16,
+            "unit": "allocs/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3",
+            "value": 1126,
+            "unit": "ns/op\t     704 B/op\t       8 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - ns/op",
+            "value": 1126,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - B/op",
+            "value": 704,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max",
+            "value": 72025,
+            "unit": "ns/op\t  262433 B/op\t       8 allocs/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - ns/op",
+            "value": 72025,
+            "unit": "ns/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - B/op",
+            "value": 262433,
+            "unit": "B/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3",
+            "value": 11498,
+            "unit": "ns/op\t    4562 B/op\t      86 allocs/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - ns/op",
+            "value": 11498,
+            "unit": "ns/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - B/op",
+            "value": 4562,
+            "unit": "B/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - allocs/op",
+            "value": 86,
+            "unit": "allocs/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info",
+            "value": 781.3,
+            "unit": "ns/op\t     256 B/op\t       5 allocs/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - ns/op",
+            "value": 781.3,
+            "unit": "ns/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - B/op",
+            "value": 256,
+            "unit": "B/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/retry_info - allocs/op",
+            "value": 5,
+            "unit": "allocs/op",
+            "extra": "1529647 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info",
+            "value": 1194,
+            "unit": "ns/op\t     456 B/op\t      10 allocs/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - ns/op",
+            "value": 1194,
+            "unit": "ns/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - allocs/op",
+            "value": 10,
+            "unit": "allocs/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary",
+            "value": 1039,
+            "unit": "ns/op\t     464 B/op\t       8 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - ns/op",
+            "value": 1039,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - B/op",
+            "value": 464,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/ordinary - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary",
+            "value": 1686,
+            "unit": "ns/op\t     792 B/op\t      16 allocs/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - ns/op",
+            "value": 1686,
+            "unit": "ns/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - B/op",
+            "value": 792,
+            "unit": "B/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/ordinary - allocs/op",
+            "value": 16,
+            "unit": "allocs/op",
+            "extra": "720711 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3",
+            "value": 1126,
+            "unit": "ns/op\t     704 B/op\t       8 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - ns/op",
+            "value": 1126,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - B/op",
+            "value": 704,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_3 - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3",
+            "value": 5326,
+            "unit": "ns/op\t    2600 B/op\t      48 allocs/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - ns/op",
+            "value": 5326,
+            "unit": "ns/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - B/op",
+            "value": 2600,
+            "unit": "B/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_3 - allocs/op",
+            "value": 48,
+            "unit": "allocs/op",
+            "extra": "218246 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max",
+            "value": 72025,
+            "unit": "ns/op\t  262433 B/op\t       8 allocs/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - ns/op",
+            "value": 72025,
+            "unit": "ns/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - B/op",
+            "value": 262433,
+            "unit": "B/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/x-protobuf/nested_max - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "18170 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max",
+            "value": 43110,
+            "unit": "ns/op\t  132144 B/op\t      23 allocs/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - ns/op",
+            "value": 43110,
+            "unit": "ns/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - B/op",
+            "value": 132144,
+            "unit": "B/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - allocs/op",
+            "value": 23,
+            "unit": "allocs/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info",
+            "value": 3791,
+            "unit": "ns/op\t    1240 B/op\t      29 allocs/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - ns/op",
+            "value": 3791,
+            "unit": "ns/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - B/op",
+            "value": 1240,
+            "unit": "B/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/retry_info - allocs/op",
+            "value": 29,
+            "unit": "allocs/op",
+            "extra": "304156 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info",
+            "value": 4209,
+            "unit": "ns/op\t    1440 B/op\t      34 allocs/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - ns/op",
+            "value": 4209,
+            "unit": "ns/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - B/op",
+            "value": 1440,
+            "unit": "B/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/retry_info - allocs/op",
+            "value": 34,
+            "unit": "allocs/op",
+            "extra": "286777 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary",
+            "value": 7273,
+            "unit": "ns/op\t    2698 B/op\t      58 allocs/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - ns/op",
+            "value": 7273,
+            "unit": "ns/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - B/op",
+            "value": 2698,
+            "unit": "B/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/ordinary - allocs/op",
+            "value": 58,
+            "unit": "allocs/op",
+            "extra": "159529 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary",
+            "value": 7985,
+            "unit": "ns/op\t    3026 B/op\t      66 allocs/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - ns/op",
+            "value": 7985,
+            "unit": "ns/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - B/op",
+            "value": 3026,
+            "unit": "B/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - allocs/op",
+            "value": 66,
+            "unit": "allocs/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3",
+            "value": 11498,
+            "unit": "ns/op\t    4562 B/op\t      86 allocs/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - ns/op",
+            "value": 11498,
+            "unit": "ns/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - B/op",
+            "value": 4562,
+            "unit": "B/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_3 - allocs/op",
+            "value": 86,
+            "unit": "allocs/op",
+            "extra": "104160 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3",
+            "value": 16146,
+            "unit": "ns/op\t    6452 B/op\t     126 allocs/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - ns/op",
+            "value": 16146,
+            "unit": "ns/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - B/op",
+            "value": 6452,
+            "unit": "B/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - allocs/op",
+            "value": 126,
+            "unit": "allocs/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max",
+            "value": 35243751,
+            "unit": "ns/op\t175122810 B/op\t   36890 allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - ns/op",
+            "value": 35243751,
+            "unit": "ns/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - B/op",
+            "value": 175122810,
+            "unit": "B/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/unbounded/application/json/nested_max - allocs/op",
+            "value": 36890,
+            "unit": "allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max",
+            "value": 42536,
+            "unit": "ns/op\t  133714 B/op\t      55 allocs/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - ns/op",
+            "value": 42536,
+            "unit": "ns/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - B/op",
+            "value": 133714,
+            "unit": "B/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - allocs/op",
+            "value": 55,
+            "unit": "allocs/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info",
+            "value": 1194,
+            "unit": "ns/op\t     456 B/op\t      10 allocs/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - ns/op",
+            "value": 1194,
+            "unit": "ns/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - B/op",
+            "value": 456,
+            "unit": "B/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/retry_info - allocs/op",
+            "value": 10,
+            "unit": "allocs/op",
+            "extra": "991666 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary",
+            "value": 7985,
+            "unit": "ns/op\t    3026 B/op\t      66 allocs/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - ns/op",
+            "value": 7985,
+            "unit": "ns/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - B/op",
+            "value": 3026,
+            "unit": "B/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/ordinary - allocs/op",
+            "value": 66,
+            "unit": "allocs/op",
+            "extra": "155712 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3",
+            "value": 16146,
+            "unit": "ns/op\t    6452 B/op\t     126 allocs/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - ns/op",
+            "value": 16146,
+            "unit": "ns/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - B/op",
+            "value": 6452,
+            "unit": "B/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_3 - allocs/op",
+            "value": 126,
+            "unit": "allocs/op",
+            "extra": "74101 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max",
+            "value": 42536,
+            "unit": "ns/op\t  133714 B/op\t      55 allocs/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - ns/op",
+            "value": 42536,
+            "unit": "ns/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - B/op",
+            "value": 133714,
+            "unit": "B/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/json/nested_max - allocs/op",
+            "value": 55,
+            "unit": "allocs/op",
+            "extra": "30062 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max",
+            "value": 43110,
+            "unit": "ns/op\t  132144 B/op\t      23 allocs/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - ns/op",
+            "value": 43110,
+            "unit": "ns/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - B/op",
+            "value": 132144,
+            "unit": "B/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMarshalStatus/bounded/application/x-protobuf/nested_max - allocs/op",
+            "value": 23,
+            "unit": "allocs/op",
+            "extra": "28388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3",
+            "value": 899.7,
+            "unit": "ns/op\t     488 B/op\t       8 allocs/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3 - ns/op",
+            "value": 899.7,
+            "unit": "ns/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3 - B/op",
+            "value": 488,
+            "unit": "B/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3 - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details",
+            "value": 7.175,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details - ns/op",
+            "value": 7.175,
+            "unit": "ns/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details",
+            "value": 133.2,
+            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details - ns/op",
+            "value": 133.2,
+            "unit": "ns/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details - B/op",
+            "value": 96,
+            "unit": "B/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details",
+            "value": 135.1,
+            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details - ns/op",
+            "value": 135.1,
+            "unit": "ns/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details - B/op",
+            "value": 96,
+            "unit": "B/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request",
+            "value": 10444,
+            "unit": "ns/op\t   65832 B/op\t       8 allocs/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request - ns/op",
+            "value": 10444,
+            "unit": "ns/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request - B/op",
+            "value": 65832,
+            "unit": "B/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info",
+            "value": 323.6,
+            "unit": "ns/op\t     128 B/op\t       3 allocs/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info - ns/op",
+            "value": 323.6,
+            "unit": "ns/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info - B/op",
+            "value": 128,
+            "unit": "B/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details",
+            "value": 135.1,
+            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details - ns/op",
+            "value": 135.1,
+            "unit": "ns/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details - B/op",
+            "value": 96,
+            "unit": "B/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/no_details - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "8874750 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info",
+            "value": 378.9,
+            "unit": "ns/op\t     200 B/op\t       5 allocs/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info - ns/op",
+            "value": 378.9,
+            "unit": "ns/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info - B/op",
+            "value": 200,
+            "unit": "B/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info - allocs/op",
+            "value": 5,
+            "unit": "allocs/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary",
+            "value": 882.5,
+            "unit": "ns/op\t    1016 B/op\t      11 allocs/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary - ns/op",
+            "value": 882.5,
+            "unit": "ns/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary - B/op",
+            "value": 1016,
+            "unit": "B/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary - allocs/op",
+            "value": 11,
+            "unit": "allocs/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3",
+            "value": 3964,
+            "unit": "ns/op\t    1888 B/op\t      40 allocs/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3 - ns/op",
+            "value": 3964,
+            "unit": "ns/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3 - B/op",
+            "value": 1888,
+            "unit": "B/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3 - allocs/op",
+            "value": 40,
+            "unit": "allocs/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max",
+            "value": 18873,
+            "unit": "ns/op\t  131745 B/op\t      16 allocs/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max - ns/op",
+            "value": 18873,
+            "unit": "ns/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max - B/op",
+            "value": 131745,
+            "unit": "B/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max - allocs/op",
+            "value": 16,
+            "unit": "allocs/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request",
+            "value": 10444,
+            "unit": "ns/op\t   65832 B/op\t       8 allocs/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request - ns/op",
+            "value": 10444,
+            "unit": "ns/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request - B/op",
+            "value": 65832,
+            "unit": "B/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/big_bad_request - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "114571 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info",
+            "value": 378.9,
+            "unit": "ns/op\t     200 B/op\t       5 allocs/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info - ns/op",
+            "value": 378.9,
+            "unit": "ns/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info - B/op",
+            "value": 200,
+            "unit": "B/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/retry_info - allocs/op",
+            "value": 5,
+            "unit": "allocs/op",
+            "extra": "3188098 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3",
+            "value": 899.7,
+            "unit": "ns/op\t     488 B/op\t       8 allocs/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3 - ns/op",
+            "value": 899.7,
+            "unit": "ns/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3 - B/op",
+            "value": 488,
+            "unit": "B/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_3 - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "1343734 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3",
+            "value": 809.3,
+            "unit": "ns/op\t     560 B/op\t       9 allocs/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3 - ns/op",
+            "value": 809.3,
+            "unit": "ns/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3 - B/op",
+            "value": 560,
+            "unit": "B/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3 - allocs/op",
+            "value": 9,
+            "unit": "allocs/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max",
+            "value": 21815,
+            "unit": "ns/op\t  131448 B/op\t       8 allocs/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max - ns/op",
+            "value": 21815,
+            "unit": "ns/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max - B/op",
+            "value": 131448,
+            "unit": "B/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max",
+            "value": 19077,
+            "unit": "ns/op\t  131473 B/op\t       9 allocs/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max - ns/op",
+            "value": 19077,
+            "unit": "ns/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max - B/op",
+            "value": 131473,
+            "unit": "B/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max - allocs/op",
+            "value": 9,
+            "unit": "allocs/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request",
+            "value": 4308272,
+            "unit": "ns/op\t 4181836 B/op\t   30027 allocs/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request - ns/op",
+            "value": 4308272,
+            "unit": "ns/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request - B/op",
+            "value": 4181836,
+            "unit": "B/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request - allocs/op",
+            "value": 30027,
+            "unit": "allocs/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request",
+            "value": 10066,
+            "unit": "ns/op\t   65936 B/op\t       9 allocs/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request - ns/op",
+            "value": 10066,
+            "unit": "ns/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request - B/op",
+            "value": 65936,
+            "unit": "B/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request - allocs/op",
+            "value": 9,
+            "unit": "allocs/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details",
+            "value": 7.175,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details - ns/op",
+            "value": 7.175,
+            "unit": "ns/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/no_details - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "167092176 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details",
+            "value": 133.2,
+            "unit": "ns/op\t      96 B/op\t       1 allocs/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details - ns/op",
+            "value": 133.2,
+            "unit": "ns/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details - B/op",
+            "value": 96,
+            "unit": "B/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/no_details - allocs/op",
+            "value": 1,
+            "unit": "allocs/op",
+            "extra": "9021026 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info",
+            "value": 323.6,
+            "unit": "ns/op\t     128 B/op\t       3 allocs/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info - ns/op",
+            "value": 323.6,
+            "unit": "ns/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info - B/op",
+            "value": 128,
+            "unit": "B/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/retry_info - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "3707865 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info",
+            "value": 554.3,
+            "unit": "ns/op\t     304 B/op\t       6 allocs/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info - ns/op",
+            "value": 554.3,
+            "unit": "ns/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info - B/op",
+            "value": 304,
+            "unit": "B/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info - allocs/op",
+            "value": 6,
+            "unit": "allocs/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary",
+            "value": 1676,
+            "unit": "ns/op\t    1264 B/op\t      14 allocs/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary - ns/op",
+            "value": 1676,
+            "unit": "ns/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary - B/op",
+            "value": 1264,
+            "unit": "B/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary - allocs/op",
+            "value": 14,
+            "unit": "allocs/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary",
+            "value": 1014,
+            "unit": "ns/op\t    1120 B/op\t      12 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary - ns/op",
+            "value": 1014,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary - B/op",
+            "value": 1120,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary - allocs/op",
+            "value": 12,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3",
+            "value": 809.3,
+            "unit": "ns/op\t     560 B/op\t       9 allocs/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3 - ns/op",
+            "value": 809.3,
+            "unit": "ns/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3 - B/op",
+            "value": 560,
+            "unit": "B/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_3 - allocs/op",
+            "value": 9,
+            "unit": "allocs/op",
+            "extra": "1415390 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max",
+            "value": 21815,
+            "unit": "ns/op\t  131448 B/op\t       8 allocs/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max - ns/op",
+            "value": 21815,
+            "unit": "ns/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max - B/op",
+            "value": 131448,
+            "unit": "B/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/nested_max - allocs/op",
+            "value": 8,
+            "unit": "allocs/op",
+            "extra": "54268 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max",
+            "value": 19077,
+            "unit": "ns/op\t  131473 B/op\t       9 allocs/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max - ns/op",
+            "value": 19077,
+            "unit": "ns/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max - B/op",
+            "value": 131473,
+            "unit": "B/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/nested_max - allocs/op",
+            "value": 9,
+            "unit": "allocs/op",
+            "extra": "61957 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary",
+            "value": 1676,
+            "unit": "ns/op\t    1264 B/op\t      14 allocs/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary - ns/op",
+            "value": 1676,
+            "unit": "ns/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary - B/op",
+            "value": 1264,
+            "unit": "B/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/ordinary - allocs/op",
+            "value": 14,
+            "unit": "allocs/op",
+            "extra": "710432 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary",
+            "value": 1014,
+            "unit": "ns/op\t    1120 B/op\t      12 allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary - ns/op",
+            "value": 1014,
+            "unit": "ns/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary - B/op",
+            "value": 1120,
+            "unit": "B/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/ordinary - allocs/op",
+            "value": 12,
+            "unit": "allocs/op",
+            "extra": "1000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary",
+            "value": 882.5,
+            "unit": "ns/op\t    1016 B/op\t      11 allocs/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary - ns/op",
+            "value": 882.5,
+            "unit": "ns/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary - B/op",
+            "value": 1016,
+            "unit": "B/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/ordinary - allocs/op",
+            "value": 11,
+            "unit": "allocs/op",
+            "extra": "1356398 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3",
+            "value": 3964,
+            "unit": "ns/op\t    1888 B/op\t      40 allocs/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3 - ns/op",
+            "value": 3964,
+            "unit": "ns/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3 - B/op",
+            "value": 1888,
+            "unit": "B/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_3 - allocs/op",
+            "value": 40,
+            "unit": "allocs/op",
+            "extra": "297482 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request",
+            "value": 4308272,
+            "unit": "ns/op\t 4181836 B/op\t   30027 allocs/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request - ns/op",
+            "value": 4308272,
+            "unit": "ns/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request - B/op",
+            "value": 4181836,
+            "unit": "B/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/old/big_bad_request - allocs/op",
+            "value": 30027,
+            "unit": "allocs/op",
+            "extra": "272 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request",
+            "value": 10066,
+            "unit": "ns/op\t   65936 B/op\t       9 allocs/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request - ns/op",
+            "value": 10066,
+            "unit": "ns/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request - B/op",
+            "value": 65936,
+            "unit": "B/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/big_bad_request - allocs/op",
+            "value": 9,
+            "unit": "allocs/op",
+            "extra": "111273 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info",
+            "value": 554.3,
+            "unit": "ns/op\t     304 B/op\t       6 allocs/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info - ns/op",
+            "value": 554.3,
+            "unit": "ns/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info - B/op",
+            "value": 304,
+            "unit": "B/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkGetRetryInfo/new/retry_info - allocs/op",
+            "value": 6,
+            "unit": "allocs/op",
+            "extra": "2176827 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max",
+            "value": 18873,
+            "unit": "ns/op\t  131745 B/op\t      16 allocs/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max - ns/op",
+            "value": 18873,
+            "unit": "ns/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max - B/op",
+            "value": 131745,
+            "unit": "B/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkBoundDetails/nested_max - allocs/op",
+            "value": 16,
+            "unit": "allocs/op",
+            "extra": "66078 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkPersistentQueue",
+            "value": 231222,
+            "unit": "ns/op\t   98292 B/op\t    3131 allocs/op",
+            "extra": "4869 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkPersistentQueue - ns/op",
+            "value": 231222,
+            "unit": "ns/op",
+            "extra": "4869 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkPersistentQueue - B/op",
+            "value": 98292,
+            "unit": "B/op",
+            "extra": "4869 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkPersistentQueue - allocs/op",
+            "value": 3131,
+            "unit": "allocs/op",
+            "extra": "4869 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMemoryQueueWaitForResult",
+            "value": 92552,
+            "unit": "ns/op\t    6401 B/op\t     100 allocs/op",
+            "extra": "13064 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMemoryQueueWaitForResult - ns/op",
+            "value": 92552,
+            "unit": "ns/op",
+            "extra": "13064 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMemoryQueueWaitForResult - B/op",
+            "value": 6401,
+            "unit": "B/op",
+            "extra": "13064 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMemoryQueueWaitForResult - allocs/op",
+            "value": 100,
+            "unit": "allocs/op",
+            "extra": "13064 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0",
+            "value": 11.35,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - ns/op",
+            "value": 11.35,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1",
+            "value": 75.48,
+            "unit": "ns/op\t      24 B/op\t       2 allocs/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - ns/op",
+            "value": 75.48,
+            "unit": "ns/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - B/op",
+            "value": 24,
+            "unit": "B/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - allocs/op",
+            "value": 2,
+            "unit": "allocs/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2",
+            "value": 134.2,
+            "unit": "ns/op\t      48 B/op\t       3 allocs/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - ns/op",
+            "value": 134.2,
+            "unit": "ns/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - B/op",
+            "value": 48,
+            "unit": "B/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3",
+            "value": 192.4,
+            "unit": "ns/op\t      72 B/op\t       4 allocs/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - ns/op",
+            "value": 192.4,
+            "unit": "ns/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - B/op",
+            "value": 72,
+            "unit": "B/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4",
+            "value": 258.1,
+            "unit": "ns/op\t      96 B/op\t       5 allocs/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - ns/op",
+            "value": 258.1,
+            "unit": "ns/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - B/op",
+            "value": 96,
+            "unit": "B/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - allocs/op",
+            "value": 5,
+            "unit": "allocs/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0",
+            "value": 11.35,
+            "unit": "ns/op\t       0 B/op\t       0 allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - ns/op",
+            "value": 11.35,
+            "unit": "ns/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - B/op",
+            "value": 0,
+            "unit": "B/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/0 - allocs/op",
+            "value": 0,
+            "unit": "allocs/op",
+            "extra": "100000000 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1",
+            "value": 75.48,
+            "unit": "ns/op\t      24 B/op\t       2 allocs/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - ns/op",
+            "value": 75.48,
+            "unit": "ns/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - B/op",
+            "value": 24,
+            "unit": "B/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/1 - allocs/op",
+            "value": 2,
+            "unit": "allocs/op",
+            "extra": "15618589 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2",
+            "value": 134.2,
+            "unit": "ns/op\t      48 B/op\t       3 allocs/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - ns/op",
+            "value": 134.2,
+            "unit": "ns/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - B/op",
+            "value": 48,
+            "unit": "B/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/2 - allocs/op",
+            "value": 3,
+            "unit": "allocs/op",
+            "extra": "8918388 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3",
+            "value": 192.4,
+            "unit": "ns/op\t      72 B/op\t       4 allocs/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - ns/op",
+            "value": 192.4,
+            "unit": "ns/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - B/op",
+            "value": 72,
+            "unit": "B/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/3 - allocs/op",
+            "value": 4,
+            "unit": "allocs/op",
+            "extra": "6215076 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4",
+            "value": 258.1,
+            "unit": "ns/op\t      96 B/op\t       5 allocs/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - ns/op",
+            "value": 258.1,
+            "unit": "ns/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - B/op",
+            "value": 96,
+            "unit": "B/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkMetadataKeysPartitioner_GetKey/4 - allocs/op",
+            "value": 5,
+            "unit": "allocs/op",
+            "extra": "4916716 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles",
+            "value": 14017670,
+            "unit": "ns/op\t 8118489 B/op\t  173216 allocs/op",
+            "extra": "81 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles - ns/op",
+            "value": 14017670,
+            "unit": "ns/op",
+            "extra": "81 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles - B/op",
+            "value": 8118489,
+            "unit": "B/op",
+            "extra": "81 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManySmallProfiles - allocs/op",
+            "value": 173216,
+            "unit": "allocs/op",
+            "extra": "81 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit",
+            "value": 76950105,
+            "unit": "ns/op\t57573800 B/op\t 1101361 allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit - ns/op",
+            "value": 76950105,
+            "unit": "ns/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit - B/op",
+            "value": 57573800,
+            "unit": "B/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeManyProfilesSlightlyAboveLimit - allocs/op",
+            "value": 1101361,
+            "unit": "allocs/op",
+            "extra": "13 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles",
+            "value": 100934552,
+            "unit": "ns/op\t55630083 B/op\t 1090701 allocs/op",
+            "extra": "10 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles - ns/op",
+            "value": 100934552,
+            "unit": "ns/op",
+            "extra": "10 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles - B/op",
+            "value": 55630083,
+            "unit": "B/op",
+            "extra": "10 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkSplittingBasedOnByteSizeHugeProfiles - allocs/op",
+            "value": 1090701,
+            "unit": "allocs/op",
+            "extra": "10 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary",
+            "value": 4263,
+            "unit": "ns/op\t    2281 B/op\t      42 allocs/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - ns/op",
+            "value": 4263,
+            "unit": "ns/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - B/op",
+            "value": 2281,
+            "unit": "B/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - allocs/op",
+            "value": 42,
+            "unit": "allocs/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary",
+            "value": 5698,
+            "unit": "ns/op\t    3473 B/op\t      62 allocs/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary - ns/op",
+            "value": 5698,
+            "unit": "ns/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary - B/op",
+            "value": 3473,
+            "unit": "B/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary - allocs/op",
+            "value": 62,
+            "unit": "allocs/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3",
+            "value": 7846,
+            "unit": "ns/op\t    4194 B/op\t      70 allocs/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - ns/op",
+            "value": 7846,
+            "unit": "ns/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - B/op",
+            "value": 4194,
+            "unit": "B/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - allocs/op",
+            "value": 70,
+            "unit": "allocs/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3",
+            "value": 12884,
+            "unit": "ns/op\t    7354 B/op\t     122 allocs/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3 - ns/op",
+            "value": 12884,
+            "unit": "ns/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3 - B/op",
+            "value": 7354,
+            "unit": "B/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3 - allocs/op",
+            "value": 122,
+            "unit": "allocs/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max",
+            "value": 35315099,
+            "unit": "ns/op\t175286609 B/op\t   36792 allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - ns/op",
+            "value": 35315099,
+            "unit": "ns/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - B/op",
+            "value": 175286609,
+            "unit": "B/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - allocs/op",
+            "value": 36792,
+            "unit": "allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max",
+            "value": 65814,
+            "unit": "ns/op\t  264568 B/op\t      46 allocs/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max - ns/op",
+            "value": 65814,
+            "unit": "ns/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max - B/op",
+            "value": 264568,
+            "unit": "B/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max - allocs/op",
+            "value": 46,
+            "unit": "allocs/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary",
+            "value": 4263,
+            "unit": "ns/op\t    2281 B/op\t      42 allocs/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - ns/op",
+            "value": 4263,
+            "unit": "ns/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - B/op",
+            "value": 2281,
+            "unit": "B/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/ordinary - allocs/op",
+            "value": 42,
+            "unit": "allocs/op",
+            "extra": "274599 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary",
+            "value": 5698,
+            "unit": "ns/op\t    3473 B/op\t      62 allocs/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary - ns/op",
+            "value": 5698,
+            "unit": "ns/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary - B/op",
+            "value": 3473,
+            "unit": "B/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/ordinary - allocs/op",
+            "value": 62,
+            "unit": "allocs/op",
+            "extra": "211267 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3",
+            "value": 7846,
+            "unit": "ns/op\t    4194 B/op\t      70 allocs/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - ns/op",
+            "value": 7846,
+            "unit": "ns/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - B/op",
+            "value": 4194,
+            "unit": "B/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_3 - allocs/op",
+            "value": 70,
+            "unit": "allocs/op",
+            "extra": "154418 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3",
+            "value": 12884,
+            "unit": "ns/op\t    7354 B/op\t     122 allocs/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3 - ns/op",
+            "value": 12884,
+            "unit": "ns/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3 - B/op",
+            "value": 7354,
+            "unit": "B/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_3 - allocs/op",
+            "value": 122,
+            "unit": "allocs/op",
+            "extra": "92566 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max",
+            "value": 35315099,
+            "unit": "ns/op\t175286609 B/op\t   36792 allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - ns/op",
+            "value": 35315099,
+            "unit": "ns/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - B/op",
+            "value": 175286609,
+            "unit": "B/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/old_%v/nested_max - allocs/op",
+            "value": 36792,
+            "unit": "allocs/op",
+            "extra": "32 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max",
+            "value": 65814,
+            "unit": "ns/op\t  264568 B/op\t      46 allocs/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max - ns/op",
+            "value": 65814,
+            "unit": "ns/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max - B/op",
+            "value": 264568,
+            "unit": "B/op",
+            "extra": "20792 times\n4 procs"
+          },
+          {
+            "name": "BenchmarkFormatStatusDetails/new/nested_max - allocs/op",
+            "value": 46,
+            "unit": "allocs/op",
+            "extra": "20792 times\n4 procs"
           }
         ]
       }
