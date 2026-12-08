@@ -10,7 +10,7 @@ component: pkg/confmap
 note: Fix a panic when `confmap.enableMergeAppendOption` is enabled and a mergeable list key (e.g. `service::extensions`) is null or not a list in the config being merged into.
 
 # One or more tracking issues or pull requests related to the change
-issues: []
+issues: [16605]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 subtext:
