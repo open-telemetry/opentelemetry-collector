@@ -54,9 +54,12 @@ func TestScrapeMetricsDataOp(t *testing.T) {
 		{items: 29, err: errFake},
 		{items: 15, err: nil},
 	}
+	expectedPoints := make([]int, len(params))
 	for i := range params {
+		md := testdata.GenerateMetrics(params[i].items)
+		expectedPoints[i] = md.DataPointCount()
 		sm, err := scraper.NewMetrics(func(context.Context) (pmetric.Metrics, error) {
-			return testdata.GenerateMetrics(params[i].items), params[i].err
+			return md, params[i].err
 		})
 		require.NoError(t, err)
 		sf, err := wrapObsMetrics(sm, receiverID, scraperID, set)
@@ -73,8 +76,8 @@ func TestScrapeMetricsDataOp(t *testing.T) {
 		assert.Equal(t, "scraper/"+scraperID.String()+"/ScrapeMetrics", span.Name())
 		switch {
 		case params[i].err == nil:
-			scrapedMetricPoints += params[i].items
-			require.Contains(t, span.Attributes(), attribute.Int64(scrapedMetricPointsKey, int64(params[i].items)))
+			scrapedMetricPoints += expectedPoints[i]
+			require.Contains(t, span.Attributes(), attribute.Int64(scrapedMetricPointsKey, int64(expectedPoints[i])))
 			require.Contains(t, span.Attributes(), attribute.Int64(erroredMetricPointsKey, 0))
 			assert.Equal(t, codes.Unset, span.Status().Code)
 		case errors.Is(params[i].err, errFake):
@@ -84,9 +87,9 @@ func TestScrapeMetricsDataOp(t *testing.T) {
 			assert.Equal(t, codes.Error, span.Status().Code)
 			assert.Equal(t, params[i].err.Error(), span.Status().Description)
 		case errors.Is(params[i].err, partialErrFake):
-			scrapedMetricPoints += params[i].items
+			scrapedMetricPoints += expectedPoints[i]
 			erroredMetricPoints += 2
-			require.Contains(t, span.Attributes(), attribute.Int64(scrapedMetricPointsKey, int64(params[i].items)))
+			require.Contains(t, span.Attributes(), attribute.Int64(scrapedMetricPointsKey, int64(expectedPoints[i])))
 			require.Contains(t, span.Attributes(), attribute.Int64(erroredMetricPointsKey, 2))
 			assert.Equal(t, codes.Error, span.Status().Code)
 			assert.Equal(t, params[i].err.Error(), span.Status().Description)
@@ -102,8 +105,9 @@ func TestCheckScraperMetrics(t *testing.T) {
 	tel := componenttest.NewTelemetry()
 	t.Cleanup(func() { require.NoError(t, tel.Shutdown(context.Background())) })
 
+	md := testdata.GenerateMetrics(7)
 	sm, err := scraper.NewMetrics(func(context.Context) (pmetric.Metrics, error) {
-		return testdata.GenerateMetrics(7), nil
+		return md, nil
 	})
 	require.NoError(t, err)
 	sf, err := wrapObsMetrics(sm, receiverID, scraperID, tel.NewTelemetrySettings())
@@ -111,7 +115,7 @@ func TestCheckScraperMetrics(t *testing.T) {
 	_, err = sf.ScrapeMetrics(context.Background())
 	require.NoError(t, err)
 
-	checkScraperMetrics(t, tel, receiverID, scraperID, 7, 0)
+	checkScraperMetrics(t, tel, receiverID, scraperID, int64(md.DataPointCount()), 0)
 }
 
 func TestScrapeMetricsDataOp_LogsScraperID(t *testing.T) {
