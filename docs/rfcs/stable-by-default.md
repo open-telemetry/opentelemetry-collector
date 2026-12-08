@@ -250,7 +250,7 @@ flowchart TD
   Additionally, this section permits the removal of a component from a distribution
   in a minor release after a 6 month deprecation period.
   We see this as insufficient to properly communicate the risk of breakage.
-  Thus, this RFC proposes that removal of a component be limited to a major release of the distribution,
+  Thus, this RFC proposes that removal of a stable component be limited to a major release of the distribution,
   with the 6 month support period of the previous release serving as a transition period.
 
 - While the Collector service will enforce stability requirements for service-instantiated components,
