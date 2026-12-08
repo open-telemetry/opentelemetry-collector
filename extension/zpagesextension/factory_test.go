@@ -38,8 +38,9 @@ func TestFactory_CreateDefaultConfig(t *testing.T) {
 // defaultGatherers is the expected default gatherer config.
 func defaultGatherers() GatherersConfig {
 	return GatherersConfig{
-		PProf:     configoptional.Some(PProfConfig{}),
-		BuildInfo: configoptional.Some(BuildInfoConfig{}),
+		PProf:        configoptional.Some(PProfConfig{}),
+		FeatureGates: configoptional.Some(FeatureGatesConfig{}),
+		BuildInfo:    configoptional.Some(BuildInfoConfig{}),
 	}
 }
 
