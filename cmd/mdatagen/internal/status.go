@@ -4,10 +4,10 @@
 package internal // import "go.opentelemetry.io/collector/cmd/mdatagen/internal"
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
-	"sort"
 	"time"
 
 	"go.opentelemetry.io/collector/component"
@@ -105,21 +105,22 @@ var validStabilityKeys = []string{
 }
 
 func (s *Status) SortedDistributions() []string {
-	sorted := s.Distributions
-	sort.Slice(sorted, func(i, j int) bool {
-		if s.Distributions[i] == "core" {
-			return true
+	sorted := slices.Clone(s.Distributions)
+	rank := func(d string) int {
+		switch d {
+		case "core":
+			return 0
+		case "contrib":
+			return 1
+		default:
+			return 2
 		}
-		if s.Distributions[i] == "contrib" {
-			return s.Distributions[j] != "core"
+	}
+	slices.SortFunc(sorted, func(a, b string) int {
+		if c := cmp.Compare(rank(a), rank(b)); c != 0 {
+			return c
 		}
-		if s.Distributions[j] == "core" {
-			return false
-		}
-		if s.Distributions[j] == "contrib" {
-			return s.Distributions[i] == "core"
-		}
-		return s.Distributions[i] < s.Distributions[j]
+		return cmp.Compare(a, b)
 	})
 	return sorted
 }
