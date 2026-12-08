@@ -42,6 +42,8 @@ The following settings can be optionally configured:
   - `gatherers`: Enable or disable each gatherer.
     - `pprof`
       - `enabled` (default = true): Collect heap and goroutine profiles.
+    - `feature_gates`
+      - `enabled` (default = true): Collect the state of each feature gate.
 
 Example:
 ```yaml
@@ -140,6 +142,7 @@ gatherer in the config. A request cannot run a gatherer that the config disables
 | Gatherer | Files | Description |
 | -------- | ----- | ----------- |
 | `pprof`  | `pprof/heap.pprof`, `pprof/goroutine.pprof` | Point-in-time heap and goroutine profiles. Open them with `go tool pprof`. |
+| `feature_gates` | `feature_gates.yaml` | The ID, state, stage and versions of each feature gate. |
 
 To run only some of the enabled gatherers, use the `gatherers` query parameter
 with a comma-separated list of names:

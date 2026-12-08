@@ -18,6 +18,7 @@ import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componentstatus"
 	"go.opentelemetry.io/collector/extension/zpagesextension/internal/supportbundle"
+	"go.opentelemetry.io/collector/featuregate"
 )
 
 const (
@@ -151,6 +152,7 @@ func (zpe *zpagesExtension) newBundleGenerator(cfg *SupportBundleConfig) *suppor
 		},
 		[]supportbundle.Entry{
 			{Gatherer: supportbundle.PProfGatherer{}, Enabled: cfg.Gatherers.PProf.HasValue()},
+			{Gatherer: supportbundle.FeatureGatesGatherer{Registry: featuregate.GlobalRegistry()}, Enabled: cfg.Gatherers.FeatureGates.HasValue()},
 		},
 	)
 }
