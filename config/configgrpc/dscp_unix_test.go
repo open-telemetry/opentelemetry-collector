@@ -178,6 +178,19 @@ func useProxy(t *testing.T, proxyURL string, noProxy ...string) {
 	t.Cleanup(func() { proxyFromEnvironment = orig })
 }
 
+// useProxyFunc replaces the environment proxy lookup with fn.
+func useProxyFunc(t *testing.T, fn func(*http.Request) (*url.URL, error)) {
+	orig := proxyFromEnvironment
+	proxyFromEnvironment = fn
+	t.Cleanup(func() { proxyFromEnvironment = orig })
+}
+
+func mustProxyURL(t *testing.T, addr string) *url.URL {
+	u, err := url.Parse("http://" + addr)
+	require.NoError(t, err)
+	return u
+}
+
 func tosOfConn(t *testing.T, c net.Conn) int {
 	raw, err := c.(syscall.Conn).SyscallConn()
 	require.NoError(t, err)
@@ -205,8 +218,7 @@ func TestDialWithDSCP_ThroughProxy(t *testing.T) {
 
 	t.Run("proxied_socket_marked", func(t *testing.T) {
 		p := startConnectProxy(t)
-		useProxy(t, "http://"+p.addr)
-		conn, err := dialWithDSCP(context.Background(), target.Addr().String(), 46, "ua")
+		conn, err := dialWithDSCP(context.Background(), target.Addr().String(), 46, "ua", mustProxyURL(t, p.addr))
 		require.NoError(t, err)
 		defer conn.Close()
 		assert.Equal(t, p.addr, conn.RemoteAddr().String(), "connection must go to the proxy")
@@ -216,8 +228,7 @@ func TestDialWithDSCP_ThroughProxy(t *testing.T) {
 
 	t.Run("no_proxy_dials_directly", func(t *testing.T) {
 		p := startConnectProxy(t)
-		useProxy(t, "http://"+p.addr, target.Addr().String())
-		conn, err := dialWithDSCP(context.Background(), target.Addr().String(), 46, "ua")
+		conn, err := dialWithDSCP(context.Background(), target.Addr().String(), 46, "ua", nil)
 		require.NoError(t, err)
 		defer conn.Close()
 		assert.Equal(t, target.Addr().String(), conn.RemoteAddr().String())
@@ -242,8 +253,7 @@ func TestDialWithDSCP_ThroughProxy(t *testing.T) {
 			_, _ = io.WriteString(c, "HTTP/1.1 200 OK\r\n\r\nserver-preface")
 			_, _ = io.Copy(io.Discard, c) // returns once the client closes
 		}()
-		useProxy(t, "http://"+l.Addr().String())
-		conn, err := dialWithDSCP(context.Background(), "upstream.example:4317", 46, "ua")
+		conn, err := dialWithDSCP(context.Background(), "upstream.example:4317", 46, "ua", mustProxyURL(t, l.Addr().String()))
 		require.NoError(t, err)
 		defer conn.Close()
 		buf := make([]byte, len("server-preface"))
@@ -253,10 +263,15 @@ func TestDialWithDSCP_ThroughProxy(t *testing.T) {
 		require.NoError(t, confignet.ApplyDSCP(conn, 46), "socket must stay reachable through the wrapper")
 	})
 
+	t.Run("proxy_address_defaults_to_443_like_grpc", func(t *testing.T) {
+		assert.Equal(t, "proxy.example:443", proxyAddress(mustProxyURL(t, "proxy.example")))
+		assert.Equal(t, "proxy.example:3128", proxyAddress(mustProxyURL(t, "proxy.example:3128")))
+		assert.Equal(t, "[2001:db8::1]:443", proxyAddress(mustProxyURL(t, "[2001:db8::1]")))
+	})
+
 	t.Run("proxy_refuses_connect", func(t *testing.T) {
 		p := startConnectProxy(t)
-		useProxy(t, "http://"+p.addr)
-		_, err := dialWithDSCP(context.Background(), "127.0.0.1:1", 46, "ua")
+		_, err := dialWithDSCP(context.Background(), "127.0.0.1:1", 46, "ua", mustProxyURL(t, p.addr))
 		require.ErrorContains(t, err, "refused CONNECT")
 	})
 }
@@ -319,6 +334,7 @@ func TestClientConfig_DSCPDialTarget(t *testing.T) {
 		{"direct.example:4317", "direct.example:4317"},
 		{"dns:///direct.example:4317", "dns:///direct.example:4317"},
 		{"passthrough:///collector.example:4317", "passthrough:///collector.example:4317"},
+		{"passthrough:///direct.example:4317", "passthrough:///direct.example:4317"},
 		{"xds:///collector.example", "xds:///collector.example"},
 	} {
 		t.Run(tt.endpoint, func(t *testing.T) {
@@ -328,4 +344,42 @@ func TestClientConfig_DSCPDialTarget(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// A NO_PROXY entry that matches the endpoint host name must keep the connection
+// direct, even though gRPC resolves the name and hands the dialer an IP address.
+func TestClientConfig_DSCP_NoProxyMatchesHostname(t *testing.T) {
+	ts := &grpcTraceServer{}
+	server, addr := ts.startTestServer(t, configoptional.Some(ServerConfig{
+		NetAddr: confignet.AddrConfig{Endpoint: "localhost:0", Transport: confignet.TransportTypeTCP},
+	}))
+	t.Cleanup(server.Stop)
+	_, port, err := net.SplitHostPort(addr)
+	require.NoError(t, err)
+
+	p := startConnectProxy(t)
+	proxyURL, err := url.Parse("http://" + p.addr)
+	require.NoError(t, err)
+	// Behaves like NO_PROXY=localhost: matches the host name only, not its IP.
+	useProxyFunc(t, func(r *http.Request) (*url.URL, error) {
+		if r.URL.Hostname() == "localhost" {
+			return nil, nil
+		}
+		return proxyURL, nil
+	})
+
+	cc := ClientConfig{
+		Endpoint: "localhost:" + port,
+		TLS:      configtls.ClientConfig{Insecure: true},
+		DSCP:     46,
+	}
+	require.NoError(t, cc.Validate())
+	conn, err := cc.ToClientConn(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+	require.NoError(t, err)
+	defer conn.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, err = ptraceotlp.NewGRPCClient(conn).Export(ctx, ptraceotlp.NewExportRequest(), grpc.WaitForReady(true))
+	require.NoError(t, err)
+	assert.Empty(t, p.targets(), "a NO_PROXY match on the host name must not use the proxy")
 }

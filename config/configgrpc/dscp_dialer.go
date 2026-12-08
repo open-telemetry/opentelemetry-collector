@@ -28,54 +28,68 @@ func proxyForAddr(addr string) (*url.URL, error) {
 	return proxyFromEnvironment(&http.Request{URL: &url.URL{Scheme: "https", Host: addr}})
 }
 
-// dscpDialTarget returns the target to pass to grpc.NewClient when DSCP marking
-// uses a custom dialer. A custom dialer disables gRPC's built-in proxy support,
-// including its rule that a "dns" target is not resolved locally when a proxy
-// applies (the proxy resolves it). To keep that behavior, such a target is
-// rewritten to "passthrough" so the dialer receives the unresolved host:port.
-// Targets with any other resolver scheme are returned unchanged.
-func (cc *ClientConfig) dscpDialTarget() (string, error) {
+// dscpProxy decides, once and from the unresolved endpoint, whether the DSCP
+// dialer must go through the proxy configured in the environment. gRPC takes
+// the same decision from the target host name, before it resolves it, so a
+// NO_PROXY entry that matches the host name is honored even though the dialer
+// later receives a resolved IP address. It returns the proxy (nil if none
+// applies) and the unresolved host:port. Only plain host:port, http(s):// and
+// dns:/// or passthrough:/// endpoints are looked up; any other resolver scheme
+// is dialed directly.
+func (cc *ClientConfig) dscpProxy() (proxyURL *url.URL, hostPort string, err error) {
 	target := cc.grpcDialTarget()
-	var hostPort string
 	switch {
 	case !strings.Contains(target, "://"):
 		hostPort = target
-	case strings.HasPrefix(target, "dns:"):
-		u, err := url.Parse(target)
-		if err != nil {
-			return target, nil
+	case strings.HasPrefix(target, "dns:") || strings.HasPrefix(target, "passthrough:"):
+		u, perr := url.Parse(target)
+		if perr != nil {
+			return nil, "", nil
 		}
 		hostPort = strings.TrimPrefix(u.Path, "/")
 	default:
-		return target, nil
+		return nil, "", nil
 	}
-	proxyURL, err := proxyForAddr(hostPort)
+	proxyURL, err = proxyForAddr(hostPort)
 	if err != nil {
-		return "", fmt.Errorf("failed to determine proxy for %q: %w", hostPort, err)
+		return nil, "", fmt.Errorf("failed to determine proxy for %q: %w", hostPort, err)
+	}
+	return proxyURL, hostPort, nil
+}
+
+// dscpDialTarget returns the target to pass to grpc.NewClient when DSCP marking
+// uses a custom dialer. A custom dialer disables gRPC's built-in proxy support,
+// including its rule that a "dns" target is not resolved locally when a proxy
+// applies (the proxy resolves it). To keep that behavior, when a proxy applies
+// the target is rewritten to "passthrough" so the dialer receives the
+// unresolved host:port. Otherwise the target is returned unchanged.
+func (cc *ClientConfig) dscpDialTarget() (string, error) {
+	proxyURL, hostPort, err := cc.dscpProxy()
+	if err != nil {
+		return "", err
 	}
 	if proxyURL == nil {
-		return target, nil
+		return cc.grpcDialTarget(), nil
 	}
 	return "passthrough:///" + hostPort, nil
 }
 
-// dialWithDSCP dials addr with the DSCP value set on the socket. If a proxy
-// applies to addr, the socket to the proxy is marked and an HTTP CONNECT tunnel
-// to addr is opened through it, as gRPC does without a custom dialer.
-func dialWithDSCP(ctx context.Context, addr string, dscp int, userAgent string) (net.Conn, error) {
+// dialWithDSCP dials addr with the DSCP value set on the socket. If proxyURL is
+// not nil, the socket to the proxy is marked and an HTTP CONNECT tunnel to addr
+// is opened through it, as gRPC does without a custom dialer. The proxy
+// decision is made by the caller, see dscpProxy, because addr may already be a
+// resolved IP address here.
+func dialWithDSCP(ctx context.Context, addr string, dscp int, userAgent string, proxyURL *url.URL) (net.Conn, error) {
 	d := &net.Dialer{Control: confignet.DSCPDialControl(dscp)}
 
-	proxyURL, err := proxyForAddr(addr)
-	if err != nil {
-		return nil, fmt.Errorf("failed to determine proxy for %q: %w", addr, err)
-	}
 	if proxyURL == nil {
 		return d.DialContext(ctx, "tcp", addr)
 	}
 
-	conn, err := d.DialContext(ctx, "tcp", proxyURL.Host)
+	proxyAddr := proxyAddress(proxyURL)
+	conn, err := d.DialContext(ctx, "tcp", proxyAddr)
 	if err != nil {
-		return nil, fmt.Errorf("failed to dial proxy %q: %w", proxyURL.Host, err)
+		return nil, fmt.Errorf("failed to dial proxy %q: %w", proxyAddr, err)
 	}
 	tunnel, err := connectThroughProxy(ctx, conn, addr, proxyURL, userAgent)
 	if err != nil {
@@ -83,6 +97,15 @@ func dialWithDSCP(ctx context.Context, addr string, dscp int, userAgent string) 
 		return nil, err
 	}
 	return tunnel, nil
+}
+
+// proxyAddress returns the host:port to dial for proxyURL. As in gRPC, a proxy
+// URL without a port gets port 443 and the proxy URL scheme is not looked at.
+func proxyAddress(proxyURL *url.URL) string {
+	if proxyURL.Port() == "" {
+		return net.JoinHostPort(proxyURL.Hostname(), "443")
+	}
+	return proxyURL.Host
 }
 
 // connectThroughProxy performs the HTTP CONNECT handshake for addr on conn and

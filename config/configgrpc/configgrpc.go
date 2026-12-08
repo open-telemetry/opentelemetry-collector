@@ -360,8 +360,12 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	// environment. With a dialer middleware, DSCP is applied to the connection it
 	// returns (see ToClientConn).
 	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
+		proxyURL, _, err := cc.dscpProxy()
+		if err != nil {
+			return nil, err
+		}
 		opts = append(opts, grpc.WithContextDialer(func(ctx context.Context, addr string) (net.Conn, error) {
-			return dialWithDSCP(ctx, addr, cc.DSCP, cc.UserAgent)
+			return dialWithDSCP(ctx, addr, cc.DSCP, cc.UserAgent, proxyURL)
 		}))
 	}
 
