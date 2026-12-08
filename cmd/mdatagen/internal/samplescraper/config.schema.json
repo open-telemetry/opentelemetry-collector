@@ -15,7 +15,7 @@
     },
     "log_level": {
       "type": "string",
-      "description": "Logging level for the scraper.",
+      "description": "Logging level for the scraper.\nControls the verbosity of logs emitted during scraping (debug | info).\n",
       "default": "info",
       "enum": [
         "debug",
@@ -61,7 +61,7 @@
               },
               "transport": {
                 "type": "string",
-                "description": "Defines the type of transport protocol used. Allowed protocols are \"tcp\", \"tcp4\" (IPv4-only), \n\"tcp6\" (IPv6-only), \"udp\", \"udp4\" (IPv4-only), \"udp6\" (IPv6-only), \"ip\", \"ip4\" (IPv4-only), \n\"ip6\" (IPv6-only), \"unix\", \"unixgram\", \"unixpacket\" and \"npipe\" (Windows named pipes, Windows-only).\n"
+                "description": "Defines the type of transport protocol used. Allowed protocols are \"tcp\", \"tcp4\" (IPv4-only), \n\"tcp6\" (IPv6-only), \"udp\", \"udp4\" (IPv4-only), \"udp6\" (IPv6-only), \"ip\", \"ip4\" (IPv4-only), \n\"ip6\" (IPv6-only), \"unix\", \"unixgram\", \"unixpacket\", \"npipe\" (Windows named pipes, Windows-only)\nand \"vsock\" (VM sockets, Linux-only). For vsock, the endpoint must be in the form \"cid:port\".\nThe \"vsock\" transport is experimental and requires the `pkg.confignet.vsockTransportEnabled` feature gate.\n"
               }
             },
             "description": "Represents a network endpoint address.",
@@ -446,7 +446,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -462,7 +462,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -488,7 +488,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -504,7 +504,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -530,7 +530,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -546,7 +546,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -572,7 +572,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -588,7 +588,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -614,7 +614,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -630,7 +630,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -656,7 +656,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -672,7 +672,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -698,7 +698,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -714,7 +714,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
@@ -740,7 +740,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
                 },
@@ -756,7 +756,7 @@
                         "type": "string"
                       }
                     },
-                    "description": "Config configures the matching behavior of a Filter."
+                    "description": "Config configures the matching behavior of a Matcher."
                   },
                   "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
                 }
