@@ -584,50 +584,6 @@ func addDictionaryStrings(pd pprofile.Profiles, count, length int) {
 	}
 }
 
-func TestMergeSplitProfilesBytesCountsDictionary(t *testing.T) {
-	// Every batch carries a copy of the dictionary, so the dictionary has to count towards
-	// max size. Item counts alone cannot catch that, so check the byte size of every batch.
-	const maxSize = 300
-	pd := newTestProfiles()
-	addDictionaryStrings(pd, 5, 20)
-	ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
-	for range 12 {
-		addProfile(ps, strings.Repeat("v", 40))
-	}
-	req := newProfilesRequest(pd).(*profilesRequest)
-	require.Greater(t, profilesMarshaler.ProfilesSize(pd), maxSize, "precondition: request starts oversized")
-
-	res, err := req.MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
-	require.NoError(t, err)
-	require.Greater(t, len(res), 1, "the request must be split")
-
-	survived := 0
-	for _, r := range res {
-		pr := r.(*profilesRequest)
-		survived += pr.pd.SampleCount()
-		assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), maxSize, "no batch may exceed max size")
-		assert.Equal(t, profilesMarshaler.ProfilesSize(pr.pd), pr.size(&sizer.ProfilesBytesSizer{}),
-			"the cached size must match a freshly computed size")
-	}
-	assert.Equal(t, 12, survived, "every sample must survive")
-}
-
-func TestMergeSplitProfilesDictionaryLargerThanMaxSize(t *testing.T) {
-	// The dictionary alone is bigger than max size, so no batch can ever hold it.
-	// The result must be the "cannot be split further" error and no batches.
-	const maxSize = 100
-	pd := newTestProfiles()
-	addDictionaryStrings(pd, 1, 500)
-	ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
-	addProfile(ps, "first")
-	addProfile(ps, "second")
-	require.Greater(t, profilesMarshaler.ProfilesSize(pd), maxSize, "precondition: request starts oversized")
-
-	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
-	require.ErrorContains(t, err, "cannot be split further")
-	assert.Empty(t, res, "nothing can fit in a batch, so nothing may be returned")
-}
-
 func TestExtractProfilesDictionaryExceedsCapacity(t *testing.T) {
 	// The dictionary alone is larger than the capacity, so nothing may be extracted and
 	// nothing may be removed from the source, not even a profile that is too big for any batch.
@@ -656,27 +612,6 @@ func pruneDictionary(t *testing.T, pd pprofile.Profiles) pprofile.Profiles {
 	return pruned
 }
 
-func TestMergeSplitProfilesBatchesDropUnreferencedDictionary(t *testing.T) {
-	// Every batch cut from the source must carry only the dictionary entries it references.
-	const maxSize = 300
-	pd := newTestProfiles()
-	addDictionaryStrings(pd, 5, 20)
-	ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
-	for range 12 {
-		addProfile(ps, strings.Repeat("v", 40))
-	}
-	total := pd.Dictionary().StringTable().Len()
-
-	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
-	require.NoError(t, err)
-	require.Greater(t, len(res), 1)
-	for _, r := range res {
-		pr := r.(*profilesRequest)
-		assert.Less(t, pr.pd.Dictionary().StringTable().Len(), total, "batch must not carry unreferenced strings")
-		assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), maxSize)
-	}
-}
-
 // newTestProfiles returns empty profiles holding the zero dictionary entries that receivers now require.
 func newTestProfiles() pprofile.Profiles {
 	pd := pprofile.NewProfiles()
@@ -684,22 +619,109 @@ func newTestProfiles() pprofile.Profiles {
 	return pd
 }
 
-func TestMergeSplitProfilesKeepsSamplesWhenPruningDictionaryFails(t *testing.T) {
-	// A sample pointing past the end of the attribute table makes the dictionary pruning
-	// fail. The batch must still be returned unpruned instead of being lost.
-	labels := make([]string, 30)
-	for i := range labels {
-		labels[i] = fmt.Sprintf("profile-%02d", i)
+func TestMergeSplitProfilesDictionary(t *testing.T) {
+	withDictionary := func() pprofile.Profiles {
+		pd := newTestProfiles()
+		addDictionaryStrings(pd, 5, 20)
+		ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+		for range 12 {
+			addProfile(ps, strings.Repeat("v", 40))
+		}
+		return pd
 	}
-	pd := newProfilesWithLabels(labels...)
-	pd.ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).AttributeIndices().Append(99)
 
-	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
-	require.NoError(t, err)
-
-	survived := 0
-	for _, r := range res {
-		survived += r.(*profilesRequest).pd.SampleCount()
+	tests := []struct {
+		name        string
+		newProfiles func() pprofile.Profiles
+		maxSize     int
+		wantErr     string
+		minBatches  int
+		wantSamples int  // samples expected across all returned batches
+		exactSizes  bool // every batch fits max size and its cached size is exact
+		wantPruned  bool // every batch drops the unreferenced dictionary strings
+	}{
+		{
+			// Every batch carries a copy of the dictionary, so it has to count towards max size.
+			name:        "dictionary_counts_towards_max_size",
+			newProfiles: withDictionary,
+			maxSize:     300,
+			minBatches:  2,
+			wantSamples: 12,
+			exactSizes:  true,
+		},
+		{
+			// Every batch cut from the source must carry only the dictionary entries it references.
+			name:        "batches_drop_unreferenced_entries",
+			newProfiles: withDictionary,
+			maxSize:     300,
+			minBatches:  2,
+			wantSamples: 12,
+			exactSizes:  true,
+			wantPruned:  true,
+		},
+		{
+			// The dictionary alone is bigger than max size, so no batch can ever hold it.
+			name: "dictionary_larger_than_max_size",
+			newProfiles: func() pprofile.Profiles {
+				pd := newTestProfiles()
+				addDictionaryStrings(pd, 1, 500)
+				ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+				addProfile(ps, "first")
+				addProfile(ps, "second")
+				return pd
+			},
+			maxSize: 100,
+			wantErr: "cannot be split further",
+		},
+		{
+			// A sample pointing past the end of the attribute table makes the dictionary pruning
+			// fail. The batches must still be returned unpruned instead of being lost.
+			name: "pruning_failure_keeps_samples",
+			newProfiles: func() pprofile.Profiles {
+				labels := make([]string, 30)
+				for i := range labels {
+					labels[i] = fmt.Sprintf("profile-%02d", i)
+				}
+				pd := newProfilesWithLabels(labels...)
+				pd.ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).AttributeIndices().Append(99)
+				return pd
+			},
+			maxSize:     100,
+			wantSamples: 30,
+		},
 	}
-	assert.Equal(t, len(labels), survived, "every sample must survive when pruning fails")
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pd := tt.newProfiles()
+			total := pd.Dictionary().StringTable().Len()
+			require.Greater(t, profilesMarshaler.ProfilesSize(pd), tt.maxSize, "precondition: request starts oversized")
+
+			res, err := newProfilesRequest(pd).MergeSplit(context.Background(), tt.maxSize, exporterhelper.RequestSizerTypeBytes, nil)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+			require.GreaterOrEqual(t, len(res), tt.minBatches)
+			if tt.wantSamples == 0 {
+				assert.Empty(t, res, "nothing can fit in a batch, so nothing may be returned")
+			}
+
+			survived := 0
+			for _, r := range res {
+				pr := r.(*profilesRequest)
+				survived += pr.pd.SampleCount()
+				if tt.exactSizes {
+					assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), tt.maxSize, "no batch may exceed max size")
+					assert.Equal(t, profilesMarshaler.ProfilesSize(pr.pd), pr.size(&sizer.ProfilesBytesSizer{}),
+						"the cached size must match a freshly computed size")
+				}
+				if tt.wantPruned {
+					assert.Less(t, pr.pd.Dictionary().StringTable().Len(), total, "batch must not carry unreferenced strings")
+				}
+			}
+			assert.Equal(t, tt.wantSamples, survived, "every sample must survive")
+		})
+	}
 }
