@@ -40,6 +40,8 @@ type metadata struct {
 type initOptions struct {
 	// fromConfig is the path to a Collector configuration to build the manifest from.
 	fromConfig string
+	// copyConfig copies fromConfig to the config.yaml of the repository, instead of the static template.
+	copyConfig bool
 	// resolver resolves the components of fromConfig. Defaults to using the Go module proxy.
 	resolver *fromconfig.Resolver
 	// stderr receives the progress and warnings of fromConfig. Defaults to io.Discard.
@@ -48,6 +50,7 @@ type initOptions struct {
 
 func initCommand() *cobra.Command {
 	var outputPath, fromConfig string
+	var copyConfig bool
 
 	cmd := &cobra.Command{
 		Use:   "init",
@@ -55,12 +58,13 @@ func initCommand() *cobra.Command {
 		Long:  `ocb init initializes a new repository in the provided folder with a manifest to start building a custom Collector. This command is experimental and very likely to change.`,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return run(cmd.Context(), outputPath, initOptions{fromConfig: fromConfig, stderr: cmd.ErrOrStderr()})
+			return run(cmd.Context(), outputPath, initOptions{fromConfig: fromConfig, copyConfig: copyConfig, stderr: cmd.ErrOrStderr()})
 		},
 	}
 
 	cmd.Flags().StringVar(&outputPath, "path", ".", "Output path where the collector repository will be initialized")
 	cmd.Flags().StringVar(&fromConfig, "from-config", "", "Collector configuration to build the manifest from. Looks up the modules of its components on the Go module proxy")
+	cmd.Flags().BoolVar(&copyConfig, "copy-config", false, "Copy the configuration provided with --from-config to config.yaml in the output path, instead of the default one. It may contain sensitive values")
 
 	return cmd
 }
@@ -121,7 +125,7 @@ func run(ctx context.Context, outputPath string, opts initOptions) error {
 		return fmt.Errorf("failed writing Makefile: %w", err)
 	}
 
-	if source != nil {
+	if source != nil && opts.copyConfig {
 		err = os.WriteFile(filepath.Join(path, "config.yaml"), source.data, 0o600) //nolint:gosec // G703: path is the output folder chosen by the user
 	} else {
 		err = writeTemplate(path, "config.yaml", meta)

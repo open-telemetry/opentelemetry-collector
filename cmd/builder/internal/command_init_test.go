@@ -172,14 +172,26 @@ receivers:
 #     - gomod: <module path> <version> # myvendor
 `, string(manifest))
 
-	// The configuration is copied instead of the static template.
+	// The configuration is not copied unless requested.
 	config, err := os.ReadFile(filepath.Join(path, "config.yaml")) //nolint:gosec // G304: path is test-controlled
 	require.NoError(t, err)
-	assert.Equal(t, fromConfigExample, string(config))
+	assert.NotEqual(t, fromConfigExample, string(config))
 
 	assert.Contains(t, stderr.String(), "ocb: resolved receiver otlp -> "+fromconfig.CorePrefix+"receiver/otlpreceiver v0.1.0\n")
 	assert.Contains(t, stderr.String(), `ocb: warning: no Go module found for extension "myvendor"; add its gomod to manifest.yaml manually`+"\n")
 	assert.Contains(t, stderr.String(), "ocb: resolved 6 of 7 components referenced by "+configPath+"\n")
+}
+
+func TestRunInitFromConfigCopyConfig(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "collector-config.yaml")
+	require.NoError(t, os.WriteFile(configPath, []byte(fromConfigExample), 0o600))
+	path := filepath.Join(t.TempDir(), distributionName)
+
+	require.NoError(t, run(t.Context(), path, initOptions{fromConfig: configPath, copyConfig: true, resolver: fakeResolver()}))
+
+	config, err := os.ReadFile(filepath.Join(path, "config.yaml")) //nolint:gosec // G304: path is test-controlled
+	require.NoError(t, err)
+	assert.Equal(t, fromConfigExample, string(config))
 }
 
 func TestRunInitFromConfigAllResolved(t *testing.T) {
@@ -246,6 +258,10 @@ func TestInitCommandFromConfigFlag(t *testing.T) {
 	flag := initCommand().Flags().Lookup("from-config")
 	require.NotNil(t, flag)
 	assert.Empty(t, flag.DefValue)
+
+	flag = initCommand().Flags().Lookup("copy-config")
+	require.NotNil(t, flag)
+	assert.Equal(t, "false", flag.DefValue)
 }
 
 func validateCollector(t *testing.T, path string) {
