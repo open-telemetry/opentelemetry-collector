@@ -115,6 +115,10 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 	// negotiated over the socket. An explicit dialer middleware takes
 	// precedence when both are set.
 	if cc.UnixSocketPath != "" && !dialerMiddlewareSet {
+		// A proxy would send a CONNECT request to the socket instead of the
+		// intended request, so bypass any proxy inherited from the
+		// environment. An explicit proxy_url was already rejected in Validate.
+		transport.Proxy = nil
 		socketPath := cc.UnixSocketPath
 		// Match the connect timeout of http.DefaultTransport; keepalive does
 		// not apply to a unix-domain socket.

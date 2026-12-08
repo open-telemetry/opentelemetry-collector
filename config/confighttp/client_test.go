@@ -762,6 +762,44 @@ func TestHTTPClientUnixSocket(t *testing.T) {
 	require.Equal(t, "/v1/traces", <-received)
 }
 
+func TestHTTPClientUnixSocketIgnoresEnvironmentProxy(t *testing.T) {
+	t.Setenv("HTTP_PROXY", "http://proxy.example.com:8080")
+	t.Setenv("HTTPS_PROXY", "http://proxy.example.com:8080")
+
+	sockPath := filepath.Join(t.TempDir(), "otlp-test.sock")
+
+	received := make(chan string, 1)
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		received <- r.URL.Path
+		w.WriteHeader(http.StatusOK)
+	}))
+	require.NoError(t, srv.Listener.Close())
+	lis, err := net.Listen("unix", sockPath)
+	require.NoError(t, err)
+	srv.Listener = lis
+	srv.Start()
+	defer srv.Close()
+
+	cfg := ClientConfig{
+		Endpoint:       "http://example.com/v1/traces",
+		UnixSocketPath: sockPath,
+	}
+	tel := componenttest.NewNopTelemetrySettings()
+	tel.TracerProvider = nil
+	client, err := cfg.ToClient(context.Background(), nil, tel)
+	require.NoError(t, err)
+
+	transport, ok := client.Transport.(*http.Transport)
+	require.True(t, ok)
+	require.Nil(t, transport.Proxy, "environment proxy must be bypassed for unix sockets")
+
+	resp, err := client.Post("http://example.com/v1/traces", "application/x-protobuf", nil)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Equal(t, "/v1/traces", <-received)
+}
+
 func TestClientConfigValidateProxyWithUnixSocket(t *testing.T) {
 	cfg := ClientConfig{
 		Endpoint:       "http://localhost:4318/v1/traces",
