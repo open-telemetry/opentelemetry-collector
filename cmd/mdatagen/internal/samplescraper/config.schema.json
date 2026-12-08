@@ -15,7 +15,7 @@
     },
     "log_level": {
       "type": "string",
-      "description": "Logging level for the scraper.",
+      "description": "Logging level for the scraper.\nControls the verbosity of logs emitted during scraping (debug | info).\n",
       "default": "info",
       "enum": [
         "debug",

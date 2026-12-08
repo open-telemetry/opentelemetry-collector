@@ -920,6 +920,13 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 	d.StringTable().Append(prefix + "-attr-key")
 	attrValStr := "dict-attr-" + prefix
 
+	// index 0 of every table is the zero entry required by spec.
+	d.FunctionTable().AppendEmpty()
+	d.MappingTable().AppendEmpty()
+	d.LocationTable().AppendEmpty()
+	d.StackTable().AppendEmpty()
+	d.AttributeTable().AppendEmpty()
+
 	fn := d.FunctionTable().AppendEmpty()
 	fn.SetNameStrindex(int32(r.IntN(nStrings)))
 
@@ -928,8 +935,8 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 
 	loc := d.LocationTable().AppendEmpty()
 	ln := loc.Lines().AppendEmpty()
-	ln.SetFunctionIndex(0)
-	loc.SetMappingIndex(0)
+	ln.SetFunctionIndex(1)
+	loc.SetMappingIndex(1)
 
 	// index 0: empty sentinel (required by spec; switchDictionary skips index 0)
 	d.LinkTable().AppendEmpty()
@@ -940,7 +947,7 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 	lnk.SetSpanID(pcommon.SpanID([8]byte{1, 2, 3, 4, 5, 6, 7, 8}))
 
 	stk := d.StackTable().AppendEmpty()
-	stk.LocationIndices().Append(0)
+	stk.LocationIndices().Append(1)
 
 	// Dictionary-level attribute: key is attrKeyIdx, value is attrValStr.
 	kv := d.AttributeTable().AppendEmpty()
@@ -964,7 +971,7 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 	prof := sp.Profiles().AppendEmpty()
 	prof.SetProfileID(ProfileID(pid))
 	s := prof.Samples().AppendEmpty()
-	s.SetStackIndex(0)
+	s.SetStackIndex(1)
 	s.SetLinkIndex(1)
 	s.AttributeIndices().Append(attrIdx)
 	return p
@@ -1027,4 +1034,33 @@ func assertNoDuplicateDictEntries(t *testing.T, d ProfilesDictionary) {
 			require.False(t, lnk.At(i).Equal(lnk.At(j)), "duplicate link %d/%d", i, j)
 		}
 	}
+}
+
+func TestMergeTo_IntoEmptyProfilesKeepsZeroEntries(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 0))
+	src := newRandomProfiles(r, "src", 6)
+	origSrcAttrs := collectResourceAttrs(src)
+
+	dst := NewProfiles()
+	require.NoError(t, src.MergeTo(dst))
+
+	// A merged profiles holds the zero entry of every table, so that unset
+	// indices keep meaning "not set".
+	dict := dst.Dictionary()
+	assert.Empty(t, dict.StringTable().At(0))
+	assert.Positive(t, dict.MappingTable().Len())
+	assert.Positive(t, dict.LocationTable().Len())
+	assert.Positive(t, dict.FunctionTable().Len())
+	assert.Positive(t, dict.LinkTable().Len())
+	assert.Positive(t, dict.AttributeTable().Len())
+	assert.Positive(t, dict.StackTable().Len())
+	assertSampleDictAttr(t, dst, "src-attr-key", "dict-attr-src")
+
+	// The merged result is accepted when it is sent and received.
+	buf, err := (&ProtoMarshaler{}).MarshalProfiles(dst)
+	require.NoError(t, err)
+	got, err := (&ProtoUnmarshaler{}).UnmarshalProfiles(buf)
+	require.NoError(t, err)
+	assert.Equal(t, origSrcAttrs, collectResourceAttrs(got))
+	assertSampleDictAttr(t, got, "src-attr-key", "dict-attr-src")
 }

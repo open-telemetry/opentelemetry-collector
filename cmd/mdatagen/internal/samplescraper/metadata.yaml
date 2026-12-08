@@ -103,7 +103,9 @@ config:
       default:
         - {} # one item with default values
     log_level:
-      description: Logging level for the scraper.
+      description: |
+        Logging level for the scraper.
+        Controls the verbosity of logs emitted during scraping (debug | info).
       type: string
       enum: [debug, info, warn, error]
       default: info
