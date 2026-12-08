@@ -118,9 +118,14 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 			qb.resetTimer()
 		}
 
+		if isActive && len(reqList) > 0 {
+			// Register in-flight flushes while holding currentBatchMu so stopWG.Add
+			// happens-before shutdownInternal sets active=false and calls stopWG.Wait.
+			qb.stopWG.Add(len(reqList))
+		}
 		qb.currentBatchMu.Unlock()
 		for i := 0; i < len(reqList); i++ {
-			qb.flush(ctx, reqList[i], done)
+			qb.flush(ctx, reqList[i], done, isActive)
 		}
 
 		return isActive
@@ -193,12 +198,19 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 		}
 	}
 
+	numFlushes := len(reqList)
+	if firstBatch != nil {
+		numFlushes++
+	}
+	if isActive && numFlushes > 0 {
+		qb.stopWG.Add(numFlushes)
+	}
 	qb.currentBatchMu.Unlock()
 	if firstBatch != nil {
-		qb.flush(firstBatch.ctx, firstBatch.req, firstBatch.done)
+		qb.flush(firstBatch.ctx, firstBatch.req, firstBatch.done, isActive)
 	}
 	for i := 0; i < len(reqList); i++ {
-		qb.flush(ctx, reqList[i], done)
+		qb.flush(ctx, reqList[i], done, isActive)
 	}
 	return isActive
 }
@@ -279,14 +291,23 @@ func (qb *partitionBatcher) flushCurrentBatchOrRemovePartition() {
 	// Reset timer while holding the lock to prevent data race with Consume() which
 	// also calls resetTimer() under the same lock.
 	qb.resetTimer()
+	isActive := qb.active
+	if isActive {
+		qb.stopWG.Add(1)
+	}
 	qb.currentBatchMu.Unlock()
-	// flush() blocks until successfully started a goroutine for flushing.
-	qb.flush(batchToFlush.ctx, batchToFlush.req, batchToFlush.done)
+	// flush() blocks until successfully started a goroutine for flushing when active.
+	qb.flush(batchToFlush.ctx, batchToFlush.req, batchToFlush.done, isActive)
 }
 
-// flush starts a goroutine that calls consumeFunc. It blocks until a worker is available if necessary.
-func (qb *partitionBatcher) flush(ctx context.Context, req request.Request, done queue.Done) {
-	qb.stopWG.Add(1)
+// flush runs consumeFunc asynchronously on the worker pool when async is true
+// (requiring the caller to have already called stopWG.Add(1) under currentBatchMu),
+// or synchronously when the partition is no longer active.
+func (qb *partitionBatcher) flush(ctx context.Context, req request.Request, done queue.Done, async bool) {
+	if !async {
+		done.OnDone(qb.consumeFunc(ctx, req))
+		return
+	}
 	qb.wp.execute(func() {
 		defer qb.stopWG.Done()
 		done.OnDone(qb.consumeFunc(ctx, req))
