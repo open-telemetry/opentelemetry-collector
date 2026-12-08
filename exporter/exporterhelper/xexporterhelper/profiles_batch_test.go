@@ -683,3 +683,23 @@ func newTestProfiles() pprofile.Profiles {
 	_ = pprofile.NewProfiles().MergeTo(pd)
 	return pd
 }
+
+func TestMergeSplitProfilesKeepsSamplesWhenPruningDictionaryFails(t *testing.T) {
+	// A sample pointing past the end of the attribute table makes the dictionary pruning
+	// fail. The batch must still be returned unpruned instead of being lost.
+	labels := make([]string, 30)
+	for i := range labels {
+		labels[i] = fmt.Sprintf("profile-%02d", i)
+	}
+	pd := newProfilesWithLabels(labels...)
+	pd.ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).AttributeIndices().Append(99)
+
+	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
+	require.NoError(t, err)
+
+	survived := 0
+	for _, r := range res {
+		survived += r.(*profilesRequest).pd.SampleCount()
+	}
+	assert.Equal(t, len(labels), survived, "every sample must survive when pruning fails")
+}
