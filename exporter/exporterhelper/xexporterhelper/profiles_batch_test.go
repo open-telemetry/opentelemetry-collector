@@ -670,7 +670,7 @@ func TestMergeSplitProfilesBatchesDropUnreferencedDictionary(t *testing.T) {
 	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
 	require.NoError(t, err)
 	require.Greater(t, len(res), 1)
-	for _, r := range res[:len(res)-1] {
+	for _, r := range res {
 		pr := r.(*profilesRequest)
 		assert.Less(t, pr.pd.Dictionary().StringTable().Len(), total, "batch must not carry unreferenced strings")
 		assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), maxSize)

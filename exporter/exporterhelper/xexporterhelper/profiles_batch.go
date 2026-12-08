@@ -75,6 +75,12 @@ func (req *profilesRequest) split(maxSize int, sz sizer.ProfilesSizer) ([]Reques
 	}
 	// Splitting can leave nothing to export once oversized profiles and sample-less resources are gone.
 	if req.pd.SampleCount() > 0 {
+		// The leftover also keeps only the dictionary entries it references.
+		pruned := pprofile.NewProfiles()
+		if err := req.pd.MergeTo(pruned); err == nil {
+			req.pd = pruned
+			req.setCachedSize(-1)
+		}
 		res = append(res, req)
 	}
 	if droppedItems > 0 {
