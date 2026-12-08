@@ -155,7 +155,7 @@ func (l *Conf) Sub(key string) (*Conf, error) {
 		data = v.Value
 	}
 
-	return nil, fmt.Errorf("unexpected sub-config value kind for key:%s value:%v kind:%v", key, data, reflect.TypeOf(data).Kind())
+	return nil, fmt.Errorf("unexpected sub-config value kind for key:%s kind:%v", key, reflect.TypeOf(data).Kind())
 }
 
 func (l *Conf) toStringMapWithExpand() map[string]any {

@@ -1,0 +1,4 @@
+change_type: bug_fix
+component: pkg/confmap
+note: Omit raw configuration values from errors for ambiguous string representations and invalid subsections.
+issues: [16323]
