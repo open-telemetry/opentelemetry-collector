@@ -181,6 +181,8 @@ enabling alpha feature gates (for further experimentation)
 and disabling beta feature gates (as a workaround if they cause issues)
 would still be available in the usual way.
 
+Note that the order of the `--channel` and `--feature-gates` flags should not matter: `--channel` determines the default set of enabled feature gates, which `--feature-gates` can modify.
+
 Concretely, the implementation would involve changes in:
 - the `otelcol` package to introduce the CLI flag;
 - the `service` package to enforce the provided component stability level;
