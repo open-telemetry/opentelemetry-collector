@@ -28,10 +28,10 @@ import (
 )
 
 // newTestCA returns a PEM encoded CA certificate and a server certificate
-// issued by it for the given IP address.
-func newTestCA(t *testing.T, ip string) ([]byte, *tls.Certificate) {
+// issued by it for the given IP address or DNS name.
+func newTestCA(t *testing.T, host string) ([]byte, *tls.Certificate) {
 	t.Helper()
-	pki := testutil.NewTestPKI(t, "test", ip)
+	pki := testutil.NewTestPKI(t, "test", host)
 	return pki.RootPEM, &pki.ServerCert
 }
 
@@ -127,6 +127,43 @@ func TestClientReloadCAFileVerifiesIPAddress(t *testing.T) {
 	require.NoError(t, err)
 
 	require.ErrorContains(t, get(t, client, url), "certificate is valid for 127.0.0.2, not 127.0.0.1")
+}
+
+func TestClientReloadCAFileVerifiesDNSName(t *testing.T) {
+	tests := []struct {
+		name     string
+		certHost string
+		wantErr  string
+	}{
+		{name: "matching name", certHost: "localhost"},
+		{name: "other name", certHost: "other.invalid", wantErr: "certificate is valid for other.invalid, not localhost"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ca, cert := newTestCA(t, tt.certHost)
+			var certPtr atomic.Pointer[tls.Certificate]
+			certPtr.Store(cert)
+			var proto atomic.Value
+			srv, _ := startTLSServer(t, &certPtr, &proto)
+			_, port, err := net.SplitHostPort(srv.Listener.Addr().String())
+			require.NoError(t, err)
+
+			caFile := filepath.Join(t.TempDir(), "ca.crt")
+			require.NoError(t, os.WriteFile(caFile, ca, 0o600))
+
+			cfg := NewDefaultClientConfig()
+			cfg.TLS = configtls.ClientConfig{ReloadCAFile: true, Config: configtls.Config{CAFile: caFile, CurvePreferences: fipsCurves}}
+			client, err := cfg.ToClient(t.Context(), nil, componenttest.NewNopTelemetrySettings())
+			require.NoError(t, err)
+
+			err = get(t, client, "https://"+net.JoinHostPort("localhost", port))
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestClientReloadCAFileWarnsWithProxy(t *testing.T) {

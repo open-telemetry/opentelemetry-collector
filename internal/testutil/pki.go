@@ -30,9 +30,10 @@ type TestPKI struct {
 	ServerCert tls.Certificate
 }
 
-// NewTestPKI generates a TestPKI whose server certificate is valid for ip.
+// NewTestPKI generates a TestPKI whose server certificate is valid for host,
+// which is an IP address or a DNS name.
 // Keys use P-256, which keeps handshakes valid under GODEBUG=fips140=only.
-func NewTestPKI(tb testing.TB, name, ip string) TestPKI {
+func NewTestPKI(tb testing.TB, name, host string) TestPKI {
 	tb.Helper()
 	now := time.Now()
 	newKey := func() *ecdsa.PrivateKey {
@@ -67,15 +68,20 @@ func NewTestPKI(tb testing.TB, name, ip string) TestPKI {
 	intermediate := sign(caTemplate(2, name+" intermediate"), root, &intKey.PublicKey, rootKey)
 
 	leafKey := newKey()
-	leaf := sign(&x509.Certificate{
+	leafTmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(3),
 		Subject:      pkix.Name{CommonName: name + " server"},
 		NotBefore:    now.Add(-time.Hour),
 		NotAfter:     now.Add(time.Hour),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-		IPAddresses:  []net.IP{net.ParseIP(ip)},
-	}, intermediate, &leafKey.PublicKey, intKey)
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		leafTmpl.IPAddresses = []net.IP{ip}
+	} else {
+		leafTmpl.DNSNames = []string{host}
+	}
+	leaf := sign(leafTmpl, intermediate, &leafKey.PublicKey, intKey)
 
 	pool := x509.NewCertPool()
 	pool.AddCert(root)
