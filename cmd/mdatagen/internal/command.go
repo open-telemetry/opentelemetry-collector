@@ -21,7 +21,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"go.uber.org/multierr"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
@@ -40,6 +40,7 @@ const (
 var nonComponents = []string{
 	"cmd",
 	"converter",
+	"internal",
 	"pkg",
 	"provider",
 }
@@ -53,11 +54,7 @@ func getVersion() (string, error) {
 	return info.Main.Version, nil
 }
 
-// NewCommand constructs a new cobra.Command using the given Settings.
-// Any URIs specified in CollectorSettings.ConfigProviderSettings.ResolverSettings.URIs
-// are considered defaults and will be overwritten by config flags passed as
-// command-line arguments to the executable.
-// At least one Provider must be set.
+// NewCommand constructs a new cobra.Command.
 func NewCommand() (*cobra.Command, error) {
 	ver, err := getVersion()
 	if err != nil {
@@ -184,7 +181,7 @@ func run(ymlPath string) error {
 			err = inlineReplaceWithFns(
 				filepath.Join(tmplDir, "readme.md.tmpl"),
 				filepath.Join(ymlDir, "README.md"),
-				md, statusStart, statusEnd, md.GeneratedPackageName, importRootPath, nil,
+				md, statusStart, statusEnd, md.GeneratedPackageName, importRootPath, nil, true,
 			)
 			if err != nil {
 				return err
@@ -195,7 +192,7 @@ func run(ymlPath string) error {
 	if len(md.Telemetry.Metrics) != 0 { // if there are telemetry metrics, generate telemetry specific files
 		testDir := filepath.Join(ymlDir, "internal", md.GeneratedPackageName+"test")
 		if err = os.MkdirAll(testDir, 0o700); err != nil {
-			return fmt.Errorf("unable to create output test directory %q: %w", codeDir, err)
+			return fmt.Errorf("unable to create output test directory %q: %w", testDir, err)
 		}
 		toGenerate[filepath.Join(tmplDir, "telemetry.go.tmpl")] = filepath.Join(codeDir, "generated_telemetry.go")
 		toGenerate[filepath.Join(tmplDir, "telemetry_test.go.tmpl")] = filepath.Join(codeDir, "generated_telemetry_test.go")
@@ -277,7 +274,8 @@ func run(ymlPath string) error {
 		}
 	}
 
-	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity metrics if entities are defined
+	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity code if entities are defined and used by metrics
+		toGenerate[filepath.Join(tmplDir, "entities.go.tmpl")] = filepath.Join(codeDir, "generated_entities.go")
 		toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
 		toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
 	}
@@ -300,6 +298,27 @@ func run(ymlPath string) error {
 	}
 
 	return nil
+}
+
+// uniqueMigrationGates returns the migration gates selected by sel, deduplicated and in deterministic order.
+func uniqueMigrationGates(md Metadata, sel func(MigrationGates) FeatureGateID) []FeatureGateID {
+	names := make([]MetricName, 0, len(md.Metrics))
+	for mn := range md.Metrics {
+		names = append(names, mn)
+	}
+	slices.Sort(names)
+
+	var gates []FeatureGateID
+	for _, mn := range names {
+		m := md.Metrics[mn]
+		if m.Migration == nil {
+			continue
+		}
+		if gate := sel(m.Migration.ThroughGates); gate != "" && !slices.Contains(gates, gate) {
+			gates = append(gates, gate)
+		}
+	}
+	return gates
 }
 
 func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
@@ -405,6 +424,8 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 
 			return used
 		},
+		"metricConfigKey":     md.metricConfigKey,
+		"hasIndependentValue": md.hasIndependentValue,
 		"getLegacyAttributes": func(targetMetricName MetricName) []AttributeName {
 			if legacyMetrics, ok := md.Metrics[MetricName(targetMetricName.EmittedName())]; ok {
 				if legacyMetrics.Migration == nil || legacyMetrics.Migration.To != targetMetricName {
@@ -443,6 +464,12 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"metricInfo": func(mn MetricName) Metric {
 			return md.Metrics[mn]
 		},
+		"migrationDisableOldGates": func() []FeatureGateID {
+			return uniqueMigrationGates(md, func(g MigrationGates) FeatureGateID { return g.DisableOld })
+		},
+		"migrationEnableNewGates": func() []FeatureGateID {
+			return uniqueMigrationGates(md, func(g MigrationGates) FeatureGateID { return g.EnableNew })
+		},
 		"eventInfo": func(en EventName) Event {
 			return md.Events[en]
 		},
@@ -463,8 +490,8 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"userLinks": func(elems []string) []string {
 			result := make([]string, len(elems))
 			for i, elem := range elems {
-				if elem == "open-telemetry/collector-approvers" {
-					result[i] = "[@open-telemetry/collector-approvers](https://github.com/orgs/open-telemetry/teams/collector-approvers)"
+				if org, team, ok := strings.Cut(elem, "/"); ok {
+					result[i] = fmt.Sprintf("[@%s](https://github.com/orgs/%s/teams/%s)", elem, org, team)
 				} else {
 					result[i] = fmt.Sprintf("[@%s](https://www.github.com/%s)", elem, elem)
 				}
@@ -563,7 +590,7 @@ func generateFile(tmplFile, outputFile string, md Metadata, goPackage, importRoo
 	return generateFileWithFns(tmplFile, outputFile, md, goPackage, importRootPath, getTemplateFuncMap(md, importRootPath))
 }
 
-func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, goPackage, importRootPath string, fns template.FuncMap) error {
+func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, goPackage, importRootPath string, fns template.FuncMap, required bool) error {
 	if fns == nil {
 		fns = getTemplateFuncMap(md, importRootPath)
 	}
@@ -575,7 +602,21 @@ func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, 
 
 	re := regexp.MustCompile(fmt.Sprintf("%s[\\s\\S]*%s", start, end))
 	if !re.Match(readmeContents) {
-		return nil
+		if !required {
+			return nil
+		}
+		hasStart := bytes.Contains(readmeContents, []byte(start))
+		hasEnd := bytes.Contains(readmeContents, []byte(end))
+		switch {
+		case !hasStart && !hasEnd:
+			return fmt.Errorf("cannot update %s: README has no %q / %q pair; add both markers with the start marker first", outputFile, start, end)
+		case !hasStart:
+			return fmt.Errorf("cannot update %s: README is missing the start marker %q", outputFile, start)
+		case !hasEnd:
+			return fmt.Errorf("cannot update %s: README is missing the end marker %q", outputFile, end)
+		default:
+			return fmt.Errorf("cannot update %s: %q must appear before %q", outputFile, start, end)
+		}
 	}
 
 	if md.GithubProject == "" {
@@ -811,7 +852,7 @@ func injectConfigDocsToReadme(md Metadata, mdDir, importRootPath string) error {
 			filepath.Join("templates", "config_doc.md.tmpl"),
 			readmePath,
 			md, configDocStart, configDocEnd,
-			md.GeneratedPackageName, rootPkg, fns,
+			md.GeneratedPackageName, rootPkg, fns, false,
 		); err != nil {
 			return fmt.Errorf("failed to inject config doc into README: %w", err)
 		}

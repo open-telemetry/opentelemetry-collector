@@ -4,6 +4,7 @@
 package internal
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -86,7 +87,33 @@ func TestSortedDistributions(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			orig := slices.Clone(test.s.Distributions)
 			assert.Equal(t, test.result, test.s.SortedDistributions())
+			assert.Equal(t, orig, test.s.Distributions)
+		})
+	}
+}
+
+func TestStatusClassValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		class   string
+		wantErr string
+	}{
+		{name: "internal", class: "internal"},
+		{name: "receiver", class: "receiver"},
+		{name: "missing class", wantErr: "missing class"},
+		{name: "invalid class", class: "unknown", wantErr: "invalid class: unknown"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := (&Status{Class: tt.class}).validateClass()
+			if tt.wantErr != "" {
+				assert.EqualError(t, err, tt.wantErr)
+				return
+			}
+			assert.NoError(t, err)
 		})
 	}
 }

@@ -13,6 +13,8 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	gootlpprofiles "go.opentelemetry.io/proto/slim/otlp/profiles/v1development"
 	goproto "google.golang.org/protobuf/proto"
+
+	"go.opentelemetry.io/collector/pdata/internal"
 )
 
 func TestProfilesProtoWireCompatibility(t *testing.T) {
@@ -63,6 +65,35 @@ func requireProfilesEqualIgnoringAppendedStrings(t *testing.T, want, got Profile
 	require.Equal(t, w, g)
 }
 
+func TestProtoProfilesUnmarshalerAttributeTableReferences(t *testing.T) {
+	ref := func(i int32) internal.AnyValue {
+		return internal.AnyValue{Value: &internal.AnyValue_StringValueStrindex{StringValueStrindex: i}}
+	}
+	newRequest := func(valueIndex int32) []byte {
+		dict := newZeroDictionary()
+		dict.StringTable = append(dict.StringTable, "key", "value", "nested")
+		dict.AttributeTable = append(dict.AttributeTable,
+			&internal.KeyValueAndUnit{KeyStrindex: 1, Value: ref(valueIndex)},
+			&internal.KeyValueAndUnit{KeyStrindex: 1, Value: internal.AnyValue{Value: &internal.AnyValue_ArrayValue{ArrayValue: &internal.ArrayValue{
+				Values: []internal.AnyValue{ref(3)},
+			}}}},
+		)
+		request := &internal.ExportProfilesServiceRequest{Dictionary: dict}
+		buf := make([]byte, request.SizeProto())
+		_ = request.MarshalProto(buf)
+		return buf
+	}
+
+	got, err := (&ProtoUnmarshaler{}).UnmarshalProfiles(newRequest(2))
+	require.NoError(t, err)
+	table := got.Dictionary().AttributeTable()
+	assert.Equal(t, "value", table.At(1).Value().Str())
+	assert.Equal(t, "nested", table.At(2).Value().Slice().At(0).Str())
+
+	_, err = (&ProtoUnmarshaler{}).UnmarshalProfiles(newRequest(4))
+	require.ErrorContains(t, err, "attribute table 1 value: invalid string_value_strindex 4")
+}
+
 func TestProtoProfilesUnmarshalerError(t *testing.T) {
 	p := &ProtoUnmarshaler{}
 	_, err := p.UnmarshalProfiles([]byte("+$%"))
@@ -73,7 +104,14 @@ func TestProtoSizer(t *testing.T) {
 	marshaler := &ProtoMarshaler{}
 	td := NewProfiles()
 	td.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
-	td.Dictionary().StringTable().Append("", "foobar")
+	dic := td.Dictionary()
+	dic.StringTable().Append("", "foobar")
+	dic.AttributeTable().AppendEmpty()
+	dic.MappingTable().AppendEmpty()
+	dic.LocationTable().AppendEmpty()
+	dic.FunctionTable().AppendEmpty()
+	dic.LinkTable().AppendEmpty()
+	dic.StackTable().AppendEmpty()
 
 	size := marshaler.ProfilesSize(td)
 
@@ -142,6 +180,14 @@ func generateProfiles(tb testing.TB, resourceCount, scopeCount, profileCount, sa
 	dict.StringTable().Append("")
 	dict.AttributeTable().AppendEmpty()
 	dict.StackTable().AppendEmpty()
+
+	// Samples reference up to 100 stacks and 10 attributes.
+	for range 99 {
+		dict.StackTable().AppendEmpty()
+	}
+	for range 9 {
+		dict.AttributeTable().AppendEmpty()
+	}
 
 	// Pre-populate dictionary with common strings
 	dict.StringTable().Append("cpu")

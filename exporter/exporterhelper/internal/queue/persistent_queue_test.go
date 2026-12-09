@@ -5,7 +5,6 @@ package queue
 
 import (
 	"context"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"strconv"
@@ -25,6 +24,8 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
+	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configstorage"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/experr"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/hosttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/metadatatest"
@@ -263,8 +264,8 @@ func newSettings(sizerType request.SizerType, capacity int64) Settings[intReques
 
 func newSettingsWithStorage(sizerType request.SizerType, capacity int64) Settings[intRequest] {
 	set := newSettings(sizerType, capacity)
-	storageID := component.ID{}
-	set.StorageID = &storageID
+	storageID := configstorage.ID(component.ID{})
+	set.StorageID = configoptional.Some(storageID)
 	return set
 }
 
@@ -476,13 +477,13 @@ func TestToStorageClient(t *testing.T) {
 			name:          "fail on not existing storage extension",
 			numStorages:   2,
 			storageIndex:  100,
-			expectedError: errNoStorageClient,
+			expectedError: errors.New("no storage client extension found"),
 		},
 		{
 			name:          "invalid extension type",
 			numStorages:   2,
 			storageIndex:  100,
-			expectedError: errNoStorageClient,
+			expectedError: errors.New("no storage client extension found"),
 		},
 		{
 			name:           "fail on error getting storage client from extension",
@@ -495,7 +496,7 @@ func TestToStorageClient(t *testing.T) {
 
 	for _, tt := range testCases {
 		t.Run(tt.name, func(t *testing.T) {
-			storageID := component.MustNewIDWithName("file_storage", strconv.Itoa(tt.storageIndex))
+			storageID := configstorage.ID(component.MustNewIDWithName("file_storage", strconv.Itoa(tt.storageIndex)))
 
 			extensions := map[component.ID]component.Component{}
 			for i := 0; i < tt.numStorages; i++ {
@@ -509,7 +510,7 @@ func TestToStorageClient(t *testing.T) {
 
 			// verify
 			if tt.expectedError != nil {
-				require.ErrorIs(t, err, tt.expectedError)
+				require.ErrorContains(t, err, tt.expectedError.Error())
 				assert.Nil(t, client)
 			} else {
 				require.NoError(t, err)
@@ -535,16 +536,17 @@ func TestInvalidStorageExtensionType(t *testing.T) {
 	ownerID := component.MustNewID("foo_exporter")
 
 	// execute
-	client, err := toStorageClient(context.Background(), storageID, host, ownerID, pipeline.SignalTraces)
+	storeID := configstorage.ID(storageID)
+	client, err := toStorageClient(context.Background(), storeID, host, ownerID, pipeline.SignalTraces)
 
 	// we should get an error about the extension type
-	require.ErrorIs(t, err, errWrongExtensionType)
+	require.ErrorContains(t, err, "requested extension is not a storage extension")
 	assert.Nil(t, client)
 }
 
 func TestPersistentQueue_StopAfterBadStart(t *testing.T) {
-	storageID := component.ID{}
-	pq := newPersistentQueue[intRequest](Settings[intRequest]{StorageID: &storageID})
+	storageID := configstorage.ID(component.ID{})
+	pq := newPersistentQueue[intRequest](Settings[intRequest]{StorageID: configoptional.Some(storageID)})
 	// verify that stopping a un-start/started w/error queue does not panic
 	assert.NoError(t, pq.Shutdown(context.Background()))
 }
@@ -814,64 +816,6 @@ func BenchmarkPersistentQueue(b *testing.B) {
 		}
 	}
 	require.NoError(b, ext.Shutdown(context.Background()))
-}
-
-func TestItemIndexMarshaling(t *testing.T) {
-	cases := []struct {
-		in  uint64
-		out uint64
-	}{
-		{
-			in:  0,
-			out: 0,
-		},
-		{
-			in:  1,
-			out: 1,
-		},
-		{
-			in:  0xFFFFFFFFFFFFFFFF,
-			out: 0xFFFFFFFFFFFFFFFF,
-		},
-	}
-
-	for _, c := range cases {
-		t.Run(fmt.Sprintf("#elements:%v", c.in), func(*testing.T) {
-			buf := binary.LittleEndian.AppendUint64([]byte{}, c.in)
-			out, err := bytesToItemIndex(buf)
-			require.NoError(t, err)
-			require.Equal(t, c.out, out)
-		})
-	}
-}
-
-func TestItemIndexArrayMarshaling(t *testing.T) {
-	cases := []struct {
-		in  []uint64
-		out []uint64
-	}{
-		{
-			in:  []uint64{0, 1, 2},
-			out: []uint64{0, 1, 2},
-		},
-		{
-			in:  []uint64{},
-			out: nil,
-		},
-		{
-			in:  nil,
-			out: nil,
-		},
-	}
-
-	for _, c := range cases {
-		t.Run(fmt.Sprintf("#elements:%v", c.in), func(_ *testing.T) {
-			buf := itemIndexArrayToBytes(c.in)
-			out, err := bytesToItemIndexArray(buf)
-			require.NoError(t, err)
-			require.Equal(t, c.out, out)
-		})
-	}
 }
 
 func TestPersistentQueue_ShutdownWhileConsuming(t *testing.T) {
@@ -1314,14 +1258,4 @@ func requireCurrentlyDispatchedItemsEqual(t *testing.T, pq *persistentQueue[intR
 	pq.mu.Lock()
 	defer pq.mu.Unlock()
 	assert.ElementsMatch(t, compare, pq.metadata.CurrentlyDispatchedItems)
-}
-
-func itemIndexArrayToBytes(arr []uint64) []byte {
-	size := len(arr)
-	buf := make([]byte, 0, 4+size*8)
-	buf = binary.LittleEndian.AppendUint32(buf, uint32(size))
-	for _, item := range arr {
-		buf = binary.LittleEndian.AppendUint64(buf, item)
-	}
-	return buf
 }

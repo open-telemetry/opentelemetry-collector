@@ -35,7 +35,7 @@ var profilesRequestJSON = []byte(`
 								"sampleType": {},
 								"samples": [
 									{
-										"stackIndex": 42
+										"stackIndex": 1
 									}
 								],
 								"periodType": {}
@@ -45,7 +45,15 @@ var profilesRequestJSON = []byte(`
 				]
 			}
 		],
-		"dictionary": {"stringTable": [""]}
+		"dictionary": {
+			"mappingTable": [{}],
+			"locationTable": [{}],
+			"functionTable": [{}],
+			"linkTable": [{}],
+			"stringTable": [""],
+			"attributeTable": [{"value": {}}],
+			"stackTable": [{}, {}]
+		}
 	}`)
 
 func TestRequestToPData(t *testing.T) {
@@ -58,7 +66,7 @@ func TestRequestToPData(t *testing.T) {
 func TestRequestJSON(t *testing.T) {
 	tr := NewExportRequest()
 	require.NoError(t, tr.UnmarshalJSON(profilesRequestJSON))
-	assert.Equal(t, int32(42), tr.Profiles().ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).StackIndex())
+	assert.Equal(t, int32(1), tr.Profiles().ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).StackIndex())
 
 	got, err := tr.MarshalJSON()
 	require.NoError(t, err)
@@ -148,4 +156,134 @@ func requireProfilesEqualIgnoringAppendedStrings(t *testing.T, want, got pprofil
 	require.GreaterOrEqual(t, gotStrings.Len(), wantStrings.Len())
 	gotStrings.FromRaw(gotStrings.AsRaw()[:wantStrings.Len()])
 	require.Equal(t, w, g)
+}
+
+func TestSanitizeUTF8(t *testing.T) {
+	pd := pprofile.NewProfiles()
+	pd.Dictionary().StringTable().Append("", "bad\xff")
+	rp := pd.ResourceProfiles().AppendEmpty()
+	rp.Resource().Attributes().PutStr("bad\xff", "bad\xff")
+	sp := rp.ScopeProfiles().AppendEmpty()
+	sp.Scope().SetName("scope\xff")
+	sp.Profiles().AppendEmpty().SetOriginalPayloadFormat("format\xff")
+
+	NewExportRequestFromProfiles(pd).SanitizeUTF8()
+
+	expected := pprofile.NewProfiles()
+	expected.Dictionary().StringTable().Append("", "bad�")
+	erp := expected.ResourceProfiles().AppendEmpty()
+	erp.Resource().Attributes().PutStr("bad�", "bad�")
+	esp := erp.ScopeProfiles().AppendEmpty()
+	esp.Scope().SetName("scope�")
+	esp.Profiles().AppendEmpty().SetOriginalPayloadFormat("format�")
+	assert.Equal(t, expected, pd)
+}
+
+func TestSanitizeUTF8ReadOnly(t *testing.T) {
+	pd := pprofile.NewProfiles()
+	pd.Dictionary().StringTable().Append("bad\xff")
+	pd.MarkReadOnly()
+	assert.Panics(t, func() { NewExportRequestFromProfiles(pd).SanitizeUTF8() })
+}
+
+func TestRejectInvalidUTF8(t *testing.T) {
+	t.Run("invalid dictionary", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		pd.Dictionary().StringTable().Append(string([]byte{0xff}))
+		profiles := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+		profiles.AppendEmpty().Samples().AppendEmpty()
+
+		assert.False(t, NewExportRequestFromProfiles(pd).ValidateUTF8())
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.SampleCount())
+	})
+
+	t.Run("invalid resource", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		rp := pd.ResourceProfiles().AppendEmpty()
+		rp.Resource().Attributes().PutStr("bad", string([]byte{0xff}))
+		rp.ScopeProfiles().AppendEmpty().Profiles().AppendEmpty().Samples().AppendEmpty()
+
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.SampleCount())
+	})
+
+	t.Run("invalid scope", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		sp := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty()
+		sp.Scope().SetName(string([]byte{0xff}))
+		sp.Profiles().AppendEmpty().Samples().AppendEmpty()
+
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.SampleCount())
+	})
+
+	t.Run("invalid resource schema url", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		rp := pd.ResourceProfiles().AppendEmpty()
+		rp.SetSchemaUrl(string([]byte{0xff}))
+		rp.ScopeProfiles().AppendEmpty().Profiles().AppendEmpty().Samples().AppendEmpty()
+
+		assert.False(t, NewExportRequestFromProfiles(pd).ValidateUTF8())
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.SampleCount())
+	})
+
+	t.Run("invalid scope schema url", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		sp := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty()
+		sp.SetSchemaUrl(string([]byte{0xff}))
+		sp.Profiles().AppendEmpty().Samples().AppendEmpty()
+
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.SampleCount())
+	})
+
+	t.Run("invalid profile", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		profiles := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+		profiles.AppendEmpty().Samples().AppendEmpty()
+		bad := profiles.AppendEmpty()
+		bad.SetOriginalPayloadFormat(string([]byte{0xff}))
+		bad.Samples().AppendEmpty()
+		bad.Samples().AppendEmpty()
+		bad.Samples().AppendEmpty()
+
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 1, pd.ProfileCount())
+		assert.Equal(t, 1, pd.SampleCount())
+	})
+
+	t.Run("invalid scope with multi-sample profiles", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		sp := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty()
+		sp.Scope().SetName(string([]byte{0xff}))
+		for range 2 {
+			p := sp.Profiles().AppendEmpty()
+			p.Samples().AppendEmpty()
+			p.Samples().AppendEmpty()
+		}
+
+		assert.Equal(t, 2, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.ProfileCount())
+	})
+
+	t.Run("empty containers are kept", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		pd.ResourceProfiles().AppendEmpty()
+		pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty()
+
+		assert.Equal(t, 0, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 2, pd.ResourceProfiles().Len())
+		assert.Equal(t, 1, pd.ResourceProfiles().At(1).ScopeProfiles().Len())
+	})
+
+	t.Run("emptied containers are dropped", func(t *testing.T) {
+		pd := pprofile.NewProfiles()
+		bad := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
+		bad.SetOriginalPayloadFormat(string([]byte{0xff}))
+
+		assert.Equal(t, 1, NewExportRequestFromProfiles(pd).RejectInvalidUTF8())
+		assert.Equal(t, 0, pd.ResourceProfiles().Len())
+	})
 }

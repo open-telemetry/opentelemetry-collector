@@ -15,15 +15,20 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
 
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/confighttp"
@@ -32,6 +37,7 @@ import (
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exportertest"
 	"go.opentelemetry.io/collector/exporter/otlphttpexporter/internal/metadata"
+	"go.opentelemetry.io/collector/internal/statusutil"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/pdata/plog/plogotlp"
 	"go.opentelemetry.io/collector/pdata/pmetric"
@@ -1197,6 +1203,52 @@ func (t *mockTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return t.roundTripFunc(req)
 }
 
+func TestSwitchingProtocolsResponseDoesNotBlock(t *testing.T) {
+	// A 101 response turns resp.Body into the raw connection, which the client
+	// timeout does not cover. The server answers 101 and then holds the
+	// connection open without sending anything else.
+	release := make(chan struct{})
+	srv := createBackend("/v1/logs", func(writer http.ResponseWriter, _ *http.Request) {
+		conn, _, err := http.NewResponseController(writer).Hijack()
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer conn.Close()
+		_, err = conn.Write([]byte("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n"))
+		assert.NoError(t, err)
+		<-release
+	})
+	defer srv.Close()
+	defer close(release)
+
+	cfg := &Config{
+		Encoding:     EncodingProto,
+		LogsEndpoint: srv.URL + "/v1/logs",
+		ClientConfig: confighttp.ClientConfig{Timeout: 100 * time.Millisecond},
+		// Create without QueueConfig and RetryConfig so that ConsumeLogs
+		// returns the error that we want to check immediately.
+	}
+	exp, err := createLogs(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+	require.NoError(t, err)
+
+	// start the exporter
+	err = exp.Start(context.Background(), componenttest.NewNopHost())
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, exp.Shutdown(context.Background()))
+	})
+
+	done := make(chan error, 1)
+	go func() { done <- exp.ConsumeLogs(context.Background(), plog.NewLogs()) }()
+	select {
+	case err = <-done:
+		require.ErrorContains(t, err, "responded with HTTP Status Code 101")
+		assert.True(t, consumererror.IsPermanent(err))
+	case <-time.After(5 * time.Second):
+		t.Fatal("export still blocked long after the client timeout expired")
+	}
+}
+
 func TestExport_ErrorShowsModifiedURL(t *testing.T) {
 	originalURL := "http://localhost:4318/v1/logs"
 	modifiedURL := "https://actual-destination.example.com/v1/logs"
@@ -1247,7 +1299,12 @@ func TestPartialSuccess_responseBodyTooLarge(t *testing.T) {
 		Encoding:        EncodingProto,
 		MetricsEndpoint: srv.URL + "/v1/metrics",
 	}
-	exp, err := createMetrics(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+	set := exportertest.NewNopSettings(metadata.Type)
+
+	logger, observed := observer.New(zap.DebugLevel)
+	set.Logger = zap.New(logger)
+
+	exp, err := createMetrics(context.Background(), set, cfg)
 	require.NoError(t, err)
 	err = exp.Start(context.Background(), componenttest.NewNopHost())
 	require.NoError(t, err)
@@ -1255,10 +1312,49 @@ func TestPartialSuccess_responseBodyTooLarge(t *testing.T) {
 		require.NoError(t, exp.Shutdown(context.Background()))
 	}()
 
+	// The server accepted the data (200), so the export must succeed even
+	// though the response body is too large to parse for partial-success
+	// details.  A warning is logged instead of returning an error.
 	err = exp.ConsumeMetrics(context.Background(), pmetric.NewMetrics())
-	require.Error(t, err)
-	assert.True(t, consumererror.IsPermanent(err))
-	assert.Contains(t, err.Error(), "error parsing protobuf response:")
+	require.NoError(t, err)
+
+	warnLogs := observed.FilterLevelExact(zap.WarnLevel).All()
+	require.Len(t, warnLogs, 1)
+	assert.Contains(t, warnLogs[0].Message, "partial-success details")
+}
+
+// TestExport_2xxBodyReadError verifies that a body-read failure on a 2xx
+// response (e.g. HTTP/2 GOAWAY after headers) is treated as a successful
+// export with a warning, not as a permanent error.  It uses a mockTransport
+// returning a response whose Body.Read always fails, which exercises the
+// readResponseBody error path — the exact path hit in #16389.
+func TestExport_2xxBodyReadError(t *testing.T) {
+	readErr := errors.New("http2: server sent GOAWAY and closed the connection")
+	transport := &mockTransport{
+		roundTripFunc: func(_ *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode:    http.StatusOK,
+				Header:        http.Header{"Content-Type": []string{protobufContentType}},
+				ContentLength: 100,
+				Body:          io.NopCloser(iotest.ErrReader(readErr)),
+			}, nil
+		},
+	}
+
+	logger, observed := observer.New(zap.DebugLevel)
+	exp := &baseExporter{
+		client: &http.Client{Transport: transport},
+		logger: zap.New(logger),
+		config: &Config{Encoding: EncodingProto},
+	}
+
+	err := exp.export(context.Background(), "http://localhost:4318/v1/logs", nil, exp.logsPartialSuccessHandler)
+	require.NoError(t, err)
+
+	warnLogs := observed.FilterLevelExact(zap.WarnLevel).All()
+	require.Len(t, warnLogs, 1)
+	assert.Contains(t, warnLogs[0].Message, "partial-success details")
+	assert.Contains(t, warnLogs[0].ContextMap()["error"], readErr.Error())
 }
 
 func TestExport_StatusErrorShowsResolvedURL(t *testing.T) {
@@ -1340,6 +1436,85 @@ func TestExport_StatusErrorShowsResolvedURL(t *testing.T) {
 			assert.Contains(t, err.Error(), tt.wantContains)
 			for _, absent := range tt.wantAbsent {
 				assert.NotContains(t, err.Error(), absent)
+			}
+		})
+	}
+}
+
+func TestFormatStatusDetails(t *testing.T) {
+	errorInfo, err := anypb.New(&errdetails.ErrorInfo{Reason: "my reason", Metadata: map[string]string{"k": "v"}})
+	require.NoError(t, err)
+	retryInfo, err := anypb.New(&errdetails.RetryInfo{})
+	require.NoError(t, err)
+
+	t.Run("same as %v for ordinary details", func(t *testing.T) {
+		details := []*anypb.Any{errorInfo, retryInfo}
+		assert.Equal(t, fmt.Sprintf("%v", details), formatStatusDetails(details))
+		assert.Equal(t, "[]", formatStatusDetails(nil))
+	})
+
+	t.Run("nested Any is cut at the depth limit", func(t *testing.T) {
+		detail := errorInfo
+		for range 100 {
+			value, err := proto.Marshal(detail)
+			require.NoError(t, err)
+			detail = &anypb.Any{TypeUrl: "type.googleapis.com/google.rpc.Status", Value: value}
+		}
+		formatted := formatStatusDetails([]*anypb.Any{detail})
+		assert.LessOrEqual(t, strings.Count(formatted, "[type.googleapis.com/google.rpc.Status]"), statusutil.MaxDetailDepth)
+		assert.NotContains(t, formatted, `reason:"my reason"`)
+	})
+
+	t.Run("unknown fields omitted", func(t *testing.T) {
+		detail := &anypb.Any{}
+		var unknown []byte
+		for range 100 {
+			unknown = protowire.AppendTag(unknown, 5, protowire.StartGroupType)
+		}
+		for range 100 {
+			unknown = protowire.AppendTag(unknown, 5, protowire.EndGroupType)
+		}
+		detail.ProtoReflect().SetUnknown(unknown)
+		assert.Equal(t, "[]", formatStatusDetails([]*anypb.Any{detail}))
+	})
+}
+
+func BenchmarkFormatStatusDetails(b *testing.B) {
+	retryInfo, err := anypb.New(&errdetails.RetryInfo{RetryDelay: nil})
+	require.NoError(b, err)
+	errorInfo, err := anypb.New(&errdetails.ErrorInfo{Reason: "my reason", Domain: "example.com", Metadata: map[string]string{"k": "v"}})
+	require.NoError(b, err)
+	nested := func(levels int) *anypb.Any {
+		n := &spb.Status{Code: int32(codes.InvalidArgument), Message: "innermost"}
+		for range levels {
+			a, err := anypb.New(n)
+			require.NoError(b, err)
+			n = &spb.Status{Code: int32(codes.InvalidArgument), Details: []*anypb.Any{a}}
+		}
+		a, err := anypb.New(n)
+		require.NoError(b, err)
+		return a
+	}
+	cases := []struct {
+		name    string
+		details []*anypb.Any
+	}{
+		{"ordinary", []*anypb.Any{errorInfo, retryInfo}},
+		{"nested_3", []*anypb.Any{nested(3), retryInfo}},
+		// The deepest nesting that fits in the 64 KiB the exporter reads from a response.
+		{"nested_max", []*anypb.Any{nested(2600), retryInfo}},
+	}
+	for _, tt := range cases {
+		b.Run("old_%v/"+tt.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = fmt.Sprintf("%v", tt.details)
+			}
+		})
+		b.Run("new/"+tt.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = formatStatusDetails(tt.details)
 			}
 		})
 	}
