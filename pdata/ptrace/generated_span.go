@@ -195,6 +195,17 @@ func (ms Span) Status() Status {
 	return newStatus(&ms.orig.Status, ms.state)
 }
 
+// Type returns the type associated with this Span.
+func (ms Span) Type() string {
+	return ms.orig.Type
+}
+
+// SetType replaces the type associated with this Span.
+func (ms Span) SetType(v string) {
+	ms.state.AssertMutable()
+	ms.orig.Type = v
+}
+
 // CopyTo copies all properties from the current struct overriding the destination.
 func (ms Span) CopyTo(dest Span) {
 	dest.state.AssertMutable()
