@@ -74,9 +74,21 @@ func (qb *partitionBatcher) resetTimer() {
 	}
 }
 
+// reserveFlushes registers n in-flight async flushes while holding currentBatchMu
+// so stopWG.Add happens-before shutdownInternal sets active=false and calls stopWG.Wait.
+// Returns true if the partition is active and the flushes were registered.
+func (qb *partitionBatcher) reserveFlushes(n int) bool {
+	if !qb.active {
+		return false
+	}
+	if n > 0 {
+		qb.stopWG.Add(n)
+	}
+	return true
+}
+
 func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Request, done queue.Done) bool {
 	qb.currentBatchMu.Lock()
-	isActive := qb.active
 	qb.lastDataTime = time.Now()
 	if qb.currentBatch == nil {
 		reqList, mergeSplitErr := req.MergeSplit(ctx, int(qb.cfg.MaxSize), qb.cfg.Sizer, nil)
@@ -86,6 +98,7 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 		}
 
 		if len(reqList) == 0 {
+			isActive := qb.active
 			done.OnDone(mergeSplitErr)
 			qb.currentBatchMu.Unlock()
 			return isActive
@@ -118,17 +131,13 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 			qb.resetTimer()
 		}
 
-		if isActive && len(reqList) > 0 {
-			// Register in-flight flushes while holding currentBatchMu so stopWG.Add
-			// happens-before shutdownInternal sets active=false and calls stopWG.Wait.
-			qb.stopWG.Add(len(reqList))
-		}
+		registered := qb.reserveFlushes(len(reqList))
 		qb.currentBatchMu.Unlock()
 		for i := 0; i < len(reqList); i++ {
-			qb.flush(ctx, reqList[i], done, isActive)
+			qb.flush(ctx, reqList[i], done, registered)
 		}
 
-		return isActive
+		return registered
 	}
 
 	reqList, mergeSplitErr := qb.currentBatch.req.MergeSplit(ctx, int(qb.cfg.MaxSize), qb.cfg.Sizer, req)
@@ -139,6 +148,7 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 	}
 
 	if len(reqList) == 0 {
+		isActive := qb.active
 		done.OnDone(mergeSplitErr)
 		qb.currentBatchMu.Unlock()
 		return isActive
@@ -202,17 +212,15 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 	if firstBatch != nil {
 		numFlushes++
 	}
-	if isActive && numFlushes > 0 {
-		qb.stopWG.Add(numFlushes)
-	}
+	registered := qb.reserveFlushes(numFlushes)
 	qb.currentBatchMu.Unlock()
 	if firstBatch != nil {
-		qb.flush(firstBatch.ctx, firstBatch.req, firstBatch.done, isActive)
+		qb.flush(firstBatch.ctx, firstBatch.req, firstBatch.done, registered)
 	}
 	for i := 0; i < len(reqList); i++ {
-		qb.flush(ctx, reqList[i], done, isActive)
+		qb.flush(ctx, reqList[i], done, registered)
 	}
-	return isActive
+	return registered
 }
 
 func (qb *partitionBatcher) Consume(ctx context.Context, req request.Request, done queue.Done) {
@@ -291,20 +299,17 @@ func (qb *partitionBatcher) flushCurrentBatchOrRemovePartition() {
 	// Reset timer while holding the lock to prevent data race with Consume() which
 	// also calls resetTimer() under the same lock.
 	qb.resetTimer()
-	isActive := qb.active
-	if isActive {
-		qb.stopWG.Add(1)
-	}
+	registered := qb.reserveFlushes(1)
 	qb.currentBatchMu.Unlock()
-	// flush() blocks until successfully started a goroutine for flushing when active.
-	qb.flush(batchToFlush.ctx, batchToFlush.req, batchToFlush.done, isActive)
+	// flush() blocks until successfully started a goroutine for flushing when registered.
+	qb.flush(batchToFlush.ctx, batchToFlush.req, batchToFlush.done, registered)
 }
 
-// flush runs consumeFunc asynchronously on the worker pool when async is true
-// (requiring the caller to have already called stopWG.Add(1) under currentBatchMu),
+// flush runs consumeFunc asynchronously on the worker pool when registered is true
+// (meaning the caller has already called stopWG.Add(1) under currentBatchMu),
 // or synchronously when the partition is no longer active.
-func (qb *partitionBatcher) flush(ctx context.Context, req request.Request, done queue.Done, async bool) {
-	if !async {
+func (qb *partitionBatcher) flush(ctx context.Context, req request.Request, done queue.Done, registered bool) {
+	if !registered {
 		done.OnDone(qb.consumeFunc(ctx, req))
 		return
 	}
