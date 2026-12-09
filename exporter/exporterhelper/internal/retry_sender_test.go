@@ -132,7 +132,7 @@ func TestRetrySenderWithContextTimeout(t *testing.T) {
 		rs.Send(ctx, &requesttest.FakeRequest{Items: 2}),
 		"request will be cancelled before next retry: transient error")
 	assert.Len(t, observed.All(), 1)
-	assert.Equal(t, "Exporting failed. Will retry the request after interval.", observed.All()[0].Message)
+	assert.Equal(t, "Export failed; retrying after the backoff interval. This is usually transient and no data is dropped unless the retries are exhausted.", observed.All()[0].Message)
 	require.Less(t, time.Since(start), testTimeout/2)
 	require.NoError(t, rs.Shutdown(context.Background()))
 }

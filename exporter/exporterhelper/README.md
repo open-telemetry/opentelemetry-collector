@@ -26,6 +26,20 @@ The following configuration options can be modified:
   - `max_elapsed_time` (default = 300s): Is the maximum amount of time spent trying to send a batch; ignored if `enabled` is `false`. If set to 0, the retries are never stopped.
   - `multiplier` (default = 1.5): Factor by which the retry interval is multiplied on each attempt; ignored if `enabled` is `false`
 
+When an export fails with a retryable error, the exporter logs a message such as
+`Export failed; retrying after the backoff interval.` at the `info` level and tries again
+after the backoff interval. This log is expected during transient disruptions and **does not
+mean data was dropped**: data is only dropped once the retries are exhausted (see
+`max_elapsed_time`), which is reported separately. Common causes for a retryable failure include:
+
+- the backend is momentarily slow or busy and the request timed out;
+- a network bandwidth constraint or a transient connectivity issue;
+- an intermediary such as a proxy, firewall, or load balancer dropping the connection;
+- a payload large enough that it cannot be sent within the configured timeout.
+
+If the message appears continuously rather than occasionally, treat it as a signal to
+investigate one of the causes above or to review the `sending_queue` and `timeout` settings.
+
 ### Sending Queue
 
 - `sending_queue`
