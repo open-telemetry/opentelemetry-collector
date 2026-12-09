@@ -44,6 +44,8 @@ The following settings can be optionally configured:
       - `enabled` (default = true): Collect heap and goroutine profiles.
     - `feature_gates`
       - `enabled` (default = true): Collect the state of each feature gate.
+    - `build_info`
+      - `enabled` (default = true): Collect the Go module versions of the build.
 
 Example:
 ```yaml
@@ -143,6 +145,7 @@ gatherer in the config. A request cannot run a gatherer that the config disables
 | -------- | ----- | ----------- |
 | `pprof`  | `pprof/heap.pprof`, `pprof/goroutine.pprof` | Point-in-time heap and goroutine profiles. Open them with `go tool pprof`. |
 | `feature_gates` | `feature_gates.yaml` | The ID, state, stage and versions of each feature gate. |
+| `build_info` | `build_info.txt` | The Go module and dependency versions and the build settings, as the text of `debug.BuildInfo.String`. [`debug.ParseBuildInfo`](https://pkg.go.dev/runtime/debug#ParseBuildInfo) reads it back. |
 
 To run only some of the enabled gatherers, use the `gatherers` query parameter
 with a comma-separated list of names:

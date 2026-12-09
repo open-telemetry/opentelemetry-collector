@@ -6,7 +6,7 @@ require (
 	github.com/Microsoft/go-winio v0.6.4
 	github.com/mdlayher/vsock v1.4.0
 	github.com/stretchr/testify v1.12.1
-	go.opentelemetry.io/collector/featuregate v1.72.0
+	go.opentelemetry.io/collector/featuregate v1.73.0
 	go.uber.org/goleak v1.3.0
 )
 
