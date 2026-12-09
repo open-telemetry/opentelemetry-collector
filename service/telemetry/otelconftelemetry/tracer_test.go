@@ -12,7 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	"go.uber.org/zap"
@@ -42,7 +42,7 @@ func TestCreateTracerProvider(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Propagators = []string{"b3", "tracecontext"}
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, schemaURL, err := createResource(t.Context(), telemetry.Settings{
 		BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"},
@@ -76,11 +76,9 @@ func TestCreateTracerProvider_Invalid(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.Logs.Level = zapcore.FatalLevel
 	cfg.Metrics.Level = configtelemetry.LevelNone
-	cfg.Traces.Processors = []config.SpanProcessor{{
-		Simple: &config.SimpleSpanProcessor{
-			Exporter: config.SpanExporter{
-				OTLP: &config.OTLP{ /* missing endpoint, etc. */ },
-			},
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{{
+		Simple: &xotelconf.SimpleSpanProcessor{
+			Exporter: xotelconf.SpanExporter{ /* no exporter configured */ },
 		},
 	}}
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
@@ -89,7 +87,7 @@ func TestCreateTracerProvider_Invalid(t *testing.T) {
 	_, err = createTracerProvider(t.Context(), telemetry.TracerSettings{
 		Settings: telemetry.Settings{Resource: &resource},
 	}, cfg)
-	require.EqualError(t, err, "no valid span exporter")
+	require.EqualError(t, err, "invalid config: no valid span exporter")
 }
 
 func TestCreateTracerProvider_MissingResource(t *testing.T) {
@@ -108,7 +106,7 @@ func TestCreateTracerProvider_Propagators(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Propagators = []string{"b3", "tracecontext"}
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{
 		BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"},
@@ -147,7 +145,7 @@ func TestCreateTracerProvider_InvalidPropagator(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Propagators = []string{"invalid"}
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -168,7 +166,7 @@ func TestCreateTracerProvider_020MigrationWarning(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.MigratedFromV02 = true
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -198,7 +196,7 @@ func TestCreateTracerProvider_NoMigrationWarning(t *testing.T) {
 	core, observedLogs := observer.New(zapcore.DebugLevel)
 
 	cfg := createDefaultConfig().(*Config)
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
 	require.NoError(t, err)
@@ -267,7 +265,7 @@ func TestCreateTracerProvider_Disabled(t *testing.T) {
 
 	cfg := createDefaultConfig().(*Config)
 	cfg.Traces.Level = configtelemetry.LevelNone
-	cfg.Traces.Processors = []config.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+	cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
 
 	core, observedLogs := observer.New(zapcore.DebugLevel)
 
@@ -299,16 +297,62 @@ func TestCreateTracerProvider_Disabled(t *testing.T) {
 	assert.Equal(t, 0, received)
 }
 
-func newOTLPSimpleSpanProcessor(srv *httptest.Server) config.SpanProcessor {
-	return config.SpanProcessor{
-		Simple: &config.SimpleSpanProcessor{
-			Exporter: config.SpanExporter{
-				OTLP: &config.OTLP{
+func newOTLPSimpleSpanProcessor(srv *httptest.Server) xotelconf.SpanProcessor {
+	return xotelconf.SpanProcessor{
+		Simple: &xotelconf.SimpleSpanProcessor{
+			Exporter: xotelconf.SpanExporter{
+				OTLPHttp: &xotelconf.OTLPHttpExporter{
 					Endpoint: new(srv.URL),
-					Protocol: new("http/protobuf"),
-					Insecure: new(true),
 				},
 			},
 		},
+	}
+}
+
+func TestCreateTracerProvider_030MigrationWarning(t *testing.T) {
+	// The v0.3.0 warning is only emitted once the v1Schema gate is enabled.
+	for name, tc := range map[string]struct {
+		gate     bool
+		wantWarn bool
+	}{
+		"gate enabled warns":        {gate: true, wantWarn: true},
+		"gate disabled stays quiet": {gate: false, wantWarn: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setV1SchemaGate(t, tc.gate)
+
+			mux := http.NewServeMux()
+			mux.HandleFunc("/v1/traces", func(http.ResponseWriter, *http.Request) {})
+			srv := httptest.NewServer(mux)
+			defer srv.Close()
+
+			core, observedLogs := observer.New(zapcore.DebugLevel)
+
+			cfg := createDefaultConfig().(*Config)
+			cfg.Traces.MigratedFromV03 = true
+			cfg.Traces.Processors = []xotelconf.SpanProcessor{newOTLPSimpleSpanProcessor(srv)}
+
+			resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
+			require.NoError(t, err)
+
+			provider, err := createTracerProvider(t.Context(), telemetry.TracerSettings{
+				Settings: telemetry.Settings{Resource: &resource},
+				Logger:   zap.New(core),
+			}, cfg)
+			require.NoError(t, err)
+			defer func() {
+				assert.NoError(t, provider.Shutdown(t.Context()))
+			}()
+
+			if !tc.wantWarn {
+				assert.Zero(t, observedLogs.Len())
+				return
+			}
+			require.Equal(t, 1, observedLogs.Len())
+			entry := observedLogs.All()[0]
+			assert.Equal(t, zapcore.WarnLevel, entry.Level)
+			assert.Equal(t, "Telemetry traces configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format", entry.Message)
+			assert.Equal(t, "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration", entry.ContextMap()["url"])
+		})
 	}
 }

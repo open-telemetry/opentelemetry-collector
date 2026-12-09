@@ -17,7 +17,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -63,11 +63,11 @@ func TestCreateLogger(t *testing.T) {
 					DisableCaller:     true,
 					DisableStacktrace: true,
 					InitialFields:     map[string]any{"fieldKey": "filed-value"},
-					Processors: []config.LogRecordProcessor{
+					Processors: []xotelconf.LogRecordProcessor{
 						{
-							Batch: &config.BatchLogRecordProcessor{
-								Exporter: config.LogRecordExporter{
-									OTLP: &config.OTLP{}, // missing required fields
+							Batch: &xotelconf.BatchLogRecordProcessor{
+								Exporter: xotelconf.LogRecordExporter{
+									/* no exporter configured */
 								},
 							},
 						},
@@ -99,11 +99,11 @@ func TestCreateLogger(t *testing.T) {
 					DisableCaller:     true,
 					DisableStacktrace: true,
 					InitialFields:     map[string]any{"fieldKey": "filed-value"},
-					Processors: []config.LogRecordProcessor{
+					Processors: []xotelconf.LogRecordProcessor{
 						{
-							Batch: &config.BatchLogRecordProcessor{
-								Exporter: config.LogRecordExporter{
-									Console: config.Console{},
+							Batch: &xotelconf.BatchLogRecordProcessor{
+								Exporter: xotelconf.LogRecordExporter{
+									Console: xotelconf.ConsoleExporter{},
 								},
 							},
 						},
@@ -201,7 +201,7 @@ func TestCreateLoggerWithResource(t *testing.T) {
 	tests := []struct {
 		name           string
 		buildInfo      component.BuildInfo
-		resourceConfig migration.ResourceConfigV030
+		resourceConfig migration.ResourceConfigV120
 		wantFields     map[string]string
 		wantSchemaURL  string
 		setConfig      func(cfg *Config)
@@ -212,7 +212,7 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Command: "mycommand",
 				Version: "1.0.0",
 			},
-			resourceConfig: migration.ResourceConfigV030{},
+			resourceConfig: migration.ResourceConfigV120{},
 			wantFields: map[string]string{
 				"service.name":        "mycommand",
 				"service.version":     "1.0.0",
@@ -225,9 +225,9 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Command: "mycommand",
 				Version: "1.0.0",
 			},
-			resourceConfig: migration.ResourceConfigV030{
-				Resource: config.Resource{
-					Attributes: []config.AttributeNameValue{
+			resourceConfig: migration.ResourceConfigV120{
+				Resource: xotelconf.Resource{
+					Attributes: []xotelconf.AttributeNameValue{
 						{Name: "service.name", Value: "custom-service"},
 					},
 				},
@@ -244,9 +244,9 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Command: "mycommand",
 				Version: "1.0.0",
 			},
-			resourceConfig: migration.ResourceConfigV030{
-				Resource: config.Resource{
-					Attributes: []config.AttributeNameValue{
+			resourceConfig: migration.ResourceConfigV120{
+				Resource: xotelconf.Resource{
+					Attributes: []xotelconf.AttributeNameValue{
 						{Name: "service.version", Value: "2.0.0"},
 					},
 				},
@@ -263,9 +263,9 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Command: "mycommand",
 				Version: "1.0.0",
 			},
-			resourceConfig: migration.ResourceConfigV030{
-				Resource: config.Resource{
-					Attributes: []config.AttributeNameValue{
+			resourceConfig: migration.ResourceConfigV120{
+				Resource: xotelconf.Resource{
+					Attributes: []xotelconf.AttributeNameValue{
 						{Name: "custom.field", Value: "custom-value"},
 					},
 				},
@@ -280,7 +280,7 @@ func TestCreateLoggerWithResource(t *testing.T) {
 		{
 			name:           "resource with no attributes",
 			buildInfo:      component.BuildInfo{},
-			resourceConfig: migration.ResourceConfigV030{},
+			resourceConfig: migration.ResourceConfigV120{},
 			wantFields: map[string]string{
 				// A random UUID is injected for service.instance.id by default
 				"service.instance.id": "", // Just check presence
@@ -292,7 +292,7 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Command: "mycommand",
 				Version: "1.0.0",
 			},
-			resourceConfig: migration.ResourceConfigV030{},
+			resourceConfig: migration.ResourceConfigV120{},
 			wantFields:     map[string]string{},
 			setConfig: func(cfg *Config) {
 				cfg.Logs.DisableZapResource = true
@@ -304,8 +304,8 @@ func TestCreateLoggerWithResource(t *testing.T) {
 				Command: "mycommand",
 				Version: "1.0.0",
 			},
-			resourceConfig: migration.ResourceConfigV030{
-				Resource: config.Resource{
+			resourceConfig: migration.ResourceConfigV120{
+				Resource: xotelconf.Resource{
 					SchemaUrl: new(semconv.SchemaURL),
 				},
 			},
@@ -386,7 +386,7 @@ func TestCreateLoggerWarnsOnLegacyResourceAttributes(t *testing.T) {
 			Level:    zapcore.InfoLevel,
 			Encoding: "json",
 		},
-		Resource: migration.ResourceConfigV030{
+		Resource: migration.ResourceConfigV120{
 			LegacyAttributes: map[string]any{
 				"service.name": nil,
 				"legacy.attr":  "value",
@@ -536,13 +536,11 @@ func TestCreateLoggerErrorHandlerDoesNotRecurse(t *testing.T) {
 			// No sampling: nothing else limits how often the handler logs.
 			Sampling: nil,
 			// A simple processor exports synchronously, on the logging goroutine.
-			Processors: []config.LogRecordProcessor{{
-				Simple: &config.SimpleLogRecordProcessor{
-					Exporter: config.LogRecordExporter{
-						OTLP: &config.OTLP{
+			Processors: []xotelconf.LogRecordProcessor{{
+				Simple: &xotelconf.SimpleLogRecordProcessor{
+					Exporter: xotelconf.LogRecordExporter{
+						OTLPHttp: &xotelconf.OTLPHttpExporter{
 							Endpoint: new(srv.URL),
-							Protocol: new("http/protobuf"),
-							Insecure: new(true),
 						},
 					},
 				},
@@ -620,13 +618,11 @@ func newOTLPLogger(t *testing.T, level zapcore.Level, handler func(plogotlp.Expo
 	srv := createLogsBackend(t, "/v1/logs", handler)
 	t.Cleanup(srv.Close)
 
-	processors := []config.LogRecordProcessor{{
-		Simple: &config.SimpleLogRecordProcessor{
-			Exporter: config.LogRecordExporter{
-				OTLP: &config.OTLP{
+	processors := []xotelconf.LogRecordProcessor{{
+		Simple: &xotelconf.SimpleLogRecordProcessor{
+			Exporter: xotelconf.LogRecordExporter{
+				OTLPHttp: &xotelconf.OTLPHttpExporter{
 					Endpoint: new(srv.URL),
-					Protocol: new("http/protobuf"),
-					Insecure: new(true),
 				},
 			},
 		},
@@ -640,9 +636,9 @@ func newOTLPLogger(t *testing.T, level zapcore.Level, handler func(plogotlp.Expo
 			// OutputPaths is empty, so logs are only
 			// written to the OTLP processor
 		},
-		Resource: migration.ResourceConfigV030{
-			Resource: config.Resource{
-				Attributes: []config.AttributeNameValue{
+		Resource: migration.ResourceConfigV120{
+			Resource: xotelconf.Resource{
+				Attributes: []xotelconf.AttributeNameValue{
 					{Name: "service.name", Value: service},
 					{Name: "service.version", Value: version},
 					{Name: testAttribute, Value: testValue},
@@ -692,7 +688,7 @@ func TestLogAttributeInjection(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	cfg := &Config{
-		Resource: migration.ResourceConfigV030{
+		Resource: migration.ResourceConfigV120{
 			LegacyAttributes: map[string]any{
 				"service.instance.id": nil,
 				"service.name":        nil,
@@ -701,14 +697,15 @@ func TestLogAttributeInjection(t *testing.T) {
 		},
 		Logs: LogsConfig{
 			Encoding: "json",
-			Processors: []config.LogRecordProcessor{{
-				Simple: &config.SimpleLogRecordProcessor{
-					Exporter: config.LogRecordExporter{
-						OTLP: &config.OTLP{
+			// The SDK adds default resource attributes that would otherwise be
+			// injected into every console log record.
+			DisableZapResource: true,
+			Processors: []xotelconf.LogRecordProcessor{{
+				Simple: &xotelconf.SimpleLogRecordProcessor{
+					Exporter: xotelconf.LogRecordExporter{
+						OTLPHttp: &xotelconf.OTLPHttpExporter{
 							// Send OTLP logs to the mock backend
 							Endpoint: new(srv.URL),
-							Protocol: new("http/protobuf"),
-							Insecure: new(true),
 						},
 					},
 				},
@@ -791,4 +788,53 @@ func checkScopes(t *testing.T, logger *zap.Logger, consoleLogs *observer.Observe
 	scopeStr := string(scopeBuf)
 
 	return fieldsStr, scopeStr
+}
+
+func TestCreateLogger_030MigrationWarning(t *testing.T) {
+	// The v0.3.0 warning is only emitted once the v1Schema gate is enabled, so
+	// that users are not nagged while the legacy schema is still the default.
+	for name, tc := range map[string]struct {
+		gate     bool
+		wantWarn bool
+	}{
+		"gate enabled warns":        {gate: true, wantWarn: true},
+		"gate disabled stays quiet": {gate: false, wantWarn: false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			setV1SchemaGate(t, tc.gate)
+			core, observedLogs := observer.New(zapcore.DebugLevel)
+
+			cfg := &Config{
+				Logs: LogsConfig{
+					Level:           zapcore.InfoLevel,
+					Encoding:        "json",
+					MigratedFromV03: true,
+				},
+			}
+			resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
+			require.NoError(t, err)
+
+			set := telemetry.LoggerSettings{
+				Settings: telemetry.Settings{Resource: &resource},
+				BuildZapLogger: func(zap.Config, ...zap.Option) (*zap.Logger, error) {
+					return zap.New(core), nil
+				},
+			}
+			_, loggerProvider, err := createLogger(t.Context(), set, cfg)
+			require.NoError(t, err)
+			defer func() {
+				assert.NoError(t, loggerProvider.Shutdown(t.Context()))
+			}()
+
+			if !tc.wantWarn {
+				assert.Zero(t, observedLogs.Len())
+				return
+			}
+			require.Equal(t, 1, observedLogs.Len())
+			entry := observedLogs.All()[0]
+			assert.Equal(t, zapcore.WarnLevel, entry.Level)
+			assert.Equal(t, "Telemetry logs configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format", entry.Message)
+			assert.Equal(t, "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration", entry.ContextMap()["url"])
+		})
+	}
 }

@@ -16,6 +16,87 @@ import (
 	"go.opentelemetry.io/collector/confmap"
 )
 
+func headersV03ToV120(in []config.NameStringValuePair) []xotelconf.NameStringValuePair {
+	headers := make([]xotelconf.NameStringValuePair, 0, len(in))
+	for _, pair := range in {
+		headers = append(headers, xotelconf.NameStringValuePair{
+			Name:  pair.Name,
+			Value: pair.Value,
+		})
+	}
+	return headers
+}
+
+// tlsGrpcV03ToV120 returns nil when no TLS option is set, since otelconf rejects
+// an empty TLS block on exporters that would otherwise be configured as insecure.
+func tlsGrpcV03ToV120(ca, cert, key *string, insecure *bool) *xotelconf.GrpcTls {
+	if ca == nil && cert == nil && key == nil && insecure == nil {
+		return nil
+	}
+	return &xotelconf.GrpcTls{CaFile: ca, CertFile: cert, KeyFile: key, Insecure: insecure}
+}
+
+// tlsHTTPV03ToV120 returns nil when no TLS option is set, since otelconf rejects
+// a TLS block on plain http:// endpoints.
+func tlsHTTPV03ToV120(ca, cert, key *string) *xotelconf.HttpTls {
+	if ca == nil && cert == nil && key == nil {
+		return nil
+	}
+	return &xotelconf.HttpTls{CaFile: ca, CertFile: cert, KeyFile: key}
+}
+
+func otlpGRPCV03ToV120(in *config.OTLP) *xotelconf.OTLPGrpcExporter {
+	if in == nil {
+		return nil
+	}
+	return &xotelconf.OTLPGrpcExporter{
+		Compression: in.Compression,
+		Endpoint:    in.Endpoint,
+		Headers:     headersV03ToV120(in.Headers),
+		Timeout:     in.Timeout,
+		Tls:         tlsGrpcV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey, in.Insecure),
+	}
+}
+
+func otlpHTTPV03ToV120(in *config.OTLP) *xotelconf.OTLPHttpExporter {
+	if in == nil {
+		return nil
+	}
+	return &xotelconf.OTLPHttpExporter{
+		Compression: in.Compression,
+		Endpoint:    in.Endpoint,
+		Headers:     headersV03ToV120(in.Headers),
+		Timeout:     in.Timeout,
+		Tls:         tlsHTTPV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
+	}
+}
+
+func otlpMetricGRPCV03ToV120(in *config.OTLPMetric) *xotelconf.OTLPGrpcMetricExporter {
+	if in == nil {
+		return nil
+	}
+	return &xotelconf.OTLPGrpcMetricExporter{
+		Compression: in.Compression,
+		Endpoint:    in.Endpoint,
+		Headers:     headersV03ToV120(in.Headers),
+		Timeout:     in.Timeout,
+		Tls:         tlsGrpcV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey, in.Insecure),
+	}
+}
+
+func otlpMetricHTTPV03ToV120(in *config.OTLPMetric) *xotelconf.OTLPHttpMetricExporter {
+	if in == nil {
+		return nil
+	}
+	return &xotelconf.OTLPHttpMetricExporter{
+		Compression: in.Compression,
+		Endpoint:    in.Endpoint,
+		Headers:     headersV03ToV120(in.Headers),
+		Timeout:     in.Timeout,
+		Tls:         tlsHTTPV03ToV120(in.Certificate, in.ClientCertificate, in.ClientKey),
+	}
+}
+
 type TracesConfigV030 struct {
 	// Level configures whether spans are emitted or not, the possible values are:
 	//  - "none" indicates that no tracing data should be collected;
@@ -339,4 +420,218 @@ func (c LogsConfigV030) Marshal(conf *confmap.Conf) error {
 	sm := conf.ToStringMap()
 	redactHeaders(sm, "processors.*.simple|batch.exporter.otlp.headers.*.value")
 	return conf.Marshal(sm)
+}
+
+func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error {
+	var readers []xotelconf.MetricReader
+	if v3.Readers != nil {
+		readers = make([]xotelconf.MetricReader, len(v3.Readers))
+	}
+	for idx, p := range v3.Readers {
+		readers[idx] = xotelconf.MetricReader{}
+		if p.Periodic != nil {
+			var protocol string
+			if p.Periodic.Exporter.OTLP != nil && p.Periodic.Exporter.OTLP.Protocol != nil {
+				protocol = *p.Periodic.Exporter.OTLP.Protocol
+			}
+			readers[idx].Periodic = &xotelconf.PeriodicMetricReader{
+				Interval: p.Periodic.Interval,
+				Timeout:  p.Periodic.Timeout,
+				Exporter: xotelconf.PushMetricExporter{
+					// OTLP:                 otlpMetricV02ToV03(p.Periodic.Exporter.OTLP),
+					AdditionalProperties: p.Periodic.Exporter.AdditionalProperties,
+				},
+			}
+			if p.Periodic.Exporter.Console != nil {
+				readers[idx].Periodic.Exporter.Console = &xotelconf.ConsoleMetricExporter{}
+			}
+			switch protocol {
+			case "grpc":
+				readers[idx].Periodic.Exporter.OTLPGrpc = otlpMetricGRPCV03ToV120(p.Periodic.Exporter.OTLP)
+			case "http/protobuf":
+				readers[idx].Periodic.Exporter.OTLPHttp = otlpMetricHTTPV03ToV120(p.Periodic.Exporter.OTLP)
+			}
+		}
+		if p.Pull != nil {
+			prom, err := prometheusV03ToV120(p.Pull.Exporter.Prometheus)
+			if err != nil {
+				return err
+			}
+			readers[idx].Pull = &xotelconf.PullMetricReader{
+				Exporter: xotelconf.PullMetricExporter{
+					PrometheusDevelopment: prom,
+					AdditionalProperties:  p.Pull.Exporter.AdditionalProperties,
+				},
+			}
+		}
+	}
+	views, err := ViewsV030ToV120(v3.Views)
+	if err != nil {
+		return err
+	}
+	v120.Level = v3.Level
+	v120.Readers = readers
+	v120.Views = views
+	return nil
+}
+
+// prometheusV03ToV120 converts the v0.3.0 Prometheus exporter to the v1.2.0
+// experimental one. The without_units and without_type_suffix flags are
+// replaced by a single translation strategy, so they can only be mapped
+// exactly when both are set (underscore_escaping_without_suffixes) or both
+// are unset (underscore_escaping_with_suffixes). A mixed setting is mapped
+// to with_suffixes.
+func prometheusV03ToV120(in *config.Prometheus) (*xotelconf.ExperimentalPrometheusMetricExporter, error) {
+	if in == nil {
+		return nil, nil
+	}
+	out := &xotelconf.ExperimentalPrometheusMetricExporter{
+		Host:             xotelconf.ExperimentalPrometheusMetricExporterHost(in.Host),
+		Port:             xotelconf.ExperimentalPrometheusMetricExporterPort(in.Port),
+		WithoutScopeInfo: xotelconf.ExperimentalPrometheusMetricExporterWithoutScopeInfo(in.WithoutScopeInfo),
+	}
+	if in.WithResourceConstantLabels != nil {
+		labels, err := convertViaJSON[*xotelconf.IncludeExclude](in.WithResourceConstantLabels)
+		if err != nil {
+			return nil, fmt.Errorf("converting with_resource_constant_labels: %w", err)
+		}
+		out.WithResourceConstantLabels = labels
+	}
+	strategy := xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithSuffixes
+	if in.WithoutUnits != nil && *in.WithoutUnits && in.WithoutTypeSuffix != nil && *in.WithoutTypeSuffix {
+		strategy = xotelconf.ExperimentalPrometheusTranslationStrategyUnderscoreEscapingWithoutSuffixes
+	}
+	out.TranslationStrategy = &strategy
+	return out, nil
+}
+
+func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
+	var processors []xotelconf.LogRecordProcessor
+	if v3.Processors != nil {
+		processors = make([]xotelconf.LogRecordProcessor, len(v3.Processors))
+	}
+	for idx, p := range v3.Processors {
+		processors[idx] = xotelconf.LogRecordProcessor{}
+		if p.Batch != nil {
+			var protocol string
+			if p.Batch.Exporter.OTLP != nil && p.Batch.Exporter.OTLP.Protocol != nil {
+				protocol = *p.Batch.Exporter.OTLP.Protocol
+			}
+			processors[idx].Batch = &xotelconf.BatchLogRecordProcessor{
+				ExportTimeout:      p.Batch.ExportTimeout,
+				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
+				MaxQueueSize:       p.Batch.MaxQueueSize,
+				ScheduleDelay:      p.Batch.ScheduleDelay,
+				Exporter: xotelconf.LogRecordExporter{
+					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
+				},
+			}
+			if p.Batch.Exporter.Console != nil {
+				processors[idx].Batch.Exporter.Console = xotelconf.ConsoleExporter(p.Batch.Exporter.Console)
+			}
+			switch protocol {
+			case "grpc":
+				processors[idx].Batch.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Batch.Exporter.OTLP)
+			case "http/protobuf":
+				processors[idx].Batch.Exporter.OTLPHttp = otlpHTTPV03ToV120(p.Batch.Exporter.OTLP)
+			}
+		}
+		if p.Simple != nil {
+			var protocol string
+			if p.Simple.Exporter.OTLP != nil && p.Simple.Exporter.OTLP.Protocol != nil {
+				protocol = *p.Simple.Exporter.OTLP.Protocol
+			}
+			processors[idx].Simple = &xotelconf.SimpleLogRecordProcessor{
+				Exporter: xotelconf.LogRecordExporter{
+					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
+				},
+			}
+			if p.Simple.Exporter.Console != nil {
+				processors[idx].Simple.Exporter.Console = xotelconf.ConsoleExporter(p.Simple.Exporter.Console)
+			}
+			switch protocol {
+			case "grpc":
+				processors[idx].Simple.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Simple.Exporter.OTLP)
+			case "http/protobuf":
+				processors[idx].Simple.Exporter.OTLPHttp = otlpHTTPV03ToV120(p.Simple.Exporter.OTLP)
+			}
+		}
+		processors[idx].AdditionalProperties = p.AdditionalProperties
+	}
+	v120.Level = v3.Level
+	v120.Development = v3.Development
+	v120.Encoding = v3.Encoding
+	v120.DisableCaller = v3.DisableCaller
+	v120.DisableStacktrace = v3.DisableStacktrace
+	v120.Sampling = v3.Sampling
+	v120.OutputPaths = v3.OutputPaths
+	v120.ErrorOutputPaths = v3.ErrorOutputPaths
+	v120.InitialFields = v3.InitialFields
+	v120.Processors = processors
+	return nil
+}
+
+func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
+	var processors []xotelconf.SpanProcessor
+	if v3.Processors != nil {
+		processors = make([]xotelconf.SpanProcessor, len(v3.Processors))
+	}
+	for idx, p := range v3.Processors {
+		processors[idx] = xotelconf.SpanProcessor{}
+		if p.Batch != nil {
+			var protocol string
+			if p.Batch.Exporter.OTLP != nil && p.Batch.Exporter.OTLP.Protocol != nil {
+				protocol = *p.Batch.Exporter.OTLP.Protocol
+			}
+			if p.Batch.Exporter.Zipkin != nil {
+				return errors.New("zipkin exporter is no longer supported, please update your configuration")
+			}
+			processors[idx].Batch = &xotelconf.BatchSpanProcessor{
+				ExportTimeout:      p.Batch.ExportTimeout,
+				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
+				MaxQueueSize:       p.Batch.MaxQueueSize,
+				ScheduleDelay:      p.Batch.ScheduleDelay,
+				Exporter: xotelconf.SpanExporter{
+					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
+				},
+			}
+			if p.Batch.Exporter.Console != nil {
+				processors[idx].Batch.Exporter.Console = xotelconf.ConsoleExporter(p.Batch.Exporter.Console)
+			}
+			switch protocol {
+			case "grpc":
+				processors[idx].Batch.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Batch.Exporter.OTLP)
+			case "http/protobuf":
+				processors[idx].Batch.Exporter.OTLPHttp = otlpHTTPV03ToV120(p.Batch.Exporter.OTLP)
+			}
+		}
+		if p.Simple != nil {
+			if p.Simple.Exporter.Zipkin != nil {
+				return errors.New("zipkin exporter is no longer supported, please update your configuration")
+			}
+			var protocol string
+			if p.Simple.Exporter.OTLP != nil && p.Simple.Exporter.OTLP.Protocol != nil {
+				protocol = *p.Simple.Exporter.OTLP.Protocol
+			}
+			processors[idx].Simple = &xotelconf.SimpleSpanProcessor{
+				Exporter: xotelconf.SpanExporter{
+					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
+				},
+			}
+			if p.Simple.Exporter.Console != nil {
+				processors[idx].Simple.Exporter.Console = xotelconf.ConsoleExporter(p.Simple.Exporter.Console)
+			}
+			switch protocol {
+			case "grpc":
+				processors[idx].Simple.Exporter.OTLPGrpc = otlpGRPCV03ToV120(p.Simple.Exporter.OTLP)
+			case "http/protobuf":
+				processors[idx].Simple.Exporter.OTLPHttp = otlpHTTPV03ToV120(p.Simple.Exporter.OTLP)
+			}
+		}
+		processors[idx].AdditionalProperties = p.AdditionalProperties
+	}
+	v120.Level = v3.Level
+	v120.Propagators = v3.Propagators
+	v120.Processors = processors
+	return nil
 }
