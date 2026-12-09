@@ -29,8 +29,8 @@ func (e *TestEntityEntity) SetMapResourceAttr(val map[string]any) {
 	e.mapResourceAttr = val
 }
 
-// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
-func (e *TestEntityEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *TestEntityEntity) isEnabled(cfg MetricsBuilderConfig) bool {
 	ents := cfg.Entities
 	attrs := cfg.ResourceAttributes
 	return ents.TestEntity.Enabled && attrs.StringResourceAttr.Enabled
@@ -41,7 +41,7 @@ func (e *TestEntityEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
 // otherwise the enabled attributes are written directly as plain resource attributes.
 func (e *TestEntityEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
 	resCfg := cfg.ResourceAttributes
-	if e.IsEnabled(cfg) {
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("test.entity")
 		ent.IdentifyingAttributes().PutStr("string.resource.attr", e.stringResourceAttr)
 		if resCfg.MapResourceAttr.Enabled {

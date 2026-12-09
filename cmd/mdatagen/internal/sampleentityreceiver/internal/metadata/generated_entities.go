@@ -29,8 +29,8 @@ func (e *K8sReplicasetEntity) SetK8sReplicasetName(val string) {
 	e.k8sReplicasetName = val
 }
 
-// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
-func (e *K8sReplicasetEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sReplicasetEntity) isEnabled(cfg MetricsBuilderConfig) bool {
 	ents := cfg.Entities
 	attrs := cfg.ResourceAttributes
 	return ents.K8sReplicaset.Enabled && attrs.K8sReplicasetUID.Enabled
@@ -41,7 +41,7 @@ func (e *K8sReplicasetEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
 // otherwise the enabled attributes are written directly as plain resource attributes.
 func (e *K8sReplicasetEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
 	resCfg := cfg.ResourceAttributes
-	if e.IsEnabled(cfg) {
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.replicaset")
 		ent.IdentifyingAttributes().PutStr("k8s.replicaset.uid", e.k8sReplicasetUID)
 		if resCfg.K8sReplicasetName.Enabled {
@@ -97,8 +97,8 @@ func (e *K8sPodEntity) SetControlledByK8sReplicaset(target *K8sReplicasetEntity)
 	e.controlledByK8sReplicaset = target
 }
 
-// IsEnabled reports whether the entity and all its identity attributes are enabled in cfg.
-func (e *K8sPodEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sPodEntity) isEnabled(cfg MetricsBuilderConfig) bool {
 	ents := cfg.Entities
 	attrs := cfg.ResourceAttributes
 	return ents.K8sPod.Enabled && attrs.K8sPodUID.Enabled
@@ -109,7 +109,7 @@ func (e *K8sPodEntity) IsEnabled(cfg MetricsBuilderConfig) bool {
 // otherwise the enabled attributes are written directly as plain resource attributes.
 func (e *K8sPodEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
 	resCfg := cfg.ResourceAttributes
-	if e.IsEnabled(cfg) {
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.pod")
 		ent.IdentifyingAttributes().PutStr("k8s.pod.uid", e.k8sPodUID)
 		if resCfg.K8sPodName.Enabled {
