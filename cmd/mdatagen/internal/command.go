@@ -274,7 +274,8 @@ func run(ymlPath string) error {
 		}
 	}
 
-	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity metrics if entities are defined
+	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity code if entities are defined and used by metrics
+		toGenerate[filepath.Join(tmplDir, "entities.go.tmpl")] = filepath.Join(codeDir, "generated_entities.go")
 		toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
 		toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
 	}
@@ -489,8 +490,8 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"userLinks": func(elems []string) []string {
 			result := make([]string, len(elems))
 			for i, elem := range elems {
-				if elem == "open-telemetry/collector-approvers" {
-					result[i] = "[@open-telemetry/collector-approvers](https://github.com/orgs/open-telemetry/teams/collector-approvers)"
+				if org, team, ok := strings.Cut(elem, "/"); ok {
+					result[i] = fmt.Sprintf("[@%s](https://github.com/orgs/%s/teams/%s)", elem, org, team)
 				} else {
 					result[i] = fmt.Sprintf("[@%s](https://www.github.com/%s)", elem, elem)
 				}

@@ -11,7 +11,7 @@ This package is used for testing purposes to check the output of mdatagen.
 ### <a id="exported_configs.port_number"></a>port_number
 | Type | Default | Constraints | Description |
 | ---- | ------- | ----------- | ----------- |
-| int |  | min: 1, max: 65535 | A port number to connect to. |
+| int |  | min: 1, max: 65535 | A port number to connect to. Must be between 1 and 65535. |
 
 ### <a id="exported_configs.protocol"></a>protocol
 | Type | Default | Constraints | Description |
