@@ -270,6 +270,11 @@ var span = &messageStruct{
 			protoID:       15,
 			returnMessage: spanStatus,
 		},
+		&PrimitiveField{
+			fieldName: "Type",
+			protoID:   17,
+			protoType: proto.TypeString,
+		},
 	},
 }
 

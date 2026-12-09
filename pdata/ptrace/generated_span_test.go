@@ -175,6 +175,16 @@ func TestSpan_Status(t *testing.T) {
 	assert.Equal(t, generateTestStatus(), ms.Status())
 }
 
+func TestSpan_Type(t *testing.T) {
+	ms := NewSpan()
+	assert.Empty(t, ms.Type())
+	ms.SetType("test_type")
+	assert.Equal(t, "test_type", ms.Type())
+	sharedState := internal.NewState()
+	sharedState.MarkReadOnly()
+	assert.Panics(t, func() { newSpan(internal.NewSpan(), sharedState).SetType("test_type") })
+}
+
 func generateTestSpan() Span {
 	return newSpan(internal.GenTestSpan(), internal.NewState())
 }
