@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	DefaultBetaOtelColVersion   = "v0.166.0"
+	DefaultBetaOtelColVersion   = "v0.167.0"
 	DefaultStableOtelColVersion = "v1.73.0"
 )
 

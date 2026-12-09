@@ -34,7 +34,7 @@ module-sets:
       - go.opentelemetry.io/collector/receiver
       - go.opentelemetry.io/collector/receiver/otlpreceiver
   beta:
-    version: v0.166.0
+    version: v0.167.0
     modules:
       - go.opentelemetry.io/collector
       - go.opentelemetry.io/collector/internal/componentalias
