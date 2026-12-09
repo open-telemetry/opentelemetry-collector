@@ -51,7 +51,7 @@ require (
 	go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
 	go.opentelemetry.io/collector/receiver/receivertest v0.167.0
 	go.opentelemetry.io/collector/service v0.167.0
-	go.opentelemetry.io/proto/slim/otlp v1.11.1
+	go.opentelemetry.io/proto/slim/otlp v1.12.0
 	go.uber.org/goleak v1.3.0
 	go.uber.org/zap v1.28.0
 	google.golang.org/grpc v1.85.0
