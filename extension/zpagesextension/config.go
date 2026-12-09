@@ -59,12 +59,21 @@ type GatherersConfig struct {
 	// PProf collects point-in-time heap and goroutine profiles.
 	// (default = enabled)
 	PProf configoptional.Optional[PProfConfig] `mapstructure:"pprof"`
+	// FeatureGates collects the state of each feature gate.
+	// (default = enabled)
+	FeatureGates configoptional.Optional[FeatureGatesConfig] `mapstructure:"feature_gates"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
 
 // PProfConfig has the configuration for the pprof gatherer.
 type PProfConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// FeatureGatesConfig has the configuration for the feature_gates gatherer.
+type FeatureGatesConfig struct {
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
