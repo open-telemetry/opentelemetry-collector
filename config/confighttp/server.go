@@ -21,6 +21,7 @@ import (
 	"go.uber.org/zap/zapcore"
 	"golang.org/x/net/http2"
 
+	"go.opentelemetry.io/collector/client"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/confighttp/internal"
 	"go.opentelemetry.io/collector/config/confighttp/internal/metadata"
@@ -67,22 +68,7 @@ func NewDefaultServerConfig() ServerConfig {
 
 // ToListener creates a net.Listener.
 func (sc *ServerConfig) ToListener(ctx context.Context) (net.Listener, error) {
-	listener, err := sc.NetAddr.Listen(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	if sc.TLS.HasValue() {
-		var tlsCfg *tls.Config
-		tlsCfg, err = sc.TLS.Get().LoadTLSConfig(ctx)
-		if err != nil {
-			return nil, err
-		}
-		tlsCfg.NextProtos = []string{http2.NextProtoTLS, "http/1.1"}
-		listener = tls.NewListener(listener, tlsCfg)
-	}
-
-	return listener, nil
+	return sc.ToListenerWithOptions(ctx)
 }
 
 // ToListenerWithOptions creates a net.Listener with optional behaviors.
@@ -315,6 +301,19 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 	}
 
 	server := &http.Server{
+		ConnContext: func(ctx context.Context, conn net.Conn) context.Context {
+			cl := client.FromContext(ctx)
+			switch a := conn.RemoteAddr().(type) {
+			case *net.TCPAddr:
+				// Keep the IP address type HTTP receivers expect.
+				cl.Addr = &net.IPAddr{IP: a.IP, Zone: a.Zone}
+			case nil:
+				// Leave unset for the RemoteAddr parsing fallback.
+			default:
+				cl.Addr = a
+			}
+			return client.NewContext(ctx, cl)
+		},
 		Handler:           handler,
 		ReadTimeout:       sc.ReadTimeout,
 		ReadHeaderTimeout: sc.ReadHeaderTimeout,
