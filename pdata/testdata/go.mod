@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	go.opentelemetry.io/collector/pdata v1.73.0
-	go.opentelemetry.io/collector/pdata/pprofile v0.166.0
+	go.opentelemetry.io/collector/pdata/pprofile v0.167.0
 )
 
 require (

@@ -9,48 +9,48 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/component v1.73.0
-	go.opentelemetry.io/collector/component/componentstatus v0.166.0
-	go.opentelemetry.io/collector/component/componenttest v0.166.0
+	go.opentelemetry.io/collector/component/componentstatus v0.167.0
+	go.opentelemetry.io/collector/component/componenttest v0.167.0
 	go.opentelemetry.io/collector/config/confighttp v1.73.0
 	go.opentelemetry.io/collector/config/confignet v1.73.0
 	go.opentelemetry.io/collector/config/configoptional v1.73.0
-	go.opentelemetry.io/collector/config/configtelemetry v0.166.0
+	go.opentelemetry.io/collector/config/configtelemetry v0.167.0
 	go.opentelemetry.io/collector/confmap v1.73.0
-	go.opentelemetry.io/collector/connector v0.166.0
-	go.opentelemetry.io/collector/connector/connectortest v0.166.0
-	go.opentelemetry.io/collector/connector/xconnector v0.166.0
+	go.opentelemetry.io/collector/connector v0.167.0
+	go.opentelemetry.io/collector/connector/connectortest v0.167.0
+	go.opentelemetry.io/collector/connector/xconnector v0.167.0
 	go.opentelemetry.io/collector/consumer v1.73.0
-	go.opentelemetry.io/collector/consumer/consumererror v0.166.0
-	go.opentelemetry.io/collector/consumer/consumertest v0.166.0
-	go.opentelemetry.io/collector/consumer/xconsumer v0.166.0
+	go.opentelemetry.io/collector/consumer/consumererror v0.167.0
+	go.opentelemetry.io/collector/consumer/consumertest v0.167.0
+	go.opentelemetry.io/collector/consumer/xconsumer v0.167.0
 	go.opentelemetry.io/collector/exporter v1.73.0
-	go.opentelemetry.io/collector/exporter/exporterhelper v0.166.0
-	go.opentelemetry.io/collector/exporter/exportertest v0.166.0
-	go.opentelemetry.io/collector/exporter/xexporter v0.166.0
+	go.opentelemetry.io/collector/exporter/exporterhelper v0.167.0
+	go.opentelemetry.io/collector/exporter/exportertest v0.167.0
+	go.opentelemetry.io/collector/exporter/xexporter v0.167.0
 	go.opentelemetry.io/collector/extension v1.73.0
-	go.opentelemetry.io/collector/extension/extensioncapabilities v0.166.0
-	go.opentelemetry.io/collector/extension/extensiontest v0.166.0
-	go.opentelemetry.io/collector/extension/zpagesextension v0.166.0
+	go.opentelemetry.io/collector/extension/extensioncapabilities v0.167.0
+	go.opentelemetry.io/collector/extension/extensiontest v0.167.0
+	go.opentelemetry.io/collector/extension/zpagesextension v0.167.0
 	go.opentelemetry.io/collector/featuregate v1.73.0
-	go.opentelemetry.io/collector/internal/componentalias v0.166.0
-	go.opentelemetry.io/collector/internal/fanoutconsumer v0.166.0
-	go.opentelemetry.io/collector/internal/telemetry v0.166.0
-	go.opentelemetry.io/collector/internal/testutil v0.166.0
-	go.opentelemetry.io/collector/otelcol v0.166.0
+	go.opentelemetry.io/collector/internal/componentalias v0.167.0
+	go.opentelemetry.io/collector/internal/fanoutconsumer v0.167.0
+	go.opentelemetry.io/collector/internal/telemetry v0.167.0
+	go.opentelemetry.io/collector/internal/testutil v0.167.0
+	go.opentelemetry.io/collector/otelcol v0.167.0
 	go.opentelemetry.io/collector/pdata v1.73.0
-	go.opentelemetry.io/collector/pdata/pprofile v0.166.0
-	go.opentelemetry.io/collector/pdata/testdata v0.166.0
-	go.opentelemetry.io/collector/pdata/xpdata v0.166.0
+	go.opentelemetry.io/collector/pdata/pprofile v0.167.0
+	go.opentelemetry.io/collector/pdata/testdata v0.167.0
+	go.opentelemetry.io/collector/pdata/xpdata v0.167.0
 	go.opentelemetry.io/collector/pipeline v1.73.0
-	go.opentelemetry.io/collector/pipeline/xpipeline v0.166.0
+	go.opentelemetry.io/collector/pipeline/xpipeline v0.167.0
 	go.opentelemetry.io/collector/processor v1.73.0
-	go.opentelemetry.io/collector/processor/processortest v0.166.0
-	go.opentelemetry.io/collector/processor/xprocessor v0.166.0
+	go.opentelemetry.io/collector/processor/processortest v0.167.0
+	go.opentelemetry.io/collector/processor/xprocessor v0.167.0
 	go.opentelemetry.io/collector/receiver v1.73.0
-	go.opentelemetry.io/collector/receiver/receivertest v0.166.0
-	go.opentelemetry.io/collector/receiver/xreceiver v0.166.0
-	go.opentelemetry.io/collector/service/hostcapabilities v0.166.0
-	go.opentelemetry.io/collector/service/telemetry/telemetrytest v0.166.0
+	go.opentelemetry.io/collector/receiver/receivertest v0.167.0
+	go.opentelemetry.io/collector/receiver/xreceiver v0.167.0
+	go.opentelemetry.io/collector/service/hostcapabilities v0.167.0
+	go.opentelemetry.io/collector/service/telemetry/telemetrytest v0.167.0
 	go.opentelemetry.io/contrib/bridges/otelzap v0.21.0
 	go.opentelemetry.io/contrib/otelconf v0.28.0
 	go.opentelemetry.io/contrib/propagators/b3 v1.48.0
@@ -136,12 +136,12 @@ require (
 	go.opentelemetry.io/collector/config/configmiddleware v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configopaque v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configretry v1.73.0 // indirect
-	go.opentelemetry.io/collector/config/configstorage v0.166.0 // indirect
+	go.opentelemetry.io/collector/config/configstorage v0.167.0 // indirect
 	go.opentelemetry.io/collector/config/configtls v1.73.0 // indirect
-	go.opentelemetry.io/collector/confmap/xconfmap v0.166.0 // indirect
+	go.opentelemetry.io/collector/confmap/xconfmap v0.167.0 // indirect
 	go.opentelemetry.io/collector/extension/extensionauth v1.73.0 // indirect
-	go.opentelemetry.io/collector/extension/extensionmiddleware v0.166.0 // indirect
-	go.opentelemetry.io/collector/extension/xextension v0.166.0 // indirect
+	go.opentelemetry.io/collector/extension/extensionmiddleware v0.167.0 // indirect
+	go.opentelemetry.io/collector/extension/xextension v0.167.0 // indirect
 	go.opentelemetry.io/contrib/detectors/aws/ec2/v2 v2.7.0 // indirect
 	go.opentelemetry.io/contrib/detectors/aws/ecs v1.48.0 // indirect
 	go.opentelemetry.io/contrib/detectors/aws/eks v1.48.0 // indirect

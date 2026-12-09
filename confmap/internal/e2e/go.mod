@@ -8,7 +8,7 @@ require (
 	go.opentelemetry.io/collector/confmap v1.73.0
 	go.opentelemetry.io/collector/confmap/provider/envprovider v1.73.0
 	go.opentelemetry.io/collector/confmap/provider/fileprovider v1.73.0
-	go.opentelemetry.io/collector/confmap/xconfmap v0.166.0
+	go.opentelemetry.io/collector/confmap/xconfmap v0.167.0
 )
 
 require (

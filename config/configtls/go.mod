@@ -9,7 +9,7 @@ require (
 	go.opentelemetry.io/collector/config/configopaque v1.73.0
 	go.opentelemetry.io/collector/confmap v1.73.0
 	go.opentelemetry.io/collector/featuregate v1.73.0
-	go.opentelemetry.io/collector/internal/testutil v0.166.0
+	go.opentelemetry.io/collector/internal/testutil v0.167.0
 	go.uber.org/goleak v1.3.0
 )
 

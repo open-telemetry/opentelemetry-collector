@@ -8,7 +8,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/confmap v1.73.0
 	go.opentelemetry.io/collector/pipeline v1.73.0
-	go.opentelemetry.io/collector/pipeline/xpipeline v0.166.0
+	go.opentelemetry.io/collector/pipeline/xpipeline v0.167.0
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
