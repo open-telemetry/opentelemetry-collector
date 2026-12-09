@@ -3,7 +3,7 @@ module go.opentelemetry.io/collector/internal/schemagen
 go 1.26.0
 
 require (
-	github.com/google/jsonschema-go v0.4.3
+	github.com/google/jsonschema-go v0.4.4
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/confmap v1.72.0
