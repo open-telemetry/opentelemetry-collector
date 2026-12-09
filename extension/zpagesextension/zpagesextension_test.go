@@ -250,6 +250,7 @@ func TestZPagesSupportBundle(t *testing.T) {
 		"my-bundle/pprof/heap.pprof",
 		"my-bundle/pprof/goroutine.pprof",
 		"my-bundle/feature_gates.yaml",
+		"my-bundle/build_info.txt",
 	}, names)
 
 	manifest := readZipFile(t, zr, "my-bundle/manifest.yaml")
