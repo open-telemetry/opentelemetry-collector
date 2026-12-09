@@ -5,9 +5,9 @@ go 1.26.0
 require (
 	github.com/json-iterator/go v1.1.12
 	github.com/stretchr/testify v1.12.1
-	go.opentelemetry.io/collector/featuregate v1.72.0
-	go.opentelemetry.io/collector/internal/testutil v0.166.0
-	go.opentelemetry.io/proto/slim/otlp v1.11.1
+	go.opentelemetry.io/collector/featuregate v1.73.0
+	go.opentelemetry.io/collector/internal/testutil v0.167.0
+	go.opentelemetry.io/proto/slim/otlp v1.12.0
 	go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.4.1
 	go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.4.1
 	go.uber.org/goleak v1.3.0
