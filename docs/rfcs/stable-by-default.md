@@ -100,7 +100,7 @@ with the following default values:
 dist:
   default_stability:
     components: development
-    feature_gates: beta    
+    feature_gates: beta
 ```
 
 #### Component stability
@@ -123,7 +123,7 @@ In principle, the `Deprecated` and `Unmaintained` statuses are orthogonal to sta
 but the stability levels do not reflect this, and can no longer easily be changed,
 as the `component` Go API is now stable.
 
-To avoid immediately making a previously `Stable` components unavailable by default
+To avoid immediately making a previously `Stable` component unavailable by default
 in the first distro release which marks it as `Deprecated`,
 we take the conservative approach of always enabling `Deprecated` and `Unmaintained` components,
 as is the current status quo.
@@ -166,7 +166,7 @@ which allows relaxing or tightening the above defaults:
 | `--channel=alpha`       | Alpha                   | Beta                   |
 | `--channel=development` | Development             | Beta                   |
 
-A single flag is used for both components and feature flags,
+A single flag is used for both components and feature gates,
 in order to keep Collector configuration as simple as possible.
 
 When the minimum feature gate stage is set to `stable`,
@@ -268,7 +268,7 @@ flowchart TD
 
 - Optional features which are not meant to become the default,
   but which are finalized and ready to be widely available,
-  SHOULD not be solely controlled by an Alpha feature gate.
+  SHOULD NOT be solely controlled by an Alpha feature gate.
   
   Contributors should use a YAML config option in the general case,
   or a CLI flag in rare cases where that isn't possible.
