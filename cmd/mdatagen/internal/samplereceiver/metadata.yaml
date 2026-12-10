@@ -146,6 +146,10 @@ attributes:
     description: Another attribute with a boolean value.
     type: bool
 
+  bytes_attr:
+    description: Attribute with a byte slice value.
+    type: bytes
+
   conditional_int_attr:
     description: A conditional attribute with an integer value
     type: int
@@ -159,6 +163,10 @@ attributes:
   cpu:
     description: Logical CPU number starting at 0.
     type: string
+
+  double_attr:
+    description: Attribute with a double value.
+    type: double
 
   enum_attr:
     description: Attribute with a known set of string values.
@@ -210,6 +218,8 @@ events:
         enum_attr,
         slice_attr,
         map_attr,
+        bytes_attr,
+        double_attr,
         conditional_int_attr,
         conditional_string_attr,
         opt_in_bool_attr,
