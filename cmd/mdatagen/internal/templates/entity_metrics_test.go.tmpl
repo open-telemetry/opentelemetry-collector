@@ -20,7 +20,7 @@ func TestEntityBuilders(t *testing.T) {
 	settings := {{ .Status.Class }}test.NewNopSettings({{ .Status.Class }}test.NopType)
 	mb := NewMetricsBuilder(NewDefaultMetricsBuilderConfig(), settings, WithStartTime(start))
 
-	{{- range $ent := .Entities }}
+	{{- range $ent := .MetricEntities }}
 	{{ $entityType := $ent.Type }}
 	{{ $entityStructType := printf "%sEntity" (publicVar $entityType) }}
 
@@ -49,7 +49,7 @@ func TestEntityBuilders(t *testing.T) {
 
 		{{- if $ent.Relationships }}
 		{{- range $rel := $ent.Relationships }}
-		{{- range $other := $.Entities }}
+		{{- range $other := $.MetricEntities }}
 		{{- if eq $other.Type $rel.Target }}
 		related{{ publicVar $rel.Target }} := New{{ publicVar $rel.Target }}Entity(
 			{{- range $i, $idAttr := $other.Identity -}}

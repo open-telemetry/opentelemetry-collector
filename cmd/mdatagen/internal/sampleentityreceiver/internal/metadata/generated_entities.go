@@ -114,3 +114,45 @@ func (e *K8sPodEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.
 		}
 	}
 }
+
+// K8sNodeEntity represents a k8s.node entity.
+// Create one with NewK8sNodeEntity and pass it to ForK8sNode on the MetricsBuilder.
+type K8sNodeEntity struct {
+	k8sNodeUID  string
+	k8sNodeName string
+}
+
+// NewK8sNodeEntity creates a new K8sNodeEntity.
+// Identity attributes are required and must be provided at construction time.
+func NewK8sNodeEntity(k8sNodeUID string) *K8sNodeEntity {
+	return &K8sNodeEntity{
+		k8sNodeUID: k8sNodeUID,
+	}
+}
+
+// Description attribute setters for k8s.node.
+
+// SetK8sNodeName sets the k8s.node.name description attribute.
+func (e *K8sNodeEntity) SetK8sNodeName(val string) {
+	e.k8sNodeName = val
+}
+
+// copyToResource populates res with the entity's attributes according to cfg.
+// If all identity attributes are enabled, an entity ref is produced; otherwise
+// the enabled attributes are written directly as plain resource attributes.
+func (e *K8sNodeEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
+	if cfg.K8sNodeUID.Enabled {
+		ent := entity.ResourceEntities(res).PutEmpty("k8s.node")
+		ent.IdentifyingAttributes().PutStr("k8s.node.uid", e.k8sNodeUID)
+		if cfg.K8sNodeName.Enabled {
+			ent.DescriptiveAttributes().PutStr("k8s.node.name", e.k8sNodeName)
+		}
+	} else {
+		if cfg.K8sNodeUID.Enabled {
+			res.Attributes().PutStr("k8s.node.uid", e.k8sNodeUID)
+		}
+		if cfg.K8sNodeName.Enabled {
+			res.Attributes().PutStr("k8s.node.name", e.k8sNodeName)
+		}
+	}
+}

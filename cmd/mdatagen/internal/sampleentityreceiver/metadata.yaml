@@ -10,7 +10,7 @@ sem_conv_version: 1.40.0
 status:
   class: receiver
   stability:
-    development: [metrics]
+    development: [metrics,logs]
   codeowners:
     active: [braydonk, dmathieu, osullivandonal]
     emeritus: [dmitryax]
@@ -18,6 +18,16 @@ status:
 resource_attributes:
   k8s.namespace.name:
     description: The name of the Kubernetes Namespace
+    type: string
+    enabled: true
+
+  k8s.node.name:
+    description: The name of the Kubernetes Node
+    type: string
+    enabled: true
+
+  k8s.node.uid:
+    description: The UID of the Kubernetes Node
     type: string
     enabled: true
 
@@ -63,11 +73,32 @@ entities:
       - type: controlled_by
         target: k8s.replicaset
 
+  - type: k8s.node
+    brief: A Kubernetes Node
+    stability: development
+    identity:
+      - ref: k8s.node.uid
+    description:
+      - ref: k8s.node.name
+
 attributes:
+  condition:
+    description: The type of the node condition
+    type: string
+    enum: [Ready, MemoryPressure, DiskPressure, PIDPressure, NetworkUnavailable]
+
   phase:
     description: The phase of the pod (Pending, Running, Succeeded, Failed, Unknown)
     type: string
     enum: [Pending, Running, Succeeded, Failed, Unknown]
+
+events:
+  k8s.node.condition_changed:
+    enabled: true
+    description: Emitted when a condition of the node changes
+    attributes: [condition]
+    entity: k8s.node
+    stability: development
 
 metrics:
   k8s.pod.cpu_time:
