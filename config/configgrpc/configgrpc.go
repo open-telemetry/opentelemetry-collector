@@ -134,12 +134,16 @@ func (cc *ClientConfig) grpcDialTarget() string {
 // defaultServiceConfig returns the gRPC service config for the configured balancer.
 // loadBalancingPolicy cannot carry policy options, so the pick_first block is passed
 // through loadBalancingConfig instead.
-func (cc *ClientConfig) defaultServiceConfig(prefix string) string {
+func (cc *ClientConfig) defaultServiceConfig(rotate bool) string {
+	var prefix string
+	if rotate {
+		prefix = rotationPrefix
+	}
 	if cc.PickFirst.HasValue() && cc.usesPickFirst() {
 		return fmt.Sprintf(`{"loadBalancingConfig":[{%q:{"shuffleAddressList":%t}}]}`, prefix+pickfirst.Name, cc.PickFirst.Get().ShuffleAddressList)
 	}
 	name := cc.BalancerName
-	if name == "" && prefix != "" {
+	if rotate && name == "" {
 		name = pickfirst.Name
 	}
 	return fmt.Sprintf(`{"loadBalancingPolicy":%q}`, prefix+name)
@@ -149,6 +153,20 @@ func (cc *ClientConfig) defaultServiceConfig(prefix string) string {
 // defaults to pick_first when no load balancing policy is set.
 func (cc *ClientConfig) usesPickFirst() bool {
 	return cc.BalancerName == "" || cc.BalancerName == pickfirst.Name
+}
+
+// supportsCertificateRotation reports whether the configured load balancing
+// policy is wrapped with client certificate rotation support.
+func (cc *ClientConfig) supportsCertificateRotation() bool {
+	return cc.usesPickFirst() || cc.BalancerName == DefaultBalancerName
+}
+
+func (cc *ClientConfig) rotatesClientCertificates(tlsCfg *tls.Config) bool {
+	return tlsCfg != nil &&
+		cc.TLS.ReloadInterval > 0 &&
+		(cc.TLS.CertFile != "" || cc.TLS.KeyFile != "") &&
+		tlsCfg.GetClientCertificate != nil &&
+		cc.supportsCertificateRotation()
 }
 
 func (cc *ClientConfig) isSchemeHTTP() bool {
@@ -252,11 +270,14 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	} else if cc.isSchemeHTTPS() {
 		cred = credentials.NewTLS(&tls.Config{})
 	}
-	var prefix string
-	if tlsCfg != nil && cc.TLS.ReloadInterval > 0 && (cc.TLS.CertFile != "" || cc.TLS.KeyFile != "") &&
-		tlsCfg.GetClientCertificate != nil && (cc.usesPickFirst() || cc.BalancerName == DefaultBalancerName) {
-		cred = &rotationCredentials{cred, cc.TLS.ReloadInterval, tlsCfg.GetClientCertificate}
-		prefix = rotationPrefix
+	rotate := cc.rotatesClientCertificates(tlsCfg)
+	if rotate {
+		cred = &rotationCredentials{
+			TransportCredentials: cred,
+			interval:             cc.TLS.ReloadInterval,
+			load:                 tlsCfg.GetClientCertificate,
+			logger:               settings.Logger,
+		}
 	}
 	opts = append(opts, grpc.WithTransportCredentials(cred))
 
@@ -295,8 +316,8 @@ func (cc *ClientConfig) getGrpcDialOptions(
 		opts = append(opts, grpc.WithPerRPCCredentials(perRPCCredentials))
 	}
 
-	if prefix != "" || cc.BalancerName != "" || cc.PickFirst.HasValue() {
-		opts = append(opts, grpc.WithDefaultServiceConfig(cc.defaultServiceConfig(prefix)))
+	if rotate || cc.BalancerName != "" || cc.PickFirst.HasValue() {
+		opts = append(opts, grpc.WithDefaultServiceConfig(cc.defaultServiceConfig(rotate)))
 	}
 
 	if cc.Authority != "" {

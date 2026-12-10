@@ -5,6 +5,8 @@ package configgrpc
 
 import (
 	"context"
+	"crypto/tls"
+	"encoding/json"
 	"errors"
 	"io"
 	"net"
@@ -20,8 +22,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/balancer"
 	"google.golang.org/grpc/balancer/pickfirst"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
@@ -305,35 +309,98 @@ func TestDefaultServiceConfig(t *testing.T) {
 		name         string
 		balancerName string
 		pickFirst    configoptional.Optional[PickFirstConfig]
+		rotate       bool
+		validateCfg  bool
 		expected     string
 	}{
 		{
 			name:         "round_robin",
-			balancerName: "round_robin",
+			balancerName: DefaultBalancerName,
+			validateCfg:  true,
 			expected:     `{"loadBalancingPolicy":"round_robin"}`,
 		},
 		{
 			name:         "pick_first without the pick_first block keeps address order",
 			balancerName: pickfirst.Name,
+			validateCfg:  true,
 			expected:     `{"loadBalancingPolicy":"pick_first"}`,
 		},
 		{
 			name:         "pick_first shuffles addresses",
 			balancerName: pickfirst.Name,
 			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			validateCfg:  true,
 			expected:     `{"loadBalancingConfig":[{"pick_first":{"shuffleAddressList":true}}]}`,
 		},
 		{
 			name:         "pick_first with shuffle_address_list false",
 			balancerName: pickfirst.Name,
 			pickFirst:    configoptional.Some(PickFirstConfig{}),
+			validateCfg:  true,
 			expected:     `{"loadBalancingConfig":[{"pick_first":{"shuffleAddressList":false}}]}`,
 		},
 		{
 			name:         "empty balancer_name uses pick_first",
 			balancerName: "",
 			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			validateCfg:  true,
 			expected:     `{"loadBalancingConfig":[{"pick_first":{"shuffleAddressList":true}}]}`,
+		},
+		{
+			name:         "empty balancer_name without pick_first and rotation disabled",
+			balancerName: "",
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":""}`,
+		},
+		{
+			name:         "custom balancer with rotation disabled",
+			balancerName: "custom_policy",
+			expected:     `{"loadBalancingPolicy":"custom_policy"}`,
+		},
+		{
+			name:         "rotation enabled for round_robin",
+			balancerName: DefaultBalancerName,
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":"otel_certificate_round_robin"}`,
+		},
+		{
+			name:         "rotation enabled for pick_first",
+			balancerName: pickfirst.Name,
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":"otel_certificate_pick_first"}`,
+		},
+		{
+			name:         "rotation enabled for empty balancer_name resolves to pick_first",
+			balancerName: "",
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":"otel_certificate_pick_first"}`,
+		},
+		{
+			name:         "rotation enabled for pick_first with shuffle_address_list true",
+			balancerName: pickfirst.Name,
+			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingConfig":[{"otel_certificate_pick_first":{"shuffleAddressList":true}}]}`,
+		},
+		{
+			name:         "rotation enabled for pick_first with shuffle_address_list false",
+			balancerName: pickfirst.Name,
+			pickFirst:    configoptional.Some(PickFirstConfig{}),
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingConfig":[{"otel_certificate_pick_first":{"shuffleAddressList":false}}]}`,
+		},
+		{
+			name:         "rotation enabled for empty balancer_name with pick_first block",
+			balancerName: "",
+			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingConfig":[{"otel_certificate_pick_first":{"shuffleAddressList":true}}]}`,
 		},
 	}
 	for _, tt := range tests {
@@ -342,15 +409,221 @@ func TestDefaultServiceConfig(t *testing.T) {
 			cfg.Endpoint = "localhost:4317"
 			cfg.BalancerName = tt.balancerName
 			cfg.PickFirst = tt.pickFirst
+
+			got := cfg.defaultServiceConfig(tt.rotate)
+			assert.True(t, json.Valid([]byte(got)))
+			assert.Equal(t, tt.expected, got)
+
+			if !tt.validateCfg {
+				return
+			}
 			require.NoError(t, cfg.Validate())
-			assert.Equal(t, tt.expected, cfg.defaultServiceConfig(""))
 
 			// grpc.NewClient rejects a service config that the balancer cannot parse.
-			conn, err := cfg.ToClientConn(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+			if tt.rotate {
+				conn, err := grpc.NewClient(
+					cfg.grpcDialTarget(),
+					grpc.WithTransportCredentials(insecure.NewCredentials()),
+					grpc.WithDefaultServiceConfig(got),
+				)
+				require.NoError(t, err)
+				require.NoError(t, conn.Close())
+				return
+			}
+			conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings())
 			require.NoError(t, err)
 			require.NoError(t, conn.Close())
 		})
 	}
+}
+
+type inspectCredsBalancerBuilder struct {
+	name    string
+	onBuild func(balancer.BuildOptions)
+}
+
+func (b *inspectCredsBalancerBuilder) Name() string { return b.name }
+
+func (b *inspectCredsBalancerBuilder) Build(cc balancer.ClientConn, opts balancer.BuildOptions) balancer.Balancer {
+	if b.onBuild != nil {
+		b.onBuild(opts)
+	}
+	return balancer.Get(pickfirst.Name).Build(cc, opts)
+}
+
+var (
+	registerCustomBalancersOnce sync.Once
+	customBalancerBuilds        atomic.Int32
+	customBalancerSawRotation   atomic.Bool
+)
+
+func ensureCustomNoRotationBalancer() {
+	registerCustomBalancersOnce.Do(func() {
+		balancer.Register(&inspectCredsBalancerBuilder{
+			name: "custom_no_rotation_balancer",
+			onBuild: func(opts balancer.BuildOptions) {
+				customBalancerBuilds.Add(1)
+				if _, ok := opts.DialCreds.(*rotationCredentials); ok {
+					customBalancerSawRotation.Store(true)
+				}
+			},
+		})
+	})
+}
+
+func TestClientCertificateRotationEligibility(t *testing.T) {
+	dummyLoader := func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+		return &tls.Certificate{}, nil
+	}
+	tlsWithCert := &tls.Config{GetClientCertificate: dummyLoader}
+	tlsWithoutCert := &tls.Config{}
+
+	t.Run("supportsCertificateRotation", func(t *testing.T) {
+		for _, tc := range []struct {
+			balancerName string
+			supported    bool
+		}{
+			{balancerName: "", supported: true},
+			{balancerName: pickfirst.Name, supported: true},
+			{balancerName: DefaultBalancerName, supported: true},
+			{balancerName: "custom_no_rotation_balancer", supported: false},
+		} {
+			cfg := NewDefaultClientConfig()
+			cfg.BalancerName = tc.balancerName
+			assert.Equal(t, tc.supported, cfg.supportsCertificateRotation(), tc.balancerName)
+		}
+	})
+
+	t.Run("rotatesClientCertificates", func(t *testing.T) {
+		for _, tc := range []struct {
+			name     string
+			mutate   func(*ClientConfig)
+			tlsCfg   *tls.Config
+			expected bool
+		}{
+			{
+				name:     "tls disabled",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.Insecure = true },
+				tlsCfg:   nil,
+				expected: false,
+			},
+			{
+				name:     "zero reload interval",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.ReloadInterval = 0 },
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+			{
+				name:     "negative reload interval",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.ReloadInterval = -time.Second },
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+			{
+				name: "no client certificate files",
+				mutate: func(cfg *ClientConfig) {
+					cfg.TLS.CertFile = ""
+					cfg.TLS.KeyFile = ""
+					cfg.TLS.CertPem = "pem"
+					cfg.TLS.KeyPem = "key"
+				},
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+			{
+				name:     "nil GetClientCertificate",
+				mutate:   func(*ClientConfig) {},
+				tlsCfg:   tlsWithoutCert,
+				expected: false,
+			},
+			{
+				name:     "key file only with empty balancer name",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.CertFile = ""; cfg.BalancerName = "" },
+				tlsCfg:   tlsWithCert,
+				expected: true,
+			},
+			{
+				name:     "pick_first eligible",
+				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = pickfirst.Name },
+				tlsCfg:   tlsWithCert,
+				expected: true,
+			},
+			{
+				name:     "default balancer eligible",
+				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = DefaultBalancerName },
+				tlsCfg:   tlsWithCert,
+				expected: true,
+			},
+			{
+				name:     "unsupported balancer ineligible",
+				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = "custom_no_rotation_balancer" },
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				cfg := NewDefaultClientConfig()
+				cfg.TLS.CertFile = "testdata/client.crt"
+				cfg.TLS.KeyFile = "testdata/client.key"
+				cfg.TLS.ReloadInterval = time.Minute
+				tc.mutate(&cfg)
+				assert.Equal(t, tc.expected, cfg.rotatesClientCertificates(tc.tlsCfg))
+			})
+		}
+	})
+
+	t.Run("unsupported balancer does not receive rotation credentials", func(t *testing.T) {
+		ensureCustomNoRotationBalancer()
+		customBalancerBuilds.Store(0)
+		customBalancerSawRotation.Store(false)
+
+		cfg := NewDefaultClientConfig()
+		cfg.Endpoint = "dns:///127.0.0.1:4317"
+		cfg.BalancerName = "custom_no_rotation_balancer"
+		cfg.TLS.CertFile = "testdata/client.crt"
+		cfg.TLS.KeyFile = "testdata/client.key"
+		cfg.TLS.ReloadInterval = time.Minute
+		require.NoError(t, cfg.Validate())
+
+		builder := manual.NewBuilderWithScheme("dns")
+		builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "127.0.0.1:4317"}}})
+		conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
+			WithGrpcDialOption(grpc.WithResolvers(builder)))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, conn.Close()) })
+
+		require.Eventually(t, func() bool {
+			return customBalancerBuilds.Load() > 0
+		}, 5*time.Second, 10*time.Millisecond)
+		assert.False(t, customBalancerSawRotation.Load())
+	})
+
+	t.Run("caller service config overrides rotation policy", func(t *testing.T) {
+		ensureCustomNoRotationBalancer()
+		customBalancerBuilds.Store(0)
+		customBalancerSawRotation.Store(false)
+
+		cfg := NewDefaultClientConfig()
+		cfg.Endpoint = "dns:///127.0.0.1:4317"
+		cfg.BalancerName = DefaultBalancerName
+		cfg.TLS.CertFile = "testdata/client.crt"
+		cfg.TLS.KeyFile = "testdata/client.key"
+		cfg.TLS.ReloadInterval = time.Minute
+		require.NoError(t, cfg.Validate())
+
+		builder := manual.NewBuilderWithScheme("dns")
+		builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "127.0.0.1:4317"}}})
+		conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
+			WithGrpcDialOption(grpc.WithResolvers(builder)),
+			WithGrpcDialOption(grpc.WithDefaultServiceConfig(`{"loadBalancingPolicy":"custom_no_rotation_balancer"}`)))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, conn.Close()) })
+
+		require.Eventually(t, func() bool {
+			return customBalancerBuilds.Load() > 0
+		}, 5*time.Second, 10*time.Millisecond)
+		assert.True(t, customBalancerSawRotation.Load())
+	})
 }
 
 func TestUnmarshalPickFirst(t *testing.T) {
