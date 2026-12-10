@@ -16,7 +16,9 @@ require (
 	go.opentelemetry.io/collector/otelcol v0.166.0
 	go.opentelemetry.io/collector/pipeline v1.72.0
 	go.opentelemetry.io/collector/processor/processortest v0.166.0
+	go.opentelemetry.io/collector/receiver v1.72.0
 	go.opentelemetry.io/collector/receiver/receivertest v0.166.0
+	go.opentelemetry.io/collector/receiver/xreceiver v0.166.0
 	go.opentelemetry.io/collector/service v0.166.0
 	go.uber.org/goleak v1.3.0
 )
@@ -85,8 +87,6 @@ require (
 	go.opentelemetry.io/collector/pipeline/xpipeline v0.166.0 // indirect
 	go.opentelemetry.io/collector/processor v1.72.0 // indirect
 	go.opentelemetry.io/collector/processor/xprocessor v0.166.0 // indirect
-	go.opentelemetry.io/collector/receiver v1.72.0 // indirect
-	go.opentelemetry.io/collector/receiver/xreceiver v0.166.0 // indirect
 	go.opentelemetry.io/collector/service/hostcapabilities v0.166.0 // indirect
 	go.opentelemetry.io/contrib/otelconf v0.27.0 // indirect
 	go.opentelemetry.io/otel v1.47.0 // indirect

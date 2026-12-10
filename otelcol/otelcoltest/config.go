@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/collector/confmap/provider/httpprovider"
 	"go.opentelemetry.io/collector/confmap/provider/yamlprovider"
 	"go.opentelemetry.io/collector/otelcol"
+	"go.opentelemetry.io/collector/otelcol/internal/receiverextensions"
 )
 
 // LoadConfig loads a config.Config from file, and does NOT validate the configuration.
@@ -41,10 +42,16 @@ func LoadConfig(fileName string, factories otelcol.Factories) (*otelcol.Config, 
 }
 
 // LoadConfigAndValidate loads a config from the file, and validates the configuration.
+//
+// Validation includes the extension-reference validators registered with
+// xreceiver.WithValidateWithExtensions for receivers used in pipelines.
 func LoadConfigAndValidate(fileName string, factories otelcol.Factories) (*otelcol.Config, error) {
 	cfg, err := LoadConfig(fileName, factories)
 	if err != nil {
 		return nil, err
 	}
-	return cfg, confmap.Validate(cfg)
+	if err := confmap.Validate(cfg); err != nil {
+		return cfg, err
+	}
+	return cfg, receiverextensions.Validate(cfg.Receivers, cfg.Extensions, cfg.Service.Extensions, cfg.Service.Pipelines, factories.Receivers)
 }
