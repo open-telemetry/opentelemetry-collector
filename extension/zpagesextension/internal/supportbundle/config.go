@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"go.yaml.in/yaml/v4"
-
 	"go.opentelemetry.io/collector/confmap"
 )
 
@@ -35,9 +33,5 @@ func (g *ConfigGatherer) Gather(context.Context) ([]File, error) {
 	if conf == nil {
 		return nil, fmt.Errorf("the host sent no config: %w", ErrUnavailable)
 	}
-	content, err := yaml.Marshal(conf.ToStringMap())
-	if err != nil {
-		return nil, fmt.Errorf("marshal config: %w", err)
-	}
-	return []File{{Path: "config/unexpanded.yaml", Content: content}}, nil
+	return yamlFile("config/unexpanded.yaml", conf.ToStringMap())
 }
