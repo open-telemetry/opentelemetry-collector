@@ -13,11 +13,11 @@ import (
 )
 
 var (
-	Type           = component.MustNewType("{{ .Type }}")
+	Type           = component.MustNewType({{ quote .Type }})
 {{-	if .DeprecatedType }}
-	DeprecatedType = component.MustNewType("{{ .DeprecatedType }}")
+	DeprecatedType = component.MustNewType({{ quote .DeprecatedType }})
 {{- end }}
-	ScopeName      = "{{ .ScopeName }}"
+	ScopeName      = {{ quote .ScopeName }}
 )
 
 const (
