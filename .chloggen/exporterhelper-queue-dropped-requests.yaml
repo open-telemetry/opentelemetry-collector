@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/exporterhelper
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Add `otelcol_exporter_queue_dropped_requests` metric and log a warning when the persistent queue drops a request it cannot read from storage or decode during dispatch.
+note: Record persistent-queue dispatch drops in exporterhelper and queuebatchprocessor metrics, with a warning when a request cannot be read or decoded.
 
 # One or more tracking issues or pull requests related to the change
 issues: [16258]
@@ -17,6 +17,7 @@ issues: [16258]
 # Use pipe (|) for multiline entries.
 subtext: |
   Previously these requests were deleted with only a debug log and were not reflected in any exporter metric.
+  Adds `otelcol_exporter_queue_dropped_requests` and `otelcol_processor_queuebatch_queue_dropped_requests`.
   The counter counts requests, not spans, log records or metric points, because the item count of an unreadable request is unknown.
 
 # Optional: The change log or logs in which this entry should be included.

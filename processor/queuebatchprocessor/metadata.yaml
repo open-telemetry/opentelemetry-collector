@@ -86,6 +86,14 @@ telemetry:
       gauge:
         value_type: int
         async: true
+    processor_queuebatch_queue_dropped_requests:
+      enabled: true
+      stability: development
+      description: Number of requests dropped by the persistent queue because they could not be read from storage or decoded during dispatch.
+      unit: "{request}"
+      sum:
+        value_type: int
+        monotonic: true
     processor_queuebatch_queue_size:
       enabled: true
       stability: development
