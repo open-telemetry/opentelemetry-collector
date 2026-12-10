@@ -35,7 +35,7 @@ var profilesRequestJSON = []byte(`
 								"sampleType": {},
 								"samples": [
 									{
-										"stackIndex": 42
+										"stackIndex": 1
 									}
 								],
 								"periodType": {}
@@ -45,7 +45,15 @@ var profilesRequestJSON = []byte(`
 				]
 			}
 		],
-		"dictionary": {"stringTable": [""]}
+		"dictionary": {
+			"mappingTable": [{}],
+			"locationTable": [{}],
+			"functionTable": [{}],
+			"linkTable": [{}],
+			"stringTable": [""],
+			"attributeTable": [{"value": {}}],
+			"stackTable": [{}, {}]
+		}
 	}`)
 
 func TestRequestToPData(t *testing.T) {
@@ -58,7 +66,7 @@ func TestRequestToPData(t *testing.T) {
 func TestRequestJSON(t *testing.T) {
 	tr := NewExportRequest()
 	require.NoError(t, tr.UnmarshalJSON(profilesRequestJSON))
-	assert.Equal(t, int32(42), tr.Profiles().ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).StackIndex())
+	assert.Equal(t, int32(1), tr.Profiles().ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).StackIndex())
 
 	got, err := tr.MarshalJSON()
 	require.NoError(t, err)

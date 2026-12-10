@@ -21,7 +21,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"go.uber.org/multierr"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
@@ -181,7 +181,7 @@ func run(ymlPath string) error {
 			err = inlineReplaceWithFns(
 				filepath.Join(tmplDir, "readme.md.tmpl"),
 				filepath.Join(ymlDir, "README.md"),
-				md, statusStart, statusEnd, md.GeneratedPackageName, importRootPath, nil,
+				md, statusStart, statusEnd, md.GeneratedPackageName, importRootPath, nil, true,
 			)
 			if err != nil {
 				return err
@@ -274,7 +274,8 @@ func run(ymlPath string) error {
 		}
 	}
 
-	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity metrics if entities are defined
+	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity code if entities are defined and used by metrics
+		toGenerate[filepath.Join(tmplDir, "entities.go.tmpl")] = filepath.Join(codeDir, "generated_entities.go")
 		toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
 		toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
 	}
@@ -489,8 +490,8 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"userLinks": func(elems []string) []string {
 			result := make([]string, len(elems))
 			for i, elem := range elems {
-				if elem == "open-telemetry/collector-approvers" {
-					result[i] = "[@open-telemetry/collector-approvers](https://github.com/orgs/open-telemetry/teams/collector-approvers)"
+				if org, team, ok := strings.Cut(elem, "/"); ok {
+					result[i] = fmt.Sprintf("[@%s](https://github.com/orgs/%s/teams/%s)", elem, org, team)
 				} else {
 					result[i] = fmt.Sprintf("[@%s](https://www.github.com/%s)", elem, elem)
 				}
@@ -589,7 +590,7 @@ func generateFile(tmplFile, outputFile string, md Metadata, goPackage, importRoo
 	return generateFileWithFns(tmplFile, outputFile, md, goPackage, importRootPath, getTemplateFuncMap(md, importRootPath))
 }
 
-func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, goPackage, importRootPath string, fns template.FuncMap) error {
+func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, goPackage, importRootPath string, fns template.FuncMap, required bool) error {
 	if fns == nil {
 		fns = getTemplateFuncMap(md, importRootPath)
 	}
@@ -601,7 +602,21 @@ func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, 
 
 	re := regexp.MustCompile(fmt.Sprintf("%s[\\s\\S]*%s", start, end))
 	if !re.Match(readmeContents) {
-		return nil
+		if !required {
+			return nil
+		}
+		hasStart := bytes.Contains(readmeContents, []byte(start))
+		hasEnd := bytes.Contains(readmeContents, []byte(end))
+		switch {
+		case !hasStart && !hasEnd:
+			return fmt.Errorf("cannot update %s: README has no %q / %q pair; add both markers with the start marker first", outputFile, start, end)
+		case !hasStart:
+			return fmt.Errorf("cannot update %s: README is missing the start marker %q", outputFile, start)
+		case !hasEnd:
+			return fmt.Errorf("cannot update %s: README is missing the end marker %q", outputFile, end)
+		default:
+			return fmt.Errorf("cannot update %s: %q must appear before %q", outputFile, start, end)
+		}
 	}
 
 	if md.GithubProject == "" {
@@ -837,7 +852,7 @@ func injectConfigDocsToReadme(md Metadata, mdDir, importRootPath string) error {
 			filepath.Join("templates", "config_doc.md.tmpl"),
 			readmePath,
 			md, configDocStart, configDocEnd,
-			md.GeneratedPackageName, rootPkg, fns,
+			md.GeneratedPackageName, rootPkg, fns, false,
 		); err != nil {
 			return fmt.Errorf("failed to inject config doc into README: %w", err)
 		}
