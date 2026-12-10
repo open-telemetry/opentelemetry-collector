@@ -197,6 +197,36 @@ func TestLogsControllerNonPositiveIntervalUsesControllerInterval(t *testing.T) {
 	}
 }
 
+// Setting no interval and setting the controller's interval outright mean the
+// same thing, so the two scrapers must share a ticker and arrive in one batch.
+// Grouping on the configured value rather than the resolved one used to put them
+// in separate groups, which split a single batch in two.
+func TestLogsControllerGroupsExplicitIntervalWithControllerInterval(t *testing.T) {
+	unset := &countingLogsScraper{name: "unset"}
+	explicit := &countingLogsScraper{name: "explicit"}
+
+	cfg := NewDefaultControllerConfig()
+	cfg.CollectionInterval = 10 * time.Millisecond
+	cfg.InitialDelay = 0
+
+	rec := &batchRecorder{}
+	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), rec,
+		newCountingScraperOption(t, unset, 0),
+		newCountingScraperOption(t, explicit, 10*time.Millisecond),
+	)
+	require.NoError(t, err)
+	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
+	t.Cleanup(func() { require.NoError(t, r.Shutdown(context.Background())) })
+
+	require.Eventually(t, func() bool { return unset.count() >= 3 && explicit.count() >= 3 },
+		10*time.Second, 5*time.Millisecond)
+
+	for i, batch := range rec.snapshot() {
+		assert.ElementsMatch(t, []string{"unset", "explicit"}, batch,
+			"batch %d: scrapers resolving to the same interval must share a ticker", i)
+	}
+}
+
 // TestLogsControllerWithNoScrapersStillTicks pins the behaviour of a controller
 // that was given no scrapers at all, which a receiver produces when none of its
 // collections are enabled. Grouping must not turn that into a controller with no

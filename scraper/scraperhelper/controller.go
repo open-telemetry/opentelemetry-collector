@@ -120,9 +120,7 @@ func NewLogsController(cfg *ControllerConfig,
 		if err != nil {
 			return nil, err
 		}
-		// A non-positive interval means the controller's, so negatives and zero
-		// collapse into one group rather than several equivalent ones.
-		interval := max(fwc.interval, 0)
+		interval := resolveScrapeInterval(fwc.interval, cfg.CollectionInterval)
 		byInterval[interval] = append(byInterval[interval], s)
 	}
 	return controller.NewGroupedController[scraper.Logs](
@@ -150,9 +148,7 @@ func NewMetricsController(cfg *ControllerConfig,
 		if err != nil {
 			return nil, err
 		}
-		// A non-positive interval means the controller's, so negatives and zero
-		// collapse into one group rather than several equivalent ones.
-		interval := max(fwc.interval, 0)
+		interval := resolveScrapeInterval(fwc.interval, cfg.CollectionInterval)
 		byInterval[interval] = append(byInterval[interval], s)
 	}
 	return controller.NewGroupedController[scraper.Metrics](
@@ -210,6 +206,17 @@ func getOptions(options []ControllerOption) controllerOptions {
 		op.apply(&co)
 	}
 	return co
+}
+
+// resolveScrapeInterval returns the interval a scraper is scraped on: its own
+// when it has one, and the controller's otherwise. Resolving before grouping is
+// what lets a scraper that sets no interval of its own share a ticker, and so a
+// batch, with one that sets the controller's interval outright.
+func resolveScrapeInterval(interval, controllerInterval time.Duration) time.Duration {
+	if interval <= 0 {
+		return controllerInterval
+	}
+	return interval
 }
 
 // intervalGroups turns scrapers keyed by collection interval into controller
