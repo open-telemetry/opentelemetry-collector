@@ -210,6 +210,29 @@ func TestMemoryQueueWaitForResultCancelBeforeAccepted(t *testing.T) {
 	wg.Wait()
 }
 
+// Canceling the caller while the element is still queued removes it from the queue right away, so
+// the queue does not keep alive requests that its capacity no longer accounts for.
+func TestMemoryQueueWaitForResultCancelRemovesQueued(t *testing.T) {
+	set := newSettings(request.SizerTypeItems, 100)
+	set.WaitForResult = true
+	q := newMemoryQueue[intRequest](set)
+	require.NoError(t, q.Start(context.Background(), componenttest.NewNopHost()))
+	mq := q.(*memoryQueue[intRequest])
+
+	// No consumer, so every element stays queued until its caller gives up.
+	for i := 1; i <= 3; i++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+		require.ErrorIs(t, q.Offer(ctx, intRequest(i)), context.DeadlineExceeded)
+		cancel()
+		assert.EqualValues(t, 0, q.Size())
+		mq.mu.Lock()
+		assert.False(t, mq.items.hasElements())
+		mq.mu.Unlock()
+	}
+	require.NoError(t, q.Shutdown(context.Background()))
+	assert.False(t, consume(q, func(context.Context, intRequest) error { return nil }))
+}
+
 func TestMemoryQueueWaitForResultSizeAndCapacity(t *testing.T) {
 	wg := sync.WaitGroup{}
 	stop := make(chan struct{})
@@ -317,5 +340,32 @@ func TestLinkedQueueQueued(t *testing.T) {
 		}
 		n := build(l, 1)[0]
 		assert.True(t, n.queued)
+	})
+
+	t.Run("remove from any position", func(t *testing.T) {
+		for _, idx := range []int{0, 1, 2} {
+			l := &linkedQueue[intRequest]{}
+			nodes := build(l, 3)
+			l.remove(nodes[idx])
+			assert.False(t, nodes[idx].queued)
+			var got []intRequest
+			for l.hasElements() {
+				got = append(got, l.pop().data)
+			}
+			want := []intRequest{1, 2, 3}
+			assert.Equal(t, append(want[:idx:idx], want[idx+1:]...), got)
+			// Head and tail must stay consistent after removing.
+			n := build(l, 1)[0]
+			assert.Same(t, n, l.pop())
+		}
+	})
+
+	t.Run("remove the sole element", func(t *testing.T) {
+		l := &linkedQueue[intRequest]{}
+		n := build(l, 1)[0]
+		l.remove(n)
+		assert.False(t, n.queued)
+		assert.False(t, l.hasElements())
+		assert.Nil(t, l.tail)
 	})
 }
