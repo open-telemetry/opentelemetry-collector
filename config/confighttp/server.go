@@ -7,12 +7,10 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -30,7 +28,6 @@ import (
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/config/configoptional"
-	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionmiddleware"
 )
@@ -111,33 +108,9 @@ func (sc *ServerConfig) ToListenerWithOptions(ctx context.Context, opts ...ToLis
 	return listener, nil
 }
 
-func (sc *ServerConfig) validateMiddlewareProtocols(i int, id component.ID, protocols http.Protocols) error {
-	if sc.TLS.HasValue() && protocols.UnencryptedHTTP2() {
-		return confmap.WithKeyPath(fmt.Errorf("middleware %q requests unencrypted HTTP/2, but this listener requires TLS", id), "middlewares", strconv.Itoa(i), "id")
-	}
-	return nil
-}
-
 func (sc *ServerConfig) Validate() error {
 	if sc.ListenerMiddleware.HasValue() && !configmiddleware.IsCustomTCPRoutingEnabled() {
 		return errors.New("use of the listener_middleware feature requires to enable the feature gate 'pkg.configmiddleware.CustomTCPRouting'")
-	}
-	return nil
-}
-
-// ValidateWithExtensions checks the protocol requirements declared by this
-// server's middleware configurations without constructing the extensions.
-func (sc *ServerConfig) ValidateWithExtensions(resolve component.ExtensionConfigResolver) error {
-	for i, m := range sc.Middlewares {
-		cfg, found := resolve(m.ID)
-		if !found {
-			return confmap.WithKeyPath(fmt.Errorf("references middleware %q which is not configured or not enabled in service::extensions", m.ID), "middlewares", strconv.Itoa(i), "id")
-		}
-		if decl, ok := cfg.(extensionmiddleware.HTTPServerProtocolConfig); ok {
-			if err := sc.validateMiddlewareProtocols(i, m.ID, decl.RequiredHTTPServerProtocols()); err != nil {
-				return err
-			}
-		}
 	}
 	return nil
 }
@@ -223,11 +196,15 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 		if err != nil {
 			return nil, err
 		}
-		requested, err := m.GetHTTPServerProtocols(ctx, extensions)
+		ext, ok := extensions[m.ID].(extensionmiddleware.HTTPServerProtocols)
+		if !ok {
+			continue
+		}
+		requested, err := ext.GetHTTPServerProtocols(ctx)
 		if err != nil {
 			return nil, err
 		}
-		if err := sc.validateMiddlewareProtocols(i, m.ID, requested); err != nil {
+		if err := internal.ValidateMiddlewareProtocols(i, m.ID, sc.TLS.HasValue(), requested); err != nil {
 			return nil, err
 		}
 		protocols = addProtocols(protocols, requested)
