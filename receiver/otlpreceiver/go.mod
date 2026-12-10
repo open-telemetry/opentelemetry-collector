@@ -70,6 +70,7 @@ require (
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/collector/client v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configcompression v1.72.0 // indirect
+	go.opentelemetry.io/collector/config/confighttp/xconfighttp v0.166.0
 	go.opentelemetry.io/collector/config/configmiddleware v1.72.0 // indirect
 	go.opentelemetry.io/collector/config/configopaque v1.72.0 // indirect
 	go.opentelemetry.io/collector/extension/extensionauth v1.72.0 // indirect
@@ -174,3 +175,5 @@ replace go.opentelemetry.io/collector/internal/componentalias => ../../internal/
 replace go.opentelemetry.io/collector/internal/statusutil => ../../internal/statusutil
 
 replace go.opentelemetry.io/collector/receiver/receiverhelper/xreceiverhelper => ../receiverhelper/xreceiverhelper
+
+replace go.opentelemetry.io/collector/config/confighttp/xconfighttp => ../../config/confighttp/xconfighttp

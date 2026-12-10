@@ -196,7 +196,7 @@ The Collector rejects the combination:
 The error names the middleware entry:
 
 ```text
-receivers::otlp/edge::protocols::http::middlewares::0::id: middleware "h2c" requests unencrypted HTTP/2, but this listener requires TLS
+receivers::otlp/edge: protocols::http::middlewares::0::id: middleware "h2c" requests unencrypted HTTP/2, but this listener requires TLS
 ```
 
 mTLS ends at the proxy. The Collector receives no client certificate, so
