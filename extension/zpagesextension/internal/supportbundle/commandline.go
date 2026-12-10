@@ -5,11 +5,8 @@ package supportbundle // import "go.opentelemetry.io/collector/extension/zpagese
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
-
-	"go.yaml.in/yaml/v4"
 )
 
 // CommandLineName is the name of the command_line gatherer.
@@ -40,11 +37,7 @@ func (g CommandLineGatherer) Gather(context.Context) ([]File, error) {
 	if g.Redact {
 		args = redactArgs(args)
 	}
-	content, err := yaml.Marshal(commandLineFile{Args: args})
-	if err != nil {
-		return nil, fmt.Errorf("marshal command line: %w", err)
-	}
-	return []File{{Path: "command_line.yaml", Content: content}}, nil
+	return yamlFile("command_line.yaml", commandLineFile{Args: args})
 }
 
 // redactArgs replaces the values of the flags in redactedFlags. The collector
