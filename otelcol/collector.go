@@ -323,7 +323,7 @@ func (col *Collector) reloadConfiguration(ctx context.Context) error {
 
 // partialReloadEnabled reports whether any partial reload phase is enabled.
 func partialReloadEnabled() bool {
-	return service.ReceiverPartialReloadEnabled() || service.ProcessorPartialReloadEnabled()
+	return service.ReceiverPartialReloadEnabled() || service.ProcessorPartialReloadEnabled() || service.ExporterPartialReloadEnabled()
 }
 
 // tryPartialReload reloads only what changed when the change is limited to
@@ -350,8 +350,12 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 	}
 	oldFingerprint := *col.currentFingerprint
 
-	if !partialReloadSupported(oldFingerprint, newFingerprint, isConnectorID(newCfg.Connectors),
-		service.ReceiverPartialReloadEnabled(), service.ProcessorPartialReloadEnabled()) {
+	scope := partialReloadScope{
+		receivers:  service.ReceiverPartialReloadEnabled(),
+		processors: service.ProcessorPartialReloadEnabled(),
+		exporters:  service.ExporterPartialReloadEnabled(),
+	}
+	if !partialReloadSupported(oldFingerprint, newFingerprint, isConnectorID(newCfg.Connectors), scope) {
 		return false, nil
 	}
 
@@ -363,6 +367,9 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 		changedProcessors(oldFingerprint, newFingerprint),
 		newCfg.Processors,
 		factories.Processors,
+		changedExporters(oldFingerprint, newFingerprint),
+		newCfg.Exporters,
+		factories.Exporters,
 		newCfg.Service.Pipelines,
 	)
 	if err != nil {

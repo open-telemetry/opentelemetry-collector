@@ -108,6 +108,24 @@ Exporters, connectors, and pipelines that are not affected are not restarted. Th
 
 A receiver with the same component ID in a pipeline of another signal, or in a pipeline that is not affected, is restarted too, since a receiver such as `otlp` may share one instance across signals; that pipeline's processors and exporters keep running. If a pipeline with processor changes is fed by a connector, the connector holds a reference to the pipeline's capabilities node, so `Graph.Update` makes no change and reports that a full reload is required. As with receivers, if a partial reload fails part way, the service falls back to a full reload.
 
+#### Partial Exporter Reload (Beta)
+
+When the `service.partialReload` and `service.partialReloadExporters` (Beta, on by default) feature gates are enabled (in practice, once `service.partialReload` is enabled), exporters are also eligible for partial reload. `partialReloadSupported` allows exporter differences (exporter configs and the exporters listed in pipelines) only when the exporter gate is enabled. Exporters are handled in the same `Graph.Update` pass as receivers and processors, so each component is restarted at most once. A change to the connectors used as exporters is not supported and performs a full reload.
+
+The restart set adds:
+
+- Exporters that were added or removed, whose config changed, or whose pipeline membership changed, and the nodes of other signals that share their component ID.
+- Every pipeline that uses one of those exporters, or whose exporter list changed. These pipelines are rebuilt from the exporters up to the receivers: the fan-out node, all of the pipeline's processors, and its receivers. The fan-out node holds the consumers of the exporters and the processors hold the consumer of the fan-out node, so unlike a processor change no trailing processor is kept.
+
+Exporters that stay in an affected pipeline unchanged keep running. Because processors are replaced, the processors with the same ID in other pipelines are replaced too, as described above. The pass runs in this order:
+
+1. **Shutdown** the receivers, then the processors, then the exporters being removed or rebuilt, so the processors drain into the old exporters before they stop
+2. **Update the graph** by removing the old nodes, replacing the processor nodes, and creating the new exporter nodes connected to the fan-out nodes
+3. **Build** the new exporters, then the fan-out nodes, the processors from last to first, the capabilities consumers, and the receivers
+4. **Start** the new exporters, then the processors from last to first, then the receivers
+
+A full reload is performed if an affected pipeline is fed by a connector, or if an exporter would be replaced after any component was handed the exporters by the deprecated `GetExporters` host capability. Such a component, for example the Kubernetes cluster receiver with its metadata exporters, keeps using the instances it got, and the graph cannot tell which component that is. As with the other components, if a partial reload fails part way, the service falls back to a full reload.
+
 ### Where to start to read the code
 Here is a brief list of useful and/or important files and interfaces that you may find valuable to glance through.
 Most of these have package-level documentation and function/struct-level comments that help explain the Collector!
