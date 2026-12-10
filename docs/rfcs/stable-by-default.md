@@ -157,7 +157,11 @@ via a new field in `otelcol.CollectorSettings`.
 ### Collector CLI changes
 
 We propose that the Collector binary take a new optional command-line flag,
-which allows relaxing or tightening the above defaults:
+which allows relaxing or tightening the above defaults.
+
+This flag allows users to choose a "release channel",
+which is a preset defining the set of available components and feature gates,
+with the following mapping:
 
 | Flag                    | Min component stability | Min feature gate stage |
 |-------------------------|-------------------------|------------------------|
