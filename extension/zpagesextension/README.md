@@ -44,6 +44,8 @@ The following settings can be optionally configured:
       - `enabled` (default = true): Collect heap and goroutine profiles.
     - `feature_gates`
       - `enabled` (default = true): Collect the state of each feature gate.
+    - `build_info`
+      - `enabled` (default = true): Collect the Go module versions of the build.
     - `config`
       - `enabled` (default = true): Collect the unexpanded and redacted
         collector config.
@@ -148,6 +150,7 @@ gatherer in the config. A request cannot run a gatherer that the config disables
 | -------- | ----- | ----------- |
 | `pprof`  | `pprof/heap.pprof`, `pprof/goroutine.pprof` | Point-in-time heap and goroutine profiles. Open them with `go tool pprof`. |
 | `feature_gates` | `feature_gates.yaml` | The ID, state, stage and versions of each feature gate. |
+| `build_info` | `build_info.txt` | The Go module and dependency versions and the build settings, as the text of `debug.BuildInfo.String`. [`debug.ParseBuildInfo`](https://pkg.go.dev/runtime/debug#ParseBuildInfo) reads it back. |
 | `config` | `config/unexpanded.yaml` | The collector config before the collector expands provider references such as `${env:NAME}`. The collector redacts `configopaque` fields, the same as `otelcol print-config`. The bundle never holds the expanded config. If the collector sent no config to the extension, the gatherer is skipped as `unavailable`. |
 
 To run only some of the enabled gatherers, use the `gatherers` query parameter

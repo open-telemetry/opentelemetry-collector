@@ -40,6 +40,7 @@ func defaultGatherers() GatherersConfig {
 	return GatherersConfig{
 		PProf:        configoptional.Some(PProfConfig{}),
 		FeatureGates: configoptional.Some(FeatureGatesConfig{}),
+		BuildInfo:    configoptional.Some(BuildInfoConfig{}),
 		Config:       configoptional.Some(ConfigGathererConfig{}),
 	}
 }

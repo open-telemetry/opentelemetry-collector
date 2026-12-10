@@ -62,6 +62,9 @@ type GatherersConfig struct {
 	// FeatureGates collects the state of each feature gate.
 	// (default = enabled)
 	FeatureGates configoptional.Optional[FeatureGatesConfig] `mapstructure:"feature_gates"`
+	// BuildInfo collects the Go module versions of the collector build.
+	// (default = enabled)
+	BuildInfo configoptional.Optional[BuildInfoConfig] `mapstructure:"build_info"`
 	// Config collects the collector config before the collector expands
 	// provider references, with sensitive fields redacted.
 	// (default = enabled)
@@ -78,6 +81,12 @@ type PProfConfig struct {
 
 // FeatureGatesConfig has the configuration for the feature_gates gatherer.
 type FeatureGatesConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// BuildInfoConfig has the configuration for the build_info gatherer.
+type BuildInfoConfig struct {
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
