@@ -6,11 +6,8 @@ package otelcol // import "go.opentelemetry.io/collector/otelcol"
 import (
 	"errors"
 	"fmt"
-	"slices"
-	"strings"
 
 	"go.opentelemetry.io/collector/component"
-	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/service"
 	"go.opentelemetry.io/collector/service/pipelines"
 )
@@ -122,49 +119,6 @@ func (cfg *Config) Validate() error {
 				continue
 			}
 			return fmt.Errorf("service::pipelines::%s: references exporter %q which is not configured", pipelineID.String(), ref)
-		}
-	}
-
-	return cfg.validateReceiverExtensionReferences()
-}
-
-// validateReceiverExtensionReferences runs the optional extension reference
-// validators of receivers used in pipelines, in a deterministic order. Only
-// extensions enabled in service::extensions are resolvable, matching what is
-// available when the receivers start.
-func (cfg *Config) validateReceiverExtensionReferences() error {
-	enabled := make(map[component.ID]struct{}, len(cfg.Service.Extensions))
-	for _, id := range cfg.Service.Extensions {
-		enabled[id] = struct{}{}
-	}
-	resolve := func(id component.ID) (component.Config, bool) {
-		if _, ok := enabled[id]; !ok {
-			return nil, false
-		}
-		ext, ok := cfg.Extensions[id]
-		return ext, ok
-	}
-
-	var ids []component.ID
-	for _, pipeline := range cfg.Service.Pipelines {
-		for _, id := range pipeline.Receivers {
-			if _, ok := cfg.Receivers[id]; ok {
-				ids = append(ids, id)
-			}
-		}
-	}
-	slices.SortFunc(ids, func(a, b component.ID) int {
-		return strings.Compare(a.String(), b.String())
-	})
-	ids = slices.Compact(ids)
-
-	for _, id := range ids {
-		validator, ok := cfg.Receivers[id].(component.ExtensionConfigValidator)
-		if !ok {
-			continue
-		}
-		if err := validator.ValidateWithExtensions(resolve); err != nil {
-			return confmap.WithKeyPath(err, "receivers", id.String())
 		}
 	}
 	return nil

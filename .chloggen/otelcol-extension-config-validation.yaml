@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/otelcol
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Invoke optional receiver extension-config validators from `otelcol.Config.Validate`.
+note: Run receiver extension-reference validators registered with `xreceiver.WithValidateWithExtensions` before the Collector starts, reloads, completes `otelcol validate` or runs `print-config` with validation enabled, and from `otelcoltest.LoadConfigAndValidate`.
 
 # One or more tracking issues or pull requests related to the change
 issues: [16428]
@@ -24,4 +24,4 @@ subtext: |
 # Include 'user' if the change is relevant to end users.
 # Include 'api' if there is a change to a library API.
 # Default: '[user]'
-change_logs: [api]
+change_logs: [user]
