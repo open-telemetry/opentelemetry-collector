@@ -13,7 +13,7 @@ feature_gates:
   - id: extension.memory_limiter.RejectGRPCBeforeDecode
     description: Reject unary gRPC requests before they are decompressed and decoded when the memory limiter refuses requests.
     stage: alpha
-    from_version: v0.167.0
+    from_version: v0.168.0
     reference_url: https://github.com/open-telemetry/opentelemetry-collector/issues/16184
 
 telemetry:

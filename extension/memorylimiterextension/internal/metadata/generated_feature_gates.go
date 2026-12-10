@@ -11,5 +11,5 @@ var ExtensionMemoryLimiterRejectGRPCBeforeDecodeFeatureGate = featuregate.Global
 	featuregate.StageAlpha,
 	featuregate.WithRegisterDescription("Reject unary gRPC requests before they are decompressed and decoded when the memory limiter refuses requests."),
 	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/16184"),
-	featuregate.WithRegisterFromVersion("v0.167.0"),
+	featuregate.WithRegisterFromVersion("v0.168.0"),
 )
