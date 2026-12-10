@@ -81,6 +81,9 @@ func TestUnmarshalConfig(t *testing.T) {
 				Compression:       "gzip",
 				MaxConnsPerHost:   defaultMaxConnsPerHost,
 				ForceAttemptHTTP2: true,
+				ResponseBody: configoptional.Some(confighttp.ResponseBody{
+					MaxSize: defaultMaxResponseBodySize,
+				}),
 			},
 			ProfilesEndpoint: "https://custom.profiles.endpoint:8080/v1development/profiles",
 		}, cfg)
