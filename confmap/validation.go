@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -49,20 +48,6 @@ type pathError struct {
 	path []string
 }
 
-// WithKeyPath prefixes a validation error with configuration keys in outermost
-// to innermost order. Nested calls produce one path, as in Validate.
-// If err is nil, WithKeyPath returns nil.
-func WithKeyPath(err error, keys ...string) error {
-	if err == nil || len(keys) == 0 {
-		return err
-	}
-	pe := toPathError(err)
-	for _, key := range slices.Backward(keys) {
-		pe.path = append(pe.path, key)
-	}
-	return pe
-}
-
 func (pe pathError) Error() string {
 	if len(pe.path) > 0 {
 		var path string
@@ -85,14 +70,6 @@ func (pe pathError) Unwrap() error {
 	return pe.err
 }
 
-// toPathError lets parent keys extend a path returned by WithKeyPath.
-func toPathError(err error) pathError {
-	if pe, ok := err.(pathError); ok { //nolint:errorlint // Flatten adjacent paths only; preserve intervening error wrappers.
-		return pathError{err: pe.err, path: slices.Clone(pe.path)}
-	}
-	return pathError{err: err}
-}
-
 func validate(v reflect.Value) []pathError {
 	errs := []pathError{}
 	// Validate the value itself.
@@ -104,7 +81,7 @@ func validate(v reflect.Value) []pathError {
 	case reflect.Struct:
 		err := callValidateIfPossible(v)
 		if err != nil {
-			errs = append(errs, toPathError(err))
+			errs = append(errs, pathError{err: err})
 		}
 
 		// Reflect on the pointed data and check each of its fields.
@@ -127,7 +104,7 @@ func validate(v reflect.Value) []pathError {
 	case reflect.Slice, reflect.Array:
 		err := callValidateIfPossible(v)
 		if err != nil {
-			errs = append(errs, toPathError(err))
+			errs = append(errs, pathError{err: err})
 		}
 
 		// Reflect on the pointed data and check each of its fields.
@@ -145,7 +122,7 @@ func validate(v reflect.Value) []pathError {
 	case reflect.Map:
 		err := callValidateIfPossible(v)
 		if err != nil {
-			errs = append(errs, toPathError(err))
+			errs = append(errs, pathError{err: err})
 		}
 
 		iter := v.MapRange()
@@ -166,7 +143,7 @@ func validate(v reflect.Value) []pathError {
 	default:
 		err := callValidateIfPossible(v)
 		if err != nil {
-			return []pathError{toPathError(err)}
+			return []pathError{{err: err}}
 		}
 
 		return nil
