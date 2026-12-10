@@ -20,6 +20,11 @@ $defs:
       Set "enabled: false" on a gatherer to disable it.'
     type: object
     properties:
+      build_info:
+        description: BuildInfo collects the Go module versions of the collector build.
+          (default = enabled)
+        x-optional: true
+        $ref: build_info_config
       command_line:
         description: CommandLine collects the process arguments. (default = enabled)
         x-optional: true
