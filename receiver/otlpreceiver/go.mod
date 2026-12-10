@@ -11,6 +11,7 @@ require (
 	go.opentelemetry.io/collector/config/configauth v1.73.0
 	go.opentelemetry.io/collector/config/configgrpc v1.73.0
 	go.opentelemetry.io/collector/config/confighttp v1.73.0
+	go.opentelemetry.io/collector/config/confighttp/xconfighttp v0.167.0
 	go.opentelemetry.io/collector/config/configmiddleware v1.73.0
 	go.opentelemetry.io/collector/config/confignet v1.73.0
 	go.opentelemetry.io/collector/config/configoptional v1.73.0
@@ -176,3 +177,5 @@ replace go.opentelemetry.io/collector/internal/componentalias => ../../internal/
 replace go.opentelemetry.io/collector/internal/statusutil => ../../internal/statusutil
 
 replace go.opentelemetry.io/collector/receiver/receiverhelper/xreceiverhelper => ../receiverhelper/xreceiverhelper
+
+replace go.opentelemetry.io/collector/config/confighttp/xconfighttp => ../../config/confighttp/xconfighttp

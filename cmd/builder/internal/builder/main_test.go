@@ -51,6 +51,7 @@ var replaceModules = []string{
 	"/config/configcompression",
 	"/config/configgrpc",
 	"/config/confighttp",
+	"/config/confighttp/xconfighttp",
 	"/config/configmiddleware",
 	"/config/confignet",
 	"/config/configopaque",

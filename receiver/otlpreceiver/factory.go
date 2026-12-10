@@ -5,8 +5,10 @@ package otlpreceiver // import "go.opentelemetry.io/collector/receiver/otlprecei
 
 import (
 	"context"
+	"fmt"
 
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/config/confighttp/xconfighttp"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
 	"go.opentelemetry.io/collector/internal/sharedcomponent"
@@ -31,7 +33,25 @@ func NewFactory() receiver.Factory {
 		xreceiver.WithMetrics(createMetrics, metadata.MetricsStability),
 		xreceiver.WithLogs(createLog, metadata.LogsStability),
 		xreceiver.WithProfiles(createProfiles, metadata.ProfilesStability),
+		xreceiver.WithValidateWithExtensions(validateWithExtensions),
 	)
+}
+
+// validateWithExtensions checks the middlewares configured on the HTTP
+// receiver against their extension configurations.
+func validateWithExtensions(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error {
+	oCfg, ok := cfg.(*Config)
+	if !ok {
+		return nil
+	}
+	httpCfg := oCfg.Protocols.HTTP.Get()
+	if httpCfg == nil {
+		return nil
+	}
+	if err := xconfighttp.ValidateServerMiddlewares(&httpCfg.ServerConfig, resolve); err != nil {
+		return fmt.Errorf("protocols::http::%w", err)
+	}
+	return nil
 }
 
 // createTraces creates a trace receiver based on provided config.
