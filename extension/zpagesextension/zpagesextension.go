@@ -4,6 +4,7 @@
 package zpagesextension // import "go.opentelemetry.io/collector/extension/zpagesextension"
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"expvar"
@@ -17,6 +18,7 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componentstatus"
+	"go.opentelemetry.io/collector/extension/extensioncapabilities"
 	"go.opentelemetry.io/collector/extension/zpagesextension/internal/supportbundle"
 	"go.opentelemetry.io/collector/featuregate"
 )
@@ -35,7 +37,14 @@ type zpagesExtension struct {
 	zpagesSpanProcessor *zpages.SpanProcessor
 	server              *http.Server
 	stopCh              chan struct{}
+
+	// The host sends the config before or after Start. It is nil when the
+	// config disables the gatherer, so that the extension keeps no config
+	// that a bundle cannot use.
+	configGatherer *supportbundle.ConfigGatherer
 }
+
+var _ extensioncapabilities.ConfigSnapshotWatcher = (*zpagesExtension)(nil)
 
 // registerableTracerProvider is a tracer that supports
 // the SDK methods RegisterSpanProcessor and UnregisterSpanProcessor.
@@ -154,6 +163,9 @@ func (zpe *zpagesExtension) newBundleGenerator(cfg *SupportBundleConfig) *suppor
 			{Gatherer: supportbundle.PProfGatherer{}, Enabled: cfg.Gatherers.PProf.HasValue()},
 			{Gatherer: supportbundle.FeatureGatesGatherer{Registry: featuregate.GlobalRegistry()}, Enabled: cfg.Gatherers.FeatureGates.HasValue()},
 			{Gatherer: supportbundle.BuildInfoGatherer{}, Enabled: cfg.Gatherers.BuildInfo.HasValue()},
+			// A disabled gatherer still needs an entry, so that the manifest can
+			// tell why it was skipped.
+			{Gatherer: cmp.Or(zpe.configGatherer, &supportbundle.ConfigGatherer{}), Enabled: cfg.Gatherers.Config.HasValue()},
 		},
 	)
 }
@@ -170,11 +182,25 @@ func archiveName(configured, command string) string {
 	return command + "-support-bundle"
 }
 
+// NotifyConfigSnapshot implements extensioncapabilities.ConfigSnapshotWatcher.
+func (zpe *zpagesExtension) NotifyConfigSnapshot(_ context.Context, snapshot extensioncapabilities.ConfigSnapshot) error {
+	if zpe.configGatherer != nil {
+		// Only the unexpanded config is safe to share. The expanded config can
+		// hold secrets from provider references.
+		zpe.configGatherer.SetUnexpanded(snapshot.Unexpanded())
+	}
+	return nil
+}
+
 func newServer(config *Config, telemetry component.TelemetrySettings, buildInfo component.BuildInfo) *zpagesExtension {
-	return &zpagesExtension{
+	zpe := &zpagesExtension{
 		config:              config,
 		telemetry:           telemetry,
 		buildInfo:           buildInfo,
 		zpagesSpanProcessor: zpages.NewSpanProcessor(),
 	}
+	if config.SupportBundle.HasValue() && config.SupportBundle.Get().Gatherers.Config.HasValue() {
+		zpe.configGatherer = &supportbundle.ConfigGatherer{}
+	}
+	return zpe
 }

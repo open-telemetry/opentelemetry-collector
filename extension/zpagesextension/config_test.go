@@ -84,6 +84,7 @@ func TestUnmarshalGathererConfig(t *testing.T) {
 		"pprof":         func(g GatherersConfig) bool { return g.PProf.HasValue() },
 		"feature_gates": func(g GatherersConfig) bool { return g.FeatureGates.HasValue() },
 		"build_info":    func(g GatherersConfig) bool { return g.BuildInfo.HasValue() },
+		"config":        func(g GatherersConfig) bool { return g.Config.HasValue() },
 	}
 	tests := []struct {
 		name    string
