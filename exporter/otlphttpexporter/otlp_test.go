@@ -139,6 +139,15 @@ func TestErrorResponses(t *testing.T) {
 			},
 		},
 		{
+			name:           "408",
+			responseStatus: http.StatusRequestTimeout,
+			responseBody:   status.New(codes.InvalidArgument, "Request timeout"),
+			checkErr: func(t *testing.T, err error, srv *httptest.Server) {
+				assert.False(t, consumererror.IsPermanent(err))
+				require.EqualError(t, err, status.New(codes.Unknown, errMsgPrefix(srv)+"408, Message=Request timeout, Details=[]").String())
+			},
+		},
+		{
 			name:           "413",
 			responseStatus: http.StatusRequestEntityTooLarge,
 			responseBody:   status.New(codes.InvalidArgument, "Bad field"),
