@@ -5,7 +5,6 @@ package configgrpc
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
@@ -23,15 +22,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/balancer"
 	"google.golang.org/grpc/balancer/pickfirst"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
-	"google.golang.org/grpc/resolver"
-	"google.golang.org/grpc/resolver/manual"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -438,195 +434,6 @@ func TestDefaultServiceConfig(t *testing.T) {
 	}
 }
 
-type inspectCredsBalancerBuilder struct {
-	name    string
-	onBuild func(balancer.BuildOptions)
-}
-
-func (b *inspectCredsBalancerBuilder) Name() string { return b.name }
-
-func (b *inspectCredsBalancerBuilder) Build(cc balancer.ClientConn, opts balancer.BuildOptions) balancer.Balancer {
-	if b.onBuild != nil {
-		b.onBuild(opts)
-	}
-	return balancer.Get(pickfirst.Name).Build(cc, opts)
-}
-
-var (
-	registerCustomBalancersOnce sync.Once
-	customBalancerBuilds        atomic.Int32
-	customBalancerSawRotation   atomic.Bool
-)
-
-func ensureCustomNoRotationBalancer() {
-	registerCustomBalancersOnce.Do(func() {
-		balancer.Register(&inspectCredsBalancerBuilder{
-			name: "custom_no_rotation_balancer",
-			onBuild: func(opts balancer.BuildOptions) {
-				customBalancerBuilds.Add(1)
-				if _, ok := opts.DialCreds.(*rotationCredentials); ok {
-					customBalancerSawRotation.Store(true)
-				}
-			},
-		})
-	})
-}
-
-func TestClientCertificateRotationEligibility(t *testing.T) {
-	dummyLoader := func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-		return &tls.Certificate{}, nil
-	}
-	tlsWithCert := &tls.Config{GetClientCertificate: dummyLoader}
-	tlsWithoutCert := &tls.Config{}
-
-	t.Run("supportsCertificateRotation", func(t *testing.T) {
-		for _, tc := range []struct {
-			balancerName string
-			supported    bool
-		}{
-			{balancerName: "", supported: true},
-			{balancerName: pickfirst.Name, supported: true},
-			{balancerName: DefaultBalancerName, supported: true},
-			{balancerName: "custom_no_rotation_balancer", supported: false},
-		} {
-			cfg := NewDefaultClientConfig()
-			cfg.BalancerName = tc.balancerName
-			assert.Equal(t, tc.supported, cfg.supportsCertificateRotation(), tc.balancerName)
-		}
-	})
-
-	t.Run("rotatesClientCertificates", func(t *testing.T) {
-		for _, tc := range []struct {
-			name     string
-			mutate   func(*ClientConfig)
-			tlsCfg   *tls.Config
-			expected bool
-		}{
-			{
-				name:     "tls disabled",
-				mutate:   func(cfg *ClientConfig) { cfg.TLS.Insecure = true },
-				tlsCfg:   nil,
-				expected: false,
-			},
-			{
-				name:     "zero reload interval",
-				mutate:   func(cfg *ClientConfig) { cfg.TLS.ReloadInterval = 0 },
-				tlsCfg:   tlsWithCert,
-				expected: false,
-			},
-			{
-				name:     "negative reload interval",
-				mutate:   func(cfg *ClientConfig) { cfg.TLS.ReloadInterval = -time.Second },
-				tlsCfg:   tlsWithCert,
-				expected: false,
-			},
-			{
-				name: "no client certificate files",
-				mutate: func(cfg *ClientConfig) {
-					cfg.TLS.CertFile = ""
-					cfg.TLS.KeyFile = ""
-					cfg.TLS.CertPem = "pem"
-					cfg.TLS.KeyPem = "key"
-				},
-				tlsCfg:   tlsWithCert,
-				expected: false,
-			},
-			{
-				name:     "nil GetClientCertificate",
-				mutate:   func(*ClientConfig) {},
-				tlsCfg:   tlsWithoutCert,
-				expected: false,
-			},
-			{
-				name:     "key file only with empty balancer name",
-				mutate:   func(cfg *ClientConfig) { cfg.TLS.CertFile = ""; cfg.BalancerName = "" },
-				tlsCfg:   tlsWithCert,
-				expected: true,
-			},
-			{
-				name:     "pick_first eligible",
-				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = pickfirst.Name },
-				tlsCfg:   tlsWithCert,
-				expected: true,
-			},
-			{
-				name:     "default balancer eligible",
-				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = DefaultBalancerName },
-				tlsCfg:   tlsWithCert,
-				expected: true,
-			},
-			{
-				name:     "unsupported balancer ineligible",
-				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = "custom_no_rotation_balancer" },
-				tlsCfg:   tlsWithCert,
-				expected: false,
-			},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				cfg := NewDefaultClientConfig()
-				cfg.TLS.CertFile = "testdata/client.crt"
-				cfg.TLS.KeyFile = "testdata/client.key"
-				cfg.TLS.ReloadInterval = time.Minute
-				tc.mutate(&cfg)
-				assert.Equal(t, tc.expected, cfg.rotatesClientCertificates(tc.tlsCfg))
-			})
-		}
-	})
-
-	t.Run("unsupported balancer does not receive rotation credentials", func(t *testing.T) {
-		ensureCustomNoRotationBalancer()
-		customBalancerBuilds.Store(0)
-		customBalancerSawRotation.Store(false)
-
-		cfg := NewDefaultClientConfig()
-		cfg.Endpoint = "dns:///127.0.0.1:4317"
-		cfg.BalancerName = "custom_no_rotation_balancer"
-		cfg.TLS.CertFile = "testdata/client.crt"
-		cfg.TLS.KeyFile = "testdata/client.key"
-		cfg.TLS.ReloadInterval = time.Minute
-		require.NoError(t, cfg.Validate())
-
-		builder := manual.NewBuilderWithScheme("dns")
-		builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "127.0.0.1:4317"}}})
-		conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
-			WithGrpcDialOption(grpc.WithResolvers(builder)))
-		require.NoError(t, err)
-		t.Cleanup(func() { require.NoError(t, conn.Close()) })
-
-		require.Eventually(t, func() bool {
-			return customBalancerBuilds.Load() > 0
-		}, 5*time.Second, 10*time.Millisecond)
-		assert.False(t, customBalancerSawRotation.Load())
-	})
-
-	t.Run("caller service config overrides rotation policy", func(t *testing.T) {
-		ensureCustomNoRotationBalancer()
-		customBalancerBuilds.Store(0)
-		customBalancerSawRotation.Store(false)
-
-		cfg := NewDefaultClientConfig()
-		cfg.Endpoint = "dns:///127.0.0.1:4317"
-		cfg.BalancerName = DefaultBalancerName
-		cfg.TLS.CertFile = "testdata/client.crt"
-		cfg.TLS.KeyFile = "testdata/client.key"
-		cfg.TLS.ReloadInterval = time.Minute
-		require.NoError(t, cfg.Validate())
-
-		builder := manual.NewBuilderWithScheme("dns")
-		builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "127.0.0.1:4317"}}})
-		conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
-			WithGrpcDialOption(grpc.WithResolvers(builder)),
-			WithGrpcDialOption(grpc.WithDefaultServiceConfig(`{"loadBalancingPolicy":"custom_no_rotation_balancer"}`)))
-		require.NoError(t, err)
-		t.Cleanup(func() { require.NoError(t, conn.Close()) })
-
-		require.Eventually(t, func() bool {
-			return customBalancerBuilds.Load() > 0
-		}, 5*time.Second, 10*time.Millisecond)
-		assert.True(t, customBalancerSawRotation.Load())
-	})
-}
-
 func TestUnmarshalPickFirst(t *testing.T) {
 	cm := confmap.NewFromStringMap(map[string]any{
 		"endpoint":      "localhost:4317",
@@ -709,25 +516,6 @@ func TestValidateGrpcSchemeEndpoint(t *testing.T) {
 	assert.NoError(t, cfg.Validate())
 	cfg.Endpoint = "dns:///backend.example.com:4317"
 	assert.NoError(t, cfg.Validate())
-}
-
-func TestClientCertificateReloadPreservesResolver(t *testing.T) {
-	cfg := NewDefaultClientConfig()
-	cfg.Endpoint = "dns:///127.0.0.1:4317"
-	cfg.TLS.CertFile = "testdata/client.crt"
-	cfg.TLS.KeyFile = "testdata/client.key"
-	cfg.TLS.ReloadInterval = time.Minute
-
-	builder := manual.NewBuilderWithScheme("dns")
-	var selected atomic.Bool
-	builder.BuildCallback = func(resolver.Target, resolver.ClientConn, resolver.BuildOptions) {
-		selected.Store(true)
-	}
-	conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
-		WithGrpcDialOption(grpc.WithResolvers(builder)))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, conn.Close()) })
-	require.True(t, selected.Load(), "the caller's DNS resolver should be selected")
 }
 
 func TestToClientConnWithPassthroughEndpoint(t *testing.T) {

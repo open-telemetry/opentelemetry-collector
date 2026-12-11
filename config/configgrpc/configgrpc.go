@@ -161,6 +161,11 @@ func (cc *ClientConfig) supportsCertificateRotation() bool {
 	return cc.usesPickFirst() || cc.BalancerName == DefaultBalancerName
 }
 
+// rotatesClientCertificates reports whether the client should watch and rotate
+// connections on TLS client certificate changes. It returns true when TLS is
+// enabled with a positive reload interval, a file-backed client certificate or
+// key and GetClientCertificate loader are configured, and the selected load
+// balancing policy supports certificate rotation.
 func (cc *ClientConfig) rotatesClientCertificates(tlsCfg *tls.Config) bool {
 	return tlsCfg != nil &&
 		cc.TLS.ReloadInterval > 0 &&

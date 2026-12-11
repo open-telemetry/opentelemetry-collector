@@ -22,12 +22,14 @@ import (
 	"google.golang.org/grpc/serviceconfig"
 )
 
-// Register separate policies so clients without rotation keep their normal
-// balancers. Resolvers and caller-provided service configs retain precedence.
+// rotationPrefix is prepended to gRPC load balancing policy names to register
+// certificate-rotating variants alongside the standard policies.
 const rotationPrefix = "otel_certificate_"
 
 type certificateGenerationKey struct{}
 
+// Register separate policies so clients without rotation keep their normal
+// balancers. Resolvers and caller-provided service configs retain precedence.
 func init() {
 	for _, name := range []string{pickfirst.Name, roundrobin.Name} {
 		balancer.Register(certificateBalancerBuilder{balancer.Get(name)})
@@ -74,53 +76,31 @@ func (b certificateBalancerBuilder) Build(cc balancer.ClientConn, opts balancer.
 }
 
 func watchCertificates(child balancer.Balancer, b *rotationCredentials) *certificateBalancer {
-	logger := b.logger
-	if logger == nil {
-		logger = zap.NewNop()
-	}
 	r := &certificateBalancer{
 		Balancer: child,
 		interval: b.interval,
 		load:     b.load,
-		logger:   logger,
+		logger:   b.logger,
 		stop:     make(chan struct{}),
 		done:     make(chan struct{}),
 	}
+	// current is initialized here before run() starts and is accessed only by run() afterward.
 	r.current = r.loadCertificate()
 	go r.run()
 	return r
 }
 
-type deduplicatedErrorLogger struct {
-	logged bool
-	last   string
-}
-
-func (e *deduplicatedErrorLogger) log(logger *zap.Logger, msg string, err error) {
-	errMsg := err.Error()
-	if !e.logged || e.last != errMsg {
-		e.logged = true
-		e.last = errMsg
-		logger.Error(msg, zap.Error(err))
-	}
-}
-
-func (e *deduplicatedErrorLogger) reset() {
-	e.logged = false
-	e.last = ""
-}
-
 type certificateBalancer struct {
 	balancer.Balancer
-	interval  time.Duration
-	load      func(*tls.CertificateRequestInfo) (*tls.Certificate, error)
-	logger    *zap.Logger
-	stop      chan struct{}
-	done      chan struct{}
-	closeOnce sync.Once
-	current   *tls.Certificate
-	loadErr   deduplicatedErrorLogger
-	rotateErr deduplicatedErrorLogger
+	interval      time.Duration
+	load          func(*tls.CertificateRequestInfo) (*tls.Certificate, error)
+	logger        *zap.Logger
+	stop          chan struct{}
+	done          chan struct{}
+	closeOnce     sync.Once
+	current       *tls.Certificate
+	lastLoadErr   string
+	lastRotateErr string
 
 	mu         sync.Mutex
 	state      balancer.ClientConnState
@@ -142,23 +122,31 @@ func (r *certificateBalancer) run() {
 		if next == nil {
 			continue
 		}
-		if r.current == nil {
+		if !r.certificateChanged(next) {
 			r.current = next
-			continue
-		}
-		if slices.EqualFunc(r.current.Certificate, next.Certificate, bytes.Equal) {
-			r.rotateErr.reset()
+			r.lastRotateErr = ""
 			continue
 		}
 		if !r.sleep(r.rotationDelay()) {
 			return
 		}
 		if err := r.rotate(); err != nil {
-			r.rotateErr.log(r.logger, "Failed to rotate gRPC client connections for updated TLS certificate", err)
-			continue
+			r.logErrorOnce(&r.lastRotateErr, "Failed to rotate gRPC client connections for updated TLS certificate", err)
+		} else {
+			r.current = next
+			r.lastRotateErr = ""
 		}
-		r.rotateErr.reset()
-		r.current = next
+	}
+}
+
+func (r *certificateBalancer) certificateChanged(next *tls.Certificate) bool {
+	return r.current != nil && !slices.EqualFunc(r.current.Certificate, next.Certificate, bytes.Equal)
+}
+
+func (r *certificateBalancer) logErrorOnce(last *string, msg string, err error) {
+	if errMsg := err.Error(); *last != errMsg {
+		*last = errMsg
+		r.logger.Error(msg, zap.Error(err))
 	}
 }
 
@@ -191,10 +179,10 @@ func (r *certificateBalancer) loadCertificate() *tls.Certificate {
 		err = errors.New("TLS client certificate loader returned nil certificate")
 	}
 	if err != nil {
-		r.loadErr.log(r.logger, "Failed to load TLS client certificate", err)
+		r.logErrorOnce(&r.lastLoadErr, "Failed to load TLS client certificate", err)
 		return nil
 	}
-	r.loadErr.reset()
+	r.lastLoadErr = ""
 	return cert
 }
 
@@ -221,13 +209,11 @@ func (r *certificateBalancer) UpdateClientConnState(s balancer.ClientConnState) 
 func (r *certificateBalancer) rotate() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if len(r.state.ResolverState.Addresses)+len(r.state.ResolverState.Endpoints) == 0 {
-		r.generation++
-		return nil
-	}
 	nextGen := r.generation + 1
-	if err := r.publish(nextGen); err != nil {
-		return err
+	if len(r.state.ResolverState.Addresses)+len(r.state.ResolverState.Endpoints) > 0 {
+		if err := r.publish(nextGen); err != nil {
+			return err
+		}
 	}
 	r.generation = nextGen
 	return nil

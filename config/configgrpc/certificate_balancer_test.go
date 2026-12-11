@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -23,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/attributes"
 	"google.golang.org/grpc/balancer"
+	"google.golang.org/grpc/balancer/pickfirst"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/credentials"
@@ -39,6 +41,31 @@ import (
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configoptional"
 )
+
+func newTestCertDir(t *testing.T) (string, func(src, dst string)) {
+	t.Helper()
+	dir := t.TempDir()
+	fixtures, err := os.OpenRoot("testdata")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, fixtures.Close()) })
+	output, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, output.Close()) })
+
+	replace := func(src, dst string) {
+		t.Helper()
+		data, readErr := fixtures.ReadFile(src)
+		require.NoError(t, readErr)
+		require.NoError(t, output.WriteFile("tmp", data, 0o600))
+		// Retry briefly in case a concurrent certReloader read holds the target file open on Windows.
+		require.Eventually(t, func() bool {
+			return output.Rename("tmp", dst) == nil
+		}, time.Second, time.Millisecond)
+	}
+	replace("client.crt", "cert")
+	replace("client.key", "key")
+	return dir, replace
+}
 
 func TestClientCertificateRotation(t *testing.T) {
 	const interval = 20 * time.Millisecond
@@ -86,21 +113,7 @@ func TestClientCertificateRotation(t *testing.T) {
 			go func() { _ = server.Serve(ln) }()
 			t.Cleanup(server.Stop)
 
-			dir := t.TempDir()
-			fixtures, err := os.OpenRoot("testdata")
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, fixtures.Close()) })
-			output, err := os.OpenRoot(dir)
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, output.Close()) })
-			replace := func(src, dst string) {
-				data, readErr := fixtures.ReadFile(src)
-				require.NoError(t, readErr)
-				require.NoError(t, output.WriteFile("tmp", data, 0o600))
-				require.NoError(t, output.Rename("tmp", dst))
-			}
-			replace("client.crt", "cert")
-			replace("client.key", "key")
+			dir, replace := newTestCertDir(t)
 			cfg := NewDefaultClientConfig()
 			cfg.Endpoint = ln.Addr().String()
 			cfg.BalancerName = tc.policy
@@ -125,31 +138,37 @@ func TestClientCertificateRotation(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 			defer cancel()
 			client := healthpb.NewHealthClient(conn)
-			read := func() metadata.MD {
-				t.Helper()
-				var md metadata.MD
-				_, rpcErr := client.Check(ctx, &healthpb.HealthCheckRequest{}, grpc.Header(&md), grpc.WaitForReady(true))
-				require.NoError(t, rpcErr)
-				return md
-			}
-			first := read()
+
+			var first metadata.MD
+			_, err = client.Check(ctx, &healthpb.HealthCheckRequest{}, grpc.Header(&first), grpc.WaitForReady(true))
+			require.NoError(t, err)
+			firstAddr := first.Get("address")
+			firstSerial := first.Get("serial")
+			require.NotEmpty(t, firstAddr)
+			require.NotEmpty(t, firstSerial)
+
 			sameConnection := func() {
-				for range 5 {
-					time.Sleep(interval)
-					md := read()
-					require.Equal(t, first.Get("address"), md.Get("address"))
-				}
+				t.Helper()
+				require.Never(t, func() bool {
+					callCtx, callCancel := context.WithTimeout(ctx, time.Second)
+					defer callCancel()
+					var md metadata.MD
+					_, rpcErr := client.Check(callCtx, &healthpb.HealthCheckRequest{}, grpc.Header(&md), grpc.WaitForReady(true))
+					return rpcErr != nil || !slices.Equal(firstAddr, md.Get("address"))
+				}, 5*interval, interval, "expected connection address %v to stay unchanged", firstAddr)
 			}
 			waitForSerial := func(serial string) {
 				t.Helper()
-				for {
-					md := read()
-					if md.Get("serial")[0] == serial {
-						return
-					}
-					time.Sleep(interval)
-				}
+				require.EventuallyWithT(t, func(c *assert.CollectT) {
+					callCtx, callCancel := context.WithTimeout(ctx, time.Second)
+					defer callCancel()
+					var md metadata.MD
+					_, rpcErr := client.Check(callCtx, &healthpb.HealthCheckRequest{}, grpc.Header(&md), grpc.WaitForReady(true))
+					require.NoError(c, rpcErr)
+					require.Equal(c, []string{serial}, md.Get("serial"))
+				}, 5*time.Second, interval)
 			}
+
 			if tc.reload == 0 {
 				replace("server.crt", "cert")
 				replace("server.key", "key")
@@ -178,23 +197,36 @@ func TestClientCertificateRotation(t *testing.T) {
 			require.Equal(t, healthpb.HealthCheckResponse_NOT_SERVING, resp.Status)
 			replace("client.key", "key")
 			replace("client.crt", "cert")
-			waitForSerial(first.Get("serial")[0])
+			waitForSerial(firstSerial[0])
 		})
 	}
+}
+
+type recordedUpdate struct {
+	state balancer.ClientConnState
+	at    time.Time
 }
 
 type recordingBalancer struct {
 	balancer.Balancer
 	mu           sync.Mutex
-	updates      []time.Time
+	updates      []recordedUpdate
+	errs         []error
 	resolverErrs []error
 	closed       atomic.Int32
 }
 
-func (r *recordingBalancer) UpdateClientConnState(balancer.ClientConnState) error {
+func (r *recordingBalancer) UpdateClientConnState(s balancer.ClientConnState) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.updates = append(r.updates, time.Now())
+	if len(r.errs) > 0 {
+		err := r.errs[0]
+		r.errs = r.errs[1:]
+		if err != nil {
+			return err
+		}
+	}
+	r.updates = append(r.updates, recordedUpdate{state: s, at: time.Now()})
 	return nil
 }
 
@@ -214,40 +246,57 @@ func (r *recordingBalancer) updateCount() int {
 	return len(r.updates)
 }
 
-func (r *recordingBalancer) updateTimes() []time.Time {
+func (r *recordingBalancer) snapshotUpdates() []recordedUpdate {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	out := make([]time.Time, len(r.updates))
-	copy(out, r.updates)
-	return out
+	return slices.Clone(r.updates)
+}
+
+func (r *recordingBalancer) snapshotResolverErrs() []error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.resolverErrs)
+}
+
+const testWatchInterval = time.Minute
+
+func newTestBalancer(
+	t *testing.T,
+	logger *zap.Logger,
+	load func(*tls.CertificateRequestInfo) (*tls.Certificate, error),
+	publishErrs ...error,
+) (*certificateBalancer, *recordingBalancer) {
+	t.Helper()
+	child := &recordingBalancer{errs: publishErrs}
+	r := watchCertificates(child, &rotationCredentials{
+		interval: testWatchInterval,
+		logger:   logger,
+		load:     load,
+	})
+	t.Cleanup(r.Close)
+	return r, child
 }
 
 func TestCertificateRotationLifecycle(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		const interval = time.Minute
 		start := time.Now()
 		var reads atomic.Int64
 		var conns []*recordingBalancer
 		var watchers []*certificateBalancer
 		for range 8 {
-			creds := &rotationCredentials{
-				interval: interval,
-				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-					reads.Add(1)
-					version := byte(1)
-					if time.Since(start) >= interval {
-						version++
-					}
-					return &tls.Certificate{Certificate: [][]byte{{version}}}, nil
-				},
-			}
-			cc := &recordingBalancer{}
-			r := watchCertificates(cc, creds)
+			r, cc := newTestBalancer(t, zap.NewNop(), func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+				reads.Add(1)
+				version := byte(1)
+				if time.Since(start) >= testWatchInterval {
+					version++
+				}
+				return &tls.Certificate{Certificate: [][]byte{{version}}}, nil
+			})
 			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}}}))
 			conns = append(conns, cc)
 			watchers = append(watchers, r)
 		}
-		time.Sleep(interval)
+		time.Sleep(testWatchInterval)
 		synctest.Wait()
 		require.EqualValues(t, 2*len(watchers), reads.Load())
 		watchers[0].Close()
@@ -256,15 +305,15 @@ func TestCertificateRotationLifecycle(t *testing.T) {
 		require.Equal(t, 1, conns[0].updateCount())
 
 		for i, r := range watchers[1:] {
-			updates := conns[i+1].updateTimes()
+			updates := conns[i+1].snapshotUpdates()
 			require.Len(t, updates, 2)
-			require.True(t, updates[1].After(start.Add(interval)))
-			require.False(t, updates[1].After(start.Add(interval+time.Second)))
+			require.True(t, updates[1].at.After(start.Add(testWatchInterval)))
+			require.False(t, updates[1].at.After(start.Add(testWatchInterval+time.Second)))
 			r.Close()
 		}
 
 		before := reads.Load()
-		time.Sleep(2 * interval)
+		time.Sleep(2 * testWatchInterval)
 		synctest.Wait()
 		require.Equal(t, before, reads.Load())
 	})
@@ -316,22 +365,8 @@ func TestClientCertificateHandover(t *testing.T) {
 			require.NoError(t, err)
 			go func() { _ = server.Serve(ln) }()
 			t.Cleanup(func() { release.Do(func() { close(allow) }); server.Stop() })
-			dir := t.TempDir()
-			fixtures, err := os.OpenRoot("testdata")
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, fixtures.Close()) })
-			output, err := os.OpenRoot(dir)
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, output.Close()) })
-			replace := func(src, dst string) {
-				t.Helper()
-				data, readErr := fixtures.ReadFile(src)
-				require.NoError(t, readErr)
-				require.NoError(t, output.WriteFile("next", data, 0o600))
-				require.NoError(t, output.Rename("next", dst))
-			}
-			replace("client.crt", "cert")
-			replace("client.key", "key")
+
+			dir, replace := newTestCertDir(t)
 			cfg := NewDefaultClientConfig()
 			cfg.Endpoint = ln.Addr().String()
 			cfg.BalancerName = policy
@@ -389,40 +424,8 @@ func TestClientCertificateHandover(t *testing.T) {
 	}
 }
 
-type stateRecordingBalancer struct {
-	balancer.Balancer
-	mu     sync.Mutex
-	states []balancer.ClientConnState
-	errs   []error
-}
-
-func (b *stateRecordingBalancer) UpdateClientConnState(s balancer.ClientConnState) error {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	var err error
-	if len(b.errs) > 0 {
-		err = b.errs[0]
-		b.errs = b.errs[1:]
-	}
-	if err != nil {
-		return err
-	}
-	b.states = append(b.states, s)
-	return nil
-}
-
-func (*stateRecordingBalancer) Close() {}
-
-func (b *stateRecordingBalancer) snapshotStates() []balancer.ClientConnState {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	out := make([]balancer.ClientConnState, len(b.states))
-	copy(out, b.states)
-	return out
-}
-
 func TestCertificateRotationPreservesResolverState(t *testing.T) {
-	child := &stateRecordingBalancer{}
+	child := &recordingBalancer{}
 	r := &certificateBalancer{Balancer: child}
 	sc := &serviceconfig.ParseResult{}
 	attr := attributes.New("original", "value")
@@ -439,9 +442,9 @@ func TestCertificateRotationPreservesResolverState(t *testing.T) {
 		wg.Go(func() { assert.NoError(t, r.UpdateClientConnState(state)) })
 	}
 	wg.Wait()
-	states := child.snapshotStates()
-	require.Len(t, states, 41)
-	got := states[len(states)-1].ResolverState
+	updates := child.snapshotUpdates()
+	require.Len(t, updates, 41)
+	got := updates[len(updates)-1].state.ResolverState
 	require.Same(t, sc, got.ServiceConfig)
 	require.Same(t, attr, got.Attributes)
 	require.Equal(t, uint64(20), r.generation)
@@ -462,21 +465,14 @@ func TestCertificateRotationPreservesResolverState(t *testing.T) {
 func TestCertificateWatcherInitialLoad(t *testing.T) {
 	t.Run("initial load success skips unchanged polling and rotates on change", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			const interval = time.Minute
 			core, logs := observer.New(zap.ErrorLevel)
 			var calls atomic.Int32
 			var version atomic.Int32
 			version.Store(1)
-			child := &recordingBalancer{}
-			r := watchCertificates(child, &rotationCredentials{
-				interval: interval,
-				logger:   zap.New(core),
-				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-					calls.Add(1)
-					return &tls.Certificate{Certificate: [][]byte{{byte(version.Load())}}}, nil
-				},
+			r, child := newTestBalancer(t, zap.New(core), func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+				calls.Add(1)
+				return &tls.Certificate{Certificate: [][]byte{{byte(version.Load())}}}, nil
 			})
-			defer r.Close()
 
 			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 				ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}},
@@ -485,12 +481,12 @@ func TestCertificateWatcherInitialLoad(t *testing.T) {
 			require.Empty(t, logs.All())
 			require.Equal(t, 1, child.updateCount())
 
-			time.Sleep(interval + time.Second)
+			time.Sleep(testWatchInterval + time.Second)
 			synctest.Wait()
 			require.Equal(t, 1, child.updateCount())
 
 			version.Store(2)
-			time.Sleep(interval + time.Second)
+			time.Sleep(testWatchInterval + time.Second)
 			synctest.Wait()
 			require.Equal(t, 2, child.updateCount())
 			require.Empty(t, logs.All())
@@ -499,26 +495,24 @@ func TestCertificateWatcherInitialLoad(t *testing.T) {
 
 	t.Run("initial load failure recovers without unnecessary rotation", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			const interval = time.Minute
 			core, logs := observer.New(zap.ErrorLevel)
-			errLoad := errors.New("disk read failed")
+			errLoadA := errors.New("disk read failed")
+			errLoadB := errors.New("permission denied")
 			var calls atomic.Int32
-			child := &recordingBalancer{}
-			r := watchCertificates(child, &rotationCredentials{
-				interval: interval,
-				logger:   zap.New(core),
-				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-					switch calls.Add(1) {
-					case 1, 2, 3:
-						return nil, errLoad
-					case 4, 5:
-						return &tls.Certificate{Certificate: [][]byte{{1}}}, nil
-					default:
-						return &tls.Certificate{Certificate: [][]byte{{2}}}, nil
-					}
-				},
+			r, child := newTestBalancer(t, zap.New(core), func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+				switch calls.Add(1) {
+				case 1, 2:
+					return nil, errLoadA
+				case 3:
+					return nil, errLoadB
+				case 4, 5:
+					return &tls.Certificate{Certificate: [][]byte{{1}}}, nil
+				case 6:
+					return &tls.Certificate{Certificate: [][]byte{{2}}}, nil
+				default:
+					return nil, errLoadB
+				}
 			})
-			defer r.Close()
 
 			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 				ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}},
@@ -528,56 +522,63 @@ func TestCertificateWatcherInitialLoad(t *testing.T) {
 			require.Contains(t, logs.All()[0].Message, "Failed to load TLS client certificate")
 
 			// Repeated identical load errors do not flood logs.
-			time.Sleep(2 * interval)
+			time.Sleep(testWatchInterval)
+			synctest.Wait()
+			require.EqualValues(t, 2, calls.Load())
+			require.Len(t, logs.All(), 1)
+
+			// A changed load error is logged.
+			time.Sleep(testWatchInterval)
 			synctest.Wait()
 			require.EqualValues(t, 3, calls.Load())
-			require.Len(t, logs.All(), 1)
+			require.Len(t, logs.All(), 2)
+			require.Contains(t, logs.All()[1].ContextMap()["error"], errLoadB.Error())
 			require.Equal(t, 1, child.updateCount())
 
 			// First successful load establishes baseline without rotating.
-			time.Sleep(interval)
+			time.Sleep(testWatchInterval)
 			synctest.Wait()
 			require.EqualValues(t, 4, calls.Load())
 			require.Equal(t, 1, child.updateCount())
 
 			// Next tick with the same certificate does not rotate either.
-			time.Sleep(interval)
+			time.Sleep(testWatchInterval)
 			synctest.Wait()
 			require.EqualValues(t, 5, calls.Load())
 			require.Equal(t, 1, child.updateCount())
 
 			// Subsequent change after recovery rotates once.
-			time.Sleep(interval + time.Second)
+			time.Sleep(testWatchInterval + time.Second)
 			synctest.Wait()
 			require.EqualValues(t, 6, calls.Load())
 			require.Equal(t, 2, child.updateCount())
+
+			// Load error after recovery logs again even if it matches a previously seen error.
+			time.Sleep(testWatchInterval)
+			synctest.Wait()
+			require.EqualValues(t, 7, calls.Load())
+			require.Len(t, logs.All(), 3)
+			require.Contains(t, logs.All()[2].ContextMap()["error"], errLoadB.Error())
 		})
 	})
 
 	t.Run("nil certificate without error is logged and retried", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			const interval = time.Minute
 			core, logs := observer.New(zap.ErrorLevel)
 			var calls atomic.Int32
-			child := &recordingBalancer{}
-			r := watchCertificates(child, &rotationCredentials{
-				interval: interval,
-				logger:   zap.New(core),
-				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-					if calls.Add(1) == 1 {
-						return nil, nil
-					}
-					return &tls.Certificate{Certificate: [][]byte{{1}}}, nil
-				},
+			r, child := newTestBalancer(t, zap.New(core), func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+				if calls.Add(1) == 1 {
+					return nil, nil
+				}
+				return &tls.Certificate{Certificate: [][]byte{{1}}}, nil
 			})
-			defer r.Close()
 
 			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 				ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}},
 			}))
 			require.Len(t, logs.All(), 1)
 
-			time.Sleep(interval + time.Second)
+			time.Sleep(testWatchInterval + time.Second)
 			synctest.Wait()
 			require.EqualValues(t, 2, calls.Load())
 			require.Equal(t, 1, child.updateCount())
@@ -587,82 +588,171 @@ func TestCertificateWatcherInitialLoad(t *testing.T) {
 
 func TestCertificateWatcherPublishFailureAndRetry(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		const interval = time.Minute
 		core, logs := observer.New(zap.ErrorLevel)
-		errPublish := errors.New("child rejected resolver state")
+		errPublishA := errors.New("child rejected resolver state")
+		errPublishB := errors.New("child unavailable")
 		var certVersion atomic.Int32
 		certVersion.Store(1)
 
-		// First update (initial state) succeeds; next two rotations fail; fourth succeeds; fifth fails.
-		child := &stateRecordingBalancer{
-			errs: []error{nil, errPublish, errPublish, nil, errPublish},
-		}
-		r := watchCertificates(child, &rotationCredentials{
-			interval: interval,
-			logger:   zap.New(core),
-			load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+		// Sequence:
+		// 1. initial UpdateClientConnState -> nil
+		// 2. cert=2 rotate #1 -> errPublishA (logged)
+		// 3. cert=2 rotate #2 -> errPublishA (deduped)
+		// 4. cert=2 rotate #3 -> errPublishB (changed error logged)
+		// 5. cert=1 unchanged tick -> resets rotate error state
+		// 6. cert=2 rotate #4 -> errPublishB (logged again after unchanged reset)
+		// 7. cert=2 rotate #5 -> nil (succeeds -> gen 1)
+		// 8. cert=3 rotate #6 -> errPublishB (logged immediately after previous success)
+		// 9. cert=3 rotate #7 -> nil (succeeds -> gen 2)
+		r, child := newTestBalancer(
+			t,
+			zap.New(core),
+			func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
 				return &tls.Certificate{Certificate: [][]byte{{byte(certVersion.Load())}}}, nil
 			},
-		})
-		defer r.Close()
+			nil,
+			errPublishA,
+			errPublishA,
+			errPublishB,
+			errPublishB,
+			nil,
+			errPublishB,
+			nil,
+		)
 
 		addr := resolver.Address{Addr: "one", Attributes: attributes.New("keep", "yes")}
 		require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 			ResolverState: resolver.State{Addresses: []resolver.Address{addr}},
 		}))
-		require.Len(t, child.snapshotStates(), 1)
+		require.Len(t, child.snapshotUpdates(), 1)
 
 		// Change certificate once and leave it unchanged across retries.
 		certVersion.Store(2)
-		time.Sleep(interval + time.Second)
+		time.Sleep(testWatchInterval + time.Second)
 		synctest.Wait()
 
 		// Publication failed: generation and accepted certificate stay unchanged, error logged once.
-		states := child.snapshotStates()
-		require.Len(t, states, 1)
-		require.Nil(t, states[0].ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+		updates := child.snapshotUpdates()
+		require.Len(t, updates, 1)
+		require.Nil(t, updates[0].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
 		require.Len(t, logs.All(), 1)
 		require.Contains(t, logs.All()[0].Message, "Failed to rotate gRPC client connections")
 
 		// Next tick retries without certificate changes; repeated identical error is not logged again.
-		time.Sleep(interval + time.Second)
+		time.Sleep(testWatchInterval + time.Second)
 		synctest.Wait()
-		require.Len(t, child.snapshotStates(), 1)
+		require.Len(t, child.snapshotUpdates(), 1)
 		require.Len(t, logs.All(), 1)
 
-		// Third tick succeeds without another certificate modification.
-		time.Sleep(interval + time.Second)
+		// Changed rotation error message is logged.
+		time.Sleep(testWatchInterval + time.Second)
 		synctest.Wait()
-		states = child.snapshotStates()
-		require.Len(t, states, 2)
-		require.Equal(t, uint64(1), states[1].ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
-		require.Equal(t, "yes", states[1].ResolverState.Addresses[0].Attributes.Value("keep"))
-
-		// Next tick with same certificate does not trigger another rotation.
-		time.Sleep(interval + time.Second)
-		synctest.Wait()
-		require.Len(t, child.snapshotStates(), 2)
-
-		// Subsequent failure after a successful rotation is logged again.
-		certVersion.Store(3)
-		time.Sleep(interval + time.Second)
-		synctest.Wait()
-		require.Len(t, child.snapshotStates(), 2)
+		require.Len(t, child.snapshotUpdates(), 1)
 		require.Len(t, logs.All(), 2)
-	})
+		require.Contains(t, logs.All()[1].ContextMap()["error"], errPublishB.Error())
 
-	t.Run("rotate before addresses arrive increments generation for future state", func(t *testing.T) {
-		child := &stateRecordingBalancer{}
+		// Reverting to the baseline certificate enters the unchanged branch and resets rotation error state.
+		certVersion.Store(1)
+		time.Sleep(testWatchInterval)
+		synctest.Wait()
+		require.Len(t, child.snapshotUpdates(), 1)
+
+		// Changing the certificate again logs the same error after the unchanged reset.
+		certVersion.Store(2)
+		time.Sleep(testWatchInterval + time.Second)
+		synctest.Wait()
+		require.Len(t, child.snapshotUpdates(), 1)
+		require.Len(t, logs.All(), 3)
+
+		// Next tick succeeds without another certificate modification.
+		time.Sleep(testWatchInterval + time.Second)
+		synctest.Wait()
+		updates = child.snapshotUpdates()
+		require.Len(t, updates, 2)
+		require.Equal(t, uint64(1), updates[1].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+		require.Equal(t, "yes", updates[1].state.ResolverState.Addresses[0].Attributes.Value("keep"))
+
+		// Subsequent failure immediately after a successful rotation is logged again.
+		certVersion.Store(3)
+		time.Sleep(testWatchInterval + time.Second)
+		synctest.Wait()
+		require.Len(t, child.snapshotUpdates(), 2)
+		require.Len(t, logs.All(), 4)
+
+		// Final retry succeeds with generation 2 (failed attempts did not advance generation).
+		time.Sleep(testWatchInterval + time.Second)
+		synctest.Wait()
+		updates = child.snapshotUpdates()
+		require.Len(t, updates, 3)
+		require.Equal(t, uint64(2), updates[2].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+	})
+}
+
+func TestCertificateBalancerRotateGeneration(t *testing.T) {
+	t.Run("rotates with available addresses and preserves progression across failures", func(t *testing.T) {
+		errPublish := errors.New("publish failed")
+		child := &recordingBalancer{errs: []error{nil, nil, errPublish, nil, nil}}
 		r := &certificateBalancer{Balancer: child}
-		require.NoError(t, r.rotate())
-		require.Empty(t, child.snapshotStates())
 
 		require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 			ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "one"}}},
 		}))
-		states := child.snapshotStates()
-		require.Len(t, states, 1)
-		require.Equal(t, uint64(1), states[0].ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+		require.Equal(t, uint64(0), r.generation)
+
+		// Successful rotation bumps generation to 1.
+		require.NoError(t, r.rotate())
+		require.Equal(t, uint64(1), r.generation)
+
+		// Failed publish returns error and keeps generation at 1.
+		require.ErrorIs(t, r.rotate(), errPublish)
+		require.Equal(t, uint64(1), r.generation)
+
+		// Subsequent rotations continue cleanly at 2 then 3 without skipping.
+		require.NoError(t, r.rotate())
+		require.Equal(t, uint64(2), r.generation)
+		require.NoError(t, r.rotate())
+		require.Equal(t, uint64(3), r.generation)
+
+		updates := child.snapshotUpdates()
+		require.Len(t, updates, 4)
+		require.Nil(t, updates[0].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+		require.Equal(t, uint64(1), updates[1].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+		require.Equal(t, uint64(2), updates[2].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+		require.Equal(t, uint64(3), updates[3].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
+	})
+
+	t.Run("rotates with endpoints only", func(t *testing.T) {
+		child := &recordingBalancer{}
+		r := &certificateBalancer{Balancer: child}
+
+		require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
+			ResolverState: resolver.State{
+				Endpoints: []resolver.Endpoint{{Addresses: []resolver.Address{{Addr: "one"}}}},
+			},
+		}))
+		require.NoError(t, r.rotate())
+		require.Equal(t, uint64(1), r.generation)
+
+		updates := child.snapshotUpdates()
+		require.Len(t, updates, 2)
+		require.Equal(t, uint64(1), updates[1].state.ResolverState.Endpoints[0].Addresses[0].Attributes.Value(certificateGenerationKey{}))
+	})
+
+	t.Run("rotate without addresses bumps generation without publishing", func(t *testing.T) {
+		child := &recordingBalancer{}
+		r := &certificateBalancer{Balancer: child}
+
+		require.NoError(t, r.rotate())
+		require.NoError(t, r.rotate())
+		require.Equal(t, uint64(2), r.generation)
+		require.Empty(t, child.snapshotUpdates())
+
+		require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
+			ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "one"}}},
+		}))
+		updates := child.snapshotUpdates()
+		require.Len(t, updates, 1)
+		require.Equal(t, uint64(2), updates[0].state.ResolverState.Addresses[0].Attributes.Value(certificateGenerationKey{}))
 	})
 }
 
@@ -709,24 +799,19 @@ func TestCertificateBalancerSleepAndShutdown(t *testing.T) {
 
 	t.Run("shutdown during jitter stops cleanly without publishing or leaking", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			const interval = time.Minute
 			var version atomic.Int32
 			version.Store(1)
 			var reads atomic.Int64
-			child := &recordingBalancer{}
-			r := watchCertificates(child, &rotationCredentials{
-				interval: interval,
-				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-					reads.Add(1)
-					return &tls.Certificate{Certificate: [][]byte{{byte(version.Load())}}}, nil
-				},
+			r, child := newTestBalancer(t, zap.NewNop(), func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+				reads.Add(1)
+				return &tls.Certificate{Certificate: [][]byte{{byte(version.Load())}}}, nil
 			})
 			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 				ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}},
 			}))
 
 			version.Store(2)
-			time.Sleep(interval)
+			time.Sleep(testWatchInterval)
 			synctest.Wait()
 			require.EqualValues(t, 2, reads.Load())
 			require.Equal(t, 1, child.updateCount())
@@ -735,7 +820,7 @@ func TestCertificateBalancerSleepAndShutdown(t *testing.T) {
 			r.Close()
 			require.EqualValues(t, 1, child.closed.Load())
 
-			time.Sleep(2 * interval)
+			time.Sleep(2 * testWatchInterval)
 			synctest.Wait()
 			require.EqualValues(t, 2, reads.Load())
 			require.Equal(t, 1, child.updateCount())
@@ -744,26 +829,21 @@ func TestCertificateBalancerSleepAndShutdown(t *testing.T) {
 
 	t.Run("shutdown during polling stops cleanly with no further publications", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
-			const interval = time.Minute
 			var reads atomic.Int64
-			child := &recordingBalancer{}
-			r := watchCertificates(child, &rotationCredentials{
-				interval: interval,
-				load: func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
-					reads.Add(1)
-					return &tls.Certificate{Certificate: [][]byte{{1}}}, nil
-				},
+			r, child := newTestBalancer(t, zap.NewNop(), func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+				reads.Add(1)
+				return &tls.Certificate{Certificate: [][]byte{{1}}}, nil
 			})
 			require.NoError(t, r.UpdateClientConnState(balancer.ClientConnState{
 				ResolverState: resolver.State{Addresses: []resolver.Address{{Addr: "localhost:4317"}}},
 			}))
 
-			time.Sleep(interval / 2)
+			time.Sleep(testWatchInterval / 2)
 			synctest.Wait()
 			r.Close()
 			require.EqualValues(t, 1, child.closed.Load())
 
-			time.Sleep(2 * interval)
+			time.Sleep(2 * testWatchInterval)
 			synctest.Wait()
 			require.EqualValues(t, 1, reads.Load())
 			require.Equal(t, 1, child.updateCount())
@@ -817,8 +897,213 @@ func TestCertificateBalancerBuilderAndForwarding(t *testing.T) {
 
 	errTest := errors.New("resolver failed")
 	wrapped.ResolverError(errTest)
-	child.mu.Lock()
-	errs := append([]error(nil), child.resolverErrs...)
-	child.mu.Unlock()
-	require.Equal(t, []error{errTest}, errs)
+	require.Equal(t, []error{errTest}, child.snapshotResolverErrs())
+}
+
+type inspectCredsBalancerBuilder struct {
+	name    string
+	onBuild func(balancer.BuildOptions)
+}
+
+func (b *inspectCredsBalancerBuilder) Name() string { return b.name }
+
+func (b *inspectCredsBalancerBuilder) Build(cc balancer.ClientConn, opts balancer.BuildOptions) balancer.Balancer {
+	if b.onBuild != nil {
+		b.onBuild(opts)
+	}
+	return balancer.Get(pickfirst.Name).Build(cc, opts)
+}
+
+var (
+	registerCustomBalancersOnce sync.Once
+	customBalancerBuilds        atomic.Int32
+	customBalancerSawRotation   atomic.Bool
+)
+
+func ensureCustomNoRotationBalancer() {
+	registerCustomBalancersOnce.Do(func() {
+		balancer.Register(&inspectCredsBalancerBuilder{
+			name: "custom_no_rotation_balancer",
+			onBuild: func(opts balancer.BuildOptions) {
+				customBalancerBuilds.Add(1)
+				if _, ok := opts.DialCreds.(*rotationCredentials); ok {
+					customBalancerSawRotation.Store(true)
+				}
+			},
+		})
+	})
+}
+
+func TestClientCertificateRotationEligibility(t *testing.T) {
+	dummyLoader := func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+		return &tls.Certificate{}, nil
+	}
+	tlsWithCert := &tls.Config{GetClientCertificate: dummyLoader}
+	tlsWithoutCert := &tls.Config{}
+
+	t.Run("supportsCertificateRotation", func(t *testing.T) {
+		for _, tc := range []struct {
+			balancerName string
+			supported    bool
+		}{
+			{balancerName: "", supported: true},
+			{balancerName: pickfirst.Name, supported: true},
+			{balancerName: DefaultBalancerName, supported: true},
+			{balancerName: "custom_no_rotation_balancer", supported: false},
+		} {
+			cfg := NewDefaultClientConfig()
+			cfg.BalancerName = tc.balancerName
+			assert.Equal(t, tc.supported, cfg.supportsCertificateRotation(), tc.balancerName)
+		}
+	})
+
+	t.Run("rotatesClientCertificates", func(t *testing.T) {
+		for _, tc := range []struct {
+			name     string
+			mutate   func(*ClientConfig)
+			tlsCfg   *tls.Config
+			expected bool
+		}{
+			{
+				name:     "tls disabled",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.Insecure = true },
+				tlsCfg:   nil,
+				expected: false,
+			},
+			{
+				name:     "zero reload interval",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.ReloadInterval = 0 },
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+			{
+				name:     "negative reload interval",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.ReloadInterval = -time.Second },
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+			{
+				name: "no client certificate files",
+				mutate: func(cfg *ClientConfig) {
+					cfg.TLS.CertFile = ""
+					cfg.TLS.KeyFile = ""
+					cfg.TLS.CertPem = "pem"
+					cfg.TLS.KeyPem = "key"
+				},
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+			{
+				name:     "nil GetClientCertificate",
+				mutate:   func(*ClientConfig) {},
+				tlsCfg:   tlsWithoutCert,
+				expected: false,
+			},
+			{
+				name:     "key file only with empty balancer name",
+				mutate:   func(cfg *ClientConfig) { cfg.TLS.CertFile = ""; cfg.BalancerName = "" },
+				tlsCfg:   tlsWithCert,
+				expected: true,
+			},
+			{
+				name:     "pick_first eligible",
+				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = pickfirst.Name },
+				tlsCfg:   tlsWithCert,
+				expected: true,
+			},
+			{
+				name:     "default balancer eligible",
+				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = DefaultBalancerName },
+				tlsCfg:   tlsWithCert,
+				expected: true,
+			},
+			{
+				name:     "unsupported balancer ineligible",
+				mutate:   func(cfg *ClientConfig) { cfg.BalancerName = "custom_no_rotation_balancer" },
+				tlsCfg:   tlsWithCert,
+				expected: false,
+			},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				cfg := NewDefaultClientConfig()
+				cfg.TLS.CertFile = "testdata/client.crt"
+				cfg.TLS.KeyFile = "testdata/client.key"
+				cfg.TLS.ReloadInterval = time.Minute
+				tc.mutate(&cfg)
+				assert.Equal(t, tc.expected, cfg.rotatesClientCertificates(tc.tlsCfg))
+			})
+		}
+	})
+
+	t.Run("unsupported balancer does not receive rotation credentials", func(t *testing.T) {
+		ensureCustomNoRotationBalancer()
+		customBalancerBuilds.Store(0)
+		customBalancerSawRotation.Store(false)
+
+		cfg := NewDefaultClientConfig()
+		cfg.Endpoint = "dns:///127.0.0.1:4317"
+		cfg.BalancerName = "custom_no_rotation_balancer"
+		cfg.TLS.CertFile = "testdata/client.crt"
+		cfg.TLS.KeyFile = "testdata/client.key"
+		cfg.TLS.ReloadInterval = time.Minute
+		require.NoError(t, cfg.Validate())
+
+		builder := manual.NewBuilderWithScheme("dns")
+		builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "127.0.0.1:4317"}}})
+		conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
+			WithGrpcDialOption(grpc.WithResolvers(builder)))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, conn.Close()) })
+
+		require.Eventually(t, func() bool {
+			return customBalancerBuilds.Load() > 0
+		}, 5*time.Second, 10*time.Millisecond)
+		assert.False(t, customBalancerSawRotation.Load())
+	})
+
+	t.Run("caller service config overrides rotation policy", func(t *testing.T) {
+		ensureCustomNoRotationBalancer()
+		customBalancerBuilds.Store(0)
+		customBalancerSawRotation.Store(false)
+
+		cfg := NewDefaultClientConfig()
+		cfg.Endpoint = "dns:///127.0.0.1:4317"
+		cfg.BalancerName = DefaultBalancerName
+		cfg.TLS.CertFile = "testdata/client.crt"
+		cfg.TLS.KeyFile = "testdata/client.key"
+		cfg.TLS.ReloadInterval = time.Minute
+		require.NoError(t, cfg.Validate())
+
+		builder := manual.NewBuilderWithScheme("dns")
+		builder.InitialState(resolver.State{Addresses: []resolver.Address{{Addr: "127.0.0.1:4317"}}})
+		conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
+			WithGrpcDialOption(grpc.WithResolvers(builder)),
+			WithGrpcDialOption(grpc.WithDefaultServiceConfig(`{"loadBalancingPolicy":"custom_no_rotation_balancer"}`)))
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, conn.Close()) })
+
+		require.Eventually(t, func() bool {
+			return customBalancerBuilds.Load() > 0
+		}, 5*time.Second, 10*time.Millisecond)
+		assert.True(t, customBalancerSawRotation.Load())
+	})
+}
+
+func TestClientCertificateReloadPreservesResolver(t *testing.T) {
+	cfg := NewDefaultClientConfig()
+	cfg.Endpoint = "dns:///127.0.0.1:4317"
+	cfg.TLS.CertFile = "testdata/client.crt"
+	cfg.TLS.KeyFile = "testdata/client.key"
+	cfg.TLS.ReloadInterval = time.Minute
+
+	builder := manual.NewBuilderWithScheme("dns")
+	var selected atomic.Bool
+	builder.BuildCallback = func(resolver.Target, resolver.ClientConn, resolver.BuildOptions) {
+		selected.Store(true)
+	}
+	conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings(),
+		WithGrpcDialOption(grpc.WithResolvers(builder)))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, conn.Close()) })
+	require.True(t, selected.Load(), "the caller's DNS resolver should be selected")
 }
