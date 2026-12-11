@@ -397,6 +397,124 @@ func TestServerPreDecodeChecksRunAfterAuth(t *testing.T) {
 	}
 }
 
+// TestServerPreDecodeChecksClientInfo verifies that the pre-decode checks see the client
+// information that the interceptors see, whether or not authentication is configured.
+func TestServerPreDecodeChecksClientInfo(t *testing.T) {
+	tests := []struct {
+		name            string
+		auth            bool
+		includeMetadata bool
+	}{
+		{name: "no_auth"},
+		{name: "no_auth_include_metadata", includeMetadata: true},
+		{name: "auth", auth: true},
+		{name: "auth_include_metadata", auth: true, includeMetadata: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			infos := make(chan client.Info, 1)
+			extensions := map[component.ID]component.Component{
+				mockID: struct {
+					component.StartFunc
+					component.ShutdownFunc
+					extensionauth.Server
+				}{
+					Server: newMockAuthServer(func(ctx context.Context, _ map[string][]string) (context.Context, error) {
+						return ctx, nil
+					}),
+				},
+				component.MustNewID("check"): newTestPreDecodeMiddleware(func(ctx context.Context) error {
+					select {
+					case infos <- client.FromContext(ctx):
+						return nil
+					default:
+						return status.Error(codes.Internal, "pre-decode check called more than once")
+					}
+				}),
+			}
+			sc := ServerConfig{
+				NetAddr: confignet.AddrConfig{
+					Endpoint:  "localhost:0",
+					Transport: confignet.TransportTypeTCP,
+				},
+				IncludeMetadata: tt.includeMetadata,
+				Middlewares:     []configmiddleware.Config{newTestMiddlewareConfig("check")},
+			}
+			if tt.auth {
+				sc.Auth = configoptional.Some(configauth.Config{AuthenticatorID: mockID})
+			}
+
+			mock := &grpcTraceServer{}
+			srv, addr := mock.startTestServerWithExtensions(t, configoptional.Some(sc), extensions)
+			defer srv.Stop()
+
+			require.NoError(t, exportCompressedTraces(t, addr, metadata.Pairs("x-tenant", "acme")))
+
+			var info client.Info
+			select {
+			case info = <-infos:
+			default:
+				t.Fatal("pre-decode check was not called")
+			}
+			assert.NotNil(t, info.Addr, "the check context should carry the peer address")
+			if tt.includeMetadata {
+				assert.Equal(t, []string{"acme"}, info.Metadata.Get("x-tenant"))
+			} else {
+				assert.Empty(t, info.Metadata.Get("x-tenant"))
+			}
+		})
+	}
+}
+
+func TestPreDecodeRegistrarReusesClientInfo(t *testing.T) {
+	for _, tt := range []struct {
+		name            string
+		rewriteMetadata bool
+	}{
+		{name: "reuse_prepared_context"},
+		{name: "refresh_after_outer_interceptor", rewriteMetadata: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			checked := make(chan context.Context, 1)
+			recorder := &serviceDescRecorder{}
+			registrar := &preDecodeRegistrar{
+				ServiceRegistrar: recorder,
+				includeMetadata:  true,
+				checks: []extensionmiddleware.GRPCPreDecodeCheckFunc{func(ctx context.Context) error {
+					checked <- ctx
+					return nil
+				}},
+			}
+			handler := func(_ any, ctx context.Context, _ func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+				if tt.rewriteMetadata {
+					ctx = metadata.NewIncomingContext(ctx, metadata.Pairs("x-tenant", "updated"))
+				}
+				return interceptor(ctx, nil, nil, func(ctx context.Context, _ any) (any, error) {
+					return ctx, nil
+				})
+			}
+			registrar.RegisterService(&grpc.ServiceDesc{Methods: []grpc.MethodDesc{{MethodName: "Export", Handler: handler}}}, nil)
+
+			ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("x-tenant", "original"))
+			result, err := recorder.desc.Methods[0].Handler(nil, ctx, nil, enhanceWithClientInformation(true))
+			require.NoError(t, err)
+			var checkedCtx context.Context
+			select {
+			case checkedCtx = <-checked:
+			default:
+				t.Fatal("pre-decode check was not called")
+			}
+			assert.Equal(t, []string{"original"}, client.FromContext(checkedCtx).Metadata.Get("x-tenant"))
+			if tt.rewriteMetadata {
+				assert.Equal(t, []string{"updated"}, client.FromContext(result.(context.Context)).Metadata.Get("x-tenant"))
+			} else {
+				assert.Same(t, checkedCtx, result, "the interceptor should reuse the context seen by the check")
+			}
+		})
+	}
+}
+
 func TestServiceRegistrarPreDecodeChecks(t *testing.T) {
 	sc := ServerConfig{
 		NetAddr: confignet.AddrConfig{

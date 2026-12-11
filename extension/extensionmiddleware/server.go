@@ -37,6 +37,11 @@ type GRPCServer interface {
 // and the first error rejects the RPC. Streaming RPCs are not checked,
 // because stream interceptors already run before the handler reads any
 // message.
+//
+// The checks run after authentication so that unauthenticated callers cannot
+// see why the server refuses requests. The authenticator therefore still runs
+// for the RPCs that a check rejects, so a rejection saves less when
+// authentication is expensive, for example when it calls a remote service.
 type GRPCServerPreDecode interface {
 	// GetGRPCServerPreDecodeCheck returns the check for a gRPC server,
 	// or nil if the extension does not need one.
@@ -47,12 +52,10 @@ type GRPCServerPreDecode interface {
 // its request message from the stream. The transport may already have
 // received part of the message, up to its flow-control window.
 //
-// The context is the context of the RPC, so grpc.Method returns the method
-// name and metadata.FromIncomingContext the request headers. When
-// authentication is configured, it is the context that the authenticator
-// returned. It does not carry the client.Info that interceptors see, unless
-// authentication is configured. A non-nil error rejects the RPC and is
-// returned to the client, so it should be a gRPC status error.
+// Like the context that interceptors see, the RPC context passed to it
+// carries a client.Info. When authentication is configured, it is the
+// context that the authenticator returned. A non-nil error rejects the RPC
+// and is returned to the client, so it should be a gRPC status error.
 //
 // The function runs for every unary RPC and is called concurrently, so it
 // should return quickly and must be safe for concurrent use.

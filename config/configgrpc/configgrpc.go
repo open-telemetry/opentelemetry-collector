@@ -483,7 +483,8 @@ func (sc *ServerConfig) ServiceRegistrar(
 
 // preDecodeRegistrar wraps the handler of every unary method registered through it, so
 // that the RPC is authenticated and then checked by the middlewares before the generated
-// handler reads the request message.
+// handler reads the request message. Like the interceptors, the authenticator and the
+// checks see a context that carries the client.Info.
 type preDecodeRegistrar struct {
 	grpc.ServiceRegistrar
 	// authenticator is nil when authentication is not configured.
@@ -498,13 +499,14 @@ func (r *preDecodeRegistrar) RegisterService(desc *grpc.ServiceDesc, impl any) {
 	wrapped.Methods = make([]grpc.MethodDesc, len(desc.Methods))
 	for i, md := range desc.Methods {
 		handler := md.Handler
-		md.Handler = func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+		md.Handler = func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) { //nolint:contextcheck // preDecodeClientContext embeds the incoming RPC context.
+			ctx = contextWithClient(ctx, r.includeMetadata)
 			if r.authenticator != nil {
 				headers, ok := metadata.FromIncomingContext(ctx)
 				if !ok {
 					return nil, errMetadataNotFound
 				}
-				authCtx, err := r.authenticator.Authenticate(contextWithClient(ctx, r.includeMetadata), headers)
+				authCtx, err := r.authenticator.Authenticate(ctx, headers)
 				if err != nil {
 					return nil, authStatusError(err)
 				}
@@ -514,6 +516,9 @@ func (r *preDecodeRegistrar) RegisterService(desc *grpc.ServiceDesc, impl any) {
 				if err := check(ctx); err != nil {
 					return nil, err
 				}
+			}
+			if r.authenticator == nil {
+				ctx = preDecodeClientContext{ctx}
 			}
 			return handler(srv, ctx, dec, interceptor)
 		}
@@ -662,10 +667,20 @@ func getGRPCCompressionName(compressionType configcompression.Type) (string, err
 	}
 }
 
+// preDecodeClientContext wraps the client context prepared by the registrar when no
+// authenticator ran. If an outer interceptor derives a context of its own, the
+// client information is rebuilt from that context.
+type preDecodeClientContext struct {
+	context.Context
+}
+
 // enhanceWithClientInformation intercepts the incoming RPC, replacing the incoming context with one that includes
 // a client.Info, potentially with the peer's address.
 func enhanceWithClientInformation(includeMetadata bool) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		if prepared, ok := ctx.(preDecodeClientContext); ok {
+			return handler(prepared.Context, req) //nolint:contextcheck // Reuse the RPC context embedded by the registrar.
+		}
 		return handler(contextWithClient(ctx, includeMetadata), req)
 	}
 }

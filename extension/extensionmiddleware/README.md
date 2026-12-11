@@ -56,15 +56,12 @@ server-side middleware object.
 
 - **GRPCClient**: The extension returns `[]grpc.DialOption`.
 - **GRPCServer**: The extension returns `[]grpc.ServerOption`.
-- **GRPCServerPreDecode**: Optional interface for gRPC server middleware,
-  implemented in addition to `GRPCServer`. The extension returns a function
-  that checks each unary RPC before the server decompresses and decodes the
-  request message, which gRPC unary interceptors cannot do. `configgrpc`
-  runs the checks for the services registered through
-  `ServerConfig.ServiceRegistrar`, after authentication and before all
-  unary interceptors, including the interceptors of the middlewares
-  configured earlier. The checks run in the configured order, and the first
-  error rejects the RPC.
+- **GRPCServerPreDecode**: Optional, implemented in addition to `GRPCServer`.
+  The extension returns a function that checks each unary RPC before the
+  request message is decompressed and decoded. `configgrpc` runs the checks
+  after authentication, so that unauthenticated callers cannot see why
+  requests are refused. The authenticator therefore still runs for the RPCs
+  that a check rejects.
 
 ### Network listeners
 

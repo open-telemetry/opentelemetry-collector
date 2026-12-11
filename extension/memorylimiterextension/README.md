@@ -65,10 +65,9 @@ The check applies to the gRPC services that receivers register through
 gRPC servers keep using the interceptors only. Streaming RPCs are not affected,
 because the stream interceptor already runs before any message is read.
 
-The check runs after authentication and before the gRPC interceptors of all
-configured middlewares. With the gate enabled, a request that this extension
-refuses no longer reaches the interceptors of the middlewares listed before
-`memory_limiter`.
+The check runs before the gRPC interceptors of all configured middlewares. With
+the gate enabled, a request that this extension refuses no longer reaches the
+interceptors of the middlewares listed before `memory_limiter`.
 
 This feature gate is disabled by default. To enable it, use the flag:
 `--feature-gates=extension.memory_limiter.RejectGRPCBeforeDecode`
