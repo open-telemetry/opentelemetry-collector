@@ -10,7 +10,7 @@ component: confmap
 note: Do not include the value of a nested provider reference (e.g. `${env:A:-${env:B}}`) in resolver error messages, as it may be a secret.
 
 # One or more tracking issues or pull requests related to the change
-issues: []
+issues: [16644]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.
