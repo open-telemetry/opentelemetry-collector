@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -339,7 +340,14 @@ func TestLoadTLSServerConfigReload(t *testing.T) {
 		ReloadClientCAFile: true,
 	}
 
-	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	var reloadErrorMu sync.Mutex
+	reloadErrorCount := 0
+	ctx := WithClientCAFileReloadErrorHandler(context.Background(), func(string, error) {
+		reloadErrorMu.Lock()
+		defer reloadErrorMu.Unlock()
+		reloadErrorCount++
+	})
+	tlsCfg, err := tlsSetting.LoadTLSConfig(ctx)
 	require.NoError(t, err)
 	assert.NotNil(t, tlsCfg)
 
@@ -353,6 +361,9 @@ func TestLoadTLSServerConfigReload(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEqual(t, firstClient.ClientCAs, secondClient.ClientCAs)
 	}, 5*time.Second, 10*time.Millisecond)
+	reloadErrorMu.Lock()
+	assert.Zero(t, reloadErrorCount)
+	reloadErrorMu.Unlock()
 }
 
 func TestLoadTLSServerConfigFailingReload(t *testing.T) {
@@ -365,7 +376,18 @@ func TestLoadTLSServerConfigFailingReload(t *testing.T) {
 		ReloadClientCAFile: true,
 	}
 
-	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	var reloadErrorMu sync.Mutex
+	var reloadError error
+	var reloadErrorFile string
+	reloadErrorCount := 0
+	ctx := WithClientCAFileReloadErrorHandler(context.Background(), func(clientCAFile string, err error) {
+		reloadErrorMu.Lock()
+		defer reloadErrorMu.Unlock()
+		reloadErrorFile = clientCAFile
+		reloadError = err
+		reloadErrorCount++
+	})
+	tlsCfg, err := tlsSetting.LoadTLSConfig(ctx)
 	require.NoError(t, err)
 	assert.NotNil(t, tlsCfg)
 
@@ -376,13 +398,29 @@ func TestLoadTLSServerConfigFailingReload(t *testing.T) {
 
 	assert.Eventually(t, func() bool {
 		_, loadError := tlsCfg.GetConfigForClient(nil)
-		return loadError == nil
+		reloadErrorMu.Lock()
+		defer reloadErrorMu.Unlock()
+		return loadError == nil && reloadError != nil
 	}, 5*time.Second, 10*time.Millisecond)
 
 	secondClient, err := tlsCfg.GetConfigForClient(nil)
 	require.NoError(t, err)
 
 	assert.Equal(t, firstClient.ClientCAs, secondClient.ClientCAs)
+	reloadErrorMu.Lock()
+	assert.Equal(t, tmpCaPath, reloadErrorFile)
+	assert.Error(t, reloadError)
+	assert.Equal(t, 1, reloadErrorCount)
+	reloadErrorMu.Unlock()
+
+	// The same failed file should not be reported again on later handshakes.
+	time.Sleep(defaultClientCAsReloadInterval + 10*time.Millisecond)
+	thirdClient, err := tlsCfg.GetConfigForClient(nil)
+	require.NoError(t, err)
+	assert.Equal(t, firstClient.ClientCAs, thirdClient.ClientCAs)
+	reloadErrorMu.Lock()
+	assert.Equal(t, 1, reloadErrorCount)
+	reloadErrorMu.Unlock()
 }
 
 func TestLoadTLSServerConfigFailingInitialLoad(t *testing.T) {
@@ -395,9 +433,19 @@ func TestLoadTLSServerConfigFailingInitialLoad(t *testing.T) {
 		ReloadClientCAFile: true,
 	}
 
-	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	var reloadErrorMu sync.Mutex
+	reloadErrorCount := 0
+	ctx := WithClientCAFileReloadErrorHandler(context.Background(), func(string, error) {
+		reloadErrorMu.Lock()
+		defer reloadErrorMu.Unlock()
+		reloadErrorCount++
+	})
+	tlsCfg, err := tlsSetting.LoadTLSConfig(ctx)
 	require.Error(t, err)
 	assert.Nil(t, tlsCfg)
+	reloadErrorMu.Lock()
+	assert.Zero(t, reloadErrorCount)
+	reloadErrorMu.Unlock()
 }
 
 func TestLoadTLSServerConfigWrongPath(t *testing.T) {

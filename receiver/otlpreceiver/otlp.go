@@ -17,6 +17,7 @@ import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componentstatus"
 	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
 	"go.opentelemetry.io/collector/internal/telemetry"
@@ -199,7 +200,10 @@ func (r *otlpReceiver) startHTTPServer(ctx context.Context, host component.Host)
 	}
 
 	var hln net.Listener
-	if hln, err = httpCfg.ServerConfig.ToListener(ctx); err != nil {
+	tlsCtx := configtls.WithClientCAFileReloadErrorHandler(ctx, func(clientCAFile string, err error) {
+		r.settings.Logger.Error("Failed to reload client CA file", zap.String("client_ca_file", clientCAFile), zap.Error(err))
+	})
+	if hln, err = httpCfg.ServerConfig.ToListener(tlsCtx); err != nil {
 		return err
 	}
 	r.settings.Logger.Info("Starting HTTP server", zap.String("endpoint", hln.Addr().String()))

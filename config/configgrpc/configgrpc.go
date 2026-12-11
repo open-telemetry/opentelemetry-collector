@@ -17,6 +17,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.opentelemetry.io/otel"
+	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/balancer"
 	"google.golang.org/grpc/balancer/pickfirst"
@@ -37,6 +38,7 @@ import (
 	"go.opentelemetry.io/collector/config/configgrpc/internal/grpccompression/zstd"
 	"go.opentelemetry.io/collector/config/configmiddleware"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionmiddleware"
@@ -515,7 +517,10 @@ func (sc *ServerConfig) getGrpcServerOptions(
 	var opts []grpc.ServerOption
 
 	if sc.TLS.HasValue() {
-		tlsCfg, err := sc.TLS.Get().LoadTLSConfig(ctx)
+		tlsCtx := configtls.WithClientCAFileReloadErrorHandler(ctx, func(clientCAFile string, err error) {
+			settings.Logger.Error("Failed to reload client CA file", zap.String("client_ca_file", clientCAFile), zap.Error(err))
+		})
+		tlsCfg, err := sc.TLS.Get().LoadTLSConfig(tlsCtx)
 		if err != nil {
 			return nil, err
 		}
