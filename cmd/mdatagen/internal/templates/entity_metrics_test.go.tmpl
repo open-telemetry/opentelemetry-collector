@@ -49,7 +49,7 @@ func TestEntityBuilders(t *testing.T) {
 
 		{{- if $ent.Relationships }}
 		{{- range $rel := $ent.Relationships }}
-		{{- range $other := $.MetricEntities }}
+		{{- range $other := $.Entities }}
 		{{- if eq $other.Type $rel.Target }}
 		related{{ publicVar $rel.Target }} := New{{ publicVar $rel.Target }}Entity(
 			{{- range $i, $idAttr := $other.Identity -}}

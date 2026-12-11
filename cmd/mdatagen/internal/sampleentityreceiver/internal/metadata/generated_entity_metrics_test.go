@@ -103,6 +103,8 @@ func TestEntityBuilders(t *testing.T) {
 		e.SetK8sNamespaceName("k8s.namespace.name-val")
 		relatedK8sReplicaset := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
 		e.SetControlledByK8sReplicaset(relatedK8sReplicaset)
+		relatedK8sNode := NewK8sNodeEntity("k8s.node.uid-val")
+		e.SetRunsOnK8sNode(relatedK8sNode)
 
 		eb := mb.ForK8sPod(e)
 		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)

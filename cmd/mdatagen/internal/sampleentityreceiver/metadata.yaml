@@ -72,6 +72,8 @@ entities:
     relationships:
       - type: controlled_by
         target: k8s.replicaset
+      - type: runs_on
+        target: k8s.node
 
   - type: k8s.node
     brief: A Kubernetes Node

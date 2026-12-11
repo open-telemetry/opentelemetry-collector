@@ -56,6 +56,7 @@ type K8sPodEntity struct {
 	k8sPodName                string
 	k8sNamespaceName          string
 	controlledByK8sReplicaset *K8sReplicasetEntity
+	runsOnK8sNode             *K8sNodeEntity
 }
 
 // NewK8sPodEntity creates a new K8sPodEntity.
@@ -87,6 +88,12 @@ func (e *K8sPodEntity) SetK8sNamespaceName(val string) {
 // The related entity will be emitted alongside this entity's metrics.
 func (e *K8sPodEntity) SetControlledByK8sReplicaset(target *K8sReplicasetEntity) {
 	e.controlledByK8sReplicaset = target
+}
+
+// SetRunsOnK8sNode sets the runs_on relationship to a k8s.node entity.
+// The related entity will be emitted alongside this entity's metrics.
+func (e *K8sPodEntity) SetRunsOnK8sNode(target *K8sNodeEntity) {
+	e.runsOnK8sNode = target
 }
 
 // copyToResource populates res with the entity's attributes according to cfg.
