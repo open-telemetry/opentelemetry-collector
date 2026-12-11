@@ -6,6 +6,7 @@ package confmap // import "go.opentelemetry.io/collector/confmap"
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"testing"
 
@@ -217,6 +218,26 @@ func TestResolverExpandStringValues(t *testing.T) {
 			name:   "ValidBeforeEscapedURI",
 			input:  "${env:PORT}:$${env:ESCAPED}",
 			output: "3044:${env:ESCAPED}",
+		},
+		{
+			name:   "EscapedBeforeUnescapedSameURI",
+			input:  "$${env:HOST} ${env:HOST}",
+			output: "${env:HOST} localhost",
+		},
+		{
+			name:   "UnescapedBeforeEscapedSameURI",
+			input:  "${env:HOST} $${env:HOST}",
+			output: "localhost ${env:HOST}",
+		},
+		{
+			name:   "EscapedOnBothSidesOfUnescapedSameURI",
+			input:  "$${env:HOST} ${env:HOST} $${env:HOST}",
+			output: "${env:HOST} localhost ${env:HOST}",
+		},
+		{
+			name:   "UnescapedTwiceAroundEscapedSameURI",
+			input:  "${env:PORT} $${env:PORT} ${env:PORT}",
+			output: "3044 ${env:PORT} 3044",
 		},
 
 		// Nested.
@@ -525,6 +546,71 @@ func TestResolverInfiniteExpand(t *testing.T) {
 
 	_, err = resolver.Resolve(context.Background())
 	assert.ErrorIs(t, err, errTooManyRecursiveExpansions)
+}
+
+func TestResolverExpandSelfReplicatingValue(t *testing.T) {
+	// A value that expands to two copies of its own URI. Replacing every occurrence
+	// per pass doubles the string size (O(2^n) memory), so the process used to run
+	// out of memory long before reaching the iteration cap. Expanding one occurrence
+	// per pass keeps growth linear and the cap is hit with bounded memory.
+	provider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved(map[string]any{"test": "${test:SELF}"})
+	})
+
+	testProvider := newFakeProvider("test", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved("${test:SELF} ${test:SELF}")
+	})
+
+	resolver, err := NewResolver(ResolverSettings{URIs: []string{"input:"}, ProviderFactories: []ProviderFactory{provider, testProvider}, ConverterFactories: nil})
+	require.NoError(t, err)
+
+	_, err = resolver.Resolve(context.Background())
+	assert.ErrorIs(t, err, errTooManyRecursiveExpansions)
+}
+
+func TestResolverExpandDoublingChainIsCapped(t *testing.T) {
+	// A non-cyclic chain where each value references the previous one twice:
+	// V0 = "a", Vi = "${test:V(i-1)}${test:V(i-1)}". Fully expanding the top value
+	// produces 2^depth occurrences; the resolver must reject it rather than
+	// allocating without bound.
+	const depth = 15
+	values := map[string]string{"V0": "a"}
+	for i := 1; i <= depth; i++ {
+		prev := fmt.Sprintf("V%d", i-1)
+		values[fmt.Sprintf("V%d", i)] = "${test:" + prev + "}${test:" + prev + "}"
+	}
+
+	provider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved(map[string]any{"test": fmt.Sprintf("${test:V%d}", depth)})
+	})
+
+	testProvider := newFakeProvider("test", func(_ context.Context, uri string, _ WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved(values[uri[5:]])
+	})
+
+	resolver, err := NewResolver(ResolverSettings{URIs: []string{"input:"}, ProviderFactories: []ProviderFactory{provider, testProvider}, ConverterFactories: nil})
+	require.NoError(t, err)
+
+	_, err = resolver.Resolve(context.Background())
+	assert.ErrorIs(t, err, errTooManyRecursiveExpansions)
+}
+
+func TestResolverExpandContextCanceled(t *testing.T) {
+	provider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved(map[string]any{"test": "${test:SELF}"})
+	})
+
+	testProvider := newFakeProvider("test", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved("${test:SELF} ${test:SELF}")
+	})
+
+	resolver, err := NewResolver(ResolverSettings{URIs: []string{"input:"}, ProviderFactories: []ProviderFactory{provider, testProvider}, ConverterFactories: nil})
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = resolver.Resolve(ctx)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestResolverExpandInvalidScheme(t *testing.T) {
