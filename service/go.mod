@@ -51,7 +51,7 @@ require (
 	go.opentelemetry.io/collector/receiver/xreceiver v0.167.0
 	go.opentelemetry.io/collector/service/hostcapabilities v0.167.0
 	go.opentelemetry.io/collector/service/telemetry/telemetrytest v0.167.0
-	go.opentelemetry.io/contrib/bridges/otelzap v0.21.0
+	go.opentelemetry.io/contrib/bridges/otelzap v0.21.1
 	go.opentelemetry.io/contrib/otelconf v0.28.0
 	go.opentelemetry.io/contrib/propagators/b3 v1.48.0
 	go.opentelemetry.io/otel v1.48.0
@@ -148,12 +148,12 @@ require (
 	go.opentelemetry.io/contrib/detectors/aws/lambda v0.73.0 // indirect
 	go.opentelemetry.io/contrib/detectors/azure/azurevm v0.20.0 // indirect
 	go.opentelemetry.io/contrib/detectors/gcp v1.48.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/contrib/propagators/autoprop v0.73.0 // indirect
 	go.opentelemetry.io/contrib/propagators/aws v1.48.0 // indirect
 	go.opentelemetry.io/contrib/propagators/jaeger v1.48.0 // indirect
 	go.opentelemetry.io/contrib/propagators/ot v1.48.0 // indirect
-	go.opentelemetry.io/contrib/zpages v0.72.0 // indirect
+	go.opentelemetry.io/contrib/zpages v0.73.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.24.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp v0.24.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.48.0 // indirect
