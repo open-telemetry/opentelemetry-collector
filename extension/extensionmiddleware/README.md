@@ -38,6 +38,8 @@ by adding new interfaces.  Note that for each interface, there is a
 corresponding method to locate a named middleware extension that
 satisfies the interface in
 [the `configmiddleware` package](../../config/configmiddleware/README.md) .
+The optional `GRPCServerPreDecode` interface is the exception: `configgrpc`
+checks for it directly on the middleware extensions it resolves.
 
 ### HTTP
 
@@ -54,6 +56,12 @@ server-side middleware object.
 
 - **GRPCClient**: The extension returns `[]grpc.DialOption`.
 - **GRPCServer**: The extension returns `[]grpc.ServerOption`.
+- **GRPCServerPreDecode**: Optional, implemented in addition to `GRPCServer`.
+  The extension returns a function that checks each unary RPC before the
+  request message is decompressed and decoded. `configgrpc` runs the checks
+  after authentication, so that unauthenticated callers cannot see why
+  requests are refused. The authenticator therefore still runs for the RPCs
+  that a check rejects.
 
 ### Network listeners
 
