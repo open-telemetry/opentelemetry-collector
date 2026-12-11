@@ -21,7 +21,7 @@
         },
         "balancer_name": {
           "type": "string",
-          "description": "Sets the balancer in grpclb_policy to discover the servers.\nDefault is round_robin (before v0.103.0 it was pick_first; set to pick_first to restore the previous behavior).\nSee https://github.com/grpc/grpc-go/blob/master/examples/features/load_balancing/README.md and https://github.com/open-telemetry/opentelemetry-collector/issues/10298.\n",
+          "description": "Sets the balancer in grpclb_policy to discover the servers.\nDefault is round_robin (before v0.103.0 it was pick_first; set to\npick_first to restore the previous behavior).\nSee https://github.com/grpc/grpc-go/blob/master/examples/features/load_balancing/README.md\nand https://github.com/open-telemetry/opentelemetry-collector/issues/10298.\n",
           "default": "round_robin"
         },
         "compression": {
@@ -428,7 +428,7 @@
         },
         "max_recv_msg_size_mib": {
           "type": "integer",
-          "description": "Sets the maximum size (in MiB) of messages accepted by the server.\nSee https://godoc.org/google.golang.org/grpc#MaxRecvMsgSize.\nThis also bounds the zstd decoder window (between 8MiB and 512MiB): a compressed message declares a window in its frame header that the decoder allocates before producing any output, so a zstd frame declaring a larger window is rejected.\nSetting grpc.MaxRecvMsgSize through WithGrpcServerOption instead of this field does not raise the decoder's window bound.\n"
+          "description": "Sets the maximum size (in MiB) of messages accepted by the server.\nSee https://godoc.org/google.golang.org/grpc#MaxRecvMsgSize.\nThis also bounds the zstd decoder window (between 8MiB and 512MiB):\na compressed message declares a window in its frame header that the\ndecoder allocates before producing any output, so a zstd frame declaring\na larger window is rejected.\nSetting grpc.MaxRecvMsgSize through WithGrpcServerOption instead of this\nfield does not raise the decoder's window bound.\n"
         },
         "middlewares": {
           "type": "array",
