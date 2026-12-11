@@ -53,6 +53,7 @@ entities:
   - type: k8s.pod
     brief: A Kubernetes Pod
     stability: development
+    enabled: false
     identity:
       - ref: k8s.pod.uid
     description:

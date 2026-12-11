@@ -908,6 +908,8 @@ type Entity struct {
 	Identity []EntityAttributeRef `mapstructure:"identity"`
 	// Description contains references to resource attributes that describe the entity.
 	Description []EntityAttributeRef `mapstructure:"description"`
+	// EnabledPtr defines whether the entity is enabled by default.
+	EnabledPtr *bool `mapstructure:"enabled"`
 	// ExtraAttributes contains references to resource attributes that are contextually
 	// relevant to the entity but are not part of its identity or description
 	// (e.g. k8s.namespace.name on a pod entity).
@@ -916,6 +918,21 @@ type Entity struct {
 	// Relationships should be defined only on one end. It is recommended to define
 	// relationships on entities with lower lifespan (higher churn).
 	Relationships []EntityRelationship `mapstructure:"relationships"`
+}
+
+// ID is a go variable name corresponding to entity type.
+// May return error if type couldn't be formatted.
+func (e *Entity) ID() (string, error) {
+	return helpers.FormatIdentifier(e.Type, true)
+}
+
+// Enabled returns the boolean value of EnabledPtr.
+// If not set, returns `true` as a default value.
+func (e *Entity) Enabled() bool {
+	if e.EnabledPtr == nil {
+		return true
+	}
+	return *e.EnabledPtr
 }
 
 type EntityAttributeRef struct {

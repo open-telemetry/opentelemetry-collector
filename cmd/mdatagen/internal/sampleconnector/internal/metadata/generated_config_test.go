@@ -67,6 +67,9 @@ func TestMetricsBuilderConfig(t *testing.T) {
 					StringResourceAttrRemoveWarning:  StringResourceAttrRemoveWarningResourceAttributeConfig{Enabled: true},
 					StringResourceAttrToBeRemoved:    StringResourceAttrToBeRemovedResourceAttributeConfig{Enabled: true},
 				},
+				Entities: EntitiesConfig{
+					TestEntity: TestEntityEntityConfig{Enabled: true},
+				},
 			},
 		},
 		{
@@ -111,6 +114,9 @@ func TestMetricsBuilderConfig(t *testing.T) {
 					StringResourceAttrDisableWarning: StringResourceAttrDisableWarningResourceAttributeConfig{Enabled: false},
 					StringResourceAttrRemoveWarning:  StringResourceAttrRemoveWarningResourceAttributeConfig{Enabled: false},
 					StringResourceAttrToBeRemoved:    StringResourceAttrToBeRemovedResourceAttributeConfig{Enabled: false},
+				},
+				Entities: EntitiesConfig{
+					TestEntity: TestEntityEntityConfig{Enabled: false},
 				},
 			},
 		},
@@ -270,5 +276,49 @@ func loadResourceAttributesConfig(t *testing.T, name string) ResourceAttributesC
 	require.NoError(t, err)
 	cfg := DefaultResourceAttributesConfig()
 	require.NoError(t, sub.Unmarshal(&cfg))
+	return cfg
+}
+
+func TestEntitiesConfig(t *testing.T) {
+	tests := []struct {
+		name string
+		want EntitiesConfig
+	}{
+		{
+			name: "default",
+			want: DefaultEntitiesConfig(),
+		},
+		{
+			name: "all_set",
+			want: EntitiesConfig{
+				TestEntity: TestEntityEntityConfig{Enabled: true},
+			},
+		},
+		{
+			name: "none_set",
+			want: EntitiesConfig{
+				TestEntity: TestEntityEntityConfig{Enabled: false},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := loadEntitiesConfig(t, tt.name)
+			diff := cmp.Diff(tt.want, cfg)
+			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
+		})
+	}
+}
+
+func loadEntitiesConfig(tb testing.TB, name string) EntitiesConfig {
+	tb.Helper()
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
+	require.NoError(tb, err)
+	sub, err := cm.Sub(name)
+	require.NoError(tb, err)
+	sub, err = sub.Sub("entities")
+	require.NoError(tb, err)
+	cfg := DefaultEntitiesConfig()
+	require.NoError(tb, sub.Unmarshal(&cfg))
 	return cfg
 }

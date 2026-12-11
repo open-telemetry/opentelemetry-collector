@@ -602,6 +602,24 @@ func DefaultResourceAttributesConfig() ResourceAttributesConfig {
 	}
 }
 
+// TestEntityEntityConfig provides config for the test.entity entity.
+type TestEntityEntityConfig struct {
+	Enabled bool `mapstructure:"enabled"`
+}
+
+// EntitiesConfig provides config for entities associated with sample resource.
+type EntitiesConfig struct {
+	TestEntity TestEntityEntityConfig `mapstructure:"test.entity"`
+}
+
+func DefaultEntitiesConfig() EntitiesConfig {
+	return EntitiesConfig{
+		TestEntity: TestEntityEntityConfig{
+			Enabled: true,
+		},
+	}
+}
+
 // applyOverrideValues applies override values to the given resource.
 // For each enabled resource attribute with a non-nil OverrideValue,
 // the override replaces any existing value in the resource.
@@ -636,11 +654,13 @@ func (rac *ResourceAttributesConfig) applyOverrideValues(res pcommon.Resource) {
 type MetricsBuilderConfig struct {
 	Metrics            MetricsConfig            `mapstructure:"metrics"`
 	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
+	Entities           EntitiesConfig           `mapstructure:"entities"`
 }
 
 func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 	return MetricsBuilderConfig{
 		Metrics:            DefaultMetricsConfig(),
 		ResourceAttributes: DefaultResourceAttributesConfig(),
+		Entities:           DefaultEntitiesConfig(),
 	}
 }
