@@ -7,6 +7,7 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -61,7 +62,7 @@ func newCountingScraperOption(t *testing.T, c *countingLogsScraper, interval tim
 	if interval == 0 {
 		return AddFactoryWithConfig(f, nil)
 	}
-	return AddFactoryWithConfigAndInterval(f, nil, interval)
+	return AddFactory(f, nil, WithCollectionInterval(interval))
 }
 
 // batchRecorder captures the event names of each ConsumeLogs call, which is how
@@ -100,101 +101,130 @@ func (b *batchRecorder) snapshot() [][]string {
 	return out
 }
 
+// Every test below runs inside a synctest bubble, so the intervals are fake time
+// and the scrape counts are exact rather than "at least". The controller scrapes
+// once when a group starts and then once per interval, so a group on interval i
+// has been scraped 1+t/i times at bubble time t.
+//
+// receiver.Settings is built outside the bubble on purpose:
+// receivertest.NewNopSettings uses crypto/rand, which panics inside a bubble in
+// FIPS mode on Go 1.26 (golang/go#78557). Shutdown is called inside the bubble,
+// because a bubble must have no goroutines left when its function returns, which
+// rules out the usual t.Cleanup.
+
 // A scraper given its own interval must be scraped on that interval rather than
 // the controller's, so a scraper on a shorter interval runs more often.
 func TestLogsControllerScrapesOnPerScraperInterval(t *testing.T) {
-	fast := &countingLogsScraper{name: "fast"}
-	slow := &countingLogsScraper{name: "slow"}
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		fast := &countingLogsScraper{name: "fast"}
+		slow := &countingLogsScraper{name: "slow"}
 
-	cfg := NewDefaultControllerConfig()
-	cfg.CollectionInterval = time.Hour // must not be what drives either scraper
-	cfg.InitialDelay = 0
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Hour // must not be what drives either scraper
+		cfg.InitialDelay = 0
 
-	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), consumertest.NewNop(),
-		newCountingScraperOption(t, fast, 10*time.Millisecond),
-		newCountingScraperOption(t, slow, 200*time.Millisecond),
-	)
-	require.NoError(t, err)
-	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
-	t.Cleanup(func() { require.NoError(t, r.Shutdown(context.Background())) })
+		r, err := NewLogsController(&cfg, set, consumertest.NewNop(),
+			newCountingScraperOption(t, fast, time.Second),
+			newCountingScraperOption(t, slow, 20*time.Second),
+		)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
 
-	require.Eventually(t, func() bool { return fast.count() >= 10 }, 10*time.Second, 5*time.Millisecond,
-		"the scraper on the shorter interval should have been scraped repeatedly")
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
 
-	// The controller interval is an hour, so neither scraper can be running on
-	// it; the slow one must still be far behind the fast one.
-	assert.Less(t, slow.count(), fast.count(),
-		"the scraper on the longer interval must be scraped less often")
+		// Neither scraper can be on the controller's hourly interval: the fast one
+		// has ticked at 0s..10s, and the slow one has not reached its first tick.
+		assert.Equal(t, 11, fast.count(), "the 1s scraper must be scraped once per second")
+		assert.Equal(t, 1, slow.count(), "the 20s scraper must only have its start-up scrape")
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
 }
 
 // Scrapers that resolve to the same interval must share a ticker, so that they
 // are scraped together and emitted in a single ConsumeLogs call.
 func TestLogsControllerGroupsEqualIntervalsIntoOneBatch(t *testing.T) {
-	a := &countingLogsScraper{name: "a"}
-	b := &countingLogsScraper{name: "b"}
-	lone := &countingLogsScraper{name: "lone"}
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		a := &countingLogsScraper{name: "a"}
+		b := &countingLogsScraper{name: "b"}
+		lone := &countingLogsScraper{name: "lone"}
 
-	cfg := NewDefaultControllerConfig()
-	cfg.CollectionInterval = time.Hour
-	cfg.InitialDelay = 0
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Hour
+		cfg.InitialDelay = 0
 
-	rec := &batchRecorder{}
-	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), rec,
-		newCountingScraperOption(t, a, 10*time.Millisecond),
-		newCountingScraperOption(t, b, 10*time.Millisecond),
-		newCountingScraperOption(t, lone, 50*time.Millisecond),
-	)
-	require.NoError(t, err)
-	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
-	t.Cleanup(func() { require.NoError(t, r.Shutdown(context.Background())) })
+		rec := &batchRecorder{}
+		r, err := NewLogsController(&cfg, set, rec,
+			newCountingScraperOption(t, a, time.Second),
+			newCountingScraperOption(t, b, time.Second),
+			newCountingScraperOption(t, lone, 5*time.Second),
+		)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
 
-	require.Eventually(t, func() bool { return a.count() >= 5 && lone.count() >= 1 }, 10*time.Second, 5*time.Millisecond)
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
 
-	var sawPair, sawLone bool
-	for _, batch := range rec.snapshot() {
-		switch len(batch) {
-		case 2:
-			// a and b share an interval, so they must arrive together.
-			assert.ElementsMatch(t, []string{"a", "b"}, batch)
-			sawPair = true
-		case 1:
-			// Only the scraper on its own interval may be emitted alone.
-			assert.Equal(t, "lone", batch[0])
-			sawLone = true
-		default:
-			t.Fatalf("unexpected batch of %d records: %v", len(batch), batch)
+		var pairs, lones int
+		for i, batch := range rec.snapshot() {
+			switch len(batch) {
+			case 2:
+				// a and b share an interval, so they must arrive together.
+				assert.ElementsMatch(t, []string{"a", "b"}, batch, "batch %d", i)
+				pairs++
+			case 1:
+				// Only the scraper on its own interval may be emitted alone.
+				assert.Equal(t, "lone", batch[0], "batch %d", i)
+				lones++
+			default:
+				t.Fatalf("batch %d has %d records: %v", i, len(batch), batch)
+			}
 		}
-	}
-	assert.True(t, sawPair, "scrapers sharing an interval must be emitted in one batch")
-	assert.True(t, sawLone, "a scraper on its own interval must be emitted separately")
+		// a and b tick at 0s..10s; lone at 0s, 5s and 10s.
+		assert.Equal(t, 11, pairs, "scrapers sharing an interval must be emitted in one batch")
+		assert.Equal(t, 3, lones, "a scraper on its own interval must be emitted separately")
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
 }
 
 // A non-positive interval means the controller's interval, so such a scraper
 // must share a ticker with one that sets no interval at all, and the two must
 // arrive in the same batch.
 func TestLogsControllerNonPositiveIntervalUsesControllerInterval(t *testing.T) {
-	unset := &countingLogsScraper{name: "unset"}
-	negative := &countingLogsScraper{name: "negative"}
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		unset := &countingLogsScraper{name: "unset"}
+		negative := &countingLogsScraper{name: "negative"}
 
-	cfg := NewDefaultControllerConfig()
-	cfg.CollectionInterval = 10 * time.Millisecond
-	cfg.InitialDelay = 0
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Second
+		cfg.InitialDelay = 0
 
-	rec := &batchRecorder{}
-	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), rec,
-		newCountingScraperOption(t, unset, 0),
-		newCountingScraperOption(t, negative, -1),
-	)
-	require.NoError(t, err)
-	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
-	t.Cleanup(func() { require.NoError(t, r.Shutdown(context.Background())) })
+		rec := &batchRecorder{}
+		r, err := NewLogsController(&cfg, set, rec,
+			newCountingScraperOption(t, unset, 0),
+			newCountingScraperOption(t, negative, -1),
+		)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
 
-	require.Eventually(t, func() bool { return unset.count() >= 3 }, 10*time.Second, 5*time.Millisecond)
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
 
-	for _, batch := range rec.snapshot() {
-		assert.ElementsMatch(t, []string{"unset", "negative"}, batch,
-			"a non-positive interval must share the controller's ticker")
-	}
+		batches := rec.snapshot()
+		// One batch per tick at 0s..5s, not one batch per scraper.
+		assert.Len(t, batches, 6, "a non-positive interval must not get a ticker of its own")
+		for i, batch := range batches {
+			assert.ElementsMatch(t, []string{"unset", "negative"}, batch,
+				"batch %d: a non-positive interval must share the controller's ticker", i)
+		}
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
 }
 
 // Setting no interval and setting the controller's interval outright mean the
@@ -202,29 +232,77 @@ func TestLogsControllerNonPositiveIntervalUsesControllerInterval(t *testing.T) {
 // Grouping on the configured value rather than the resolved one used to put them
 // in separate groups, which split a single batch in two.
 func TestLogsControllerGroupsExplicitIntervalWithControllerInterval(t *testing.T) {
-	unset := &countingLogsScraper{name: "unset"}
-	explicit := &countingLogsScraper{name: "explicit"}
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		unset := &countingLogsScraper{name: "unset"}
+		explicit := &countingLogsScraper{name: "explicit"}
 
-	cfg := NewDefaultControllerConfig()
-	cfg.CollectionInterval = 10 * time.Millisecond
-	cfg.InitialDelay = 0
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Second
+		cfg.InitialDelay = 0
 
-	rec := &batchRecorder{}
-	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), rec,
-		newCountingScraperOption(t, unset, 0),
-		newCountingScraperOption(t, explicit, 10*time.Millisecond),
-	)
-	require.NoError(t, err)
-	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
-	t.Cleanup(func() { require.NoError(t, r.Shutdown(context.Background())) })
+		rec := &batchRecorder{}
+		r, err := NewLogsController(&cfg, set, rec,
+			newCountingScraperOption(t, unset, 0),
+			newCountingScraperOption(t, explicit, time.Second),
+		)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
 
-	require.Eventually(t, func() bool { return unset.count() >= 3 && explicit.count() >= 3 },
-		10*time.Second, 5*time.Millisecond)
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
 
-	for i, batch := range rec.snapshot() {
-		assert.ElementsMatch(t, []string{"unset", "explicit"}, batch,
-			"batch %d: scrapers resolving to the same interval must share a ticker", i)
-	}
+		batches := rec.snapshot()
+		// Six ticks, one batch each. Grouping on the configured value produced
+		// twelve batches of one record here, which is the regression.
+		assert.Len(t, batches, 6, "the two scrapers must share one ticker, not have one each")
+		for i, batch := range batches {
+			assert.ElementsMatch(t, []string{"unset", "explicit"}, batch,
+				"batch %d: scrapers resolving to the same interval must share a ticker", i)
+		}
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
+}
+
+// AddFactory with no options must behave exactly like AddFactoryWithConfig: the
+// scraper is scraped on the controller's interval and shares its ticker.
+func TestAddFactoryWithoutOptionsUsesControllerInterval(t *testing.T) {
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		withOption := &countingLogsScraper{name: "with-option"}
+		withoutOption := &countingLogsScraper{name: "without-option"}
+
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Second
+		cfg.InitialDelay = 0
+
+		optionless, err := scraper.NewLogs(withoutOption.scrape)
+		require.NoError(t, err)
+		optionlessFactory := scraper.NewFactory(component.MustNewType("nop"), nil,
+			scraper.WithLogs(func(context.Context, scraper.Settings, component.Config) (scraper.Logs, error) {
+				return optionless, nil
+			}, component.StabilityLevelAlpha))
+
+		rec := &batchRecorder{}
+		r, err := NewLogsController(&cfg, set, rec,
+			AddFactory(optionlessFactory, nil),
+			newCountingScraperOption(t, withOption, time.Second),
+		)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
+
+		time.Sleep(3 * time.Second)
+		synctest.Wait()
+
+		batches := rec.snapshot()
+		assert.Len(t, batches, 4, "an optionless scraper must share the controller's ticker")
+		for i, batch := range batches {
+			assert.ElementsMatch(t, []string{"with-option", "without-option"}, batch, "batch %d", i)
+		}
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
 }
 
 // TestLogsControllerWithNoScrapersStillTicks pins the behaviour of a controller
@@ -232,19 +310,25 @@ func TestLogsControllerGroupsExplicitIntervalWithControllerInterval(t *testing.T
 // collections are enabled. Grouping must not turn that into a controller with no
 // scrape loop, because it emitted an (empty) batch per interval before.
 func TestLogsControllerWithNoScrapersStillTicks(t *testing.T) {
-	cfg := NewDefaultControllerConfig()
-	cfg.CollectionInterval = 20 * time.Millisecond
-	cfg.InitialDelay = 0
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Second
+		cfg.InitialDelay = 0
 
-	rec := &batchRecorder{}
-	r, err := NewLogsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), rec)
-	require.NoError(t, err)
-	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
-	defer func() { require.NoError(t, r.Shutdown(context.Background())) }()
+		rec := &batchRecorder{}
+		r, err := NewLogsController(&cfg, set, rec)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
 
-	require.Eventually(t, func() bool {
-		return len(rec.snapshot()) >= 3
-	}, time.Second, 10*time.Millisecond, "a controller with no scrapers should still scrape on its interval")
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
+
+		assert.Len(t, rec.snapshot(), 6,
+			"a controller with no scrapers should still scrape on its interval")
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
 }
 
 // countingMetricsScraper records how often it is scraped.
@@ -274,33 +358,37 @@ func newCountingMetricsOption(t *testing.T, c *countingMetricsScraper, interval 
 		scraper.WithMetrics(func(context.Context, scraper.Settings, component.Config) (scraper.Metrics, error) {
 			return s, nil
 		}, component.StabilityLevelAlpha))
-	return AddFactoryWithConfigAndInterval(f, nil, interval)
+	return AddFactory(f, nil, WithCollectionInterval(interval))
 }
 
 // The metrics controller groups by interval through the same path as the logs
 // controller, so a metrics scraper given its own interval must also be scraped
 // on it rather than on the controller's.
 func TestMetricsControllerScrapesOnPerScraperInterval(t *testing.T) {
-	fast := &countingMetricsScraper{}
-	slow := &countingMetricsScraper{}
+	set := receivertest.NewNopSettings(receivertest.NopType)
+	synctest.Test(t, func(t *testing.T) {
+		fast := &countingMetricsScraper{}
+		slow := &countingMetricsScraper{}
 
-	cfg := NewDefaultControllerConfig()
-	cfg.CollectionInterval = time.Hour
-	cfg.InitialDelay = 0
+		cfg := NewDefaultControllerConfig()
+		cfg.CollectionInterval = time.Hour
+		cfg.InitialDelay = 0
 
-	r, err := NewMetricsController(&cfg, receivertest.NewNopSettings(receivertest.NopType), consumertest.NewNop(),
-		newCountingMetricsOption(t, fast, 10*time.Millisecond),
-		newCountingMetricsOption(t, slow, 500*time.Millisecond),
-	)
-	require.NoError(t, err)
-	require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
-	defer func() { require.NoError(t, r.Shutdown(context.Background())) }()
+		r, err := NewMetricsController(&cfg, set, consumertest.NewNop(),
+			newCountingMetricsOption(t, fast, time.Second),
+			newCountingMetricsOption(t, slow, 30*time.Second),
+		)
+		require.NoError(t, err)
+		require.NoError(t, r.Start(context.Background(), componenttest.NewNopHost()))
 
-	require.Eventually(t, func() bool {
-		return fast.count() >= 10
-	}, time.Second, 5*time.Millisecond, "the 10ms scraper should run repeatedly despite the 1h controller interval")
+		time.Sleep(10 * time.Second)
+		synctest.Wait()
 
-	// The slow scraper shares the controller but not the ticker, so it must lag
-	// far behind rather than keep pace with the fast one.
-	assert.Less(t, slow.count(), fast.count())
+		// The slow scraper shares the controller but not the ticker, so it is
+		// still on its start-up scrape while the fast one has ticked ten times.
+		assert.Equal(t, 11, fast.count(), "the 1s scraper must run despite the 1h controller interval")
+		assert.Equal(t, 1, slow.count())
+
+		require.NoError(t, r.Shutdown(context.Background()))
+	})
 }

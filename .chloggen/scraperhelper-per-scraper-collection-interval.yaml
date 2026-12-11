@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/scraperhelper
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Add AddFactoryWithConfigAndInterval, so a scraper can be scraped on its own collection interval instead of the controller's
+note: Add AddFactory and the WithCollectionInterval scraper option, so a scraper can be scraped on its own collection interval instead of the controller's
 
 # One or more tracking issues or pull requests related to the change
 issues: []

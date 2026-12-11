@@ -51,15 +51,41 @@ func AddMetricsScraper(t component.Type, sc scraper.Metrics) ControllerOption {
 // Observability information will be reported, and the scraped metrics
 // will be passed to the next consumer.
 func AddFactoryWithConfig(f scraper.Factory, cfg component.Config) ControllerOption {
+	return AddFactory(f, cfg)
+}
+
+// AddFactory configures the scraper.Factory and associated config that will be
+// used to create a new scraper, together with any per-scraper options.
+//
+// Observability information will be reported, and the scraped data will be
+// passed to the next consumer.
+func AddFactory(f scraper.Factory, cfg component.Config, opts ...ScraperOption) ControllerOption {
 	return optionFunc(func(o *controllerOptions) {
-		o.factoriesWithConfig = append(o.factoriesWithConfig, factoryWithConfig{f: f, cfg: cfg})
+		fwc := factoryWithConfig{f: f, cfg: cfg}
+		for _, opt := range opts {
+			opt.applyScraper(&fwc)
+		}
+		o.factoriesWithConfig = append(o.factoriesWithConfig, fwc)
 	})
 }
 
-// AddFactoryWithConfigAndInterval is AddFactoryWithConfig, except that the
-// created scraper is scraped on its own collection interval rather than the
-// controller's. A non-positive interval means the controller's
-// ControllerConfig.CollectionInterval.
+// ScraperOption configures how the controller schedules a single scraper. It is
+// passed to AddFactory, unlike ControllerOption, which configures the
+// controller as a whole.
+type ScraperOption interface {
+	applyScraper(*factoryWithConfig)
+}
+
+type scraperOptionFunc func(*factoryWithConfig)
+
+func (sof scraperOptionFunc) applyScraper(fwc *factoryWithConfig) {
+	sof(fwc)
+}
+
+// WithCollectionInterval scrapes the scraper on its own collection interval
+// rather than the controller's. A non-positive interval means the controller's
+// ControllerConfig.CollectionInterval, which is also what a scraper added
+// without this option is scraped on.
 //
 // Scrapers that end up on the same interval share a ticker and are scraped
 // together, so they are still emitted in a single batch. Only a scraper on a
@@ -69,10 +95,9 @@ func AddFactoryWithConfig(f scraper.Factory, cfg component.Config) ControllerOpt
 // Scrapers on different intervals are scraped concurrently, so a scraper that
 // shares mutable state with another must guard it. The interval is ignored when
 // WithTickerChannel is used.
-func AddFactoryWithConfigAndInterval(f scraper.Factory, cfg component.Config, interval time.Duration) ControllerOption {
-	return optionFunc(func(o *controllerOptions) {
-		o.factoriesWithConfig = append(o.factoriesWithConfig,
-			factoryWithConfig{f: f, cfg: cfg, interval: interval})
+func WithCollectionInterval(interval time.Duration) ScraperOption {
+	return scraperOptionFunc(func(fwc *factoryWithConfig) {
+		fwc.interval = interval
 	})
 }
 
@@ -81,8 +106,8 @@ func AddFactoryWithConfigAndInterval(f scraper.Factory, cfg component.Config, in
 // used by tests.
 //
 // A single channel cannot drive several collection intervals, so this overrides
-// any per-scraper interval set with AddFactoryWithConfigAndInterval: every
-// scraper is scraped together on each tick of the given channel.
+// any per-scraper interval set with WithCollectionInterval: every scraper is
+// scraped together on each tick of the given channel.
 func WithTickerChannel(tickerCh <-chan time.Time) ControllerOption {
 	return optionFunc(func(o *controllerOptions) {
 		o.tickerCh = tickerCh
