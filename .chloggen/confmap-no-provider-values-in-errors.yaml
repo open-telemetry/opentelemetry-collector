@@ -4,7 +4,7 @@
 change_type: bug_fix
 
 # The name of the component, or a single word describing the area of concern, (e.g. receiver/otlp)
-component: confmap
+component: pkg/confmap
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
 note: Do not include the value of a nested provider reference (e.g. `${env:A:-${env:B}}`) in resolver error messages, as it may be a secret.
