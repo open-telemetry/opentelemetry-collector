@@ -21,7 +21,7 @@
         },
         "balancer_name": {
           "type": "string",
-          "description": "Sets the balancer in grpclb_policy to discover the servers. \nDefault is pick_first. \nhttps://github.com/grpc/grpc-go/blob/master/examples/features/load_balancing/README.md\n",
+          "description": "Sets the balancer in grpclb_policy to discover the servers.\nDefault is round_robin (before v0.103.0 it was pick_first; set to\npick_first to restore the previous behavior).\nSee https://github.com/grpc/grpc-go/blob/master/examples/features/load_balancing/README.md\nand https://github.com/open-telemetry/opentelemetry-collector/issues/10298.\n",
           "default": "round_robin"
         },
         "compression": {
@@ -246,7 +246,7 @@
           "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
         }
       },
-      "description": "Exposes the keepalive.ClientParameters to be used by the exporter. \nRefer to the original data-structure for the meaning of each parameter: \nhttps://godoc.org/google.golang.org/grpc/keepalive#ClientParameters'\n"
+      "description": "Exposes the keepalive.ClientParameters to be used by the exporter.\nRefer to the original data-structure for the meaning of each parameter:\nhttps://godoc.org/google.golang.org/grpc/keepalive#ClientParameters\n"
     },
     "keepalive_enforcement_policy": {
       "type": "object",
@@ -424,11 +424,11 @@
         },
         "max_concurrent_streams": {
           "type": "integer",
-          "description": "Sets the limit on the number of concurrent streams to each ServerTransport. \nIt has effect only for streaming RPCs.\n"
+          "description": "Sets the limit on the number of concurrent streams to each ServerTransport.\nIt has effect only for streaming RPCs.\nSee https://godoc.org/google.golang.org/grpc#MaxConcurrentStreams.\n"
         },
         "max_recv_msg_size_mib": {
           "type": "integer",
-          "description": "Sets the maximum size (in MiB) of messages accepted by the server."
+          "description": "Sets the maximum size (in MiB) of messages accepted by the server.\nSee https://godoc.org/google.golang.org/grpc#MaxRecvMsgSize.\nThis also bounds the zstd decoder window (between 8MiB and 512MiB):\na compressed message declares a window in its frame header that the\ndecoder allocates before producing any output, so a zstd frame declaring\na larger window is rejected.\nSetting grpc.MaxRecvMsgSize through WithGrpcServerOption instead of this\nfield does not raise the decoder's window bound.\n"
         },
         "middlewares": {
           "type": "array",
