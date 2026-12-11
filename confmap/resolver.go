@@ -151,7 +151,7 @@ func NewResolver(set ResolverSettings) (*Resolver, error) {
 		}
 		lURI, err := newLocation(uri)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %q", err, uri)
 		}
 		if _, ok := providers[lURI.scheme]; !ok {
 			return nil, fmt.Errorf("unsupported scheme on URI %q", uri)
@@ -318,7 +318,8 @@ func (mr *Resolver) closeIfNeeded(ctx context.Context) error {
 func (mr *Resolver) retrieveValue(ctx context.Context, uri location) (*Retrieved, error) {
 	p, ok := mr.providers[uri.scheme]
 	if !ok {
-		return nil, fmt.Errorf("scheme %q is not supported for uri %q", uri.scheme, uri.asString())
+		// The opaque value may hold data returned by a nested provider, see expandURI.
+		return nil, fmt.Errorf("scheme %q is not supported", uri.scheme)
 	}
 	return p.Retrieve(ctx, uri.asString(), mr.onChange)
 }
