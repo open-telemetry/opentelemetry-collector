@@ -65,14 +65,21 @@ func (cfg *PipelineConfig) Validate() error {
 		return errMissingServicePipelineExporters
 	}
 
-	// Validate no processors are duplicated within a pipeline.
-	procSet := make(map[component.ID]struct{}, len(cfg.Processors))
-	for _, ref := range cfg.Processors {
-		// Ensure no processors are duplicated within the pipeline
-		if _, exists := procSet[ref]; exists {
-			return fmt.Errorf("references processor %q multiple times", ref)
+	for _, check := range []struct {
+		refs []component.ID
+		kind string
+	}{
+		{cfg.Receivers, "receiver"},
+		{cfg.Processors, "processor"},
+		{cfg.Exporters, "exporter"},
+	} {
+		seen := make(map[component.ID]struct{}, len(check.refs))
+		for _, ref := range check.refs {
+			if _, exists := seen[ref]; exists {
+				return fmt.Errorf("references %s %q multiple times", check.kind, ref)
+			}
+			seen[ref] = struct{}{}
 		}
-		procSet[ref] = struct{}{}
 	}
 
 	return nil
