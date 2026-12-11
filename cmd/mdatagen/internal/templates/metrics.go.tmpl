@@ -540,7 +540,7 @@ func WithStartTimeOverride(start pcommon.Timestamp) ResourceMetricsOption {
 	})
 }
 
-{{ range $ent := .Entities }}
+{{ range $ent := .MetricEntities }}
 {{ $entityType := $ent.Type }}
 {{ $entityStructType := printf "%sEntity" (publicVar $entityType) }}
 {{ $builderType := printf "%sMetricsBuilder" (publicVar $entityType) }}
