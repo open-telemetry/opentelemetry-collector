@@ -5,10 +5,12 @@ package confignet // import "go.opentelemetry.io/collector/config/confignet"
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"go.opentelemetry.io/collector/config/confignet/internal/metadata"
 )
@@ -191,4 +193,35 @@ func (na *TCPAddrConfig) Dial(ctx context.Context) (net.Conn, error) {
 func (na *TCPAddrConfig) Listen(ctx context.Context) (net.Listener, error) {
 	lc := net.ListenConfig{}
 	return lc.Listen(ctx, string(TransportTypeTCP), na.Endpoint)
+}
+
+// ApplyDSCP sets the DSCP value on an already established connection. It is
+// meant for connections created by a custom dialer, where [DSCPDialControl]
+// could not be installed before connect. The connection (or a connection it
+// wraps, reachable through NetConn(), such as a TLS connection) must expose
+// its socket through syscall.Conn; otherwise an error is returned so that DSCP
+// is never skipped silently.
+//
+// Note that the TCP handshake has already completed, so only packets sent
+// after this call carry the DSCP marking. If the dialer tunnels or proxies the
+// traffic, only the connection returned by the dialer (the first hop) is marked.
+func ApplyDSCP(conn net.Conn, dscp int) error {
+	if dscp == 0 {
+		return nil
+	}
+	for c := conn; c != nil; {
+		if sc, ok := c.(syscall.Conn); ok {
+			raw, err := sc.SyscallConn()
+			if err != nil {
+				return fmt.Errorf("failed to access socket to set DSCP: %w", err)
+			}
+			return DSCPDialControl(dscp)("", "", raw)
+		}
+		u, ok := c.(interface{ NetConn() net.Conn })
+		if !ok {
+			break
+		}
+		c = u.NetConn()
+	}
+	return errors.New("cannot apply dscp: connection returned by the dialer does not expose its socket")
 }

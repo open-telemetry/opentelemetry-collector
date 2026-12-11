@@ -31,6 +31,13 @@ type ClientConfig struct {
 	// DialerMiddleware dialer middleware is a handler customizing how the client will dial connections over TCP.
 	DialerMiddleware configoptional.Optional[configmiddleware.Config] `mapstructure:"dialer_middleware,omitempty"`
 
+	// DSCP sets the Differentiated Services Code Point (DSCP) value on outgoing HTTP connections.
+	// Valid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),
+	// 46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).
+	// Default is 0 (disabled, no marking applied).
+	// With dialer_middleware, DSCP is applied to the connection returned by the middleware.
+	DSCP int `mapstructure:"dscp,omitempty"`
+
 	// Endpoint is the target URL to send data to (e.g.: http://some.url:9411/v1/traces).
 	Endpoint string `mapstructure:"endpoint,omitempty"`
 
