@@ -165,7 +165,7 @@ Here is a list of community roles with current and previous members:
 
 - [Alex Boten](https://github.com/codeboten), Grafana Labs
 - [Bogdan Drutu](https://github.com/bogdandrutu), Snowflake
-- [Dmitrii Anoshin](https://github.com/dmitryax), Splunk
+- [Dmitry Anoshin](https://github.com/dmitryax), ResolveAI
 - [Evan Bradley](https://github.com/evan-bradley), Dynatrace
 - [Pablo Baeyens](https://github.com/mx-psi), DataDog
 
