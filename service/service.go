@@ -241,10 +241,8 @@ func (srv *Service) Start(ctx context.Context) error {
 		return fmt.Errorf("failed to start extensions: %w", err)
 	}
 
-	if srv.configSnapshot != nil {
-		if err := srv.host.ServiceExtensions.NotifyConfigSnapshot(ctx, srv.configSnapshot); err != nil {
-			return err
-		}
+	if err := srv.NotifyConfigSnapshot(ctx, srv.configSnapshot); err != nil {
+		return err
 	}
 
 	if err := srv.host.Pipelines.StartAll(ctx, srv.host); err != nil {
@@ -257,6 +255,12 @@ func (srv *Service) Start(ctx context.Context) error {
 
 	srv.telemetrySettings.Logger.Info("Everything is ready. Begin running and processing data.")
 	return nil
+}
+
+// NotifyConfigSnapshot delivers the Collector configuration to started extensions
+// that implement extensioncapabilities.ConfigSnapshotWatcher.
+func (srv *Service) NotifyConfigSnapshot(ctx context.Context, snapshot extensioncapabilities.ConfigSnapshot) error {
+	return srv.host.ServiceExtensions.NotifyConfigSnapshot(ctx, snapshot)
 }
 
 // ReceiverPartialReloadEnabled reports whether receiver partial reload is
