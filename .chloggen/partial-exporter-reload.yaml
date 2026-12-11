@@ -1,21 +1,26 @@
 # Use this changelog template to create an entry for release notes.
 
 # One of 'breaking', 'deprecation', 'new_component', 'enhancement', 'bug_fix'
-change_type: bug_fix
+change_type: enhancement
 
 # The name of the component, or a single word describing the area of concern, (e.g. receiver/otlp)
-component: pkg/configgrpc
+component: pkg/service
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Do not instrument gRPC calls to methods that are not registered on the server.
+note: "Add partial reload for exporters (phase 3), behind the `service.partialReloadExporters` (Beta) feature gate. It takes effect once `service.partialReload` is enabled."
 
 # One or more tracking issues or pull requests related to the change
-issues: [16442]
+issues: [14529]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.
 # Use pipe (|) for multiline entries.
-subtext:
+subtext: |
+  When `service.partialReload` and `service.partialReloadExporters` are enabled and only receivers, processors and
+  exporters changed, only what is affected is restarted. A pipeline that uses a changed exporter is rebuilt from the
+  exporters up to the receivers: the exporters, the fan-out, every processor in the pipeline and its receivers.
+  Exporters that did not change, connectors, extensions, and unaffected pipelines keep running. Any other change
+  falls back to a full reload.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]' or '[user, api]'
