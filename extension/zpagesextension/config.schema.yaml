@@ -1,4 +1,12 @@
 $defs:
+  command_line_config:
+    description: CommandLineConfig has the configuration for the command_line gatherer.
+    type: object
+    properties:
+      redact:
+        description: Redact replaces the values of the --set and --config flags with
+          "[REDACTED]", because they can hold secrets. (default = true)
+        type: boolean
   expvar_config:
     description: ExpvarConfig has the configuration for the expvar service.
     type: object
@@ -17,6 +25,10 @@ $defs:
           (default = enabled)
         x-optional: true
         $ref: build_info_config
+      command_line:
+        description: CommandLine collects the process arguments. (default = enabled)
+        x-optional: true
+        $ref: command_line_config
       feature_gates:
         description: FeatureGates collects the state of each feature gate. (default
           = enabled)
