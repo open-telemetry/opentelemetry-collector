@@ -424,9 +424,6 @@ func TestGenerateAndCompile(t *testing.T) {
 		{
 			name: "CGoEnabled set to true",
 			cfgBuilder: func(t *testing.T) *Config {
-				if runtime.GOOS == "windows" {
-					t.Skip("skipping test on windows")
-				}
 				cfg := newTestConfig(t)
 				cfg.Distribution.OutputPath = t.TempDir()
 				cfg.Replaces = append(cfg.Replaces, replaces...)
@@ -438,6 +435,7 @@ func TestGenerateAndCompile(t *testing.T) {
 
 	for _, tt := range testCases {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			cfg := tt.cfgBuilder(t)
 			assert.NoError(t, cfg.Validate())
 			assert.NoError(t, cfg.SetGoPath())
