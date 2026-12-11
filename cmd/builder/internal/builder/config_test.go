@@ -342,6 +342,40 @@ func TestNewBuiltinConfig(t *testing.T) {
 	assert.NotEmpty(t, cfg.Processors)
 }
 
+func TestDefaultComponentVersions(t *testing.T) {
+	k := koanf.New(".")
+	require.NoError(t, k.Load(config.DefaultProvider(), yaml.Parser()))
+
+	var cfg Config
+	unmarshalConf := koanf.UnmarshalConf{Tag: "mapstructure"}
+	require.NoError(t, k.UnmarshalWithConf("", &cfg, unmarshalConf))
+
+	versions := koanf.New(".")
+	require.NoError(t, versions.Load(file.Provider("../../../../versions.yaml"), yaml.Parser()))
+
+	var moduleSets map[string]struct {
+		Version string   `mapstructure:"version"`
+		Modules []string `mapstructure:"modules"`
+	}
+	require.NoError(t, versions.UnmarshalWithConf("module-sets", &moduleSets, unmarshalConf))
+
+	expectedVersions := make(map[string]string)
+	for _, set := range moduleSets {
+		for _, path := range set.Modules {
+			expectedVersions[path] = set.Version
+		}
+	}
+
+	for _, component := range cfg.allComponents() {
+		fields := strings.Fields(component.GoMod)
+		require.Lenf(t, fields, 2, "expected module path and version in default.yaml gomod %q", component.GoMod)
+		path, version := fields[0], fields[1]
+		expected, ok := expectedVersions[path]
+		require.Truef(t, ok, "module %s from default.yaml is missing from versions.yaml", path)
+		assert.Equalf(t, expected, version, "default.yaml version for %s", path)
+	}
+}
+
 func TestSkipGoValidation(t *testing.T) {
 	cfg := Config{
 		Distribution: Distribution{
