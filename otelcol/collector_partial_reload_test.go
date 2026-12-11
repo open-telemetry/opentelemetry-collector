@@ -5,6 +5,7 @@ package otelcol
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -19,6 +20,8 @@ import (
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/exporter"
+	"go.opentelemetry.io/collector/extension"
+	"go.opentelemetry.io/collector/extension/extensioncapabilities"
 	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/pipeline"
 	"go.opentelemetry.io/collector/processor"
@@ -508,6 +511,225 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			col.Shutdown()
 			wg.Wait()
 			assert.Equal(t, StateClosed, col.GetState())
+		})
+	}
+}
+
+type snapshotWatcher struct {
+	nopComponent
+	notify func(*snapshotWatcher, extensioncapabilities.ConfigSnapshot) error
+}
+
+func (w *snapshotWatcher) NotifyConfigSnapshot(_ context.Context, snapshot extensioncapabilities.ConfigSnapshot) error {
+	return w.notify(w, snapshot)
+}
+
+type failingSnapshotConfig struct{}
+
+func (failingSnapshotConfig) Marshal(*confmap.Conf) error {
+	return errors.New("forced snapshot marshal failure")
+}
+
+func TestCollectorPartialReloadConfigSnapshot(t *testing.T) {
+	registry := featuregate.GlobalRegistry()
+	require.NoError(t, registry.Set("service.partialReload", true))
+	t.Cleanup(func() { require.NoError(t, registry.Set("service.partialReload", false)) })
+
+	tests := []struct {
+		name              string
+		changeReceiver    bool
+		changeProcessor   bool
+		changeExporter    bool
+		addUnusedReceiver bool
+		failReceiverStart bool
+		failWatcher       bool
+		failMarshal       bool
+		// Receiver Start calls made when the last snapshot is delivered. Full reload
+		// sends its snapshot before starting the replacement receiver.
+		wantStartsAtNotify int32
+	}{
+		{
+			name:               "receiver_change_notifies_running_extension",
+			changeReceiver:     true,
+			wantStartsAtNotify: 2,
+		},
+		{
+			name:               "processor_change_notifies_running_extension",
+			changeProcessor:    true,
+			wantStartsAtNotify: 2,
+		},
+		{
+			name:               "exporter_change_notifies_running_extension",
+			changeExporter:     true,
+			wantStartsAtNotify: 2,
+		},
+		{
+			name:               "receiver_processor_and_exporter_changes_notify_running_extension",
+			changeReceiver:     true,
+			changeProcessor:    true,
+			changeExporter:     true,
+			wantStartsAtNotify: 2,
+		},
+		{
+			name:               "unused_receiver_change_notifies_without_restart",
+			addUnusedReceiver:  true,
+			wantStartsAtNotify: 1,
+		},
+		{
+			name:               "receiver_start_failure_reloads_fully",
+			changeReceiver:     true,
+			failReceiverStart:  true,
+			wantStartsAtNotify: 2,
+		},
+		{
+			name:               "snapshot_notification_failure_reloads_fully",
+			changeReceiver:     true,
+			failWatcher:        true,
+			wantStartsAtNotify: 2,
+		},
+		{
+			name:           "snapshot_marshal_failure_during_reload",
+			changeReceiver: true,
+			failMarshal:    true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := t.Context()
+			var startCalls, procCreates, expCreates atomic.Int32
+			var failOnCall int32
+			if tt.failReceiverStart {
+				failOnCall = 2
+			}
+			factories := countingExporterFactories(t, &procCreates, &expCreates)
+			flakyFactories := flakyStartFactories(t, &startCalls, failOnCall)
+			factories.Receivers = flakyFactories.Receivers
+
+			type notification struct {
+				watcher  *snapshotWatcher
+				snapshot extensioncapabilities.ConfigSnapshot
+				starts   int32
+			}
+			var notifications []notification
+			var reloading bool
+			watcherType := component.MustNewType("snapshotwatcher")
+			factories.Extensions[watcherType] = extension.NewFactory(
+				watcherType,
+				func() component.Config {
+					if reloading && tt.failMarshal {
+						return &failingSnapshotConfig{}
+					}
+					return &struct{}{}
+				},
+				func(context.Context, extension.Settings, component.Config) (extension.Extension, error) {
+					return &snapshotWatcher{notify: func(w *snapshotWatcher, snapshot extensioncapabilities.ConfigSnapshot) error {
+						notifications = append(notifications, notification{w, snapshot, startCalls.Load()})
+						if tt.failWatcher && len(notifications) == 2 && w == notifications[0].watcher {
+							return errors.New("forced snapshot notification failure")
+						}
+						return nil
+					}}, nil
+				}, component.StabilityLevelStable,
+			)
+
+			provider := newFakeProvider("file", func(context.Context, string, confmap.WatcherFunc) (*confmap.Retrieved, error) {
+				receiverGeneration := "${env:INT}"
+				processorGeneration := 0
+				exporterGeneration := 0
+				if reloading && tt.changeExporter {
+					exporterGeneration = 1
+				}
+				if reloading && tt.changeReceiver {
+					receiverGeneration = "${env:PORT}"
+				}
+				if reloading && tt.changeProcessor {
+					processorGeneration = 1
+				}
+				receivers := map[string]any{
+					"flakystart": map[string]any{"generation": receiverGeneration},
+				}
+				if reloading && tt.addUnusedReceiver {
+					receivers["flakystart/unused"] = map[string]any{"generation": 42}
+				}
+				return confmap.NewRetrieved(map[string]any{
+					"receivers":  receivers,
+					"processors": map[string]any{"countingproc": map[string]any{"generation": processorGeneration}},
+					"exporters":  map[string]any{"countingexp": map[string]any{"generation": exporterGeneration}},
+					"extensions": map[string]any{"snapshotwatcher": map[string]any{}},
+					"service": map[string]any{
+						"extensions": []any{"snapshotwatcher"},
+						"pipelines": map[string]any{
+							"traces": map[string]any{
+								"receivers":  []any{"flakystart"},
+								"processors": []any{"countingproc"},
+								"exporters":  []any{"countingexp"},
+							},
+						},
+					},
+				})
+			})
+			col, err := NewCollector(CollectorSettings{
+				BuildInfo: component.NewDefaultBuildInfo(),
+				Factories: func() (Factories, error) { return factories, nil },
+				ConfigProviderSettings: ConfigProviderSettings{
+					ResolverSettings: confmap.ResolverSettings{
+						URIs:              []string{"file:cfg"},
+						ProviderFactories: []confmap.ProviderFactory{provider, newEnvProvider()},
+					},
+				},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, col.configProvider.Shutdown(context.Background())) })
+			require.NoError(t, col.setupConfigurationComponents(ctx))
+			t.Cleanup(func() {
+				if col.GetState() == StateRunning {
+					assert.NoError(t, col.service.Shutdown(context.Background()))
+				}
+			})
+			require.Len(t, notifications, 1)
+
+			reloading = true
+			err = col.reloadConfiguration(ctx)
+			if tt.failMarshal {
+				require.ErrorContains(t, err, "failed to setup configuration components")
+				require.ErrorContains(t, err, "forced snapshot marshal failure")
+				assert.EqualValues(t, 1, startCalls.Load())
+				assert.Len(t, notifications, 1)
+				return
+			}
+			require.NoError(t, err)
+			if tt.failWatcher {
+				// The original watcher gets the startup snapshot and rejects the
+				// update. Full reload then sends the snapshot to a new watcher.
+				require.Len(t, notifications, 3)
+				assert.Same(t, notifications[0].watcher, notifications[1].watcher)
+				assert.EqualValues(t, 2, notifications[1].starts)
+			} else {
+				require.Len(t, notifications, 2)
+			}
+			last := notifications[len(notifications)-1]
+			if tt.failReceiverStart || tt.failWatcher {
+				assert.NotSame(t, notifications[0].watcher, last.watcher)
+			} else {
+				assert.Same(t, notifications[0].watcher, last.watcher)
+			}
+			assert.Equal(t, tt.wantStartsAtNotify, last.starts)
+
+			effective, unexpanded := last.snapshot.Effective(), last.snapshot.Unexpanded()
+			if tt.changeReceiver {
+				assert.EqualValues(t, 3044, effective.Get("receivers::flakystart::generation"))
+				assert.Equal(t, "${env:PORT}", unexpanded.Get("receivers::flakystart::generation"))
+			}
+			if tt.changeProcessor {
+				assert.EqualValues(t, 1, effective.Get("processors::countingproc::generation"))
+			}
+			if tt.changeExporter {
+				assert.EqualValues(t, 1, effective.Get("exporters::countingexp::generation"))
+				assert.EqualValues(t, 1, unexpanded.Get("exporters::countingexp::generation"))
+			}
+			if tt.addUnusedReceiver {
+				assert.EqualValues(t, 42, effective.Get("receivers::flakystart/unused::generation"))
+			}
 		})
 	}
 }
