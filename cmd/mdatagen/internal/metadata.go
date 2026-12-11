@@ -921,13 +921,9 @@ type Entity struct {
 }
 
 // ID is a go variable name corresponding to entity type.
-// May panic if type couldn't be formatted.
-func (e *Entity) ID() string {
-	id, err := helpers.FormatIdentifier(e.Type, true)
-	if err != nil {
-		panic(fmt.Sprintf("Failed to format %s entity ID.", e.Type))
-	}
-	return id
+// May return error if type couldn't be formatted.
+func (e *Entity) ID() (string, error) {
+	return helpers.FormatIdentifier(e.Type, true)
 }
 
 // Enabled returns the boolean value of EnabledPtr.

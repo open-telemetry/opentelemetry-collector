@@ -207,14 +207,15 @@ func TestEntitiesConfig(t *testing.T) {
 	}
 }
 
-func loadEntitiesConfig(t *testing.T, name string) EntitiesConfig {
+func loadEntitiesConfig(tb testing.TB, name string) EntitiesConfig {
+	tb.Helper()
 	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	sub, err := cm.Sub(name)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	sub, err = sub.Sub("entities")
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	cfg := DefaultEntitiesConfig()
-	require.NoError(t, sub.Unmarshal(&cfg))
+	require.NoError(tb, sub.Unmarshal(&cfg))
 	return cfg
 }

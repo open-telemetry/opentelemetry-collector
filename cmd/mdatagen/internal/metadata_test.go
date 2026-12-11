@@ -1318,14 +1318,22 @@ func TestEntityID(t *testing.T) {
 	tests := []struct {
 		entityType string
 		want       string
+		wantErr    bool
 	}{
 		{entityType: "host", want: "Host"},
 		{entityType: "k8s.pod", want: "K8sPod"},
 		{entityType: "cloud.provider_account", want: "CloudProviderAccount"},
+		{entityType: "", want: "", wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.entityType, func(t *testing.T) {
-			assert.Equal(t, tt.want, (&Entity{Type: tt.entityType}).ID())
+			id, err := (&Entity{Type: tt.entityType}).ID()
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, tt.want, id)
+			}
 		})
 	}
 }
