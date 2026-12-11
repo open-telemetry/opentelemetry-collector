@@ -23,6 +23,7 @@ var (
 	uriRegexp = regexp.MustCompile(`(?s:^(?P<Scheme>` + schemePattern + `):(?P<OpaqueValue>.*)$)`)
 
 	errTooManyRecursiveExpansions = errors.New("too many recursive expansions")
+	errInvalidURI                 = errors.New("invalid uri")
 )
 
 func (mr *Resolver) expandValueRecursively(ctx context.Context, value any) (any, error) {
@@ -197,13 +198,15 @@ func (mr *Resolver) expandURI(ctx context.Context, input string) (*Retrieved, er
 		uri = fmt.Sprintf("%s:%s", mr.defaultScheme, uri)
 	}
 
+	// Nested URIs have already been replaced by the values their providers returned, so uri may hold
+	// data that must not be printed (e.g. a secret from `${env:A:-${env:B}}`). Errors must not quote it.
 	lURI, err := newLocation(uri)
 	if err != nil {
 		return nil, err
 	}
 
 	if strings.Contains(lURI.opaqueValue, "$") {
-		return nil, fmt.Errorf("the uri %q contains unsupported characters ('$')", lURI.asString())
+		return nil, fmt.Errorf("the uri with scheme %q contains unsupported characters ('$')", lURI.scheme)
 	}
 	ret, err := mr.retrieveValue(ctx, lURI)
 	if err != nil {
@@ -225,7 +228,7 @@ func (c location) asString() string {
 func newLocation(uri string) (location, error) {
 	submatches := uriRegexp.FindStringSubmatch(uri)
 	if len(submatches) != 3 {
-		return location{}, fmt.Errorf("invalid uri: %q", uri)
+		return location{}, errInvalidURI
 	}
 	return location{scheme: submatches[1], opaqueValue: submatches[2]}, nil
 }

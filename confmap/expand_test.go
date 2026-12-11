@@ -553,7 +553,60 @@ func TestResolverExpandInvalidOpaqueValue(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = resolver.Resolve(context.Background())
-	assert.EqualError(t, err, `the uri "test:$VALUE" contains unsupported characters ('$')`)
+	assert.EqualError(t, err, `the uri with scheme "test" contains unsupported characters ('$')`)
+}
+
+func TestResolverExpandNestedValueNotInError(t *testing.T) {
+	// Nested URIs are replaced by the values their providers return before the outer URI is parsed,
+	// so errors about the outer URI must not quote them.
+	tests := []struct {
+		name  string
+		input string
+		value string
+		err   string
+	}{
+		{
+			name:  "unsupported_characters",
+			input: "${test:VALUE:-${secret:VALUE}}",
+			value: "s3cr3t$value",
+			err:   `the uri with scheme "test" contains unsupported characters ('$')`,
+		},
+		{
+			name:  "unsupported_scheme",
+			input: "${unsupported:${secret:VALUE}}",
+			value: "s3cr3tvalue",
+			err:   `scheme "unsupported" is not supported`,
+		},
+		{
+			name:  "invalid_uri",
+			input: "${${secret:VALUE}:VALUE}",
+			value: "s3cr3t value",
+			err:   "invalid uri",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			provider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+				return NewRetrieved(map[string]any{"test": tt.input})
+			})
+
+			testProvider := newFakeProvider("test", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+				panic("must not be called")
+			})
+
+			secretProvider := newFakeProvider("secret", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+				return NewRetrieved(tt.value)
+			})
+
+			resolver, err := NewResolver(ResolverSettings{URIs: []string{"input:"}, ProviderFactories: []ProviderFactory{provider, testProvider, secretProvider}, ConverterFactories: nil})
+			require.NoError(t, err)
+
+			_, err = resolver.Resolve(context.Background())
+			assert.EqualError(t, err, tt.err)
+			assert.NotContains(t, err.Error(), tt.value)
+		})
+	}
 }
 
 func TestResolverExpandUnsupportedScheme(t *testing.T) {
@@ -569,7 +622,7 @@ func TestResolverExpandUnsupportedScheme(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = resolver.Resolve(context.Background())
-	assert.EqualError(t, err, `scheme "unsupported" is not supported for uri "unsupported:VALUE"`)
+	assert.EqualError(t, err, `scheme "unsupported" is not supported`)
 }
 
 func TestResolverDefaultProviderExpand(t *testing.T) {
