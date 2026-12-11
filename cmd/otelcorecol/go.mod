@@ -110,6 +110,7 @@ require (
 	go.opentelemetry.io/collector/config/configcompression v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configgrpc v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/confighttp v1.73.0 // indirect
+	go.opentelemetry.io/collector/config/confighttp/xconfighttp v0.167.0 // indirect
 	go.opentelemetry.io/collector/config/configmiddleware v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/confignet v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configopaque v1.73.0 // indirect
@@ -238,6 +239,8 @@ replace go.opentelemetry.io/collector/config/configcompression => ../../config/c
 replace go.opentelemetry.io/collector/config/configgrpc => ../../config/configgrpc
 
 replace go.opentelemetry.io/collector/config/confighttp => ../../config/confighttp
+
+replace go.opentelemetry.io/collector/config/confighttp/xconfighttp => ../../config/confighttp/xconfighttp
 
 replace go.opentelemetry.io/collector/config/configmiddleware => ../../config/configmiddleware
 

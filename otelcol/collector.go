@@ -193,7 +193,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 		return fmt.Errorf("failed to get config: %w", err)
 	}
 
-	if err = confmap.Validate(cfg); err != nil {
+	if err = validateConfig(cfg, factories); err != nil {
 		return fmt.Errorf("invalid configuration: %w", err)
 	}
 
@@ -340,7 +340,7 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 		return false, err
 	}
 
-	if validateErr := confmap.Validate(newCfg); validateErr != nil {
+	if validateErr := validateConfig(newCfg, factories); validateErr != nil {
 		return false, validateErr
 	}
 
@@ -395,7 +395,7 @@ func (col *Collector) DryRun(ctx context.Context) error {
 		return fmt.Errorf("failed to get config: %w", err)
 	}
 
-	if err := confmap.Validate(cfg); err != nil {
+	if err := validateConfig(cfg, factories); err != nil {
 		return err
 	}
 

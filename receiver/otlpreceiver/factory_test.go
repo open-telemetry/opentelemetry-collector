@@ -10,11 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configgrpc"
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
@@ -452,4 +454,22 @@ func TestCreateProfiles(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestValidateWithExtensions(t *testing.T) {
+	factory := NewFactory().(xreceiver.Factory)
+	cfg := factory.CreateDefaultConfig().(*Config)
+	resolve := func(id component.ID) (component.Config, bool) {
+		require.Equal(t, "protocol/proxy", id.String())
+		return nil, false
+	}
+	require.NoError(t, factory.ValidateWithExtensions(cfg, resolve))
+	err := confmap.NewFromStringMap(map[string]any{
+		"protocols::http::middlewares": []any{map[string]any{"id": "protocol/proxy"}},
+	}).Unmarshal(cfg)
+	require.NoError(t, err)
+	require.EqualError(t, factory.ValidateWithExtensions(cfg, resolve), `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`)
+
+	cfg.Protocols.HTTP = configoptional.None[HTTPConfig]()
+	require.NoError(t, factory.ValidateWithExtensions(cfg, resolve))
 }
