@@ -276,9 +276,17 @@ func ProcessorPartialReloadEnabled() bool {
 		metadata.ServicePartialReloadProcessorsFeatureGate.IsEnabled()
 }
 
-// Update partially reloads receivers and processors in one pass, restarting
-// only the affected components. It returns false without making changes if a
-// full reload is required.
+// ExporterPartialReloadEnabled reports whether exporter partial reload is
+// active: both service.partialReload and service.partialReloadExporters must
+// be enabled.
+func ExporterPartialReloadEnabled() bool {
+	return metadata.ServicePartialReloadFeatureGate.IsEnabled() &&
+		metadata.ServicePartialReloadExportersFeatureGate.IsEnabled()
+}
+
+// Update partially reloads receivers, processors and exporters in one pass,
+// restarting only the affected components. It returns false without making
+// changes if a full reload is required.
 func (srv *Service) Update(ctx context.Context,
 	changedReceivers map[component.ID]bool,
 	newReceiverConfigs map[component.ID]component.Config,
@@ -286,6 +294,9 @@ func (srv *Service) Update(ctx context.Context,
 	changedProcessors map[component.ID]bool,
 	newProcessorConfigs map[component.ID]component.Config,
 	processorFactories map[component.Type]processor.Factory,
+	changedExporters map[component.ID]bool,
+	newExporterConfigs map[component.ID]component.Config,
+	exporterFactories map[component.Type]exporter.Factory,
 	pipelineConfigs pipelines.Config,
 ) (bool, error) {
 	srv.telemetrySettings.Logger.Info("Performing partial reload")
@@ -297,6 +308,9 @@ func (srv *Service) Update(ctx context.Context,
 		ChangedProcessors:  changedProcessors,
 		NewProcessorCfgs:   newProcessorConfigs,
 		ProcessorFactories: processorFactories,
+		ChangedExporters:   changedExporters,
+		NewExporterCfgs:    newExporterConfigs,
+		ExporterFactories:  exporterFactories,
 	}, srv.host)
 }
 
