@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -400,6 +401,123 @@ func TestPersistentQueue_ConsumersProducers(t *testing.T) {
 
 			require.NoError(t, aq.Shutdown(context.Background()))
 		})
+	}
+}
+
+func TestPersistentQueueRejectOverCapacityElements(t *testing.T) {
+	tests := []struct {
+		name      string
+		sizerType request.SizerType
+		capacity  int64
+	}{
+		{
+			name:      "items_based",
+			sizerType: request.SizerTypeItems,
+			capacity:  7,
+		},
+		{
+			name:      "bytes_based",
+			sizerType: request.SizerTypeBytes,
+			capacity:  70,
+		},
+	}
+
+	for _, tt := range tests {
+		for _, blockOnOverflow := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/block_on_overflow=%v", tt.name, blockOnOverflow), func(t *testing.T) {
+				set := newSettingsWithStorage(tt.sizerType, tt.capacity)
+				set.BlockOnOverflow = blockOnOverflow
+				pq := newPersistentQueue[intRequest](set)
+				require.NoError(t, pq.Start(context.Background(), hosttest.NewHost(map[component.ID]component.Component{
+					{}: storagetest.NewMockStorageExtension(nil),
+				})))
+
+				// The element can never fit, even in an empty queue, so it must be rejected without waiting.
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				require.ErrorIs(t, pq.Offer(ctx, intRequest(8)), errSizeTooLarge)
+				assert.Equal(t, int64(0), pq.Size())
+
+				// An element that fits exactly is still accepted.
+				require.NoError(t, pq.Offer(ctx, intRequest(7)))
+				assert.Equal(t, tt.capacity, pq.Size())
+				require.NoError(t, pq.Shutdown(context.Background()))
+			})
+		}
+	}
+}
+
+func TestPersistentQueueShutdownUnblocksBlockedOffer(t *testing.T) {
+	set := newSettingsWithStorage(request.SizerTypeRequests, 1)
+	set.BlockOnOverflow = true
+	pq := newPersistentQueue[intRequest](set).(*persistentQueue[intRequest])
+	require.NoError(t, pq.Start(context.Background(), hosttest.NewHost(map[component.ID]component.Component{
+		{}: storagetest.NewMockStorageExtension(nil),
+	})))
+	require.NoError(t, pq.Offer(context.Background(), intRequest(1)))
+
+	// Block more producers than the cond has signal slots, to cover waking all of them.
+	numProducers := runtime.NumCPU() + 2
+	errs := make(chan error, numProducers)
+	for range numProducers {
+		go func() {
+			errs <- pq.Offer(context.Background(), intRequest(1))
+		}()
+	}
+	require.Eventually(t, func() bool {
+		pq.mu.Lock()
+		defer pq.mu.Unlock()
+		return pq.hasMoreSpace.waiting == int64(numProducers)
+	}, 5*time.Second, 10*time.Millisecond)
+
+	require.NoError(t, pq.Shutdown(context.Background()))
+	for range numProducers {
+		select {
+		case err := <-errs:
+			require.ErrorIs(t, err, errQueueStopped)
+		case <-time.After(5 * time.Second):
+			require.FailNow(t, "Offer still blocked after Shutdown")
+		}
+	}
+
+	// Offers after Shutdown fail immediately instead of waiting for space that is never freed.
+	require.ErrorIs(t, pq.Offer(context.Background(), intRequest(1)), errQueueStopped)
+}
+
+func TestPersistentQueueBlockedOfferDoesNotWriteAfterShutdown(t *testing.T) {
+	for range 100 {
+		set := newSettingsWithStorage(request.SizerTypeRequests, 1)
+		set.BlockOnOverflow = true
+		pq := newPersistentQueue[intRequest](set).(*persistentQueue[intRequest])
+		require.NoError(t, pq.Start(context.Background(), hosttest.NewHost(map[component.ID]component.Component{
+			{}: storagetest.NewMockStorageExtension(nil),
+		})))
+		require.NoError(t, pq.Offer(context.Background(), intRequest(1)))
+		// Keep the request in flight, so it holds the last reference to the storage client after Shutdown.
+		_, _, done, ok := pq.Read(context.Background())
+		require.True(t, ok)
+
+		errs := make(chan error, 1)
+		go func() {
+			errs <- pq.Offer(context.Background(), intRequest(1))
+		}()
+		require.Eventually(t, func() bool {
+			pq.mu.Lock()
+			defer pq.mu.Unlock()
+			return pq.hasMoreSpace.waiting == 1
+		}, 5*time.Second, time.Millisecond)
+
+		// The in-flight request finishes after Shutdown, freeing space and closing the storage client,
+		// possibly before the blocked producer runs again.
+		require.NoError(t, pq.Shutdown(context.Background()))
+		done.OnDone(nil)
+
+		select {
+		case err := <-errs:
+			require.ErrorIs(t, err, errQueueStopped)
+		case <-time.After(5 * time.Second):
+			require.FailNow(t, "Offer still blocked after Shutdown")
+		}
 	}
 }
 
