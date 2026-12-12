@@ -224,10 +224,18 @@ func (pq *persistentQueue[T]) Offer(ctx context.Context, req T) error {
 		}
 	}
 
+	prevWriteIndex := pq.metadata.WriteIndex
+	prevItemsSize := pq.metadata.ItemsSize
+	prevBytesSize := pq.metadata.BytesSize
+
 	pq.metadata.ItemsSize += pq.itemsSizer.Sizeof(req)
 	pq.metadata.BytesSize += pq.bytesSizer.Sizeof(req)
 
-	return pq.putInternal(ctx, req)
+	if err := pq.putInternal(ctx, req); err != nil {
+		pq.reconcileFailedPut(ctx, prevWriteIndex, prevItemsSize, prevBytesSize)
+		return err
+	}
+	return nil
 }
 
 // putInternal adds the request to the storage without updating items/bytes sizes.
@@ -249,8 +257,6 @@ func (pq *persistentQueue[T]) putInternal(ctx context.Context, req T) error {
 		storage.SetOperation(getItemKey(pq.metadata.WriteIndex-1), reqBuf),
 	}
 	if err := pq.client.Batch(ctx, ops...); err != nil {
-		// At this moment, metadata may be updated in the storage, so we cannot just revert changes to the
-		// metadata, rely on the sizes being fixed on complete draining.
 		return err
 	}
 
@@ -366,6 +372,49 @@ func (pq *persistentQueue[T]) onDone(index uint64, itemsSize, bytesSize int64, c
 	pq.hasMoreSpace.Signal()
 }
 
+// reconcileFailedPut restores queue accounting after a write that did not commit.
+// A confirmed pre-commit failure leaves the persisted write index unchanged, so the
+// in-memory size and write index return to their values from before the offer.
+// If the commit outcome is uncertain, persisted metadata is used when it can be read.
+func (pq *persistentQueue[T]) reconcileFailedPut(ctx context.Context, writeIndex uint64, itemsSize, bytesSize int64) {
+	restore := func() {
+		pq.metadata.WriteIndex = writeIndex
+		pq.metadata.ItemsSize = itemsSize
+		pq.metadata.BytesSize = bytesSize
+	}
+
+	buf, err := pq.client.Get(ctx, metadataKey)
+	if err != nil {
+		item, getErr := pq.client.Get(ctx, getItemKey(writeIndex))
+		if getErr != nil || len(item) == 0 {
+			restore()
+		}
+		return
+	}
+	if len(buf) == 0 {
+		restore()
+		return
+	}
+
+	var persisted PersistentMetadata
+	if err := proto.Unmarshal(buf, &persisted); err != nil {
+		item, getErr := pq.client.Get(ctx, getItemKey(writeIndex))
+		if getErr != nil || len(item) == 0 {
+			restore()
+		}
+		return
+	}
+	if persisted.WriteIndex == writeIndex {
+		restore()
+		return
+	}
+	if persisted.WriteIndex == writeIndex+1 {
+		pq.metadata = persisted
+		return
+	}
+	restore()
+}
+
 func (pq *persistentQueue[T]) enqueueNotDispatchedReqs(ctx context.Context, dispatchedItems []uint64) {
 	if len(dispatchedItems) == 0 {
 		pq.logger.Debug("No items left for dispatch by consumers")
@@ -405,7 +454,11 @@ func (pq *persistentQueue[T]) enqueueNotDispatchedReqs(ctx context.Context, disp
 			pq.logger.Warn("Failed unmarshalling item", zap.String(zapKey, op.Key), zap.Error(err))
 			continue
 		}
-		if pq.putInternal(reqCtx, req) != nil { //nolint:contextcheck
+		prevWriteIndex := pq.metadata.WriteIndex
+		prevItemsSize := pq.metadata.ItemsSize
+		prevBytesSize := pq.metadata.BytesSize
+		if putErr := pq.putInternal(reqCtx, req); putErr != nil { //nolint:contextcheck
+			pq.reconcileFailedPut(ctx, prevWriteIndex, prevItemsSize, prevBytesSize)
 			errCount++
 		}
 	}

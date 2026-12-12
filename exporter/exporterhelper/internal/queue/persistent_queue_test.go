@@ -848,27 +848,47 @@ func TestPersistentQueue_StorageFull(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	// Check that the size is correct
-	require.EqualValues(t, reqCount, ps.Size(), "Size must be equal to the number of items inserted")
+	// The failed write must not count against queue size.
+	require.EqualValues(t, reqCount-1, ps.Size(), "Size must equal the number of items that were stored")
 
 	// Manually set the storage to support writing the dispatch value.
 	client.SetMaxSizeInBytes(client.GetSizeInBytes() + 19)
 
-	// Take out all the items except last. Last one is there only in metadata because the data write failed.
 	for i := 0; i < reqCount-1; i++ {
 		require.True(t, consume(ps, func(_ context.Context, val intRequest) error {
 			require.Equal(t, intRequest(50), val)
 			return nil
 		}))
 	}
-	require.Equal(t, int64(1), ps.Size())
-	// Add one more element, and then read (drain) so metadata will be fixed.
+	require.Equal(t, int64(0), ps.Size())
 	require.NoError(t, ps.Offer(context.Background(), intRequest(50)))
 	require.True(t, consume(ps, func(_ context.Context, val intRequest) error {
 		require.Equal(t, intRequest(50), val)
 		return nil
 	}))
 	require.Equal(t, int64(0), ps.Size())
+}
+
+func TestPersistentQueue_FailedWriteKeepsEmptyQueueUsable(t *testing.T) {
+	client := newFakeBoundedStorageClient(1)
+	pq := newPersistentQueue[intRequest](newSettingsWithStorage(request.SizerTypeBytes, 1000)).(*persistentQueue[intRequest])
+	pq.initClient(context.Background(), client)
+
+	err := pq.Offer(context.Background(), intRequest(1))
+	require.ErrorIs(t, err, syscall.ENOSPC)
+	assert.Equal(t, int64(0), pq.Size())
+	assert.Equal(t, uint64(0), pq.metadata.WriteIndex)
+
+	client.SetMaxSizeInBytes(1 << 20)
+	require.NoError(t, pq.Offer(context.Background(), intRequest(2)))
+	assert.Equal(t, int64(20), pq.Size())
+
+	require.True(t, consume(pq, func(_ context.Context, val intRequest) error {
+		assert.Equal(t, intRequest(2), val)
+		return nil
+	}))
+	assert.Equal(t, int64(0), pq.Size())
+	require.NoError(t, pq.Shutdown(context.Background()))
 }
 
 func TestPersistentQueue_ItemDispatchingFinish_ErrorHandling(t *testing.T) {
