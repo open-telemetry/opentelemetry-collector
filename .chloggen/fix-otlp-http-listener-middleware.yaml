@@ -1,0 +1,7 @@
+change_type: bug_fix
+component: receiver/otlp
+note: Fix HTTP listener middleware startup for the OTLP receiver
+issues: [16645]
+subtext: |
+  The OTLP receiver now passes host extensions when creating the HTTP listener, so `listener_middleware` works when the `pkg.configmiddleware.CustomTCPRouting` feature gate is enabled.
+change_logs: [user]
