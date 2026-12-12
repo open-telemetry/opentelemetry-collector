@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/requesttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
@@ -471,6 +472,7 @@ func TestMergeSplitProfilesDropsOnlyOversizedProfile(t *testing.T) {
 
 			wantErr := fmt.Sprintf("single profile exceeds the max size limit, dropping items: %d", tt.wantDropped)
 			require.ErrorContains(t, err, wantErr)
+			assert.True(t, consumererror.IsPermanent(err))
 			assert.Equal(t, tt.wantSurvived, profileLabels(res),
 				"profiles other than the oversized ones must survive")
 
@@ -489,6 +491,7 @@ func TestMergeSplitProfilesAllProfilesOversized(t *testing.T) {
 
 	res, err := req.MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
 	require.ErrorContains(t, err, "single profile exceeds the max size limit, dropping items: 2")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.Empty(t, profileLabels(res), "nothing can be exported when every profile is oversized")
 }
 
@@ -518,6 +521,7 @@ func TestMergeSplitProfilesDropsOnlyOversizedAcrossResourcesAndScopes(t *testing
 
 	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), 100, exporterhelper.RequestSizerTypeBytes, nil)
 	require.ErrorContains(t, err, "single profile exceeds the max size limit, dropping items: 1")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.ElementsMatch(t, []string{"second_scope", "second_resource"}, profileLabels(res),
 		"profiles in the other scope and resource must survive")
 }
@@ -570,5 +574,6 @@ func TestMergeSplitProfilesStopsWhenNoProgressIsPossible(t *testing.T) {
 
 	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.Empty(t, res, "samples that cannot fit any batch must not be returned")
 }

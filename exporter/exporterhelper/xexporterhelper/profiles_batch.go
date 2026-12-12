@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 	"go.opentelemetry.io/collector/pdata/pprofile"
@@ -65,7 +66,7 @@ func (req *profilesRequest) split(maxSize int, sz sizer.ProfilesSizer) ([]Reques
 		pd, removedSize := extractProfiles(req.pd, maxSize, sz)
 		if removedSize == 0 {
 			// Nothing left the source, so no progress is possible. Stop rather than loop.
-			return res, fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.pd.SampleCount())
+			return res, consumererror.NewPermanent(fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.pd.SampleCount()))
 		}
 		req.setCachedSize(req.size(sz) - removedSize)
 		droppedItems += samplesBefore - req.pd.SampleCount() - pd.SampleCount()
@@ -78,7 +79,7 @@ func (req *profilesRequest) split(maxSize int, sz sizer.ProfilesSizer) ([]Reques
 		res = append(res, req)
 	}
 	if droppedItems > 0 {
-		return res, fmt.Errorf("single profile exceeds the max size limit, dropping items: %d", droppedItems)
+		return res, consumererror.NewPermanent(fmt.Errorf("single profile exceeds the max size limit, dropping items: %d", droppedItems))
 	}
 	return res, nil
 }
