@@ -265,8 +265,12 @@ func newSettingsWithStorage(sizerType request.SizerType, capacity int64) Setting
 }
 
 func createTestPersistentQueueWithClient(client storage.Client) *persistentQueue[intRequest] {
+	return createTestPersistentQueueWithClientContext(context.Background(), client)
+}
+
+func createTestPersistentQueueWithClientContext(ctx context.Context, client storage.Client) *persistentQueue[intRequest] {
 	pq := newPersistentQueue[intRequest](newSettingsWithStorage(request.SizerTypeRequests, 1000)).(*persistentQueue[intRequest])
-	pq.initClient(context.Background(), client)
+	pq.initClient(ctx, client)
 	return pq
 }
 
@@ -1159,12 +1163,12 @@ func (m *mapStorageClient) Get(_ context.Context, key string) ([]byte, error) {
 	return append([]byte(nil), value...), nil
 }
 
-func (m *mapStorageClient) Set(_ context.Context, key string, value []byte) error {
-	return m.Batch(context.Background(), storage.SetOperation(key, value))
+func (m *mapStorageClient) Set(ctx context.Context, key string, value []byte) error {
+	return m.Batch(ctx, storage.SetOperation(key, value))
 }
 
-func (m *mapStorageClient) Delete(_ context.Context, key string) error {
-	return m.Batch(context.Background(), storage.DeleteOperation(key))
+func (m *mapStorageClient) Delete(ctx context.Context, key string) error {
+	return m.Batch(ctx, storage.DeleteOperation(key))
 }
 
 func (m *mapStorageClient) Close(context.Context) error {
@@ -1208,7 +1212,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("metadata get error restores when item is absent", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		pq.metadata.WriteIndex = 3
 		pq.metadata.ItemsSize = 9
 		pq.metadata.BytesSize = 90
@@ -1223,7 +1227,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("metadata get error keeps state when item exists", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		pq.metadata.WriteIndex = 3
 		pq.metadata.ItemsSize = 9
 		pq.metadata.BytesSize = 90
@@ -1239,7 +1243,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("metadata get error keeps state when item lookup fails", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		pq.metadata.WriteIndex = 3
 		pq.metadata.ItemsSize = 9
 		client.getErr[metadataKey] = errors.New("metadata unavailable")
@@ -1253,7 +1257,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("empty metadata restores previous size", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		pq.metadata.WriteIndex = 1
 		pq.metadata.ItemsSize = 5
 		pq.metadata.BytesSize = 50
@@ -1267,7 +1271,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("invalid metadata restores when item is absent", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		client.st[metadataKey] = []byte("not-metadata")
 		pq.metadata.WriteIndex = 1
 		pq.metadata.ItemsSize = 5
@@ -1281,7 +1285,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("invalid metadata keeps state when item exists", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		client.st[metadataKey] = []byte("not-metadata")
 		client.st["0"] = []byte("1")
 		pq.metadata.WriteIndex = 1
@@ -1296,7 +1300,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("unchanged write index restores previous size", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		client.st[metadataKey] = marshalMetadata(t, &PersistentMetadata{WriteIndex: 2, ItemsSize: 4, BytesSize: 40})
 		pq.metadata.WriteIndex = 3
 		pq.metadata.ItemsSize = 9
@@ -1311,7 +1315,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("committed write adopts persisted metadata", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		client.st[metadataKey] = marshalMetadata(t, &PersistentMetadata{
 			WriteIndex:               3,
 			ReadIndex:                1,
@@ -1334,7 +1338,7 @@ func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
 
 	t.Run("unexpected write index restores previous size", func(t *testing.T) {
 		client := newMapStorageClient()
-		pq := createTestPersistentQueueWithClient(client)
+		pq := createTestPersistentQueueWithClientContext(ctx, client)
 		client.st[metadataKey] = marshalMetadata(t, &PersistentMetadata{WriteIndex: 8, ItemsSize: 20, BytesSize: 200})
 		pq.metadata.WriteIndex = 3
 		pq.metadata.ItemsSize = 9
