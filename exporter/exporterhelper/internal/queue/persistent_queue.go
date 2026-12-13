@@ -409,7 +409,11 @@ func (pq *persistentQueue[T]) reconcileFailedPut(ctx context.Context, writeIndex
 		return
 	}
 	if persisted.WriteIndex == writeIndex+1 {
-		pq.metadata = persisted
+		pq.metadata.ItemsSize = persisted.ItemsSize
+		pq.metadata.BytesSize = persisted.BytesSize
+		pq.metadata.ReadIndex = persisted.ReadIndex
+		pq.metadata.WriteIndex = persisted.WriteIndex
+		pq.metadata.CurrentlyDispatchedItems = append([]uint64(nil), persisted.CurrentlyDispatchedItems...)
 		return
 	}
 	restore()

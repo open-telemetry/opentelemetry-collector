@@ -16,6 +16,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
@@ -1132,6 +1133,235 @@ func TestPersistentQueue_RestoredUsedSizeIsCorrectedOnDrain(t *testing.T) {
 	assert.Equal(t, int64(0), pq.Size())
 
 	require.NoError(t, pq.Shutdown(context.Background()))
+}
+
+type mapStorageClient struct {
+	mu       sync.Mutex
+	st       map[string][]byte
+	getErr   map[string]error
+	failSets bool
+}
+
+func newMapStorageClient() *mapStorageClient {
+	return &mapStorageClient{st: map[string][]byte{}, getErr: map[string]error{}}
+}
+
+func (m *mapStorageClient) Get(_ context.Context, key string) ([]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err := m.getErr[key]; err != nil {
+		return nil, err
+	}
+	value, ok := m.st[key]
+	if !ok {
+		return nil, nil
+	}
+	return append([]byte(nil), value...), nil
+}
+
+func (m *mapStorageClient) Set(_ context.Context, key string, value []byte) error {
+	return m.Batch(context.Background(), storage.SetOperation(key, value))
+}
+
+func (m *mapStorageClient) Delete(_ context.Context, key string) error {
+	return m.Batch(context.Background(), storage.DeleteOperation(key))
+}
+
+func (m *mapStorageClient) Close(context.Context) error {
+	return nil
+}
+
+func (m *mapStorageClient) Batch(_ context.Context, ops ...*storage.Operation) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	hasSet := false
+	for _, op := range ops {
+		if op.Type == storage.Set {
+			hasSet = true
+		}
+	}
+	if m.failSets && hasSet {
+		return errors.New("storage write failed")
+	}
+	for _, op := range ops {
+		switch op.Type {
+		case storage.Get:
+			op.Value = m.st[op.Key]
+		case storage.Set:
+			m.st[op.Key] = append([]byte(nil), op.Value...)
+		case storage.Delete:
+			delete(m.st, op.Key)
+		}
+	}
+	return nil
+}
+
+func marshalMetadata(t *testing.T, metadata *PersistentMetadata) []byte {
+	t.Helper()
+	buf, err := proto.Marshal(metadata)
+	require.NoError(t, err)
+	return buf
+}
+
+func TestPersistentQueue_ReconcileFailedPut(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("metadata get error restores when item is absent", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		pq.metadata.WriteIndex = 3
+		pq.metadata.ItemsSize = 9
+		pq.metadata.BytesSize = 90
+		client.getErr[metadataKey] = errors.New("metadata unavailable")
+
+		pq.reconcileFailedPut(ctx, 2, 4, 40)
+
+		assert.Equal(t, uint64(2), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(4), pq.metadata.ItemsSize)
+		assert.Equal(t, int64(40), pq.metadata.BytesSize)
+	})
+
+	t.Run("metadata get error keeps state when item exists", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		pq.metadata.WriteIndex = 3
+		pq.metadata.ItemsSize = 9
+		pq.metadata.BytesSize = 90
+		client.getErr[metadataKey] = errors.New("metadata unavailable")
+		client.st["2"] = []byte("2")
+
+		pq.reconcileFailedPut(ctx, 2, 4, 40)
+
+		assert.Equal(t, uint64(3), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(9), pq.metadata.ItemsSize)
+		assert.Equal(t, int64(90), pq.metadata.BytesSize)
+	})
+
+	t.Run("metadata get error keeps state when item lookup fails", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		pq.metadata.WriteIndex = 3
+		pq.metadata.ItemsSize = 9
+		client.getErr[metadataKey] = errors.New("metadata unavailable")
+		client.getErr["2"] = errors.New("item unavailable")
+
+		pq.reconcileFailedPut(ctx, 2, 4, 40)
+
+		assert.Equal(t, uint64(2), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(4), pq.metadata.ItemsSize)
+	})
+
+	t.Run("empty metadata restores previous size", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		pq.metadata.WriteIndex = 1
+		pq.metadata.ItemsSize = 5
+		pq.metadata.BytesSize = 50
+
+		pq.reconcileFailedPut(ctx, 0, 0, 0)
+
+		assert.Equal(t, uint64(0), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(0), pq.metadata.ItemsSize)
+		assert.Equal(t, int64(0), pq.metadata.BytesSize)
+	})
+
+	t.Run("invalid metadata restores when item is absent", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		client.st[metadataKey] = []byte("not-metadata")
+		pq.metadata.WriteIndex = 1
+		pq.metadata.ItemsSize = 5
+		pq.metadata.BytesSize = 50
+
+		pq.reconcileFailedPut(ctx, 0, 0, 0)
+
+		assert.Equal(t, uint64(0), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(0), pq.metadata.ItemsSize)
+	})
+
+	t.Run("invalid metadata keeps state when item exists", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		client.st[metadataKey] = []byte("not-metadata")
+		client.st["0"] = []byte("1")
+		pq.metadata.WriteIndex = 1
+		pq.metadata.ItemsSize = 5
+		pq.metadata.BytesSize = 50
+
+		pq.reconcileFailedPut(ctx, 0, 0, 0)
+
+		assert.Equal(t, uint64(1), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(5), pq.metadata.ItemsSize)
+	})
+
+	t.Run("unchanged write index restores previous size", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		client.st[metadataKey] = marshalMetadata(t, &PersistentMetadata{WriteIndex: 2, ItemsSize: 4, BytesSize: 40})
+		pq.metadata.WriteIndex = 3
+		pq.metadata.ItemsSize = 9
+		pq.metadata.BytesSize = 90
+
+		pq.reconcileFailedPut(ctx, 2, 4, 40)
+
+		assert.Equal(t, uint64(2), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(4), pq.metadata.ItemsSize)
+		assert.Equal(t, int64(40), pq.metadata.BytesSize)
+	})
+
+	t.Run("committed write adopts persisted metadata", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		client.st[metadataKey] = marshalMetadata(t, &PersistentMetadata{
+			WriteIndex:               3,
+			ReadIndex:                1,
+			ItemsSize:                7,
+			BytesSize:                70,
+			CurrentlyDispatchedItems: []uint64{1},
+		})
+		pq.metadata.WriteIndex = 3
+		pq.metadata.ItemsSize = 9
+		pq.metadata.BytesSize = 90
+
+		pq.reconcileFailedPut(ctx, 2, 4, 40)
+
+		assert.Equal(t, uint64(3), pq.metadata.WriteIndex)
+		assert.Equal(t, uint64(1), pq.metadata.ReadIndex)
+		assert.Equal(t, int64(7), pq.metadata.ItemsSize)
+		assert.Equal(t, int64(70), pq.metadata.BytesSize)
+		assert.Equal(t, []uint64{1}, pq.metadata.CurrentlyDispatchedItems)
+	})
+
+	t.Run("unexpected write index restores previous size", func(t *testing.T) {
+		client := newMapStorageClient()
+		pq := createTestPersistentQueueWithClient(client)
+		client.st[metadataKey] = marshalMetadata(t, &PersistentMetadata{WriteIndex: 8, ItemsSize: 20, BytesSize: 200})
+		pq.metadata.WriteIndex = 3
+		pq.metadata.ItemsSize = 9
+		pq.metadata.BytesSize = 90
+
+		pq.reconcileFailedPut(ctx, 2, 4, 40)
+
+		assert.Equal(t, uint64(2), pq.metadata.WriteIndex)
+		assert.Equal(t, int64(4), pq.metadata.ItemsSize)
+		assert.Equal(t, int64(40), pq.metadata.BytesSize)
+	})
+}
+
+func TestPersistentQueue_FailedRequeueRestoresWriteIndex(t *testing.T) {
+	client := newMapStorageClient()
+	pq := createTestPersistentQueueWithClient(client)
+	client.st["0"] = []byte("1")
+	pq.metadata.WriteIndex = 1
+	pq.metadata.ItemsSize = 1
+	pq.metadata.BytesSize = 10
+	client.failSets = true
+
+	pq.enqueueNotDispatchedReqs(context.Background(), []uint64{0})
+
+	assert.Equal(t, uint64(1), pq.metadata.WriteIndex)
+	assert.Equal(t, int64(1), pq.metadata.ItemsSize)
+	assert.Equal(t, int64(10), pq.metadata.BytesSize)
 }
 
 func requireCurrentlyDispatchedItemsEqual(t *testing.T, pq *persistentQueue[intRequest], compare []uint64) {
