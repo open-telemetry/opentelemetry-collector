@@ -511,6 +511,10 @@ func (h *statusReporterHost) ReportOKIfStarting(id *componentstatus.InstanceID) 
 	h.reporter.ReportOKIfStarting(id)
 }
 
+func (h *statusReporterHost) ReportRemoved(id *componentstatus.InstanceID) {
+	h.reporter.ReportRemoved(id)
+}
+
 type selfReportingExtension struct {
 	event *componentstatus.Event
 }

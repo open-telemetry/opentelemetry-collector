@@ -22,6 +22,7 @@ func TestNewStatusEvent(t *testing.T) {
 		StatusFatalError,
 		StatusStopping,
 		StatusStopped,
+		StatusRemoved,
 	}
 
 	for _, status := range statuses {
@@ -92,6 +93,10 @@ func TestStatusIsError(t *testing.T) {
 		},
 		{
 			status:  StatusStopped,
+			isError: false,
+		},
+		{
+			status:  StatusRemoved,
 			isError: false,
 		},
 	} {

@@ -4,7 +4,7 @@ Component status reporting is a collector feature that allows components to repo
 
 ### Status Definitions
 
-The system defines six statuses, listed in the table below:
+The system defines the statuses listed in the table below:
 
 | Status           | Meaning                                                                                                                                            |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,6 +15,7 @@ The system defines six statuses, listed in the table below:
 | FatalError       | A component has experienced a fatal error and the collector will shutdown.                                                                        |
 | Stopping         | The component is in the process of shutting down.                                                                                                  |
 | Stopped          | The component has completed shutdown.                                                                                                              |
+| Removed          | The graph has removed the component instance after successful shutdown. Watchers should discard its retained status.                              |
 
 Statuses can be categorized into two groups: lifecycle and runtime.
 
@@ -22,6 +23,7 @@ Statuses can be categorized into two groups: lifecycle and runtime.
 - Starting
 - Stopping
 - Stopped
+- Removed (graph only)
 
 **Runtime Statuses**
 - OK
@@ -72,6 +74,14 @@ The collector will report a Starting event when starting a component. If an erro
 **Shutdown**
 
 The collector will report a Stopping event when shutting down a component. If Shutdown returns an error, the collector will report a PermanentError event. If Shutdown completes without an error, the collector will report a Stopped event.
+
+**Removal during partial reload**
+
+When `service.partialReload` removes or rebuilds an instance, the graph reports `Removed` to status watchers before forgetting the instance's state machine. All removed instances are reported before any replacement starts, including replacements with the same component ID. Components cannot report `Removed` through `componentstatus.ReportStatus`.
+
+This notification represents removal from the graph after successful shutdown, even if a runtime error during shutdown prevented the FSM from accepting `Stopped`. It does not cancel a fatal error's request to terminate the Collector. A failed shutdown, an unchanged instance, and a full service shutdown do not generate `Removed`.
+
+The state diagrams above describe component-reported transitions; graph removal is separate. Rejecting all late events from a removed instance, including a late `Starting`, requires per-instance reporting and is outside this mechanism.
 
 ### Best Practices
 

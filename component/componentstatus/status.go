@@ -59,6 +59,10 @@ const (
 	StatusStopping
 	// StatusStopped indicates that the component has completed shutdown.
 	StatusStopped
+	// StatusRemoved indicates that the graph has removed the component instance
+	// after successful shutdown. Only the graph reports this status. Watchers
+	// should discard status retained for the instance when they receive it.
+	StatusRemoved
 )
 
 // String returns a string representation of a Status
@@ -78,6 +82,8 @@ func (s Status) String() string {
 		return "StatusStopping"
 	case StatusStopped:
 		return "StatusStopped"
+	case StatusRemoved:
+		return "StatusRemoved"
 	}
 	return "StatusNone"
 }
