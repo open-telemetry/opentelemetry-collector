@@ -335,6 +335,7 @@ func TestServerPreDecodeChecksRunAfterAuth(t *testing.T) {
 	tests := []struct {
 		name      string
 		md        metadata.MD
+		checkErr  error
 		wantCalls []string
 		wantCode  codes.Code
 	}{
@@ -343,6 +344,13 @@ func TestServerPreDecodeChecksRunAfterAuth(t *testing.T) {
 			md:        metadata.Pairs("authorization", "ok"),
 			wantCalls: []string{"auth", "check"},
 			wantCode:  codes.OK,
+		},
+		{
+			name:      "authenticated_but_rejected",
+			md:        metadata.Pairs("authorization", "ok"),
+			checkErr:  status.Error(codes.ResourceExhausted, "rejected"),
+			wantCalls: []string{"auth", "check"},
+			wantCode:  codes.ResourceExhausted,
 		},
 		{
 			name:      "not_authenticated",
@@ -373,7 +381,7 @@ func TestServerPreDecodeChecksRunAfterAuth(t *testing.T) {
 					assert.Equal(t, true, ctx.Value(authKey{}), "the check context should come from the authenticator")
 					assert.Equal(t, []string{"ok"}, client.FromContext(ctx).Metadata.Get("authorization"),
 						"the authenticator context should carry the client information")
-					return nil
+					return tt.checkErr
 				}),
 			}
 
@@ -389,10 +397,14 @@ func TestServerPreDecodeChecksRunAfterAuth(t *testing.T) {
 			}), extensions)
 			defer srv.Stop()
 
+			countingGzipDecompresses.Store(0)
 			err := exportCompressedTraces(t, addr, tt.md)
 
 			assert.Equal(t, tt.wantCode, status.Code(err))
 			assert.Equal(t, tt.wantCalls, recorder.get())
+			if tt.wantCode != codes.OK {
+				assert.Zero(t, countingGzipDecompresses.Load())
+			}
 		})
 	}
 }
