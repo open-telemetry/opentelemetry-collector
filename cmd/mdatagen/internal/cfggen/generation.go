@@ -82,6 +82,7 @@ func NewCfgFns(env GeneratorEnv) map[string]any {
 		"formatEnumSlice":  formatEnumSlice,
 		"formatEnumValues": formatEnumValues,
 		"invalidTestValue": invalidTestValue,
+		"invalidTestSlice": invalidTestSlice,
 		"isExternalRef": func(ref string) bool {
 			if ref == "" {
 				return false
@@ -571,12 +572,16 @@ type ValidationRules struct {
 	ExclusiveMinimum *float64
 	ExclusiveMaximum *float64
 	Enum             []any
+	// ItemEnum is the set of allowed values for each item of a slice field.
+	ItemEnum []any
+	// ItemType is the schema type of the slice items checked against ItemEnum.
+	ItemType SchemaType
 }
 
 func (vr *ValidationRules) HasValueRule() bool {
 	return vr.MaxLength != nil || vr.MinLength != nil || vr.Pattern != nil ||
 		vr.Minimum != nil || vr.Maximum != nil || vr.ExclusiveMinimum != nil || vr.ExclusiveMaximum != nil ||
-		len(vr.Enum) > 0
+		len(vr.Enum) > 0 || len(vr.ItemEnum) > 0
 }
 
 func (vr *ValidationRules) Enabled() bool {
@@ -641,6 +646,10 @@ func createValidator(validators *[]Validator, fieldName string, md *ConfigMetada
 	}
 	if md.GoStruct.Type != "" && md.GoStruct.Type != string(md.Type) {
 		rules.Enum = nil
+	}
+	if hasItemEnum(md) {
+		rules.ItemEnum = md.Values.Enum
+		rules.ItemType = md.Values.Type
 	}
 	if rules.Enabled() {
 		*validators = append(*validators, Validator{
@@ -709,6 +718,16 @@ func collectValidators(name string, md *ConfigMetadata, validators *[]Validator)
 
 		createValidator(validators, fieldName, prop, false, required)
 	}
+}
+
+// hasItemEnum reports whether md is a slice whose items are restricted to an enum
+// that can be checked with slices.Contains on the generated Go types.
+func hasItemEnum(md *ConfigMetadata) bool {
+	if md.Type != SliceType || md.GoStruct.Type != "" || md.Values == nil || md.Values.Ref != "" {
+		return false
+	}
+	items := md.Values
+	return len(items.Enum) > 0 && (items.GoStruct.Type == "" || items.GoStruct.Type == string(items.Type))
 }
 
 func generateValidatorName(propName string, desc *CustomValidatorConfig) string {
@@ -1097,14 +1116,17 @@ func formatDurationAsGoExpr(d time.Duration) string {
 	return strings.Join(parts, " + ")
 }
 
-func formatEnumSlice(values []any, fieldType SchemaType) string {
-	var goType string
+func enumGoType(fieldType SchemaType) string {
 	switch fieldType {
 	case ObjectType, SliceType, MapType, AnyType:
-		goType = "any"
+		return "any"
 	default:
-		goType = string(fieldType)
+		return string(fieldType)
 	}
+}
+
+func formatEnumSlice(values []any, fieldType SchemaType) string {
+	goType := enumGoType(fieldType)
 	formatted := make([]string, 0, len(values))
 	for _, v := range values {
 		switch tv := v.(type) {
@@ -1127,6 +1149,12 @@ func formatEnumValues(values []any) string {
 		formatted = append(formatted, strVal)
 	}
 	return "[" + strings.Join(formatted, ", ") + "]"
+}
+
+// invalidTestSlice returns a Go slice literal holding a single value of itemType
+// that is not part of any enum, for use in generated tests.
+func invalidTestSlice(itemType SchemaType) string {
+	return fmt.Sprintf("[]%s{%s}", enumGoType(itemType), invalidTestValue(itemType))
 }
 
 func invalidTestValue(fieldType SchemaType) string {

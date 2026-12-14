@@ -1732,6 +1732,11 @@ func TestValidationRules_Enabled(t *testing.T) {
 			expected: true,
 		},
 		{
+			name:     "item enum only",
+			rules:    ValidationRules{ItemEnum: []any{"a", "b"}, ItemType: StringType},
+			expected: true,
+		},
+		{
 			name:     "required with value rule",
 			rules:    ValidationRules{Required: true, MaxLength: new(64)},
 			expected: true,
@@ -3578,6 +3583,81 @@ func TestExtractValidators_EnumValidators(t *testing.T) {
 			require.Equal(t, tt.expected, result)
 		})
 	}
+}
+
+func TestExtractValidators_SliceItemEnum(t *testing.T) {
+	tests := []struct {
+		name     string
+		items    *ConfigMetadata
+		goType   string
+		expected []Validator
+	}{
+		{
+			name:  "string items with enum",
+			items: &ConfigMetadata{Type: "string", Enum: []any{"platform", "function"}},
+			expected: []Validator{
+				{
+					FieldName: "types",
+					FieldType: "slice",
+					Rules: ValidationRules{
+						ItemEnum: []any{"platform", "function"},
+						ItemType: "string",
+					},
+				},
+			},
+		},
+		{
+			name:     "items without enum",
+			items:    &ConfigMetadata{Type: "string"},
+			expected: []Validator{},
+		},
+		{
+			name:     "items with different custom type",
+			items:    &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{Type: "int"}, Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+		{
+			name:     "slice with custom type",
+			items:    &ConfigMetadata{Type: "string", Enum: []any{"a"}},
+			goType:   "mySlice",
+			expected: []Validator{},
+		},
+		{
+			name:     "items with ref",
+			items:    &ConfigMetadata{Ref: "item_type", Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			md := &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"types": {Type: "slice", Values: tt.items, GoStruct: GoStructConfig{Type: tt.goType}},
+				},
+			}
+			require.Equal(t, tt.expected, ExtractValidators("config", md))
+		})
+	}
+}
+
+func TestExtractImports_SliceItemEnumAddsSlicesAndErrors(t *testing.T) {
+	md := &ConfigMetadata{
+		Type: "object",
+		Properties: map[string]*ConfigMetadata{
+			"types": {Type: "slice", Values: &ConfigMetadata{Type: "string", Enum: []any{"a", "b"}}},
+		},
+	}
+	imports, err := ExtractImportsFromConfig(md, GeneratorEnv{rootPackage: "example.com/root", componentPackage: "example.com/component"})
+	require.NoError(t, err)
+	require.Contains(t, imports, "slices")
+	require.Contains(t, imports, "errors")
+}
+
+func TestInvalidTestSlice(t *testing.T) {
+	require.Equal(t, `[]string{"__invalid__"}`, invalidTestSlice(StringType))
+	require.Equal(t, `[]int{-1}`, invalidTestSlice(IntType))
 }
 
 func TestExtractValidators_EnumWithDifferentCustomTypeIsOmitted(t *testing.T) {

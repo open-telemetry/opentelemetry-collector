@@ -115,6 +115,14 @@ require.NotNil(t, cfg)
             require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} must be one of")
             }
         {{ end }}
+        {{- if $validator.Rules.ItemEnum }}
+            func TestConfigValidate_InvalidEnumItem{{ $validator.FieldName | publicVar }}(t *testing.T) {
+            cfg := createDefaultConfig().(*Config)
+            {{- template "setInvalidItems" $validator }}
+
+            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} items must be one of")
+            }
+        {{ end }}
     {{- end }}
 {{- end }}
 {{- end }}
@@ -285,6 +293,18 @@ require.NotNil(t, cfg)
                     require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} must be one of")
                     }
                 {{ end }}
+                {{- if $validator.Rules.ItemEnum }}
+                    func Test{{ $typeName }}Validate_InvalidEnumItem{{ $validator.FieldName | publicVar }}(t *testing.T) {
+                    {{- if $hasDefault }}
+                    {{- template "newDefaultCfgCall" $typeName }}
+                    {{- else }}
+                    cfg := {{ $typeName }}{}
+                    {{- end }}
+                    {{- template "setInvalidItems" $validator }}
+
+                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} items must be one of")
+                    }
+                {{ end }}
             {{- end }}
         {{- end }}
     {{- end }}
@@ -299,5 +319,18 @@ require.NotNil(t, cfg)
         cfg := newDefault{{ . }}()
     {{- else }}
         cfg := NewDefault{{ . }}()
+    {{- end }}
+{{- end }}
+
+{{- define "setInvalidItems" }}
+    {{- $fieldName := .FieldName | publicVar }}
+    {{- $items := invalidTestSlice .Rules.ItemType }}
+    {{- if .IsPointer }}
+        items := {{ $items }}
+        cfg.{{ $fieldName }} = &items
+    {{- else if .IsOptional }}
+        *cfg.{{ $fieldName }}.Get() = {{ $items }}
+    {{- else }}
+        cfg.{{ $fieldName }} = {{ $items }}
     {{- end }}
 {{- end }}
