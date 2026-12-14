@@ -3627,6 +3627,16 @@ func TestExtractValidators_SliceItemEnum(t *testing.T) {
 			items:    &ConfigMetadata{Ref: "item_type", Enum: []any{"a"}},
 			expected: []Validator{},
 		},
+		{
+			name:     "pointer items",
+			items:    &ConfigMetadata{Type: "string", IsPointer: true, Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+		{
+			name:     "optional items",
+			items:    &ConfigMetadata{Type: "string", IsOptional: true, Enum: []any{"a"}},
+			expected: []Validator{},
+		},
 	}
 
 	for _, tt := range tests {
@@ -3656,8 +3666,55 @@ func TestExtractImports_SliceItemEnumAddsSlicesAndErrors(t *testing.T) {
 }
 
 func TestInvalidTestSlice(t *testing.T) {
-	require.Equal(t, `[]string{"__invalid__"}`, invalidTestSlice(StringType))
-	require.Equal(t, `[]int{-1}`, invalidTestSlice(IntType))
+	tests := []struct {
+		name     string
+		enum     []any
+		itemType SchemaType
+		expected string
+	}{
+		{name: "string", enum: []any{"a", "b"}, itemType: StringType, expected: `[]string{"__invalid__"}`},
+		{name: "string enum contains sentinel", enum: []any{"__invalid__"}, itemType: StringType, expected: `[]string{"__invalid___"}`},
+		{name: "int", enum: []any{-1, 2}, itemType: IntType, expected: `[]int{3}`},
+		{name: "int at max", enum: []any{126, 127}, itemType: Int8Type, expected: `[]int8{125}`},
+		{name: "uint", enum: []any{1, 2}, itemType: Uint8Type, expected: `[]uint8{3}`},
+		{name: "uint8 all but one", enum: allUint8Except(7), itemType: Uint8Type, expected: `[]uint8{7}`},
+		{name: "float", enum: []any{0.5, 1.5}, itemType: Float64Type, expected: `[]float64{2.5}`},
+		{name: "bool missing false", enum: []any{true}, itemType: BoolType, expected: `[]bool{false}`},
+		{name: "bool missing true", enum: []any{false}, itemType: BoolType, expected: `[]bool{true}`},
+		{name: "bool full", enum: []any{true, false}, itemType: BoolType, expected: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.expected, invalidTestSlice(tt.enum, tt.itemType))
+		})
+	}
+}
+
+func allUint8Except(skip int) []any {
+	values := make([]any, 0, 255)
+	for v := 0; v <= 255; v++ {
+		if v != skip {
+			values = append(values, v)
+		}
+	}
+	return values
+}
+
+func TestConfigTestImports(t *testing.T) {
+	sliceWithItemEnum := func(optional bool, enum ...any) *ConfigMetadata {
+		return &ConfigMetadata{
+			Type: "object",
+			Properties: map[string]*ConfigMetadata{
+				"types": {Type: "slice", IsOptional: optional, Values: &ConfigMetadata{Type: "bool", Enum: enum}},
+			},
+		}
+	}
+	require.Equal(t,
+		[]string{"go.opentelemetry.io/collector/config/configoptional"},
+		ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(true, true)}))
+	require.Empty(t, ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(false, true)}))
+	require.Empty(t, ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(true, true, false)}),
+		"no test is generated when every value is in the enum")
 }
 
 func TestExtractValidators_EnumWithDifferentCustomTypeIsOmitted(t *testing.T) {
