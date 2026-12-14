@@ -329,6 +329,12 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"attributeInfo": func(an AttributeName) Attribute {
 			return md.Attributes[an]
 		},
+		"attributeAssertion": func(attr Attribute, valueVar string) map[string]any {
+			return map[string]any{
+				"Attr":     attr,
+				"ValueVar": valueVar,
+			}
+		},
 		"convertValue": func(fromType, toType ValueType, valueName string) string {
 			if fromType.ValueType == toType.ValueType {
 				return valueName

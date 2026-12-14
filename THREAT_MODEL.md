@@ -13,7 +13,16 @@ The trust boundary is authentication. The collector is meant to be deployed so t
 
 Untrusted input:
 - Anything a network peer can send up to and including the authentication decision, which is everything an unauthenticated peer can reach: the connection and TLS handshake (`config/configtls`), HTTP and gRPC framing, headers and the credentials presented to the authentication extensions (`config/configauth`, `config/configmiddleware`), and whatever the shared server code in `config/confighttp`, `config/configgrpc` and `config/configcompression` (request handling, decompression, size limits, CORS) does with a request before authentication has accepted it. Extensions that serve HTTP, such as zPages, are in the same position.
-- Responses from the backends an exporter talks to (`exporter/otlpexporter`, `exporter/otlphttpexporter`, the client side of `confighttp` and `configgrpc`). The operator chooses the endpoint, but a response can still be hostile, for example a malformed body or an unexpected status.
+
+Partially trusted input:
+- Responses from the backends an exporter talks to (`exporter/otlpexporter`, `exporter/otlphttpexporter`, the client side of `confighttp` and `configgrpc`), and from any other endpoint the collector is configured to call. The operator chooses the endpoint and has already decided to send it all of its telemetry, and usually the credentials for it, so the collector cannot defend its availability against that destination: a response that crashes the collector, stalls it, or makes it consume excessive memory or CPU is a bug, not a vulnerability. Report it as a public issue or pull request. Making the connection secure (TLS, certificate verification, a trusted network path) is the operator's responsibility, and `insecure: true` and `insecure_skip_verify` are out of scope below.
+
+  Confidentiality and integrity still hold for such input. A response from a configured backend is in scope when it:
+  - exposes or alters data, credentials or headers beyond that backend, for example by redirecting authenticated requests to another host;
+  - lets the backend run code or corrupt memory in the collector;
+  - or breaks isolation between clients, tenants or pipelines in a way that affects confidentiality or integrity.
+
+  Something that someone who does not control the configured backend can trigger (for example an unauthenticated peer, or an attacker who can only influence the telemetry that is forwarded) is not covered by this category. Assess it as untrusted input.
 
 Trusted input:
 - Telemetry from an authenticated client. This is what `receiver/otlpreceiver` accepts over gRPC and HTTP (protobuf and JSON) and decodes in `pdata/`, which holds the in-memory data model and the proto and JSON decoders for all signals, including `pdata/pprofile`, and what then flows through the pipeline. An authenticated client is not an attacker here. Separate clients are still separate principals: one client's data, credentials and auth context must not reach another.
@@ -57,5 +66,6 @@ Assess severity using the project guidelines (https://github.com/open-telemetry/
 - Anything that needs a valid client credential. Telemetry from an authenticated client is trusted, so a payload that crashes, stalls or exhausts memory in a decoder, a processor or an exporter, or one that makes the collector mishandle its own data, is a bug and should be reported as one. The exception is a flaw that breaks isolation between clients.
 - Anything that needs control over the configuration, environment variables or the compiled-in components. A builder manifest or `metadata.yaml` that only makes the tool do what the file says is not a finding either; see the build-time input above for what is.
 - Behaviour the operator opted into explicitly, such as `insecure: true`, `insecure_skip_verify`, or running an endpoint with no authentication configured.
+- Availability impact caused by a backend the operator configured. See partially trusted input above: it is a bug, not a vulnerability, unless it falls under one of the cases listed there.
 - `debugexporter` printing telemetry, and zPages exposing internal state on its default `localhost` endpoint. Both are by design.
 - Weaknesses in a dependency that cannot be reached from this code. If one can, show the call path.
