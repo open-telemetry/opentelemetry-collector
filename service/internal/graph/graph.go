@@ -344,39 +344,45 @@ func (g *Graph) buildComponents(ctx context.Context, set Settings) error {
 		case *capabilitiesNode:
 			g.buildCapabilitiesNode(n)
 		case *fanOutNode:
-			nexts := g.nextConsumers(n.ID())
-			switch n.pipelineID.Signal() {
-			case pipeline.SignalTraces:
-				consumers := make([]consumer.Traces, 0, len(nexts))
-				for _, next := range nexts {
-					consumers = append(consumers, next.(consumer.Traces))
-				}
-				n.baseConsumer = fanoutconsumer.NewTraces(consumers)
-			case pipeline.SignalMetrics:
-				consumers := make([]consumer.Metrics, 0, len(nexts))
-				for _, next := range nexts {
-					consumers = append(consumers, next.(consumer.Metrics))
-				}
-				n.baseConsumer = fanoutconsumer.NewMetrics(consumers)
-			case pipeline.SignalLogs:
-				consumers := make([]consumer.Logs, 0, len(nexts))
-				for _, next := range nexts {
-					consumers = append(consumers, next.(consumer.Logs))
-				}
-				n.baseConsumer = fanoutconsumer.NewLogs(consumers)
-			case xpipeline.SignalProfiles:
-				consumers := make([]xconsumer.Profiles, 0, len(nexts))
-				for _, next := range nexts {
-					consumers = append(consumers, next.(xconsumer.Profiles))
-				}
-				n.baseConsumer = fanoutconsumer.NewProfiles(consumers)
-			}
+			g.buildFanOutNode(n)
 		}
 		if err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// buildFanOutNode builds a pipeline's fan-out consumer from the consumers of
+// the nodes it is connected to.
+func (g *Graph) buildFanOutNode(n *fanOutNode) {
+	nexts := g.nextConsumers(n.ID())
+	switch n.pipelineID.Signal() {
+	case pipeline.SignalTraces:
+		consumers := make([]consumer.Traces, 0, len(nexts))
+		for _, next := range nexts {
+			consumers = append(consumers, next.(consumer.Traces))
+		}
+		n.baseConsumer = fanoutconsumer.NewTraces(consumers)
+	case pipeline.SignalMetrics:
+		consumers := make([]consumer.Metrics, 0, len(nexts))
+		for _, next := range nexts {
+			consumers = append(consumers, next.(consumer.Metrics))
+		}
+		n.baseConsumer = fanoutconsumer.NewMetrics(consumers)
+	case pipeline.SignalLogs:
+		consumers := make([]consumer.Logs, 0, len(nexts))
+		for _, next := range nexts {
+			consumers = append(consumers, next.(consumer.Logs))
+		}
+		n.baseConsumer = fanoutconsumer.NewLogs(consumers)
+	case xpipeline.SignalProfiles:
+		consumers := make([]xconsumer.Profiles, 0, len(nexts))
+		for _, next := range nexts {
+			consumers = append(consumers, next.(xconsumer.Profiles))
+		}
+		n.baseConsumer = fanoutconsumer.NewProfiles(consumers)
+	}
 }
 
 // buildCapabilitiesNode builds a pipeline's capabilities consumer from its
