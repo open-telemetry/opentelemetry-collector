@@ -10,7 +10,7 @@ component: cmd/schemagen
 note: Report an error instead of following a symlink in the component directory that leads a generated file outside of it.
 
 # One or more tracking issues or pull requests related to the change
-issues: []
+issues: [16659]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.
