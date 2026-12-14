@@ -24,9 +24,10 @@ var (
 	httpTransportAttrs = attribute.NewSet(
 		attribute.String("transport", "http"),
 	)
-	grpcTransportAttrs = attribute.NewSet(
+	grpcTransportOption = metric.WithAttributeSet(attribute.NewSet(
 		attribute.String("transport", "grpc"),
-	)
+	))
+	errGRPCRefused = status.Error(codes.ResourceExhausted, "RESOURCE_EXHAUSTED")
 )
 
 var (
@@ -138,7 +139,7 @@ func (ml *memoryLimiterExtension) refuseGRPC(ctx context.Context) error {
 	ml.telemetryBuilder.MemorylimiterRefusedRequests.Add(
 		ctx,
 		1,
-		metric.WithAttributeSet(grpcTransportAttrs),
+		grpcTransportOption,
 	)
-	return status.Errorf(codes.ResourceExhausted, "RESOURCE_EXHAUSTED")
+	return errGRPCRefused
 }
