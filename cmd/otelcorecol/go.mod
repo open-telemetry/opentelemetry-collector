@@ -21,6 +21,7 @@ require (
 	go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
 	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
 	go.opentelemetry.io/collector/extension v1.73.0
+	go.opentelemetry.io/collector/extension/h2cextension v0.167.0
 	go.opentelemetry.io/collector/extension/memorylimiterextension v0.167.0
 	go.opentelemetry.io/collector/extension/zpagesextension v0.167.0
 	go.opentelemetry.io/collector/otelcol v0.167.0
@@ -110,6 +111,7 @@ require (
 	go.opentelemetry.io/collector/config/configcompression v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configgrpc v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/confighttp v1.73.0 // indirect
+	go.opentelemetry.io/collector/config/confighttp/xconfighttp v0.167.0 // indirect
 	go.opentelemetry.io/collector/config/configmiddleware v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/confignet v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configopaque v1.73.0 // indirect
@@ -239,6 +241,8 @@ replace go.opentelemetry.io/collector/config/configgrpc => ../../config/configgr
 
 replace go.opentelemetry.io/collector/config/confighttp => ../../config/confighttp
 
+replace go.opentelemetry.io/collector/config/confighttp/xconfighttp => ../../config/confighttp/xconfighttp
+
 replace go.opentelemetry.io/collector/config/configmiddleware => ../../config/configmiddleware
 
 replace go.opentelemetry.io/collector/config/confignet => ../../config/confignet
@@ -318,6 +322,8 @@ replace go.opentelemetry.io/collector/extension/extensionmiddleware => ../../ext
 replace go.opentelemetry.io/collector/extension/extensionmiddleware/extensionmiddlewaretest => ../../extension/extensionmiddleware/extensionmiddlewaretest
 
 replace go.opentelemetry.io/collector/extension/extensiontest => ../../extension/extensiontest
+
+replace go.opentelemetry.io/collector/extension/h2cextension => ../../extension/h2cextension
 
 replace go.opentelemetry.io/collector/extension/memorylimiterextension => ../../extension/memorylimiterextension
 

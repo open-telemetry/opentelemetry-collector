@@ -34,6 +34,7 @@ import (
 	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/processor/processortest"
 	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/receiver/xreceiver"
 	"go.opentelemetry.io/collector/service/telemetry"
 	"go.opentelemetry.io/collector/service/telemetry/telemetrytest"
 )
@@ -1152,6 +1153,88 @@ func TestCollectorInvalidConfigOnReload(t *testing.T) {
 		require.ErrorContains(t, runErr, "invalid endpoint value")
 	case <-time.After(2 * time.Second):
 		t.Fatal("collector did not exit after invalid config reload")
+	}
+}
+
+// TestCollectorReceiverExtensionValidationOnPartialReload verifies that a
+// receiver-only change rejected by a validator registered with
+// xreceiver.WithValidateWithExtensions is not applied by a partial reload.
+func TestCollectorReceiverExtensionValidationOnPartialReload(t *testing.T) {
+	require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReload", true))
+	defer func() {
+		require.NoError(t, featuregate.GlobalRegistry().Set("service.partialReload", false))
+	}()
+
+	var rejected atomic.Bool
+	confMap := func() map[string]any {
+		endpoint := "receiver"
+		if rejected.Load() {
+			endpoint = "rejected"
+		}
+		return map[string]any{
+			"receivers": map[string]any{"validating": map[string]any{"endpoint": endpoint}},
+			"exporters": map[string]any{"validating": map[string]any{"endpoint": "exporter"}},
+			"service": map[string]any{
+				"pipelines": map[string]any{
+					"traces": map[string]any{
+						"receivers": []any{"validating"},
+						"exporters": []any{"validating"},
+					},
+				},
+			},
+		}
+	}
+
+	var watcher confmap.WatcherFunc
+	provider := newFakeProvider("file", func(_ context.Context, _ string, w confmap.WatcherFunc) (*confmap.Retrieved, error) {
+		watcher = w
+		return confmap.NewRetrieved(confMap())
+	})
+
+	factories := validatingFactories(t)
+	factories.Telemetry = telemetry.NewFactory(func() component.Config { return fakeTelemetryConfig{} })
+	recFactory := xreceiver.NewFactory(
+		component.MustNewType("validating"),
+		func() component.Config { return &validatingConfig{} },
+		xreceiver.WithTraces(func(context.Context, receiver.Settings, component.Config, consumer.Traces) (receiver.Traces, error) {
+			return &nopComponent{}, nil
+		}, component.StabilityLevelStable),
+		xreceiver.WithValidateWithExtensions(func(cfg component.Config, _ func(component.ID) (component.Config, bool)) error {
+			if cfg.(*validatingConfig).Endpoint == "rejected" {
+				return errInvalidRecvConfig
+			}
+			return nil
+		}),
+	)
+	factories.Receivers = map[component.Type]receiver.Factory{recFactory.Type(): recFactory}
+
+	col, err := NewCollector(CollectorSettings{
+		BuildInfo: component.NewDefaultBuildInfo(),
+		Factories: func() (Factories, error) { return factories, nil },
+		ConfigProviderSettings: ConfigProviderSettings{
+			ResolverSettings: confmap.ResolverSettings{
+				URIs:              []string{"file:cfg"},
+				ProviderFactories: []confmap.ProviderFactory{provider},
+			},
+		},
+	})
+	require.NoError(t, err)
+
+	errCh := make(chan error, 1)
+	go func() { errCh <- col.Run(context.Background()) }()
+	assert.Eventually(t, func() bool {
+		return StateRunning == col.GetState()
+	}, 2*time.Second, 200*time.Millisecond)
+
+	rejected.Store(true)
+	watcher(&confmap.ChangeEvent{})
+
+	select {
+	case runErr := <-errCh:
+		require.ErrorIs(t, runErr, errInvalidRecvConfig)
+		require.ErrorContains(t, runErr, "receivers::validating: invalid receiver config")
+	case <-time.After(2 * time.Second):
+		t.Fatal("collector applied a receiver config rejected by its extension validator")
 	}
 }
 
