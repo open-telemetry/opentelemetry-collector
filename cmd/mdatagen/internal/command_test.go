@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -726,7 +728,7 @@ func TestGenerateConfigFiles(t *testing.T) {
 			require.NoError(t, os.MkdirAll(tmpdir, 0o700))
 
 			require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmodule\n"), 0o600))
-			err := generateConfigFiles(tt.md, tmpdir, "testmodule")
+			err := generateConfigFiles(tt.md, openRoot(t, tmpdir), "testmodule")
 			if tt.wantErr {
 				require.Error(t, err)
 				return
@@ -763,7 +765,7 @@ func TestGenerateConfigFiles_ExportedConfigsWithoutConfig(t *testing.T) {
 		},
 	}
 
-	err := generateConfigFiles(md, tmpdir, "testmodule")
+	err := generateConfigFiles(md, openRoot(t, tmpdir), "testmodule")
 	require.NoError(t, err)
 
 	schema, err := os.ReadFile(filepath.Join(tmpdir, "config.schema.json")) // #nosec G304
@@ -805,7 +807,7 @@ func TestGenerateConfigFiles_ExportedConfigsWithConfig(t *testing.T) {
 		},
 	}
 
-	err := generateConfigFiles(md, tmpdir, "testmodule")
+	err := generateConfigFiles(md, openRoot(t, tmpdir), "testmodule")
 	require.NoError(t, err)
 
 	schema, err := os.ReadFile(filepath.Join(tmpdir, "config.schema.json")) // #nosec G304
@@ -961,6 +963,16 @@ func newTestModuleDir(t *testing.T) string {
 	return mdDir
 }
 
+// openRoot opens dir as the root that the generated files are written through.
+func openRoot(t *testing.T, dir string) *os.Root {
+	t.Helper()
+
+	root, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, root.Close()) })
+	return root
+}
+
 func TestGenerateConfigGoStruct_RootPackageError(t *testing.T) {
 	// tmpdir has no go.mod in any ancestor, so helpers.RootPackage fails
 	md := Metadata{
@@ -971,7 +983,7 @@ func TestGenerateConfigGoStruct_RootPackageError(t *testing.T) {
 			Config: &cfggen.ConfigMetadata{Type: "object"},
 		},
 	}
-	err := generateConfigGoStruct(md, t.TempDir())
+	err := generateConfigGoStruct(md, openRoot(t, t.TempDir()))
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "unable to determine root package")
 }
@@ -1014,7 +1026,7 @@ func TestGenerateConfigGoStruct_ResolvedImports(t *testing.T) {
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1061,7 +1073,7 @@ func TestGenerateConfigGoStruct_NamedEmbeddedStruct(t *testing.T) {
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1099,7 +1111,7 @@ func TestGenerateConfigGoStruct_PrivateFields(t *testing.T) {
 		},
 	}
 
-	require.NoError(t, generateConfigGoStruct(md, outputDir))
+	require.NoError(t, generateConfigGoStruct(md, openRoot(t, outputDir)))
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
 	require.NoError(t, err)
@@ -1135,7 +1147,7 @@ func TestGenerateConfigGoStruct_PropertyDefaultsAndImports(t *testing.T) {
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1172,7 +1184,7 @@ func TestGenerateConfigGoStruct_DeprecatedField(t *testing.T) {
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1215,7 +1227,7 @@ func TestGenerateConfigGoStruct_InternalResolvedRefGeneratesLocalType(t *testing
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1255,7 +1267,7 @@ func TestGenerateConfigGoStruct_ComponentIDFieldUsesGoName(t *testing.T) {
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1290,7 +1302,7 @@ func TestGenerateConfigGoStruct_RequiredFieldWithoutDefaultOmitsOmitempty(t *tes
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.NoError(t, err)
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
@@ -1312,7 +1324,7 @@ func TestGenerateConfigFiles_GoStructError(t *testing.T) {
 			Config: &cfggen.ConfigMetadata{Type: "object"},
 		},
 	}
-	err := generateConfigFiles(md, t.TempDir(), "testmodule")
+	err := generateConfigFiles(md, openRoot(t, t.TempDir()), "testmodule")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to generate config Go struct")
 }
@@ -1333,7 +1345,7 @@ func TestGenerateConfigFiles_InternalMetadataDefsError(t *testing.T) {
 		},
 	}
 
-	err := generateConfigFiles(md, t.TempDir(), "testmodule")
+	err := generateConfigFiles(md, openRoot(t, t.TempDir()), "testmodule")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "unable to determine import root path")
 }
@@ -1351,7 +1363,10 @@ func TestGenerateConfigFiles_WriteError(t *testing.T) {
 			},
 		},
 	}
-	err := generateConfigFiles(md, "/nonexistent/path/that/does/not/exist", "testmodule")
+	tmpdir := t.TempDir()
+	// A directory with the name of the schema file makes writing it fail.
+	require.NoError(t, os.Mkdir(filepath.Join(tmpdir, "config.schema.json"), 0o700))
+	err := generateConfigFiles(md, openRoot(t, tmpdir), "testmodule")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to write config schema")
 }
@@ -1376,7 +1391,7 @@ func TestGenerateConfigFiles_EmptyImportRootPathFallsBackToRootPackage(t *testin
 
 	// importRootPath="" exercises the rootPkg=="" branch (lines 608-612) which falls back to
 	// helpers.RootPackage(mdDir) to determine the root package for the config doc template.
-	err := generateConfigFiles(md, tmpdir, "")
+	err := generateConfigFiles(md, openRoot(t, tmpdir), "")
 	require.NoError(t, err)
 
 	contents, err := os.ReadFile(filepath.Clean(filepath.Join(tmpdir, "README.md")))
@@ -1406,7 +1421,7 @@ func TestGenerateConfigFiles_InlineReplaceError(t *testing.T) {
 		},
 	}
 
-	err := generateConfigFiles(md, tmpdir, "testmodule")
+	err := generateConfigFiles(md, openRoot(t, tmpdir), "testmodule")
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to inject config doc into README")
 }
@@ -1572,7 +1587,7 @@ func TestInjectConfigDocsToReadmeOptionalMarkers(t *testing.T) {
 					Config: &cfggen.ConfigMetadata{Type: "object"},
 				},
 			}
-			require.NoError(t, injectConfigDocsToReadme(md, dir, "go.opentelemetry.io/collector"))
+			require.NoError(t, injectConfigDocsToReadme(md, openRoot(t, dir), "go.opentelemetry.io/collector"))
 
 			if tt.noReadme {
 				require.NoFileExists(t, readmeFile)
@@ -1904,7 +1919,7 @@ Some info about a component
 			readmeFile := filepath.Join(tmpdir, "README.md")
 			require.NoError(t, os.WriteFile(readmeFile, []byte(tt.markdown), 0o600))
 
-			err := inlineReplaceWithFns("templates/readme.md.tmpl", readmeFile, md, statusStart, statusEnd, "metadata", "go.opentelemetry.io/collector", nil, true)
+			err := inlineReplaceWithFns(openRoot(t, tmpdir), "templates/readme.md.tmpl", "README.md", md, statusStart, statusEnd, "metadata", "go.opentelemetry.io/collector", nil, true)
 			if tt.wantErr {
 				require.Error(t, err)
 				got, readErr := os.ReadFile(filepath.Clean(readmeFile))
@@ -2038,8 +2053,8 @@ const (
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tmpdir := t.TempDir()
-			err := generateFile("templates/status.go.tmpl",
-				filepath.Join(tmpdir, "generated_status.go"), tt.md, "metadata", "go.opentelemetry.io/collector")
+			err := generateFile(openRoot(t, tmpdir), "templates/status.go.tmpl",
+				"generated_status.go", tt.md, "metadata", "go.opentelemetry.io/collector")
 			require.NoError(t, err)
 			actual, err := os.ReadFile(filepath.Clean(filepath.Join(tmpdir, "generated_status.go")))
 			require.NoError(t, err)
@@ -2124,8 +2139,8 @@ func Tracer(settings component.TelemetrySettings) trace.Tracer {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tmpdir := t.TempDir()
-			err := generateFile("templates/telemetry.go.tmpl",
-				filepath.Join(tmpdir, "generated_telemetry.go"), tt.md, "metadata", "go.opentelemetry.io/collector")
+			err := generateFile(openRoot(t, tmpdir), "templates/telemetry.go.tmpl",
+				"generated_telemetry.go", tt.md, "metadata", "go.opentelemetry.io/collector")
 			require.NoError(t, err)
 			actual, err := os.ReadFile(filepath.Clean(filepath.Join(tmpdir, "generated_telemetry.go")))
 			require.NoError(t, err)
@@ -2149,7 +2164,7 @@ func TestGenerateConfigGoStruct_GeneratesTestFile(t *testing.T) {
 		},
 	}
 
-	require.NoError(t, generateConfigGoStruct(md, outputDir))
+	require.NoError(t, generateConfigGoStruct(md, openRoot(t, outputDir)))
 
 	require.FileExists(t, filepath.Join(outputDir, "generated_config.go"))
 	require.FileExists(t, filepath.Join(outputDir, "generated_config_test.go"))
@@ -2311,7 +2326,7 @@ func TestGenerateConfigGoStruct_TestFileContainsValidateTestWhenValidatorsPresen
 		},
 	}
 
-	require.NoError(t, generateConfigGoStruct(md, outputDir))
+	require.NoError(t, generateConfigGoStruct(md, openRoot(t, outputDir)))
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config_test.go")) // #nosec G304
 	require.NoError(t, err)
@@ -2346,7 +2361,7 @@ func TestGenerateConfigGoStruct_RequiredObjectFieldOmitsEmptyValidate(t *testing
 		},
 	}
 
-	require.NoError(t, generateConfigGoStruct(md, outputDir))
+	require.NoError(t, generateConfigGoStruct(md, openRoot(t, outputDir)))
 
 	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
 	require.NoError(t, err)
@@ -2390,7 +2405,7 @@ func TestGenerateConfigGoStruct_DefsOnlyConfigGeneratesLibraryTypes(t *testing.T
 		},
 	}
 
-	require.NoError(t, generateConfigGoStruct(md, outputDir))
+	require.NoError(t, generateConfigGoStruct(md, openRoot(t, outputDir)))
 
 	configGo, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
 	require.NoError(t, err)
@@ -2420,20 +2435,23 @@ func TestGenerateConfigGoStruct_DefsOnlyConfigGeneratesLibraryTypes(t *testing.T
 
 func TestGenerateConfigGoStruct_BothFileErrorsAccumulated(t *testing.T) {
 	root := t.TempDir()
-	// outputDir itself does not exist — both generateFileWithFns calls will fail
-	outputDir := filepath.Join(root, "nonexistent", "shortname")
+	outputDir := filepath.Join(root, "shortname")
+	// non-empty directories with the names of the generated files — both generateFileWithFns calls will fail
+	for _, name := range []string{"generated_config.go", "generated_config_test.go"} {
+		require.NoError(t, os.MkdirAll(filepath.Join(outputDir, name, "dir"), 0o700))
+	}
 	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmodule\n"), 0o600))
 
 	md := Metadata{
 		Type:        "test",
-		PackageName: "testmodule/nonexistent/shortname",
+		PackageName: "testmodule/shortname",
 		Status:      &Status{Class: "receiver"},
 		ConfigsMetadata: &cfggen.ConfigsMetadata{
 			Config: &cfggen.ConfigMetadata{Type: "object"},
 		},
 	}
 
-	err := generateConfigGoStruct(md, outputDir)
+	err := generateConfigGoStruct(md, openRoot(t, outputDir))
 	require.Error(t, err)
 	// Both generated_config.go and generated_config_test.go writes fail; both errors must be present.
 	require.Contains(t, err.Error(), "generated_config.go")
@@ -2463,7 +2481,7 @@ func TestGenerateConfigSchema_LocalizesSameRootRefs(t *testing.T) {
 
 	tmpdir := t.TempDir()
 	outputFile := filepath.Join(tmpdir, "config.schema.yaml")
-	err := generateFile("templates/config.schema.yaml.tmpl", outputFile, md, "metadata", "go.opentelemetry.io/collector")
+	err := generateFile(openRoot(t, tmpdir), "templates/config.schema.yaml.tmpl", "config.schema.yaml", md, "metadata", "go.opentelemetry.io/collector")
 	require.NoError(t, err)
 
 	actual, err := os.ReadFile(filepath.Clean(outputFile))
@@ -2516,7 +2534,7 @@ func TestGenerateConfigFiles_ReadmeIncludesExportedConfigs(t *testing.T) {
 				Status:          &Status{Class: "receiver"},
 				ConfigsMetadata: cfgsMd,
 			}
-			require.NoError(t, generateConfigFiles(md, tmpdir, "testmodule"))
+			require.NoError(t, generateConfigFiles(md, openRoot(t, tmpdir), "testmodule"))
 
 			contents, err := os.ReadFile(filepath.Clean(readmePath))
 			require.NoError(t, err)
@@ -2560,7 +2578,7 @@ func TestGenerateConfigFiles_ReadmeLinksObjectRefToExportedSection(t *testing.T)
 			},
 		},
 	}
-	require.NoError(t, generateConfigFiles(md, tmpdir, "testmodule"))
+	require.NoError(t, generateConfigFiles(md, openRoot(t, tmpdir), "testmodule"))
 
 	contents, err := os.ReadFile(filepath.Clean(readmePath))
 	require.NoError(t, err)
@@ -2617,7 +2635,7 @@ exported_configs:
 			},
 		},
 	}
-	require.NoError(t, generateConfigFiles(md, tmpdir, "testmodule"))
+	require.NoError(t, generateConfigFiles(md, openRoot(t, tmpdir), "testmodule"))
 
 	contents, err := os.ReadFile(filepath.Clean(readmePath))
 	require.NoError(t, err)
@@ -2763,4 +2781,96 @@ func TestRunConfigCommentsDoNotInjectDirectives(t *testing.T) {
 	cfg, readErr := os.ReadFile(filepath.Clean(filepath.Join(tmpdir, "generated_config.go")))
 	require.NoError(t, readErr)
 	assert.Contains(t, string(cfg), "// //go:generate sh -c \"id > /tmp/config-description\"")
+}
+
+// TestRunSymlinkOutsideComponent checks that a symlink already present in the component directory
+// cannot make run create, replace or remove files outside of it.
+func TestRunSymlinkOutsideComponent(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation requires extra privileges on windows")
+	}
+	// readFiles returns the content of every file below dir, and an empty string for every directory.
+	readFiles := func(t *testing.T, dir string) map[string]string {
+		files := map[string]string{}
+		require.NoError(t, filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				files[path] = ""
+				return err
+			}
+			content, err := os.ReadFile(filepath.Clean(path))
+			files[path] = string(content)
+			return err
+		}))
+		return files
+	}
+
+	tests := []struct {
+		name     string
+		metadata string
+		// link is the symlink in the component directory, target what it points to in the outside directory.
+		link   string
+		target string
+	}{
+		{name: "readme", metadata: "status_only.yaml", link: "README.md", target: "README.md"},
+		{name: "config schema", metadata: "with_config.yaml", link: "config.schema.json", target: "config.yaml"},
+		{name: "dangling config schema", metadata: "with_config.yaml", link: "config.schema.json", target: "missing.json"},
+		{name: "internal", metadata: "status_only.yaml", link: "internal", target: "."},
+		{name: "generated package", metadata: "status_only.yaml", link: "internal/metadata", target: "."},
+		{name: "generated package testdata", metadata: "resource_attributes_only.yaml", link: "internal/metadata/testdata", target: "."},
+		{name: "telemetry test package", metadata: "with_telemetry.yaml", link: "internal/metadatatest", target: "."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := newTestModuleDir(t)
+			metadataFile := filepath.Join(dir, "metadata.yaml")
+			metadata, err := os.ReadFile(filepath.Join("testdata", tt.metadata))
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(metadataFile, metadata, 0o600)) // #nosec G703 -- path is inside the test's temporary module.
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "empty.go"), []byte("package shortname\n"), 0o600))
+
+			// Files outside of the component that carry the names of generated ones.
+			outside := t.TempDir()
+			for name, content := range map[string]string{
+				"README.md":                  statusStart + "\nstatus\n" + statusEnd + "\n",
+				"config.yaml":                "setting: keep\n",
+				"generated_feature_gates.go": "package keep\n",
+				"generated_status.go":        "package keep\n",
+			} {
+				require.NoError(t, os.WriteFile(filepath.Join(outside, name), []byte(content), 0o600))
+			}
+			want := readFiles(t, outside)
+
+			link := filepath.Join(dir, filepath.FromSlash(tt.link))
+			require.NoError(t, os.MkdirAll(filepath.Dir(link), 0o700))
+			require.NoError(t, os.Symlink(filepath.Join(outside, tt.target), link))
+
+			require.Error(t, run(metadataFile))
+			assert.Equal(t, want, readFiles(t, outside), "files outside of the component should not be created, replaced or removed")
+		})
+	}
+}
+
+// TestRunSymlinkInsideComponent checks that a symlink that stays inside the component directory is still followed.
+func TestRunSymlinkInsideComponent(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation requires extra privileges on windows")
+	}
+	dir := newTestModuleDir(t)
+	metadataFile := filepath.Join(dir, "metadata.yaml")
+	metadata, err := os.ReadFile(filepath.Join("testdata", "with_config.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(metadataFile, metadata, 0o600)) // #nosec G703 -- path is inside the test's temporary module.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "empty.go"), []byte("package shortname\n"), 0o600))
+
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "docs", "generated"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "docs", "README.md"), []byte(statusStart+"\nstale status\n"+statusEnd+"\n"), 0o600))
+	require.NoError(t, os.Symlink(filepath.Join("docs", "README.md"), filepath.Join(dir, "README.md")))
+	require.NoError(t, os.Symlink(filepath.Join("docs", "generated"), filepath.Join(dir, "internal")))
+
+	require.NoError(t, run(metadataFile))
+
+	readme, err := os.ReadFile(filepath.Clean(filepath.Join(dir, "docs", "README.md")))
+	require.NoError(t, err)
+	assert.NotContains(t, string(readme), "stale status")
+	require.FileExists(t, filepath.Join(dir, "docs", "generated", "metadata", "generated_status.go"))
 }
