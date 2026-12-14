@@ -5,6 +5,7 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -770,4 +771,243 @@ func (m *mockMetricsSizer) ScopeMetricsSize(_ pmetric.ScopeMetrics) int {
 
 func (m *mockMetricsSizer) DeltaSize(size int) int {
 	return size
+}
+
+func metricValues(reqs []request.Request) []int64 {
+	var out []int64
+	for _, r := range reqs {
+		rms := r.(*metricsRequest).md.ResourceMetrics()
+		for i := 0; i < rms.Len(); i++ {
+			sms := rms.At(i).ScopeMetrics()
+			for j := 0; j < sms.Len(); j++ {
+				ms := sms.At(j).Metrics()
+				for k := 0; k < ms.Len(); k++ {
+					m := ms.At(k)
+					switch m.Type() {
+					case pmetric.MetricTypeGauge:
+						for n := 0; n < m.Gauge().DataPoints().Len(); n++ {
+							out = append(out, m.Gauge().DataPoints().At(n).IntValue())
+						}
+					case pmetric.MetricTypeSum:
+						for n := 0; n < m.Sum().DataPoints().Len(); n++ {
+							out = append(out, m.Sum().DataPoints().At(n).IntValue())
+						}
+					case pmetric.MetricTypeHistogram:
+						for n := 0; n < m.Histogram().DataPoints().Len(); n++ {
+							out = append(out, int64(m.Histogram().DataPoints().At(n).Count()))
+						}
+					case pmetric.MetricTypeExponentialHistogram:
+						for n := 0; n < m.ExponentialHistogram().DataPoints().Len(); n++ {
+							out = append(out, int64(m.ExponentialHistogram().DataPoints().At(n).Count()))
+						}
+					case pmetric.MetricTypeSummary:
+						for n := 0; n < m.Summary().DataPoints().Len(); n++ {
+							out = append(out, int64(m.Summary().DataPoints().At(n).Count()))
+						}
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+func newGaugeMetricWithValues(values []int64, oversized map[int]bool) pmetric.Metrics {
+	md := pmetric.NewMetrics()
+	m := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+	m.SetName("mixed")
+	g := m.SetEmptyGauge()
+	for i, v := range values {
+		dp := g.DataPoints().AppendEmpty()
+		dp.SetIntValue(v)
+		if oversized[i] {
+			dp.Attributes().PutStr("blob", string(make([]byte, 400)))
+		}
+	}
+	return md
+}
+
+func TestMergeSplitMetricsDropsOnlyOversizedDataPoint(t *testing.T) {
+	many := make([]int64, 30)
+	for i := range many {
+		many[i] = int64(i + 10)
+	}
+
+	tests := []struct {
+		name         string
+		values       []int64
+		oversized    map[int]bool
+		wantSurvived []int64
+		wantDropped  int
+	}{
+		{
+			name:         "oversized_first",
+			values:       []int64{1, 2, 3, 4},
+			oversized:    map[int]bool{0: true},
+			wantSurvived: []int64{2, 3, 4},
+			wantDropped:  1,
+		},
+		{
+			name:         "oversized_in_middle",
+			values:       []int64{1, 2, 3, 4, 5},
+			oversized:    map[int]bool{2: true},
+			wantSurvived: []int64{1, 2, 4, 5},
+			wantDropped:  1,
+		},
+		{
+			name:         "oversized_last",
+			values:       []int64{1, 2, 3, 4},
+			oversized:    map[int]bool{3: true},
+			wantSurvived: []int64{1, 2, 3},
+			wantDropped:  1,
+		},
+		{
+			name:         "multiple_oversized",
+			values:       []int64{1, 2, 3, 4, 5},
+			oversized:    map[int]bool{1: true, 3: true},
+			wantSurvived: []int64{1, 3, 5},
+			wantDropped:  2,
+		},
+		{
+			name:         "oversized_followed_by_several_batches",
+			values:       append([]int64{1}, many...),
+			oversized:    map[int]bool{0: true},
+			wantSurvived: many,
+			wantDropped:  1,
+		},
+	}
+	small := newGaugeMetricWithValues([]int64{2}, nil)
+	maxSize := metricsMarshaler.MetricsSize(small) + 40
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := newMetricsRequest(newGaugeMetricWithValues(tt.values, tt.oversized))
+			require.Greater(t, req.BytesSize(), maxSize, "precondition: request must start oversized")
+			res, err := req.MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
+
+			wantErr := fmt.Sprintf("one datapoint size is greater than max size, dropping items: %d", tt.wantDropped)
+			require.ErrorContains(t, err, wantErr)
+			assert.True(t, consumererror.IsPermanent(err))
+			assert.Equal(t, tt.wantSurvived, metricValues(res),
+				"data points other than the oversized ones must survive")
+
+			for _, r := range res {
+				assert.LessOrEqual(t, r.BytesSize(), maxSize, "no returned batch may exceed max size")
+				assert.Equal(t, metricsMarshaler.MetricsSize(r.(*metricsRequest).md), r.BytesSize(),
+					"the cached size must stay exact after dropping data points")
+			}
+		})
+	}
+}
+
+func TestMergeSplitMetricsDropsOnlyOversizedAcrossResourcesAndScopes(t *testing.T) {
+	md := pmetric.NewMetrics()
+	rm1 := md.ResourceMetrics().AppendEmpty()
+	m1 := rm1.ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+	m1.SetName("mixed")
+	big := m1.SetEmptyGauge().DataPoints().AppendEmpty()
+	big.SetIntValue(1)
+	big.Attributes().PutStr("blob", string(make([]byte, 400)))
+	second := rm1.ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+	second.SetName("mixed")
+	second.SetEmptyGauge().DataPoints().AppendEmpty().SetIntValue(2)
+	other := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+	other.SetName("mixed")
+	other.SetEmptyGauge().DataPoints().AppendEmpty().SetIntValue(3)
+
+	small := newGaugeMetricWithValues([]int64{2}, nil)
+	maxSize := metricsMarshaler.MetricsSize(small) + 40
+	res, err := newMetricsRequest(md).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
+	require.ErrorContains(t, err, "one datapoint size is greater than max size, dropping items: 1")
+	assert.True(t, consumererror.IsPermanent(err))
+	assert.ElementsMatch(t, []int64{2, 3}, metricValues(res),
+		"data points in the other scope and resource must survive")
+}
+
+func TestMergeSplitMetricsKeepsValidPointsMergedIntoTheSameBatch(t *testing.T) {
+	small := newGaugeMetricWithValues([]int64{2}, nil)
+	maxSize := metricsMarshaler.MetricsSize(small) + 40
+	current := newMetricsRequest(newGaugeMetricWithValues([]int64{7}, nil))
+	incoming := newMetricsRequest(newGaugeMetricWithValues([]int64{1, 8, 9}, map[int]bool{0: true}))
+
+	res, err := current.MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, incoming)
+	require.ErrorContains(t, err, "one datapoint size is greater than max size, dropping items: 1")
+	assert.True(t, consumererror.IsPermanent(err))
+	assert.Equal(t, []int64{7, 8, 9}, metricValues(res),
+		"valid points already in the batch and valid points beside the oversized one must survive")
+}
+
+func TestMergeSplitMetricsDropsOnlyOversizedPointForEveryType(t *testing.T) {
+	blob := string(make([]byte, 400))
+	tests := []struct {
+		name  string
+		build func() pmetric.Metrics
+	}{
+		{
+			name: "sum",
+			build: func() pmetric.Metrics {
+				md := pmetric.NewMetrics()
+				m := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+				m.SetName("mixed")
+				s := m.SetEmptySum()
+				big := s.DataPoints().AppendEmpty()
+				big.SetIntValue(1)
+				big.Attributes().PutStr("blob", blob)
+				s.DataPoints().AppendEmpty().SetIntValue(2)
+				return md
+			},
+		},
+		{
+			name: "histogram",
+			build: func() pmetric.Metrics {
+				md := pmetric.NewMetrics()
+				m := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+				m.SetName("mixed")
+				h := m.SetEmptyHistogram()
+				big := h.DataPoints().AppendEmpty()
+				big.SetCount(1)
+				big.Attributes().PutStr("blob", blob)
+				h.DataPoints().AppendEmpty().SetCount(2)
+				return md
+			},
+		},
+		{
+			name: "exponential_histogram",
+			build: func() pmetric.Metrics {
+				md := pmetric.NewMetrics()
+				m := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+				m.SetName("mixed")
+				h := m.SetEmptyExponentialHistogram()
+				big := h.DataPoints().AppendEmpty()
+				big.SetCount(1)
+				big.Attributes().PutStr("blob", blob)
+				h.DataPoints().AppendEmpty().SetCount(2)
+				return md
+			},
+		},
+		{
+			name: "summary",
+			build: func() pmetric.Metrics {
+				md := pmetric.NewMetrics()
+				m := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
+				m.SetName("mixed")
+				s := m.SetEmptySummary()
+				big := s.DataPoints().AppendEmpty()
+				big.SetCount(1)
+				big.Attributes().PutStr("blob", blob)
+				s.DataPoints().AppendEmpty().SetCount(2)
+				return md
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			small := newGaugeMetricWithValues([]int64{2}, nil)
+			maxSize := metricsMarshaler.MetricsSize(small) + 80
+			res, err := newMetricsRequest(tt.build()).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
+			require.ErrorContains(t, err, "one datapoint size is greater than max size, dropping items: 1")
+			assert.True(t, consumererror.IsPermanent(err))
+			assert.Equal(t, []int64{2}, metricValues(res), "the valid data point must survive")
+		})
+	}
 }

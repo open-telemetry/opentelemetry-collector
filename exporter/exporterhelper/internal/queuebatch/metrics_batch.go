@@ -52,16 +52,140 @@ func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.MetricsSizer, s
 
 func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request.SizerType) ([]request.Request, error) {
 	var res []request.Request
+	droppedItems := 0
 	for req.size(sz, szt) > maxSize {
 		md, rmSize := extractMetrics(req.md, maxSize, sz)
 		if md.DataPointCount() == 0 {
-			return res, consumererror.NewPermanent(fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", req.md.DataPointCount()))
+			// An oversized data point cannot be exported and would otherwise discard
+			// every valid point still queued behind it.
+			dropped := dropUnexportableDataPoints(req.md, maxSize, sz)
+			if dropped == 0 {
+				return res, consumererror.NewPermanent(fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", req.md.DataPointCount()))
+			}
+			droppedItems += dropped
+			removeEmptyMetricContainers(req.md)
+			req.sizes.Update(szt, sz.MetricsSize(req.md))
+			continue
 		}
 		req.sizes.Update(szt, req.size(sz, szt)-rmSize)
 		res = append(res, newMetricsRequest(md))
 	}
-	res = append(res, req)
+	if req.md.DataPointCount() > 0 || droppedItems == 0 {
+		if droppedItems > 0 {
+			req.sizes.Update(szt, sz.MetricsSize(req.md))
+		}
+		res = append(res, req)
+	}
+	if droppedItems > 0 {
+		return res, consumererror.NewPermanent(fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", droppedItems))
+	}
 	return res, nil
+}
+
+// dropUnexportableDataPoints removes data points that cannot fit in a batch on their own.
+func dropUnexportableDataPoints(md pmetric.Metrics, maxSize int, sz sizer.MetricsSizer) int {
+	dropped := 0
+	rms := md.ResourceMetrics()
+	for i := 0; i < rms.Len(); i++ {
+		rm := rms.At(i)
+		sms := rm.ScopeMetrics()
+		for j := 0; j < sms.Len(); j++ {
+			sm := sms.At(j)
+			ms := sm.Metrics()
+			for k := 0; k < ms.Len(); k++ {
+				dropped += dropUnexportableFromMetric(rm, sm, ms.At(k), maxSize, sz)
+			}
+		}
+	}
+	return dropped
+}
+
+func dropUnexportableFromMetric(rm pmetric.ResourceMetrics, sm pmetric.ScopeMetrics, metric pmetric.Metric, maxSize int, sz sizer.MetricsSizer) int {
+	dropped := 0
+	tooBig := func(copyPoint func(pmetric.Metric)) bool {
+		return oneDataPointSize(rm, sm, metric, copyPoint, sz) > maxSize
+	}
+	switch metric.Type() {
+	case pmetric.MetricTypeGauge:
+		metric.Gauge().DataPoints().RemoveIf(func(dp pmetric.NumberDataPoint) bool {
+			if tooBig(func(dst pmetric.Metric) { dp.CopyTo(dst.SetEmptyGauge().DataPoints().AppendEmpty()) }) {
+				dropped++
+				return true
+			}
+			return false
+		})
+	case pmetric.MetricTypeSum:
+		metric.Sum().DataPoints().RemoveIf(func(dp pmetric.NumberDataPoint) bool {
+			if tooBig(func(dst pmetric.Metric) { dp.CopyTo(dst.SetEmptySum().DataPoints().AppendEmpty()) }) {
+				dropped++
+				return true
+			}
+			return false
+		})
+	case pmetric.MetricTypeHistogram:
+		metric.Histogram().DataPoints().RemoveIf(func(dp pmetric.HistogramDataPoint) bool {
+			if tooBig(func(dst pmetric.Metric) { dp.CopyTo(dst.SetEmptyHistogram().DataPoints().AppendEmpty()) }) {
+				dropped++
+				return true
+			}
+			return false
+		})
+	case pmetric.MetricTypeExponentialHistogram:
+		metric.ExponentialHistogram().DataPoints().RemoveIf(func(dp pmetric.ExponentialHistogramDataPoint) bool {
+			if tooBig(func(dst pmetric.Metric) { dp.CopyTo(dst.SetEmptyExponentialHistogram().DataPoints().AppendEmpty()) }) {
+				dropped++
+				return true
+			}
+			return false
+		})
+	case pmetric.MetricTypeSummary:
+		metric.Summary().DataPoints().RemoveIf(func(dp pmetric.SummaryDataPoint) bool {
+			if tooBig(func(dst pmetric.Metric) { dp.CopyTo(dst.SetEmptySummary().DataPoints().AppendEmpty()) }) {
+				dropped++
+				return true
+			}
+			return false
+		})
+	}
+	return dropped
+}
+
+func oneDataPointSize(rm pmetric.ResourceMetrics, sm pmetric.ScopeMetrics, metric pmetric.Metric, copyPoint func(pmetric.Metric), sz sizer.MetricsSizer) int {
+	md := pmetric.NewMetrics()
+	dstRM := md.ResourceMetrics().AppendEmpty()
+	dstRM.SetSchemaUrl(rm.SchemaUrl())
+	rm.Resource().CopyTo(dstRM.Resource())
+	dstSM := dstRM.ScopeMetrics().AppendEmpty()
+	dstSM.SetSchemaUrl(sm.SchemaUrl())
+	sm.Scope().CopyTo(dstSM.Scope())
+	dstMetric := dstSM.Metrics().AppendEmpty()
+	dstMetric.SetName(metric.Name())
+	dstMetric.SetDescription(metric.Description())
+	dstMetric.SetUnit(metric.Unit())
+	metric.Metadata().CopyTo(dstMetric.Metadata())
+	copyPoint(dstMetric)
+	switch metric.Type() {
+	case pmetric.MetricTypeSum:
+		dstMetric.Sum().SetIsMonotonic(metric.Sum().IsMonotonic())
+		dstMetric.Sum().SetAggregationTemporality(metric.Sum().AggregationTemporality())
+	case pmetric.MetricTypeHistogram:
+		dstMetric.Histogram().SetAggregationTemporality(metric.Histogram().AggregationTemporality())
+	case pmetric.MetricTypeExponentialHistogram:
+		dstMetric.ExponentialHistogram().SetAggregationTemporality(metric.ExponentialHistogram().AggregationTemporality())
+	}
+	return sz.MetricsSize(md)
+}
+
+func removeEmptyMetricContainers(md pmetric.Metrics) {
+	md.ResourceMetrics().RemoveIf(func(rm pmetric.ResourceMetrics) bool {
+		rm.ScopeMetrics().RemoveIf(func(sm pmetric.ScopeMetrics) bool {
+			sm.Metrics().RemoveIf(func(metric pmetric.Metric) bool {
+				return dataPointsLen(metric) == 0
+			})
+			return sm.Metrics().Len() == 0
+		})
+		return rm.ScopeMetrics().Len() == 0
+	})
 }
 
 // extractMetrics extracts metrics from srcMetrics until capacity is reached.
