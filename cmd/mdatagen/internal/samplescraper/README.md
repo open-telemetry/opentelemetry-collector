@@ -12,7 +12,7 @@ This scraper is used for testing purposes to check the output of mdatagen.
 | Distributions | [] |
 | Warnings      | [Any additional information that should be brought to the consumer's attention](#warnings) |
 | Issues        | [![Open issues](https://img.shields.io/github/issues-search/open-telemetry/opentelemetry-collector?query=is%3Aissue%20is%3Aopen%20label%3Ascraper%2Fsample%20&label=open&color=orange&logo=opentelemetry)](https://github.com/open-telemetry/opentelemetry-collector/issues?q=is%3Aopen+is%3Aissue+label%3Ascraper%2Fsample) [![Closed issues](https://img.shields.io/github/issues-search/open-telemetry/opentelemetry-collector?query=is%3Aissue%20is%3Aclosed%20label%3Ascraper%2Fsample%20&label=closed&color=blue&logo=opentelemetry)](https://github.com/open-telemetry/opentelemetry-collector/issues?q=is%3Aclosed+is%3Aissue+label%3Ascraper%2Fsample) |
-| [Code Owners](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#becoming-a-code-owner)    | [@braydonk](https://www.github.com/braydonk), [@dmathieu](https://www.github.com/dmathieu) |
+| [Code Owners](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#becoming-a-code-owner)    | [@braydonk](https://www.github.com/braydonk), [@dmathieu](https://www.github.com/dmathieu), [@osullivandonal](https://www.github.com/osullivandonal) |
 | Emeritus      | [@dmitryax](https://www.github.com/dmitryax) |
 
 [development]: https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/component-stability.md#development
@@ -31,7 +31,7 @@ This scraper is used for testing purposes to check the output of mdatagen.
 | `component` | string |  | no | Identifies the scraper, used for telemetry and logging. |
 | `job_name` | string | test_job | **yes** | Name of the scrape job, used to identify the source in telemetry. |
 | `targets` | []object | [{}] | **yes** | List of targets to scrape metrics from. |
-| `log_level` | string (one of: debug, info, warn, error) | info | no | Logging level for the scraper. |
+| `log_level` | string (one of: debug, info, warn, error) | info | no | Logging level for the scraper. Controls the verbosity of logs emitted during scraping (debug \| info). |
 | `protocol` | string (one of: http, tcp, smtp, ftp) | http | no | Protocol used when connecting to scrape targets, reused from samplepkg. |
 
 ### <a id="metrics"></a>metrics
@@ -168,7 +168,7 @@ This scraper is used for testing purposes to check the output of mdatagen.
 
 ## Exported configs
 
-### <a id="exported_configs.sample_pkg"></a>exported_configs.sample_pkg
+### <a id="exported_configs.sample_pkg"></a>sample_pkg
 | Setting | Type | Default | Required | Description |
 | ------- | ---- | ------- | -------- | ----------- |
 | `host_name` | string | localhost | **yes** | The host name to connect to. |

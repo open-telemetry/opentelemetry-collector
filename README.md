@@ -165,7 +165,7 @@ Here is a list of community roles with current and previous members:
 
 - [Alex Boten](https://github.com/codeboten), Grafana Labs
 - [Bogdan Drutu](https://github.com/bogdandrutu), Snowflake
-- [Dmitrii Anoshin](https://github.com/dmitryax), Splunk
+- [Dmitry Anoshin](https://github.com/dmitryax), ResolveAI
 - [Evan Bradley](https://github.com/evan-bradley), Dynatrace
 - [Pablo Baeyens](https://github.com/mx-psi), DataDog
 
@@ -190,6 +190,7 @@ the role of the [release manager](./docs/release.md#release-managers).
 - [Andrzej Stencel](https://github.com/andrzej-stencel), Elastic
 - [Braydon Kains](https://github.com/braydonk), Google
 - [Israel Blancas](https://github.com/iblancasa), Coralogix
+- [Sean Marciniak](https://github.com/MovieStoreGuy), Splunk
 - [Vihas Makwana](https://github.com/VihasMakwana), Elastic
 - Actively seeking contributors to triage issues
 

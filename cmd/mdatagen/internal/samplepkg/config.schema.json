@@ -4,7 +4,7 @@
   "$defs": {
     "port_number": {
       "type": "integer",
-      "description": "A port number to connect to.",
+      "description": "A port number to connect to.\nMust be between 1 and 65535.\n",
       "minimum": 1,
       "maximum": 65535
     },
