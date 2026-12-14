@@ -151,7 +151,7 @@ func (l *Conf) Sub(key string) (*Conf, error) {
 			c.isNil = true
 			return c, nil
 		}
-		// override data with the original value to make the error message more informative.
+		// report the kind of the wrapped value rather than ExpandedValue's struct kind
 		data = v.Value
 	}
 
