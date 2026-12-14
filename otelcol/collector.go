@@ -72,6 +72,10 @@ type CollectorSettings struct {
 	// confmap.Providers watch for configuration changes.
 	ConfigProviderSettings ConfigProviderSettings
 
+	// ConfigSchema holds the build-time embedded combined configuration schema, when available.
+	// Its format is opaque and may change at any time without notice.
+	ConfigSchema []byte
+
 	// ProviderModules maps provider schemes to their respective go modules.
 	ProviderModules map[string]string
 
@@ -340,7 +344,7 @@ func (col *Collector) reloadConfiguration(ctx context.Context) error {
 
 // partialReloadEnabled reports whether any partial reload phase is enabled.
 func partialReloadEnabled() bool {
-	return service.ReceiverPartialReloadEnabled() || service.ProcessorPartialReloadEnabled()
+	return service.ReceiverPartialReloadEnabled() || service.ProcessorPartialReloadEnabled() || service.ExporterPartialReloadEnabled()
 }
 
 // tryPartialReload reloads only what changed when the change is limited to
@@ -367,8 +371,12 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 	}
 	oldFingerprint := *col.currentFingerprint
 
-	if !partialReloadSupported(oldFingerprint, newFingerprint, isConnectorID(newCfg.Connectors),
-		service.ReceiverPartialReloadEnabled(), service.ProcessorPartialReloadEnabled()) {
+	scope := partialReloadScope{
+		receivers:  service.ReceiverPartialReloadEnabled(),
+		processors: service.ProcessorPartialReloadEnabled(),
+		exporters:  service.ExporterPartialReloadEnabled(),
+	}
+	if !partialReloadSupported(oldFingerprint, newFingerprint, isConnectorID(newCfg.Connectors), scope) {
 		return false, nil
 	}
 
@@ -380,6 +388,9 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 		changedProcessors(oldFingerprint, newFingerprint),
 		newCfg.Processors,
 		factories.Processors,
+		changedExporters(oldFingerprint, newFingerprint),
+		newCfg.Exporters,
+		factories.Exporters,
 		newCfg.Service.Pipelines,
 	)
 	if err != nil {

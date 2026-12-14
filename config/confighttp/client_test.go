@@ -897,6 +897,75 @@ func TestErrorOnMaxReadCloser(t *testing.T) {
 	})
 }
 
+// TestClientMaxResponseBodySizeRoundTripperCondition covers both operands of the
+// `ResponseBody.HasValue() && ResponseBody.Get().MaxSize > 0` condition in ToClient.
+// The limiting round tripper is only observable through its effect on the body.
+func TestClientMaxResponseBodySizeRoundTripperCondition(t *testing.T) {
+	const (
+		limit    = 16
+		bodySize = 4 * limit
+	)
+	tests := []struct {
+		name         string
+		responseBody configoptional.Optional[ResponseBody]
+		wantLen      int
+		wantErr      bool
+	}{
+		{
+			name:         "value set and max_size > 0 limits the body",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: limit, MaxSizeHandler: "truncate"}),
+			wantLen:      limit,
+		},
+		{
+			name:         "value set and max_size > 0 honors the error handler",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: limit, MaxSizeHandler: "error"}),
+			wantLen:      limit,
+			wantErr:      true,
+		},
+		{
+			name:         "value set but max_size is zero is unlimited",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: 0, MaxSizeHandler: "truncate"}),
+			wantLen:      bodySize,
+		},
+		{
+			name:         "value set but max_size is negative is unlimited",
+			responseBody: configoptional.Some(ResponseBody{MaxSize: -1, MaxSizeHandler: "truncate"}),
+			wantLen:      bodySize,
+		},
+		{
+			name:         "value not set is unlimited",
+			responseBody: configoptional.None[ResponseBody](),
+			wantLen:      bodySize,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = io.WriteString(w, strings.Repeat("a", bodySize))
+			}))
+			defer srv.Close()
+
+			cc := NewDefaultClientConfig()
+			cc.Endpoint = srv.URL
+			cc.ResponseBody = tt.responseBody
+			client, err := cc.ToClient(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+			require.NoError(t, err)
+
+			resp, err := client.Get(srv.URL)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			got, err := io.ReadAll(resp.Body)
+			if tt.wantErr {
+				var sizeErr *MaxResponseBodySizeError
+				require.ErrorAs(t, err, &sizeErr)
+			} else {
+				require.NoError(t, err)
+			}
+			assert.Len(t, got, tt.wantLen)
+		})
+	}
+}
+
 func TestClientMaxResponseBodySizeDefault(t *testing.T) {
 	assert.False(t, NewDefaultClientConfig().ResponseBody.HasValue())
 	assert.Equal(t, int64(0), NewDefaultResponseBody().MaxSize)

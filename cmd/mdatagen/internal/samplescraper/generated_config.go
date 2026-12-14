@@ -102,6 +102,7 @@ type Config struct {
 	Targets *[]TargetsItem `mapstructure:"targets"`
 
 	// LogLevel logging level for the scraper.
+	// Controls the verbosity of logs emitted during scraping (debug | info).
 	LogLevel string `mapstructure:"log_level"`
 
 	// Protocol protocol used when connecting to scrape targets, reused from samplepkg.

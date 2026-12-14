@@ -25,16 +25,23 @@ func TestFactory_CreateDefaultConfig(t *testing.T) {
 
 	cfg := createDefaultConfig()
 	assert.Equal(t, &Config{
-		ServerConfig: expectedServerConfig,
-		SupportBundle: configoptional.Default(SupportBundleConfig{
-			Gatherers: GatherersConfig{PProf: configoptional.Some(PProfConfig{})},
-		}),
+		ServerConfig:  expectedServerConfig,
+		SupportBundle: configoptional.Default(SupportBundleConfig{Gatherers: defaultGatherers()}),
 	}, cfg)
 
 	require.NoError(t, componenttest.CheckConfigStruct(cfg))
 	ext, err := create(context.Background(), extensiontest.NewNopSettings(metadata.Type), cfg)
 	require.NoError(t, err)
 	require.NotNil(t, ext)
+}
+
+// defaultGatherers is the expected default gatherer config.
+func defaultGatherers() GatherersConfig {
+	return GatherersConfig{
+		PProf:        configoptional.Some(PProfConfig{}),
+		FeatureGates: configoptional.Some(FeatureGatesConfig{}),
+		BuildInfo:    configoptional.Some(BuildInfoConfig{}),
+	}
 }
 
 func TestFactoryCreate(t *testing.T) {

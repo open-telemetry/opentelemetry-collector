@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
@@ -31,8 +32,12 @@ type Resolver struct {
 	defaultScheme string
 	converters    []Converter
 
-	closers []CloseFunc
-	watcher chan error
+	closers       []CloseFunc
+	watcher       chan error
+	watcherDone   chan struct{}
+	closeOnce     sync.Once
+	watcherMu     sync.RWMutex
+	watcherClosed bool
 
 	// unexpandedConfMap holds the merged configuration captured during the most
 	// recent Resolve call before provider/env-var references were expanded.
@@ -160,6 +165,7 @@ func NewResolver(set ResolverSettings) (*Resolver, error) {
 		defaultScheme: set.DefaultScheme,
 		converters:    converters,
 		watcher:       make(chan error, 1),
+		watcherDone:   make(chan struct{}),
 	}, nil
 }
 
@@ -268,19 +274,36 @@ func (mr *Resolver) Watch() <-chan error {
 //
 // Should never be called concurrently with itself or Get.
 func (mr *Resolver) Shutdown(ctx context.Context) error {
+	mr.closeOnce.Do(func() {
+		close(mr.watcherDone)
+	})
+
 	var errs error
 	errs = multierr.Append(errs, mr.closeIfNeeded(ctx))
 	for _, p := range mr.providers {
 		errs = multierr.Append(errs, p.Shutdown(ctx))
 	}
 
-	close(mr.watcher)
+	mr.watcherMu.Lock()
+	if !mr.watcherClosed {
+		mr.watcherClosed = true
+		close(mr.watcher)
+	}
+	mr.watcherMu.Unlock()
 
 	return errs
 }
 
 func (mr *Resolver) onChange(event *ChangeEvent) {
-	mr.watcher <- event.Error
+	mr.watcherMu.RLock()
+	defer mr.watcherMu.RUnlock()
+	if mr.watcherClosed {
+		return
+	}
+	select {
+	case mr.watcher <- event.Error:
+	case <-mr.watcherDone:
+	}
 }
 
 func (mr *Resolver) closeIfNeeded(ctx context.Context) error {

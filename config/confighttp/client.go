@@ -146,7 +146,7 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 
 	clientTransport := http.RoundTripper(transport)
 
-	if cc.ResponseBody.HasValue() {
+	if cc.ResponseBody.HasValue() && cc.ResponseBody.Get().MaxSize > 0 {
 		clientTransport = &maxResponseBodyRoundTripper{
 			transport:      clientTransport,
 			maxSize:        cc.ResponseBody.Get().MaxSize,

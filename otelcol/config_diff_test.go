@@ -626,44 +626,86 @@ func TestChangedProcessors(t *testing.T) {
 }
 
 func TestPartialReloadSupported(t *testing.T) {
-	never := func(component.ID) bool { return false }
+	forwardID := component.MustNewID("forward")
+	isForward := func(id component.ID) bool { return id == forwardID }
 	tracesID := pipeline.NewID(pipeline.SignalTraces)
 
-	// Both a receiver and a processor change.
-	bothRaw := baseRawConf()
-	bothRaw["receivers"] = map[string]any{"otlp": map[string]any{"endpoint": "x"}}
-	bothRaw["processors"] = map[string]any{"batch": map[string]any{"timeout": "1s"}}
-	bothCfg := baseServiceConfig()
-	bothCfg.Service.Pipelines[tracesID].Receivers = append(bothCfg.Service.Pipelines[tracesID].Receivers, component.MustNewID("jaeger"))
-	bothCfg.Service.Pipelines[tracesID].Processors = nil
+	// A receiver, a processor and an exporter change.
+	allRaw := baseRawConf()
+	allRaw["receivers"] = map[string]any{"otlp": map[string]any{"endpoint": "x"}}
+	allRaw["processors"] = map[string]any{"batch": map[string]any{"timeout": "1s"}}
+	allRaw["exporters"] = map[string]any{"otlp": map[string]any{"endpoint": "x"}}
+	allCfg := baseServiceConfig()
+	allCfg.Service.Pipelines[tracesID].Receivers = append(allCfg.Service.Pipelines[tracesID].Receivers, component.MustNewID("jaeger"))
+	allCfg.Service.Pipelines[tracesID].Processors = nil
+	allCfg.Service.Pipelines[tracesID].Exporters = append(allCfg.Service.Pipelines[tracesID].Exporters, component.MustNewID("debug"))
 
-	// A receiver and an exporter change.
+	// Only an exporter config changes.
 	exporterRaw := baseRawConf()
-	exporterRaw["receivers"] = map[string]any{"otlp": map[string]any{"endpoint": "x"}}
 	exporterRaw["exporters"] = map[string]any{"otlp": map[string]any{"endpoint": "x"}}
 
-	oldFP := fingerprintFor(t, baseRawConf(), baseServiceConfig())
-	bothFP := fingerprintFor(t, bothRaw, bothCfg)
-	exporterFP := fingerprintFor(t, exporterRaw, baseServiceConfig())
+	// An exporter is added to the pipeline.
+	addedCfg := baseServiceConfig()
+	addedCfg.Service.Pipelines[tracesID].Exporters = append(addedCfg.Service.Pipelines[tracesID].Exporters, component.MustNewID("debug"))
 
+	// A connector is added to the exporters of the pipeline.
+	connectorCfg := baseServiceConfig()
+	connectorCfg.Service.Pipelines[tracesID].Exporters = append(connectorCfg.Service.Pipelines[tracesID].Exporters, forwardID)
+
+	// A connector changes.
+	connectorRaw := baseRawConf()
+	connectorRaw["connectors"] = map[string]any{"forward": map[string]any{}}
+
+	oldFP := fingerprintFor(t, baseRawConf(), baseServiceConfig())
+	allFP := fingerprintFor(t, allRaw, allCfg)
+	exporterFP := fingerprintFor(t, exporterRaw, baseServiceConfig())
+	addedFP := fingerprintFor(t, baseRawConf(), addedCfg)
+	connectorExporterFP := fingerprintFor(t, baseRawConf(), connectorCfg)
+	connectorFP := fingerprintFor(t, connectorRaw, baseServiceConfig())
+
+	all := partialReloadScope{receivers: true, processors: true, exporters: true}
 	tests := []struct {
-		name                            string
-		cur                             configFingerprint
-		allowReceivers, allowProcessors bool
-		want                            bool
+		name  string
+		cur   configFingerprint
+		scope partialReloadScope
+		want  bool
 	}{
-		{"both_changed_both_allowed", bothFP, true, true, true},
-		{"both_changed_only_receivers_allowed", bothFP, true, false, false},
-		{"both_changed_only_processors_allowed", bothFP, false, true, false},
-		{"both_changed_none_allowed", bothFP, false, false, false},
-		{"unchanged_none_allowed", oldFP, false, false, true},
-		{"exporter_change_never_allowed", exporterFP, true, true, false},
+		{"all_changed_all_allowed", allFP, all, true},
+		{"all_changed_without_receivers", allFP, partialReloadScope{processors: true, exporters: true}, false},
+		{"all_changed_without_processors", allFP, partialReloadScope{receivers: true, exporters: true}, false},
+		{"all_changed_without_exporters", allFP, partialReloadScope{receivers: true, processors: true}, false},
+		{"all_changed_none_allowed", allFP, partialReloadScope{}, false},
+		{"unchanged_none_allowed", oldFP, partialReloadScope{}, true},
+		{"exporter_config_changed_allowed", exporterFP, partialReloadScope{exporters: true}, true},
+		{"exporter_config_changed_not_allowed", exporterFP, partialReloadScope{receivers: true, processors: true}, false},
+		{"exporter_added_to_pipeline_allowed", addedFP, partialReloadScope{exporters: true}, true},
+		{"exporter_added_to_pipeline_not_allowed", addedFP, partialReloadScope{receivers: true, processors: true}, false},
+		{"connector_exporter_added_never_allowed", connectorExporterFP, all, false},
+		{"connector_changed_never_allowed", connectorFP, all, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, partialReloadSupported(oldFP, tt.cur, never, tt.allowReceivers, tt.allowProcessors))
+			assert.Equal(t, tt.want, partialReloadSupported(oldFP, tt.cur, isForward, tt.scope))
 		})
 	}
+
+	t.Run("only_exporters", func(t *testing.T) {
+		assert.True(t, exportersOnlyChanged(oldFP, exporterFP, isForward))
+		assert.True(t, exportersOnlyChanged(oldFP, addedFP, isForward))
+		assert.False(t, exportersOnlyChanged(oldFP, allFP, isForward))
+		assert.False(t, receiversOnlyChanged(oldFP, exporterFP, isForward))
+		assert.False(t, processorsOnlyChanged(oldFP, exporterFP))
+	})
+}
+
+func TestChangedExporters(t *testing.T) {
+	oldRaw := baseRawConf()
+	oldRaw["exporters"] = map[string]any{"a": map[string]any{}, "b": map[string]any{}, "gone": map[string]any{}}
+	newRaw := baseRawConf()
+	newRaw["exporters"] = map[string]any{"a": map[string]any{}, "b": map[string]any{"x": 1}, "new": map[string]any{}}
+
+	got := changedExporters(fingerprintFor(t, oldRaw, baseServiceConfig()), fingerprintFor(t, newRaw, baseServiceConfig()))
+	assert.Equal(t, map[component.ID]bool{component.MustNewID("b"): true}, got)
 }
 
 func TestFingerprintForPartialReload_Errors(t *testing.T) {
@@ -674,7 +716,7 @@ func TestFingerprintForPartialReload_Errors(t *testing.T) {
 	}{
 		{
 			name:    "unencodable_other_section",
-			mutate:  func(r map[string]any) { r["exporters"] = map[string]any{"otlp": make(chan int)} },
+			mutate:  func(r map[string]any) { r["connectors"] = map[string]any{"forward": make(chan int)} },
 			wantErr: "could not fingerprint configuration",
 		},
 		{
@@ -686,6 +728,11 @@ func TestFingerprintForPartialReload_Errors(t *testing.T) {
 			name:    "processors_not_a_map",
 			mutate:  func(r map[string]any) { r["processors"] = []any{"batch"} },
 			wantErr: "could not fingerprint processor configuration",
+		},
+		{
+			name:    "exporters_not_a_map",
+			mutate:  func(r map[string]any) { r["exporters"] = "invalid" },
+			wantErr: "could not fingerprint exporter configuration",
 		},
 		{
 			name:    "invalid_component_id",
