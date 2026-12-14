@@ -9,6 +9,22 @@ status:
     alpha: [profiles]
 
 exported_configs:
+  response_body:
+    description: Defines settings for handling response body limits.
+    properties:
+      max_size:
+        type: int64
+        description: |
+          Sets the maximum response body size in bytes that the client will read.
+          By default, the rest of a larger body is ignored and the reader sees a
+          shorter body without an error. Set max_size_handler to
+          return an error instead. Default is 0 (unlimited).
+      max_size_handler:
+        type: string
+        description: |
+          Provides a way to either truncate a response body or return an error
+          that exceeds max_size. Default is truncate.
+        default: "truncate"
   client_config:
     description: Defines settings for creating an HTTP client.
     properties:
@@ -61,6 +77,10 @@ exported_configs:
         description: |
           Limits the total number of connections per host, including connections in the dialing,
           active, and idle states. Default is 0 (unlimited).
+      response_body:
+        $ref: response_body
+        optional: true
+        description: Defines settings for handling response body limits.
       http2_read_idle_timeout:
         type: duration
         description: |

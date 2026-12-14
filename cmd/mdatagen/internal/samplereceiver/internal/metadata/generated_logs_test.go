@@ -167,7 +167,7 @@ func TestLogsBuilder(t *testing.T) {
 			allEventsCount := 0
 			defaultEventsCount++
 			allEventsCount++
-			lb.RecordDefaultEventEvent(ctx, timestamp, "string_attr-val", 19, AttributeEnumAttrRed, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"}, true, WithConditionalIntAttrEventAttribute(20), WithConditionalStringAttrEventAttribute("conditional_string_attr-val"))
+			lb.RecordDefaultEventEvent(ctx, timestamp, "string_attr-val", 19, AttributeEnumAttrRed, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"}, []byte("bytes_attr-val"), 11.100000, true, WithConditionalIntAttrEventAttribute(20), WithConditionalStringAttrEventAttribute("conditional_string_attr-val"))
 			defaultEventsCount++
 			allEventsCount++
 			lb.RecordDefaultEventToBeRemovedEvent(ctx, timestamp, "string_attr-val", 19, AttributeEnumAttrRed, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"})
@@ -230,6 +230,12 @@ func TestLogsBuilder(t *testing.T) {
 					attrVal, ok = lr.Attributes().Get("map_attr")
 					assert.True(t, ok)
 					assert.Equal(t, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"}, attrVal.Map().AsRaw())
+					attrVal, ok = lr.Attributes().Get("bytes_attr")
+					assert.True(t, ok)
+					assert.Equal(t, []byte("bytes_attr-val"), attrVal.Bytes().AsRaw())
+					attrVal, ok = lr.Attributes().Get("double_attr")
+					assert.True(t, ok)
+					assert.InDelta(t, 11.100000, attrVal.Double(), 0.001)
 					attrVal, ok = lr.Attributes().Get("conditional_int_attr")
 					assert.True(t, ok)
 					assert.EqualValues(t, 20, attrVal.Int())
