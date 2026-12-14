@@ -294,7 +294,7 @@ func BenchmarkRejectInvalidUTF8(b *testing.B) {
 		dictionaryStrings = 1_000
 	)
 	newRequest := func(invalidEvery int) ExportRequest {
-		req := NewExportRequest()
+		req := generateProfilesRequest()
 		pd := req.Profiles()
 		st := pd.Dictionary().StringTable()
 		st.EnsureCapacity(dictionaryStrings)
