@@ -6,20 +6,20 @@ import (
 	"go.opentelemetry.io/collector/featuregate"
 )
 
-var PkgServicePanicRecoveryFeatureGate = featuregate.GlobalRegistry().MustRegister(
-	"pkg.service.panicRecovery",
-	featuregate.StageAlpha,
-	featuregate.WithRegisterDescription("Recover from synchronous panics in pipelines, log the stack trace, and return a permanent error to the caller."),
-	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/7366"),
-	featuregate.WithRegisterFromVersion("v0.168.0"),
-)
-
 var ServiceAllowNoPipelinesFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"service.AllowNoPipelines",
 	featuregate.StageAlpha,
 	featuregate.WithRegisterDescription("Allow starting the Collector without starting any pipelines."),
 	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/pull/12613"),
 	featuregate.WithRegisterFromVersion("v0.122.0"),
+)
+
+var ServicePanicRecoveryFeatureGate = featuregate.GlobalRegistry().MustRegister(
+	"service.panicRecovery",
+	featuregate.StageAlpha,
+	featuregate.WithRegisterDescription("Recover from synchronous panics in pipelines, log the stack trace, and return a permanent error to the caller."),
+	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/7366"),
+	featuregate.WithRegisterFromVersion("v0.168.0"),
 )
 
 var ServicePartialReloadFeatureGate = featuregate.GlobalRegistry().MustRegister(

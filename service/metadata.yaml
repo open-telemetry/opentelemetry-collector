@@ -189,16 +189,16 @@ telemetry:
         monotonic: true
 
 feature_gates:
-  - id: pkg.service.panicRecovery
-    description: 'Recover from synchronous panics in pipelines, log the stack trace, and return a permanent error to the caller.'
-    stage: alpha
-    from_version: 'v0.168.0'
-    reference_url: 'https://github.com/open-telemetry/opentelemetry-collector/issues/7366'
   - id: service.AllowNoPipelines
     description: 'Allow starting the Collector without starting any pipelines.'
     stage: alpha
     from_version: 'v0.122.0'
     reference_url: 'https://github.com/open-telemetry/opentelemetry-collector/pull/12613'
+  - id: service.panicRecovery
+    description: 'Recover from synchronous panics in pipelines, log the stack trace, and return a permanent error to the caller.'
+    stage: alpha
+    from_version: 'v0.168.0'
+    reference_url: 'https://github.com/open-telemetry/opentelemetry-collector/issues/7366'
   - id: service.partialReload
     description: 'Controls whether configuration changes trigger a partial reload that rebuilds only the affected components.'
     stage: alpha

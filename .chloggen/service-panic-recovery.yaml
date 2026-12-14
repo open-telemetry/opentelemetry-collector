@@ -1,7 +1,7 @@
 change_type: enhancement
 component: pkg/service
-note: Add the `pkg.service.panicRecovery` alpha feature gate to keep the Collector running when a pipeline panics during a synchronous consume call.
-issues: [7366]
+note: Add the `service.panicRecovery` alpha feature gate to keep the Collector running when a pipeline panics during a synchronous consume call.
+issues: [7366, 7367, 3955]
 subtext: |
   When enabled, the Collector logs the pipeline ID and stack trace and returns a permanent error to the caller.
   Recovery does not cover panics in background goroutines or undo partial delivery.

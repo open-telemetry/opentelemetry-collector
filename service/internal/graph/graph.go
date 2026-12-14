@@ -414,7 +414,7 @@ func (g *Graph) buildCapabilitiesNode(n *capabilitiesNode) {
 
 // withRecovery catches panics on the goroutine that enters the pipeline.
 func withRecovery[T any](logger *zap.Logger, pipelineID pipeline.ID, next func(context.Context, T) error) func(context.Context, T) error {
-	if !metadata.PkgServicePanicRecoveryFeatureGate.IsEnabled() {
+	if !metadata.ServicePanicRecoveryFeatureGate.IsEnabled() {
 		return next
 	}
 
