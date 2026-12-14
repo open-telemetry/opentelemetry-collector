@@ -7,6 +7,7 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/config/configoptional"
 )
 
 // ExpvarConfig has the configuration for the expvar service.
@@ -24,6 +25,59 @@ func newDefaultExpvarConfig() ExpvarConfig {
 	}
 }
 
+// GatherersConfig has the configuration for each support bundle gatherer. Set "enabled: false" on a gatherer to disable it.
+type GatherersConfig struct {
+	// PProf collects point-in-time heap and goroutine profiles. (default = enabled)
+	PProf configoptional.Optional[PProfConfig] `mapstructure:"pprof"`
+
+	// FeatureGates collects the state of each feature gate. (default = enabled)
+	FeatureGates configoptional.Optional[FeatureGatesConfig] `mapstructure:"feature_gates"`
+
+	// BuildInfo collects the Go module versions of the collector build. (default = enabled)
+	BuildInfo configoptional.Optional[BuildInfoConfig] `mapstructure:"build_info"`
+
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+func newDefaultGatherersConfig() GatherersConfig {
+	return GatherersConfig{
+		PProf:        configoptional.Some(newDefaultPProfConfig()),
+		FeatureGates: configoptional.Some(newDefaultFeatureGatesConfig()),
+		BuildInfo:    configoptional.Some(newDefaultBuildInfoConfig()),
+	}
+}
+
+// SupportBundleConfig has the configuration for the support bundle endpoint.
+type SupportBundleConfig struct {
+	// ArchiveName names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses "<command>-support-bundle", where <command> is the collector command name, or "otel" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, ".", "_" and "-". (default = "")
+	ArchiveName string `mapstructure:"archive_name,omitempty"`
+
+	// Gatherers enables or disables each gatherer. A request can select only enabled gatherers.
+	Gatherers GatherersConfig `mapstructure:"gatherers"`
+
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// Validate validates the SupportBundleConfig fields according to schema annotations.
+// Called by confmap on config resolution. Don't call it explicitly to avoid duplicate errors.
+func (c *SupportBundleConfig) Validate() error {
+	var err error
+
+	if inner_err := validateArchiveName(c.ArchiveName); inner_err != nil {
+		err = errors.Join(err, inner_err)
+	}
+
+	return err
+}
+
+func newDefaultSupportBundleConfig() SupportBundleConfig {
+	return SupportBundleConfig{
+		Gatherers: newDefaultGatherersConfig(),
+	}
+}
+
 // Config has the configuration for the extension enabling the zPages extension.
 type Config struct {
 	// ServerConfig defines settings for creating an HTTP server.
@@ -31,6 +85,9 @@ type Config struct {
 
 	// Expvar has the configuration for the expvar service.
 	Expvar ExpvarConfig `mapstructure:"expvar"`
+
+	// SupportBundle configures the support bundle endpoint at /debug/v1/supportbundle. The extension serves the endpoint only when this section is set.
+	SupportBundle configoptional.Optional[SupportBundleConfig] `mapstructure:"support_bundle,omitempty"`
 
 	// prevent unkeyed literal initialization
 	_ struct{}
@@ -51,7 +108,8 @@ func createDefaultConfig() component.Config {
 	serverConfig := confighttp.NewDefaultServerConfig()
 	serverConfig.NetAddr.Endpoint = "localhost:55679"
 	return &Config{
-		ServerConfig: serverConfig,
-		Expvar:       newDefaultExpvarConfig(),
+		ServerConfig:  serverConfig,
+		Expvar:        newDefaultExpvarConfig(),
+		SupportBundle: configoptional.Default(newDefaultSupportBundleConfig()),
 	}
 }

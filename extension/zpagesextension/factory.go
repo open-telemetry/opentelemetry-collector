@@ -18,5 +18,5 @@ func NewFactory() extension.Factory {
 
 // create creates the extension based on this config.
 func create(_ context.Context, set extension.Settings, cfg component.Config) (extension.Extension, error) {
-	return newServer(cfg.(*Config), set.TelemetrySettings), nil
+	return newServer(cfg.(*Config), set.TelemetrySettings, set.BuildInfo), nil
 }

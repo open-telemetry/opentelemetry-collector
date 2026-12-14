@@ -26,6 +26,13 @@ config:
     expvar:
       $ref: expvar_config
       description: Has the configuration for the expvar service.
+    support_bundle:
+      $ref: support_bundle_config
+      description: Configures the support bundle endpoint at /debug/v1/supportbundle. The extension serves the endpoint only when this section is set.
+      optional: true
+      default: {}
+      go_struct:
+        optional_mode: default
 
 exported_configs:
   expvar_config:
@@ -36,3 +43,49 @@ exported_configs:
         type: bool
         description: Indicates whether to enable expvar service. (default = false)
         default: false
+  support_bundle_config:
+    description: Has the configuration for the support bundle endpoint.
+    type: object
+    properties:
+      archive_name:
+        type: string
+        description: Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses "<command>-support-bundle", where <command> is the collector command name, or "otel" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, ".", "_" and "-". (default = "")
+        go_struct:
+          custom_validator:
+      gatherers:
+        $ref: gatherers_config
+        description: Enables or disables each gatherer. A request can select only enabled gatherers.
+  gatherers_config:
+    description: 'Has the configuration for each support bundle gatherer. Set "enabled: false" on a gatherer to disable it.'
+    type: object
+    properties:
+      pprof:
+        type: any
+        description: Collects point-in-time heap and goroutine profiles. (default = enabled)
+        optional: true
+        default: {}
+        go_struct:
+          field_name: PProf
+          type: PProfConfig
+          custom_default:
+            name: newDefaultPProfConfig
+      feature_gates:
+        type: any
+        description: Collects the state of each feature gate. (default = enabled)
+        optional: true
+        default: {}
+        go_struct:
+          field_name: FeatureGates
+          type: FeatureGatesConfig
+          custom_default:
+            name: newDefaultFeatureGatesConfig
+      build_info:
+        type: any
+        description: Collects the Go module versions of the collector build. (default = enabled)
+        optional: true
+        default: {}
+        go_struct:
+          field_name: BuildInfo
+          type: BuildInfoConfig
+          custom_default:
+            name: newDefaultBuildInfoConfig

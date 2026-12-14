@@ -30,6 +30,22 @@ The following settings can be optionally configured:
 
 - `expvar`
   - `enabled` (default = false): Enable the expvar services. For detail see [ExpvarZ](#expvarz).
+- `support_bundle` (default = not set): Serve support bundles at
+  `/debug/v1/supportbundle`. The endpoint is off when this section is not set
+  or has `enabled: false`. For detail see [Support bundle](#support-bundle).
+  - `archive_name` (default = `<command>-support-bundle`): The name of the archive.
+    The download file name starts with it, and it is the name of the top
+    directory in the archive. `<command>` is the command name of the collector
+    build, for example `otelcol-contrib`. The name can contain only letters,
+    digits, `.`, `_` and `-`. If the command name is not set or has other
+    characters, the default is `otel-support-bundle`.
+  - `gatherers`: Enable or disable each gatherer.
+    - `pprof`
+      - `enabled` (default = true): Collect heap and goroutine profiles.
+    - `feature_gates`
+      - `enabled` (default = true): Collect the state of each feature gate.
+    - `build_info`
+      - `enabled` (default = true): Collect the Go module versions of the build.
 
 Example:
 ```yaml
@@ -43,108 +59,101 @@ Detailed sample configurations are [here](./testdata/config.yaml).
 ## Configuration
 | Setting | Type | Default | Required | Description |
 | ------- | ---- | ------- | -------- | ----------- |
-| `dialer` | object (see [exported_configs.dialer_config](#exported_configs.dialer_config)) | {} | no | Contains options for connecting to an address. |
-| `endpoint` | string |  | no | Configures the address for this network connection. For TCP and UDP networks, 
-the address has the form "host:port". The host must be a literal IP address, 
-or a host name that can be resolved to IP addresses. The port must 
-be a literal port number or a service name. If the host is a literal IPv6 address 
-it must be enclosed in square brackets, as in "[2001:db8::1]:80" or "[fe80::1%zone]:80". 
-The zone specifies the scope of the literal IPv6 address as defined in RFC 4007.
- |
-| `transport` | string |  | no | Defines the type of transport protocol used. Allowed protocols are "tcp", "tcp4" (IPv4-only), 
-"tcp6" (IPv6-only), "udp", "udp4" (IPv4-only), "udp6" (IPv6-only), "ip", "ip4" (IPv4-only), 
-"ip6" (IPv6-only), "unix", "unixgram", "unixpacket" and "npipe" (Windows named pipes, Windows-only).
- |
+| `dialer` | object (see [dialer](#dialer)) | {} | no | Contains options for connecting to an address. |
+| `endpoint` | string |  | no | Configures the address for this network connection. For TCP and UDP networks, the address has the form "host:port". The host must be a literal IP address, or a host name that can be resolved to IP addresses. The port must be a literal port number or a service name. If the host is a literal IPv6 address it must be enclosed in square brackets, as in "[2001:db8::1]:80" or "[fe80::1%zone]:80". The zone specifies the scope of the literal IPv6 address as defined in RFC 4007. |
+| `transport` | string |  | no | Defines the type of transport protocol used. Allowed protocols are "tcp", "tcp4" (IPv4-only), "tcp6" (IPv6-only), "udp", "udp4" (IPv4-only), "udp6" (IPv6-only), "ip", "ip4" (IPv4-only), "ip6" (IPv6-only), "unix", "unixgram", "unixpacket", "npipe" (Windows named pipes, Windows-only) and "vsock" (VM sockets, Linux-only). For vsock, the endpoint must be in the form "cid:port". The "vsock" transport is experimental and requires the `pkg.confignet.vsockTransportEnabled` feature gate. |
 | `tls` | object (see [tls](#tls)) |  | no | Exposes TLS server configuration. |
-| `cors` | object (see [exported_configs.cors_config](#exported_configs.cors_config)) | {} | no | Configures the server for HTTP cross-origin resource sharing (CORS). |
-| `auth` | object (see [exported_configs.auth_config](#exported_configs.auth_config)) |  | no | Is the authentication configuration for this receiver. |
-| `max_request_body_size` | int64 |  | no | Sets the maximum request body size in bytes. Default: 20MiB.
-The limit is enforced on the bytes received and, when the request has a
-supported Content-Encoding (for example gzip), again on the decompressed
-body. Set it to the maximum expected decompressed payload size.
- |
+| `cors` | object (see [cors](#cors)) | {} | no | Configures the server for HTTP cross-origin resource sharing (CORS). |
+| `auth` | object (see [auth](#auth)) |  | no | Is the authentication configuration for this receiver. |
+| `listener_middleware` | object (see [listener_middleware](#listener_middleware)) |  | no | Listener middleware is a handler customizing how the server will listen for connections over TCP. |
+| `max_request_body_size` | int64 |  | no | Sets the maximum request body size in bytes. Default: 20MiB. The limit is enforced on the bytes received and, when the request has a supported Content-Encoding (for example gzip), again on the decompressed body. Set it to the maximum expected decompressed payload size. |
 | `include_metadata` | bool |  | no | Propagates the client metadata from the incoming requests to the downstream consumers. |
-| `response_headers` | map[string]string |  | no | Defines additional headers attached to each HTTP response sent to the client.
-Header values are opaque since they may be sensitive.
- |
-| `compression_algorithms` | []string |  | no | Configures the list of compression algorithms the server can accept. 
-Default: ["", "gzip", "zstd", "zlib", "snappy", "deflate", "lz4", "x-snappy-framed"]
- |
-| `read_timeout` | duration |  | no | Is the maximum duration for reading the entire
-request, including the body. A zero or negative value means
-there will be no timeout.
+| `response_headers` | map[string]string |  | no | Defines additional headers attached to each HTTP response sent to the client. Header values are opaque since they may be sensitive. |
+| `compression_algorithms` | []string |  | no | Configures the list of compression algorithms the server can accept. Default: ["", "gzip", "zstd", "zlib", "snappy", "deflate", "lz4", "x-snappy-framed"] |
+| `read_timeout` | duration |  | no | Is the maximum duration for reading the entire request, including the body. A zero or negative value means there will be no timeout. Because ReadTimeout does not let Handlers make per-request decisions on each request body's acceptable deadline or upload rate, most users will prefer to use ReadHeaderTimeout. It is valid to use them both. |
+| `read_header_timeout` | duration | 1m | no | Is the amount of time allowed to read request headers. The connection's read deadline is reset after reading the headers and the Handler can decide what is considered too slow for the body. If ReadHeaderTimeout is zero, the value of ReadTimeout is used. If both are zero, there is no timeout. |
+| `write_timeout` | duration | 30s | no | Is the maximum duration before timing out writes of the response. It is reset whenever a new request's header is read. Like ReadTimeout, it does not let Handlers make decisions on a per-request basis. A zero or negative value means there will be no timeout. |
+| `middlewares` | []object |  | no | Are used to add custom functionality to the HTTP server. Middleware handlers are called in the order they appear in this list, with the first middleware becoming the outermost handler. |
+| `keepalive` | object (see [keepalive](#keepalive)) |  | no | Controls HTTP keep-alives. By default, keep-alives are always enabled. Only very resource-constrained environments should disable them. Unmarshal folds this section into the deprecated fields below, which remain the source of truth during their deprecation window, and always resets it to None. A value visible to ToServer was therefore set programmatically after unmarshaling (or the config was never unmarshaled) and takes precedence over the deprecated fields. |
+| `expvar` | object (see [expvar_config](#exported_configs.expvar_config)) |  | no | Has the configuration for the expvar service. |
+| `support_bundle` | object (see [support_bundle_config](#exported_configs.support_bundle_config)) | {} | no | Configures the support bundle endpoint at /debug/v1/supportbundle. The extension serves the endpoint only when this section is set. |
 
-Because ReadTimeout does not let Handlers make per-request
-decisions on each request body's acceptable deadline or
-upload rate, most users will prefer to use
-ReadHeaderTimeout. It is valid to use them both.
- |
-| `read_header_timeout` | duration | 1m | no | Is the amount of time allowed to read
-request headers. The connection's read deadline is reset
-after reading the headers and the Handler can decide what
-is considered too slow for the body. If ReadHeaderTimeout
-is zero, the value of ReadTimeout is used. If both are
-zero, there is no timeout.
- |
-| `write_timeout` | duration | 30s | no | Is the maximum duration before timing out
-writes of the response. It is reset whenever a new
-request's header is read. Like ReadTimeout, it does not
-let Handlers make decisions on a per-request basis.
-A zero or negative value means there will be no timeout.
- |
-| `middlewares` | []object |  | no | Are used to add custom functionality to the HTTP server.
-Middleware handlers are called in the order they appear in this list,
-with the first middleware becoming the outermost handler.
- |
-| `keepalive` | object (see [exported_configs.keepalive_server_config](#exported_configs.keepalive_server_config)) |  | no | Controls HTTP keep-alives.
-By default, keep-alives are always enabled. Only very resource-constrained environments should disable them.
-Unmarshal folds this section into the deprecated fields below, which
-remain the source of truth during their deprecation window, and always
-resets it to None. A value visible to ToServer was therefore set
-programmatically after unmarshaling (or the config was never unmarshaled)
-and takes precedence over the deprecated fields.
- |
-| `expvar` | object (see [exported_configs.expvar_config](#exported_configs.expvar_config)) |  | no | Has the configuration for the expvar service. |
+### <a id="dialer"></a>dialer
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `timeout` | duration |  | no | The maximum amount of time a dial will wait for a connect to complete. The default is no timeout. |
 
 ### <a id="tls"></a>tls
 | Setting | Type | Default | Required | Description |
 | ------- | ---- | ------- | -------- | ----------- |
-| `client_ca_file` | string |  | no | Path to the TLS cert to use by the server to verify a client certificate. (optional) 
-This sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig. 
-Please refer to https://godoc.org/crypto/tls#Config for more information. (optional)
- |
+| `client_ca_file` | string |  | no | Path to the TLS cert to use by the server to verify a client certificate. (optional) This sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig. Please refer to https://godoc.org/crypto/tls#Config for more information. (optional) |
 | `client_ca_file_reload` | bool |  | no | Reload the ClientCAs file when it is modified (optional, default false) |
-| `ca_file` | string |  | no | Path to the CA cert. For a client this verifies the server certificate. 
-For a server this verifies client certificates. If empty uses system root CA. (optional)
- |
+| `ca_file` | string |  | no | Path to the CA cert. For a client this verifies the server certificate. If empty uses system root CA. Not used by servers: to verify client certificates a server must set client_ca_file instead. (optional) |
 | `ca_pem` | string |  | no | In memory PEM encoded cert. (optional) |
 | `cert_file` | string |  | no | Path to the TLS cert to use for TLS required connections. (optional) |
 | `cert_pem` | string |  | no | In memory PEM encoded TLS cert to use for TLS required connections. (optional) |
-| `cipher_suites` | []string |  | no | A list of TLS cipher suites that the TLS transport can use. If left blank, a safe default list is used. 
-See https://go.dev/src/crypto/tls/cipher_suites.go for a list of supported cipher suites.
- |
-| `include_insecure_cipher_suites` | bool |  | no | Enables support for insecure cipher suites. When set to true, cipher suites returned by 
-tls.InsecureCipherSuites() will be available for selection in addition to the secure ones. 
-This should only be used when working with legacy systems that require insecure cipher suites. 
-(optional, default false)
- |
-| `curve_preferences` | []string |  | no | Contains the elliptic curves that will be used in an ECDHE handshake, 
-in preference order Defaults to empty list and "crypto/tls" defaults are used, internally.
- |
+| `cipher_suites` | []string |  | no | A list of TLS cipher suites that the TLS transport can use. If left blank, a safe default list is used. See https://go.dev/src/crypto/tls/cipher_suites.go for a list of supported cipher suites. |
+| `include_insecure_cipher_suites` | bool |  | no | Enables support for insecure cipher suites. When set to true, cipher suites returned by tls.InsecureCipherSuites() will be available for selection in addition to the secure ones. This should only be used when working with legacy systems that require insecure cipher suites. (optional, default false) |
+| `curve_preferences` | []string |  | no | Contains the elliptic curves that will be used in an ECDHE handshake, in preference order Defaults to empty list and "crypto/tls" defaults are used, internally. |
 | `include_system_ca_certs_pool` | bool |  | no | If true, load system CA certificates pool in addition to the certificates configured in this struct. |
 | `key_file` | string |  | no | Path to the TLS key to use for TLS required connections. (optional) |
 | `key_pem` | string |  | no | In memory PEM encoded TLS key to use for TLS required connections. (optional) |
 | `max_version` | string |  | no | Sets the maximum TLS version that is acceptable. If not set, refer to crypto/tls for defaults. (optional) |
 | `min_version` | string |  | no | Sets the minimum TLS version that is acceptable. If not set, TLS 1.2 will be used. (optional) |
 | `reload_interval` | duration |  | no | Specifies the duration after which the certificate will be reloaded If not set, it will never be reloaded (optional) |
-| `tpm` | object (see [exported_configs.tpm_config](#exported_configs.tpm_config)) |  | no | Trusted platform module configuration |
+| `tpm` | object (see [tls.tpm](#tls.tpm)) |  | no | Trusted platform module configuration |
+
+### <a id="tls.tpm"></a>tls.tpm
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `auth` | string |  | no | The authorization value of the TLS key stored in the TPM. (optional) |
+| `enabled` | bool |  | no |  |
+| `owner_auth` | string |  | no | The owner authorization value of the TPM. (optional) |
+| `path` | string |  | no | The path to the TPM device or Unix domain socket. For instance /dev/tpm0 or /dev/tpmrm0. |
+
+### <a id="cors"></a>cors
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `allowed_origins` | []string |  | no | Sets the allowed values of the Origin header for HTTP/JSON requests to an OTLP receiver. An origin may contain a wildcard (*) to replace 0 or more characters (e.g., "http://*.domain.com", or "*" to allow any origin). |
+| `allowed_headers` | []string |  | no | Sets what headers will be allowed in CORS requests. The Accept, Accept-Language, Content-Type, and Content-Language headers are implicitly allowed. If no headers are listed, X-Requested-With will also be accepted by default. Include "*" to allow any request header. |
+| `exposed_headers` | []string |  | no | Sets the value of the Access-Control-Expose-Headers response header, indicating which headers are safe to expose to the API of a CORS response. |
+| `max_age` | int |  | no | Sets the value of the Access-Control-Max-Age response header. Set it to the number of seconds that browsers should cache a CORS preflight response for. |
+
+### <a id="auth"></a>auth
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `authenticator` | string |  | no | Specifies the name of the extension to use in order to authenticate the incoming data point. |
+| `request_params` | []string |  | no | Is a list of parameters that should be extracted from the request and added to the context. When a parameter is found in both the query string and the header, the value from the query string will be used. |
+
+### <a id="listener_middleware"></a>listener_middleware
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `id` | string |  | no | Specifies the name of the extension to use. |
+
+### <a id="keepalive"></a>keepalive
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `idle_timeout` | duration | 1m | no | Is the maximum amount of time to wait for the next request when keep-alives are enabled. If IdleTimeout is zero, the value of ReadTimeout is used. If both are zero, there is no timeout. |
 
 ## Exported configs
 
-### <a id="exported_configs.expvar_config"></a>exported_configs.expvar_config
+### <a id="exported_configs.expvar_config"></a>expvar_config
 | Setting | Type | Default | Required | Description |
 | ------- | ---- | ------- | -------- | ----------- |
 | `enabled` | bool | false | no | Indicates whether to enable expvar service. (default = false) |
+
+### <a id="exported_configs.gatherers_config"></a>gatherers_config
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `pprof` | any | {} | no | Collects point-in-time heap and goroutine profiles. (default = enabled) |
+| `feature_gates` | any | {} | no | Collects the state of each feature gate. (default = enabled) |
+| `build_info` | any | {} | no | Collects the Go module versions of the collector build. (default = enabled) |
+
+### <a id="exported_configs.support_bundle_config"></a>support_bundle_config
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `archive_name` | string |  | no | Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses "<command>-support-bundle", where <command> is the collector command name, or "otel" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, ".", "_" and "-". (default = "") |
+| `gatherers` | object (see [gatherers_config](#exported_configs.gatherers_config)) |  | no | Enables or disables each gatherer. A request can select only enabled gatherers. |
 <!-- end config autogenerated section -->
 
 ## Exposed zPages routes
@@ -194,6 +203,83 @@ Example URL: http://localhost:55679/debug/tracez
 The ExpvarZ exposes the useful information about Go runtime, OTel components could leverage [expvar](https://pkg.go.dev/expvar) library to expose their own state.
 
 Example URL: http://localhost:55679/debug/expvarz
+
+## Support bundle
+
+> [!WARNING]
+> The support bundle is in **alpha**. Its config, its endpoint and the bundle
+> contents can change in a future release.
+
+A support bundle is a zip archive of diagnostic files from the running
+collector. It can be collected when an issue is observed to help debug what is happening with your collector.
+
+Example URL: http://localhost:55679/debug/v1/supportbundle
+
+```yaml
+extensions:
+  zpages:
+    # An empty section turns on the support bundle with the default settings.
+    support_bundle:
+```
+
+### Security
+
+The bundle can hold sensitive data about the collector and its host.
+
+- The endpoint is **not** protected against denial-of-service attacks. Each
+  request collects profiles and builds the archive in memory, which uses CPU
+  and memory. The one-bundle-at-a-time limit restricts concurrent requests,
+  not how often requests arrive.
+- Do not expose this endpoint to the public Internet. Keep the default
+  `localhost` endpoint, or use TLS and an `auth` extension.
+- Treat a downloaded bundle as sensitive data and be careful how you store and share it.
+- The extension builds one bundle at a time. It rejects a request that arrives
+  while a bundle is in progress with status `429`.
+
+### Gatherers
+
+A gatherer collects one set of files for the bundle. You can disable each
+gatherer in the config. A request cannot run a gatherer that the config disables.
+
+| Gatherer | Files | Description |
+| -------- | ----- | ----------- |
+| `pprof`  | `pprof/heap.pprof`, `pprof/goroutine.pprof` | Point-in-time heap and goroutine profiles. Open them with `go tool pprof`. |
+| `feature_gates` | `feature_gates.yaml` | The ID, state, stage and versions of each feature gate. |
+| `build_info` | `build_info.txt` | The Go module and dependency versions and the build settings, as the text of `debug.BuildInfo.String`. [`debug.ParseBuildInfo`](https://pkg.go.dev/runtime/debug#ParseBuildInfo) reads it back. |
+
+To run only some of the enabled gatherers, use the `gatherers` query parameter
+with a comma-separated list of names:
+
+```sh
+curl -o bundle.zip 'http://localhost:55679/debug/v1/supportbundle?gatherers=pprof'
+```
+
+If a gatherer fails, the bundle holds the files from the other gatherers. If no
+gatherer can run, the request fails. A request that names only disabled or
+unknown gatherers gets status `400`.
+
+### Bundle contents
+
+All files are in one top directory of the archive. Its name comes from
+`archive_name`. The default is `<command>-support-bundle/`.
+
+`manifest.yaml` is always present. It holds:
+
+- `format`: The version of the bundle format. It is `v1`. A change that breaks
+  readers of the bundle uses a new version.
+- `bundle_id`: A unique ID for the bundle.
+- `capture`: The start and end time of the collection.
+- `collector`: The command, description and version of the collector build.
+- `runtime`: The Go version, the OS, the architecture, the CPU count,
+  `GOMAXPROCS` and the hostname.
+- `resource`: The resource attributes of the collector telemetry, for example
+  `service.instance.id`.
+- `gatherers`: The gatherers that the request asked for (`requested`), the
+  gatherers that ran (`ran`) and the gatherers that were skipped (`skipped`).
+  Each skipped gatherer has a reason: `disabled_in_config`, `unknown`,
+  `unavailable` or `failed`. A failed gatherer also has its error.
+- `files`: Each file in the bundle, with the gatherer that made it, the time
+  it was collected, its size and its SHA-256 hash.
 
 ## Warnings
 

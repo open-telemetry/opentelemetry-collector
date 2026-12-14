@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	DefaultBetaOtelColVersion   = "v0.165.0"
-	DefaultStableOtelColVersion = "v1.71.0"
+	DefaultBetaOtelColVersion   = "v0.167.0"
+	DefaultStableOtelColVersion = "v1.73.0"
 )
 
 // errMissingGoMod indicates an empty gomod field

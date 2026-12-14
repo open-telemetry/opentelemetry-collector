@@ -11,6 +11,35 @@
         }
       },
       "description": "Has the configuration for the expvar service."
+    },
+    "support_bundle": {
+      "type": "object",
+      "properties": {
+        "archive_name": {
+          "type": "string",
+          "description": "Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses \"\u003ccommand\u003e-support-bundle\", where \u003ccommand\u003e is the collector command name, or \"otel\" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, \".\", \"_\" and \"-\". (default = \"\")"
+        },
+        "gatherers": {
+          "type": "object",
+          "properties": {
+            "build_info": {
+              "description": "Collects the Go module versions of the collector build. (default = enabled)",
+              "default": {}
+            },
+            "feature_gates": {
+              "description": "Collects the state of each feature gate. (default = enabled)",
+              "default": {}
+            },
+            "pprof": {
+              "description": "Collects point-in-time heap and goroutine profiles. (default = enabled)",
+              "default": {}
+            }
+          },
+          "description": "Enables or disables each gatherer. A request can select only enabled gatherers."
+        }
+      },
+      "description": "Configures the support bundle endpoint at /debug/v1/supportbundle. The extension serves the endpoint only when this section is set.",
+      "default": {}
     }
   },
   "$id": "go.opentelemetry.io/collector/extension/zpagesextension",
@@ -26,6 +55,52 @@
         }
       },
       "description": "Has the configuration for the expvar service."
+    },
+    "gatherers_config": {
+      "type": "object",
+      "properties": {
+        "build_info": {
+          "description": "Collects the Go module versions of the collector build. (default = enabled)",
+          "default": {}
+        },
+        "feature_gates": {
+          "description": "Collects the state of each feature gate. (default = enabled)",
+          "default": {}
+        },
+        "pprof": {
+          "description": "Collects point-in-time heap and goroutine profiles. (default = enabled)",
+          "default": {}
+        }
+      },
+      "description": "Has the configuration for each support bundle gatherer. Set \"enabled: false\" on a gatherer to disable it."
+    },
+    "support_bundle_config": {
+      "type": "object",
+      "properties": {
+        "archive_name": {
+          "type": "string",
+          "description": "Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses \"\u003ccommand\u003e-support-bundle\", where \u003ccommand\u003e is the collector command name, or \"otel\" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, \".\", \"_\" and \"-\". (default = \"\")"
+        },
+        "gatherers": {
+          "type": "object",
+          "properties": {
+            "build_info": {
+              "description": "Collects the Go module versions of the collector build. (default = enabled)",
+              "default": {}
+            },
+            "feature_gates": {
+              "description": "Collects the state of each feature gate. (default = enabled)",
+              "default": {}
+            },
+            "pprof": {
+              "description": "Collects point-in-time heap and goroutine profiles. (default = enabled)",
+              "default": {}
+            }
+          },
+          "description": "Enables or disables each gatherer. A request can select only enabled gatherers."
+        }
+      },
+      "description": "Has the configuration for the support bundle endpoint."
     }
   },
   "title": "extension/zpages",
@@ -114,6 +189,16 @@
           },
           "description": "Controls HTTP keep-alives.\nBy default, keep-alives are always enabled. Only very resource-constrained environments should disable them.\nUnmarshal folds this section into the deprecated fields below, which\nremain the source of truth during their deprecation window, and always\nresets it to None. A value visible to ToServer was therefore set\nprogrammatically after unmarshaling (or the config was never unmarshaled)\nand takes precedence over the deprecated fields.\n"
         },
+        "listener_middleware": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Specifies the name of the extension to use."
+            }
+          },
+          "description": "Listener middleware is a handler customizing how the server will listen for connections over TCP."
+        },
         "max_request_body_size": {
           "type": "integer",
           "description": "Sets the maximum request body size in bytes. Default: 20MiB.\nThe limit is enforced on the bytes received and, when the request has a\nsupported Content-Encoding (for example gzip), again on the decompressed\nbody. Set it to the maximum expected decompressed payload size.\n"
@@ -169,7 +254,7 @@
               "properties": {
                 "ca_file": {
                   "type": "string",
-                  "description": "Path to the CA cert. For a client this verifies the server certificate. \nFor a server this verifies client certificates. If empty uses system root CA. (optional)\n"
+                  "description": "Path to the CA cert. For a client this verifies the server certificate.\nIf empty uses system root CA. Not used by servers: to verify client certificates\na server must set client_ca_file instead. (optional)\n"
                 },
                 "ca_pem": {
                   "type": "string",
@@ -288,7 +373,7 @@
             },
             "transport": {
               "type": "string",
-              "description": "Defines the type of transport protocol used. Allowed protocols are \"tcp\", \"tcp4\" (IPv4-only), \n\"tcp6\" (IPv6-only), \"udp\", \"udp4\" (IPv4-only), \"udp6\" (IPv6-only), \"ip\", \"ip4\" (IPv4-only), \n\"ip6\" (IPv6-only), \"unix\", \"unixgram\", \"unixpacket\" and \"npipe\" (Windows named pipes, Windows-only).\n"
+              "description": "Defines the type of transport protocol used. Allowed protocols are \"tcp\", \"tcp4\" (IPv4-only), \n\"tcp6\" (IPv6-only), \"udp\", \"udp4\" (IPv4-only), \"udp6\" (IPv6-only), \"ip\", \"ip4\" (IPv4-only), \n\"ip6\" (IPv6-only), \"unix\", \"unixgram\", \"unixpacket\", \"npipe\" (Windows named pipes, Windows-only)\nand \"vsock\" (VM sockets, Linux-only). For vsock, the endpoint must be in the form \"cid:port\".\nThe \"vsock\" transport is experimental and requires the `pkg.confignet.vsockTransportEnabled` feature gate.\n"
             }
           },
           "description": "Holds configuration for the network listener.\nTransport defaults to \"tcp\" if unspecified, and only\n\"tcp\", \"tcp4\", \"tcp6\", and \"unix\" are valid options.\n",

@@ -22,6 +22,22 @@ var ServicePartialReloadFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	featuregate.WithRegisterFromVersion("v0.157.0"),
 )
 
+var ServicePartialReloadExportersFeatureGate = featuregate.GlobalRegistry().MustRegister(
+	"service.partialReloadExporters",
+	featuregate.StageBeta,
+	featuregate.WithRegisterDescription("Controls whether exporter configuration changes restart only the affected exporters and the pipelines that use them."),
+	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/rfcs/partial-reload.md"),
+	featuregate.WithRegisterFromVersion("v0.167.0"),
+)
+
+var ServicePartialReloadProcessorsFeatureGate = featuregate.GlobalRegistry().MustRegister(
+	"service.partialReloadProcessors",
+	featuregate.StageBeta,
+	featuregate.WithRegisterDescription("Controls whether processor-only configuration changes restart only the affected processors and the receivers feeding them."),
+	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/rfcs/partial-reload.md"),
+	featuregate.WithRegisterFromVersion("v0.167.0"),
+)
+
 var ServicePartialReloadReceiversFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"service.partialReloadReceivers",
 	featuregate.StageBeta,
