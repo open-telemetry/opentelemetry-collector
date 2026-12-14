@@ -4,6 +4,7 @@
 package internal
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -86,7 +87,9 @@ func TestSortedDistributions(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			orig := slices.Clone(test.s.Distributions)
 			assert.Equal(t, test.result, test.s.SortedDistributions())
+			assert.Equal(t, orig, test.s.Distributions)
 		})
 	}
 }
