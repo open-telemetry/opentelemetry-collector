@@ -20,9 +20,13 @@ func redactHeaderPath(config any, path []string) {
 		}
 	} else if configMap, ok := config.(map[string]any); ok {
 		for nextKey := range strings.SplitSeq(next, "|") {
+			elem, ok := configMap[nextKey]
+			if !ok {
+				continue
+			}
 			if len(path) == 1 {
 				configMap[nextKey] = maskedString
-			} else if elem, ok := configMap[nextKey]; ok {
+			} else {
 				redactHeaderPath(elem, rest)
 			}
 		}

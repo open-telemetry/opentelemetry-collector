@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,7 +20,7 @@ import (
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
@@ -514,6 +515,68 @@ func TestCreateLoggerSetsOpenTelemetryErrorHandler(t *testing.T) {
 	assert.Equal(t, zapcore.ErrorLevel, entries[0].Level)
 	assert.Equal(t, "OpenTelemetry internal telemetry error", entries[0].Message)
 	assert.Contains(t, entries[0].ContextMap()["error"], "failed to upload metrics")
+}
+
+func TestCreateLoggerErrorHandlerDoesNotRecurse(t *testing.T) {
+	core, observedLogs := observer.New(zapcore.DebugLevel)
+
+	// A log backend that rejects every export: the SDK reports each failure
+	// through the global error handler.
+	exports := atomic.Int32{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		exports.Add(1)
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	t.Cleanup(srv.Close)
+
+	cfg := &Config{
+		Logs: LogsConfig{
+			Level:    zapcore.InfoLevel,
+			Encoding: "json",
+			// No sampling: nothing else limits how often the handler logs.
+			Sampling: nil,
+			// A simple processor exports synchronously, on the logging goroutine.
+			Processors: []config.LogRecordProcessor{{
+				Simple: &config.SimpleLogRecordProcessor{
+					Exporter: config.LogRecordExporter{
+						OTLP: &config.OTLP{
+							Endpoint: new(srv.URL),
+							Protocol: new("http/protobuf"),
+							Insecure: new(true),
+						},
+					},
+				},
+			}},
+		},
+	}
+
+	resource, _, err := createResource(t.Context(), telemetry.Settings{}, cfg)
+	require.NoError(t, err)
+
+	set := telemetry.LoggerSettings{
+		Settings: telemetry.Settings{Resource: &resource},
+		BuildZapLogger: func(zap.Config, ...zap.Option) (*zap.Logger, error) {
+			return zap.New(core), nil
+		},
+	}
+
+	logger, shutdown, err := createLogger(t.Context(), set, cfg)
+	require.NoError(t, err)
+	defer func() {
+		assert.NoError(t, shutdown.Shutdown(t.Context()))
+	}()
+
+	// The export of this record fails and is reported by the error handler.
+	// The handler's own record must not be exported through the same
+	// LoggerProvider, or it would fail and re-enter the handler indefinitely.
+	logger.Info("Test log message")
+
+	assert.Equal(t, int32(1), exports.Load())
+	entries := observedLogs.All()
+	require.Len(t, entries, 2)
+	assert.Equal(t, "Test log message", entries[0].Message)
+	assert.Equal(t, zapcore.ErrorLevel, entries[1].Level)
+	assert.Equal(t, "OpenTelemetry internal telemetry error", entries[1].Message)
 }
 
 func TestLogger_OTLP(t *testing.T) {
