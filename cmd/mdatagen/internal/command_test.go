@@ -2792,12 +2792,19 @@ func TestRunSymlinkOutsideComponent(t *testing.T) {
 	// readFiles returns the content of every file below dir, and an empty string for every directory.
 	readFiles := func(t *testing.T, dir string) map[string]string {
 		files := map[string]string{}
+		root, err := os.OpenRoot(dir)
+		require.NoError(t, err)
+		defer root.Close()
 		require.NoError(t, filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
 				files[path] = ""
 				return err
 			}
-			content, err := os.ReadFile(filepath.Clean(path))
+			rel, err := filepath.Rel(dir, path)
+			if err != nil {
+				return err
+			}
+			content, err := root.ReadFile(rel)
 			files[path] = string(content)
 			return err
 		}))
