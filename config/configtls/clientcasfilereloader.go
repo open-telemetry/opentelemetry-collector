@@ -110,7 +110,11 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 	r.lock.Unlock()
 
 	if reloadErr != nil && r.reloadErrorHandler != nil {
-		r.reloadErrorHandler(r.clientCAsFile, reloadErr)
+		lastReloadError := r.getLastError()
+		if lastReloadError == nil {
+			lastReloadError = reloadErr
+		}
+		r.reloadErrorHandler(r.clientCAsFile, lastReloadError)
 	}
 
 	return &tls.Config{
