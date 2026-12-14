@@ -21,6 +21,7 @@ require (
 	go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
 	go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
 	go.opentelemetry.io/collector/extension v1.73.0
+	go.opentelemetry.io/collector/extension/h2cextension v0.167.0
 	go.opentelemetry.io/collector/extension/memorylimiterextension v0.167.0
 	go.opentelemetry.io/collector/extension/zpagesextension v0.167.0
 	go.opentelemetry.io/collector/otelcol v0.167.0
@@ -321,6 +322,8 @@ replace go.opentelemetry.io/collector/extension/extensionmiddleware => ../../ext
 replace go.opentelemetry.io/collector/extension/extensionmiddleware/extensionmiddlewaretest => ../../extension/extensionmiddleware/extensionmiddlewaretest
 
 replace go.opentelemetry.io/collector/extension/extensiontest => ../../extension/extensiontest
+
+replace go.opentelemetry.io/collector/extension/h2cextension => ../../extension/h2cextension
 
 replace go.opentelemetry.io/collector/extension/memorylimiterextension => ../../extension/memorylimiterextension
 
