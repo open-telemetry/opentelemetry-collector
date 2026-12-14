@@ -108,6 +108,7 @@ This component has the following feature gates:
 
 | Feature Gate | Stage | Description | From Version | To Version | Reference |
 | ------------ | ----- | ----------- | ------------ | ---------- | --------- |
+| `pkg.service.panicRecovery` | alpha | Recover from synchronous panics in pipelines, log the stack trace, and return a permanent error to the caller. | v0.168.0 | N/A | [Link](https://github.com/open-telemetry/opentelemetry-collector/issues/7366) |
 | `service.AllowNoPipelines` | alpha | Allow starting the Collector without starting any pipelines. | v0.122.0 | N/A | [Link](https://github.com/open-telemetry/opentelemetry-collector/pull/12613) |
 | `service.partialReload` | alpha | Controls whether configuration changes trigger a partial reload that rebuilds only the affected components. | v0.157.0 | N/A | [Link](https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/rfcs/partial-reload.md) |
 | `service.partialReloadProcessors` | beta | Controls whether processor-only configuration changes restart only the affected processors and the receivers feeding them. | v0.167.0 | N/A | [Link](https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/rfcs/partial-reload.md) |

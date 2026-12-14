@@ -31,6 +31,7 @@ import (
 	"go.opentelemetry.io/collector/connector"
 	"go.opentelemetry.io/collector/connector/xconnector"
 	"go.opentelemetry.io/collector/consumer"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
 	"go.opentelemetry.io/collector/internal/fanoutconsumer"
 	"go.opentelemetry.io/collector/pipeline"
@@ -38,6 +39,7 @@ import (
 	"go.opentelemetry.io/collector/service/hostcapabilities"
 	"go.opentelemetry.io/collector/service/internal/builders"
 	"go.opentelemetry.io/collector/service/internal/capabilityconsumer"
+	"go.opentelemetry.io/collector/service/internal/metadata"
 	"go.opentelemetry.io/collector/service/internal/status"
 	"go.opentelemetry.io/collector/service/pipelines"
 )
@@ -394,19 +396,40 @@ func (g *Graph) buildCapabilitiesNode(n *capabilitiesNode) {
 	case pipeline.SignalTraces:
 		cc := capabilityconsumer.NewTraces(next.(consumer.Traces), capability)
 		n.baseConsumer = cc
-		n.ConsumeTracesFunc = cc.ConsumeTraces
+		n.ConsumeTracesFunc = withRecovery(g.telemetry.Logger, n.pipelineID, cc.ConsumeTraces)
 	case pipeline.SignalMetrics:
 		cc := capabilityconsumer.NewMetrics(next.(consumer.Metrics), capability)
 		n.baseConsumer = cc
-		n.ConsumeMetricsFunc = cc.ConsumeMetrics
+		n.ConsumeMetricsFunc = withRecovery(g.telemetry.Logger, n.pipelineID, cc.ConsumeMetrics)
 	case pipeline.SignalLogs:
 		cc := capabilityconsumer.NewLogs(next.(consumer.Logs), capability)
 		n.baseConsumer = cc
-		n.ConsumeLogsFunc = cc.ConsumeLogs
+		n.ConsumeLogsFunc = withRecovery(g.telemetry.Logger, n.pipelineID, cc.ConsumeLogs)
 	case xpipeline.SignalProfiles:
 		cc := capabilityconsumer.NewProfiles(next.(xconsumer.Profiles), capability)
 		n.baseConsumer = cc
-		n.ConsumeProfilesFunc = cc.ConsumeProfiles
+		n.ConsumeProfilesFunc = withRecovery(g.telemetry.Logger, n.pipelineID, cc.ConsumeProfiles)
+	}
+}
+
+// withRecovery catches panics on the goroutine that enters the pipeline.
+func withRecovery[T any](logger *zap.Logger, pipelineID pipeline.ID, next func(context.Context, T) error) func(context.Context, T) error {
+	if !metadata.PkgServicePanicRecoveryFeatureGate.IsEnabled() {
+		return next
+	}
+
+	logger = logger.WithOptions(zap.AddStacktrace(zap.ErrorLevel))
+	return func(ctx context.Context, data T) (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				logger.Error("Recovered from panic in pipeline; data may be lost",
+					zap.Stringer("pipeline", pipelineID),
+					zap.String("panic_type", fmt.Sprintf("%T", r)),
+				)
+				err = consumererror.NewPermanent(errors.New("pipeline panicked while consuming data"))
+			}
+		}()
+		return next(ctx, data)
 	}
 }
 
