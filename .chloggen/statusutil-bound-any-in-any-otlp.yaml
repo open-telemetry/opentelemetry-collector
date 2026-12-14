@@ -10,7 +10,7 @@ component: receiver/otlp
 note: Apply the limits on the status details of an error to a `google.protobuf.Any` nested directly in another one.
 
 # One or more tracking issues or pull requests related to the change
-issues: []
+issues: [16661]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.
