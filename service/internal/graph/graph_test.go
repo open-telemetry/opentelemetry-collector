@@ -35,6 +35,7 @@ import (
 	"go.opentelemetry.io/collector/pipeline/xpipeline"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/processortest"
+	"go.opentelemetry.io/collector/processor/xprocessor"
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	"go.opentelemetry.io/collector/service/internal/builders"
@@ -1408,6 +1409,149 @@ func testConnectorRouter(t *testing.T) {
 	assert.NoError(t, profilesReceiver.ConsumeProfiles(ctx, testdata.GenerateProfiles(1)))
 	assert.Len(t, profilesRight.Profiles, 3)
 	assert.Len(t, profilesLeft.Profiles, 2)
+}
+
+// TestSharedDataRefCount verifies that data sent to more than one consumer is not released
+// back to the pool before every consumer has received it.
+func TestSharedDataRefCount(t *testing.T) {
+	for _, pooling := range []bool{false, true} {
+		t.Run(map[bool]string{false: "pooling_off", true: "pooling_on"}[pooling], func(t *testing.T) {
+			setProtoPoolingGateForTest(t, pooling)
+			for _, sig := range []pipeline.Signal{pipeline.SignalTraces, pipeline.SignalMetrics, pipeline.SignalLogs, xpipeline.SignalProfiles} {
+				t.Run(sig.String(), func(t *testing.T) {
+					testSharedDataRefCount(t, sig)
+				})
+			}
+		})
+	}
+}
+
+func testSharedDataRefCount(t *testing.T, sig pipeline.Signal) {
+	rcvrID := component.MustNewID("examplereceiver")
+	copyID := component.MustNewID("copy")
+	expAID := component.MustNewIDWithName("recorder", "a")
+	expBID := component.MustNewIDWithName("recorder", "b")
+
+	tests := []struct {
+		name            string
+		pipelineConfigs pipelines.Config
+	}{
+		{
+			name: "receiver_shared_by_pipelines",
+			pipelineConfigs: pipelines.Config{
+				pipeline.NewIDWithName(sig, "a"): {
+					Receivers: []component.ID{rcvrID},
+					Exporters: []component.ID{expAID},
+				},
+				pipeline.NewIDWithName(sig, "b"): {
+					Receivers: []component.ID{rcvrID},
+					Exporters: []component.ID{expBID},
+				},
+			},
+		},
+		{
+			name: "receiver_output_to_multiple_exporters",
+			pipelineConfigs: pipelines.Config{
+				pipeline.NewID(sig): {
+					Receivers: []component.ID{rcvrID},
+					Exporters: []component.ID{expAID, expBID},
+				},
+			},
+		},
+		{
+			name: "processor_output_to_multiple_exporters",
+			pipelineConfigs: pipelines.Config{
+				pipeline.NewID(sig): {
+					Receivers:  []component.ID{rcvrID},
+					Processors: []component.ID{copyID},
+					Exporters:  []component.ID{expAID, expBID},
+				},
+			},
+		},
+		{
+			name: "connector_output_to_multiple_pipelines",
+			pipelineConfigs: pipelines.Config{
+				pipeline.NewIDWithName(sig, "in"): {
+					Receivers: []component.ID{rcvrID},
+					Exporters: []component.ID{copyID},
+				},
+				pipeline.NewIDWithName(sig, "a"): {
+					Receivers: []component.ID{copyID},
+					Exporters: []component.ID{expAID},
+				},
+				pipeline.NewIDWithName(sig, "b"): {
+					Receivers: []component.ID{copyID},
+					Exporters: []component.ID{expBID},
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			set := Settings{
+				Telemetry: componenttest.NewNopTelemetrySettings(),
+				BuildInfo: component.NewDefaultBuildInfo(),
+				ReceiverBuilder: builders.NewReceiver(
+					map[component.ID]component.Config{
+						rcvrID: testcomponents.ExampleReceiverFactory.CreateDefaultConfig(),
+					},
+					map[component.Type]receiver.Factory{
+						testcomponents.ExampleReceiverFactory.Type(): testcomponents.ExampleReceiverFactory,
+					},
+				),
+				ProcessorBuilder: builders.NewProcessor(
+					map[component.ID]component.Config{
+						copyID: &struct{}{},
+					},
+					map[component.Type]processor.Factory{
+						copyID.Type(): newCopyProcessorFactory(),
+					},
+				),
+				ExporterBuilder: builders.NewExporter(
+					map[component.ID]component.Config{
+						expAID: &struct{}{},
+						expBID: &struct{}{},
+					},
+					map[component.Type]exporter.Factory{
+						expAID.Type(): newRecordingExporterFactory(),
+					},
+				),
+				ConnectorBuilder: builders.NewConnector(
+					map[component.ID]component.Config{
+						copyID: &struct{}{},
+					},
+					map[component.Type]connector.Factory{
+						copyID.Type(): newCopyConnectorFactory(),
+					},
+				),
+				PipelineConfigs: tt.pipelineConfigs,
+			}
+
+			pg, err := Build(context.Background(), set)
+			require.NoError(t, err)
+			require.NoError(t, pg.StartAll(context.Background(), &Host{Reporter: status.NewNopStatusReporter()}))
+
+			const items = 5
+			rcvr := pg.getReceivers()[sig][rcvrID].(*testcomponents.ExampleReceiver)
+			switch sig {
+			case pipeline.SignalTraces:
+				require.NoError(t, rcvr.ConsumeTraces(context.Background(), testdata.GenerateTraces(items)))
+			case pipeline.SignalMetrics:
+				require.NoError(t, rcvr.ConsumeMetrics(context.Background(), testdata.GenerateMetrics(items)))
+			case pipeline.SignalLogs:
+				require.NoError(t, rcvr.ConsumeLogs(context.Background(), testdata.GenerateLogs(items)))
+			case xpipeline.SignalProfiles:
+				require.NoError(t, rcvr.ConsumeProfiles(context.Background(), testdata.GenerateProfiles(items)))
+			}
+
+			require.NoError(t, pg.ShutdownAll(context.Background(), status.NewNopStatusReporter()))
+
+			exps := pg.GetExporters()[sig]
+			assert.Equal(t, []int{items}, exps[expAID].(*recordingExporter).counts, "exporter %s", expAID)
+			assert.Equal(t, []int{items}, exps[expBID].(*recordingExporter).counts, "exporter %s", expBID)
+		})
+	}
 }
 
 func TestGraphBuildErrors(t *testing.T) {
@@ -4168,4 +4312,96 @@ func TestSharedReceiverStartOrder(t *testing.T) {
 			Reporter: status.NewReporter(func(*componentstatus.InstanceID, *componentstatus.Event) {}, func(error) {}),
 		}))
 	}
+}
+
+func TestProcessorSettingsPipelineID(t *testing.T) {
+	procType := component.MustNewType("recording")
+	sharedProcID := component.NewIDWithName(procType, "shared")
+
+	var gotSettings []processor.Settings
+	procFactory := xprocessor.NewFactory(
+		procType,
+		func() component.Config { return &struct{}{} },
+		xprocessor.WithTraces(func(_ context.Context, set processor.Settings, _ component.Config, _ consumer.Traces) (processor.Traces, error) {
+			gotSettings = append(gotSettings, set)
+			return &errComponent{}, nil
+		}, component.StabilityLevelDevelopment),
+		xprocessor.WithMetrics(func(_ context.Context, set processor.Settings, _ component.Config, _ consumer.Metrics) (processor.Metrics, error) {
+			gotSettings = append(gotSettings, set)
+			return &errComponent{}, nil
+		}, component.StabilityLevelDevelopment),
+		xprocessor.WithLogs(func(_ context.Context, set processor.Settings, _ component.Config, _ consumer.Logs) (processor.Logs, error) {
+			gotSettings = append(gotSettings, set)
+			return &errComponent{}, nil
+		}, component.StabilityLevelDevelopment),
+		xprocessor.WithProfiles(func(_ context.Context, set processor.Settings, _ component.Config, _ xconsumer.Profiles) (xprocessor.Profiles, error) {
+			gotSettings = append(gotSettings, set)
+			return &errComponent{}, nil
+		}, component.StabilityLevelDevelopment),
+	)
+
+	nopRecvID := component.NewID(receivertest.NopType)
+	nopExpID := component.NewID(exportertest.NopType)
+
+	tracesP1 := pipeline.NewIDWithName(pipeline.SignalTraces, "1")
+	tracesP2 := pipeline.NewIDWithName(pipeline.SignalTraces, "2")
+	metricsP := pipeline.NewID(pipeline.SignalMetrics)
+	logsP := pipeline.NewID(pipeline.SignalLogs)
+	profilesP := pipeline.NewID(xpipeline.SignalProfiles)
+
+	set := Settings{
+		Telemetry: componenttest.NewNopTelemetrySettings(),
+		BuildInfo: component.NewDefaultBuildInfo(),
+		ReceiverBuilder: builders.NewReceiver(
+			map[component.ID]component.Config{nopRecvID: receivertest.NewNopFactory().CreateDefaultConfig()},
+			map[component.Type]receiver.Factory{receivertest.NopType: receivertest.NewNopFactory()},
+		),
+		ProcessorBuilder: builders.NewProcessor(
+			map[component.ID]component.Config{sharedProcID: procFactory.CreateDefaultConfig()},
+			map[component.Type]processor.Factory{procType: procFactory},
+		),
+		ExporterBuilder: builders.NewExporter(
+			map[component.ID]component.Config{nopExpID: exportertest.NewNopFactory().CreateDefaultConfig()},
+			map[component.Type]exporter.Factory{exportertest.NopType: exportertest.NewNopFactory()},
+		),
+		ConnectorBuilder: builders.NewConnector(nil, nil),
+		PipelineConfigs: pipelines.Config{
+			tracesP1: {
+				Receivers:  []component.ID{nopRecvID},
+				Processors: []component.ID{sharedProcID},
+				Exporters:  []component.ID{nopExpID},
+			},
+			tracesP2: {
+				Receivers:  []component.ID{nopRecvID},
+				Processors: []component.ID{sharedProcID},
+				Exporters:  []component.ID{nopExpID},
+			},
+			metricsP: {
+				Receivers:  []component.ID{nopRecvID},
+				Processors: []component.ID{sharedProcID},
+				Exporters:  []component.ID{nopExpID},
+			},
+			logsP: {
+				Receivers:  []component.ID{nopRecvID},
+				Processors: []component.ID{sharedProcID},
+				Exporters:  []component.ID{nopExpID},
+			},
+			profilesP: {
+				Receivers:  []component.ID{nopRecvID},
+				Processors: []component.ID{sharedProcID},
+				Exporters:  []component.ID{nopExpID},
+			},
+		},
+	}
+
+	_, err := Build(context.Background(), set)
+	require.NoError(t, err)
+	require.Len(t, gotSettings, 5)
+
+	gotPipelineIDs := make([]pipeline.ID, 0, len(gotSettings))
+	for _, s := range gotSettings {
+		assert.Equal(t, sharedProcID, s.ID)
+		gotPipelineIDs = append(gotPipelineIDs, s.PipelineID)
+	}
+	assert.ElementsMatch(t, []pipeline.ID{tracesP1, tracesP2, metricsP, logsP, profilesP}, gotPipelineIDs)
 }

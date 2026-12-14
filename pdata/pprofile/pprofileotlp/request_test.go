@@ -35,7 +35,7 @@ var profilesRequestJSON = []byte(`
 								"sampleType": {},
 								"samples": [
 									{
-										"stackIndex": 42
+										"stackIndex": 1
 									}
 								],
 								"periodType": {}
@@ -45,7 +45,15 @@ var profilesRequestJSON = []byte(`
 				]
 			}
 		],
-		"dictionary": {"stringTable": [""]}
+		"dictionary": {
+			"mappingTable": [{}],
+			"locationTable": [{}],
+			"functionTable": [{}],
+			"linkTable": [{}],
+			"stringTable": [""],
+			"attributeTable": [{"value": {}}],
+			"stackTable": [{}, {}]
+		}
 	}`)
 
 func TestRequestToPData(t *testing.T) {
@@ -58,7 +66,7 @@ func TestRequestToPData(t *testing.T) {
 func TestRequestJSON(t *testing.T) {
 	tr := NewExportRequest()
 	require.NoError(t, tr.UnmarshalJSON(profilesRequestJSON))
-	assert.Equal(t, int32(42), tr.Profiles().ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).StackIndex())
+	assert.Equal(t, int32(1), tr.Profiles().ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).StackIndex())
 
 	got, err := tr.MarshalJSON()
 	require.NoError(t, err)
@@ -148,6 +156,34 @@ func requireProfilesEqualIgnoringAppendedStrings(t *testing.T, want, got pprofil
 	require.GreaterOrEqual(t, gotStrings.Len(), wantStrings.Len())
 	gotStrings.FromRaw(gotStrings.AsRaw()[:wantStrings.Len()])
 	require.Equal(t, w, g)
+}
+
+func TestSanitizeUTF8(t *testing.T) {
+	pd := pprofile.NewProfiles()
+	pd.Dictionary().StringTable().Append("", "bad\xff")
+	rp := pd.ResourceProfiles().AppendEmpty()
+	rp.Resource().Attributes().PutStr("bad\xff", "bad\xff")
+	sp := rp.ScopeProfiles().AppendEmpty()
+	sp.Scope().SetName("scope\xff")
+	sp.Profiles().AppendEmpty().SetOriginalPayloadFormat("format\xff")
+
+	NewExportRequestFromProfiles(pd).SanitizeUTF8()
+
+	expected := pprofile.NewProfiles()
+	expected.Dictionary().StringTable().Append("", "bad�")
+	erp := expected.ResourceProfiles().AppendEmpty()
+	erp.Resource().Attributes().PutStr("bad�", "bad�")
+	esp := erp.ScopeProfiles().AppendEmpty()
+	esp.Scope().SetName("scope�")
+	esp.Profiles().AppendEmpty().SetOriginalPayloadFormat("format�")
+	assert.Equal(t, expected, pd)
+}
+
+func TestSanitizeUTF8ReadOnly(t *testing.T) {
+	pd := pprofile.NewProfiles()
+	pd.Dictionary().StringTable().Append("bad\xff")
+	pd.MarkReadOnly()
+	assert.Panics(t, func() { NewExportRequestFromProfiles(pd).SanitizeUTF8() })
 }
 
 func TestRejectInvalidUTF8(t *testing.T) {
