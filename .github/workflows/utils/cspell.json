@@ -596,6 +596,7 @@
     "xpipeline",
     "xprocessor",
     "xprocessorhelper",
+    "xptrace",
     "xreceiver",
     "xreceiverhelper",
     "xscraper",
