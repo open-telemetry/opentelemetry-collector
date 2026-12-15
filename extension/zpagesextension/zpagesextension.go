@@ -153,6 +153,7 @@ func (zpe *zpagesExtension) newBundleGenerator(cfg *SupportBundleConfig) *suppor
 		[]supportbundle.Entry{
 			{Gatherer: supportbundle.PProfGatherer{}, Enabled: cfg.Gatherers.PProf.HasValue()},
 			{Gatherer: supportbundle.FeatureGatesGatherer{Registry: featuregate.GlobalRegistry()}, Enabled: cfg.Gatherers.FeatureGates.HasValue()},
+			{Gatherer: supportbundle.BuildInfoGatherer{}, Enabled: cfg.Gatherers.BuildInfo.HasValue()},
 		},
 	)
 }

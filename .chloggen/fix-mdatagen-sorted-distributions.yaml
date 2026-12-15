@@ -1,6 +1,0 @@
-change_type: bug_fix
-component: cmd/mdatagen
-note: Clone Distributions slice in Status.SortedDistributions instead of mutating it in place
-issues: [16578]
-subtext:
-change_logs: [user]
