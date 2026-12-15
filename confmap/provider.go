@@ -232,7 +232,7 @@ func (r *Retrieved) AsString() (string, error) {
 		if str, ok := r.rawConf.(string); ok {
 			return str, nil
 		}
-		return "", fmt.Errorf("retrieved value does not have unambiguous string representation: %v", r.rawConf)
+		return "", fmt.Errorf("retrieved value (type=%T) does not have unambiguous string representation", r.rawConf)
 	}
 	return r.stringRepresentation, nil
 }
