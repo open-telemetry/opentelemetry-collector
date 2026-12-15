@@ -7,7 +7,7 @@ change_type: bug_fix
 component: cmd/builder
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Ensure path set in configuration is parsed correctly.
+note: Ensure path set exists, report correct error.
 
 # One or more tracking issues or pull requests related to the change
 issues: [16662]
