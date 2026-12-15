@@ -20,6 +20,7 @@ func TestEntityBuilders(t *testing.T) {
 	defaultCfg := NewDefaultMetricsBuilderConfig()
 	defaultCfg.Entities.K8sReplicaset.Enabled = true
 	defaultCfg.Entities.K8sPod.Enabled = true
+	defaultCfg.Entities.K8sNode.Enabled = true
 	mb := NewMetricsBuilder(defaultCfg, settings, WithStartTime(start))
 
 	t.Run("k8s.replicaset", func(t *testing.T) {
@@ -142,6 +143,8 @@ func TestEntityBuilders(t *testing.T) {
 		e.SetK8sNamespaceName("k8s.namespace.name-val")
 		relatedK8sReplicaset := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
 		e.SetControlledByK8sReplicaset(relatedK8sReplicaset)
+		relatedK8sNode := NewK8sNodeEntity("k8s.node.uid-val")
+		e.SetRunsOnK8sNode(relatedK8sNode)
 
 		eb := mb.ForK8sPod(e)
 		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
@@ -173,12 +176,16 @@ func TestEntityBuilders(t *testing.T) {
 		cfg := NewDefaultMetricsBuilderConfig()
 		cfg.Entities.K8sPod.Enabled = false
 		cfg.Entities.K8sReplicaset.Enabled = true
+		cfg.Entities.K8sNode.Enabled = true
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 
 		e := NewK8sPodEntity("k8s.pod.uid-val")
 		relatedK8sReplicaset := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
 		relatedK8sReplicaset.SetK8sReplicasetName("k8s.replicaset.name-val")
 		e.SetControlledByK8sReplicaset(relatedK8sReplicaset)
+		relatedK8sNode := NewK8sNodeEntity("k8s.node.uid-val")
+		relatedK8sNode.SetK8sNodeName("k8s.node.name-val")
+		e.SetRunsOnK8sNode(relatedK8sNode)
 
 		eb := mb.ForK8sPod(e)
 		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
@@ -195,18 +202,28 @@ func TestEntityBuilders(t *testing.T) {
 		assert.False(t, ok)
 		_, ok = res.Attributes().Get("k8s.replicaset.name")
 		assert.False(t, ok)
+		_, ok := entities.Get("k8s.node")
+		assert.False(t, ok)
+		_, ok = res.Attributes().Get("k8s.node.uid")
+		assert.False(t, ok)
+		_, ok = res.Attributes().Get("k8s.node.name")
+		assert.False(t, ok)
 	})
 	t.Run("k8s.pod/disabled_identity_attr_keeps_related", func(t *testing.T) {
 		cfg := NewDefaultMetricsBuilderConfig()
 		cfg.Entities.K8sPod.Enabled = true
 		cfg.ResourceAttributes.K8sPodUID.Enabled = false
 		cfg.Entities.K8sReplicaset.Enabled = true
+		cfg.Entities.K8sNode.Enabled = true
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 
 		e := NewK8sPodEntity("k8s.pod.uid-val")
 		relatedK8sReplicaset := NewK8sReplicasetEntity("k8s.replicaset.uid-val")
 		relatedK8sReplicaset.SetK8sReplicasetName("k8s.replicaset.name-val")
 		e.SetControlledByK8sReplicaset(relatedK8sReplicaset)
+		relatedK8sNode := NewK8sNodeEntity("k8s.node.uid-val")
+		relatedK8sNode.SetK8sNodeName("k8s.node.name-val")
+		e.SetRunsOnK8sNode(relatedK8sNode)
 
 		eb := mb.ForK8sPod(e)
 		eb.RecordK8sPodCPUTimeDataPoint(ts, 1)
@@ -218,6 +235,8 @@ func TestEntityBuilders(t *testing.T) {
 		res := metrics.ResourceMetrics().At(0).Resource()
 		entities := entity.ResourceEntities(res)
 		_, ok := entities.Get("k8s.replicaset")
+		assert.True(t, ok)
+		_, ok := entities.Get("k8s.node")
 		assert.True(t, ok)
 		_, ok = entities.Get("k8s.pod")
 		assert.False(t, ok)

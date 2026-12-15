@@ -42,6 +42,8 @@ func TestMetricsBuilderConfig(t *testing.T) {
 				},
 				ResourceAttributes: ResourceAttributesConfig{
 					K8sNamespaceName:  K8sNamespaceNameResourceAttributeConfig{Enabled: true},
+					K8sNodeName:       K8sNodeNameResourceAttributeConfig{Enabled: true},
+					K8sNodeUID:        K8sNodeUIDResourceAttributeConfig{Enabled: true},
 					K8sPodName:        K8sPodNameResourceAttributeConfig{Enabled: true},
 					K8sPodUID:         K8sPodUIDResourceAttributeConfig{Enabled: true},
 					K8sReplicasetName: K8sReplicasetNameResourceAttributeConfig{Enabled: true},
@@ -50,6 +52,7 @@ func TestMetricsBuilderConfig(t *testing.T) {
 				Entities: EntitiesConfig{
 					K8sReplicaset: K8sReplicasetEntityConfig{Enabled: true},
 					K8sPod:        K8sPodEntityConfig{Enabled: true},
+					K8sNode:       K8sNodeEntityConfig{Enabled: true},
 				},
 			},
 		},
@@ -71,6 +74,8 @@ func TestMetricsBuilderConfig(t *testing.T) {
 				},
 				ResourceAttributes: ResourceAttributesConfig{
 					K8sNamespaceName:  K8sNamespaceNameResourceAttributeConfig{Enabled: false},
+					K8sNodeName:       K8sNodeNameResourceAttributeConfig{Enabled: false},
+					K8sNodeUID:        K8sNodeUIDResourceAttributeConfig{Enabled: false},
 					K8sPodName:        K8sPodNameResourceAttributeConfig{Enabled: false},
 					K8sPodUID:         K8sPodUIDResourceAttributeConfig{Enabled: false},
 					K8sReplicasetName: K8sReplicasetNameResourceAttributeConfig{Enabled: false},
@@ -79,6 +84,7 @@ func TestMetricsBuilderConfig(t *testing.T) {
 				Entities: EntitiesConfig{
 					K8sReplicaset: K8sReplicasetEntityConfig{Enabled: false},
 					K8sPod:        K8sPodEntityConfig{Enabled: false},
+					K8sNode:       K8sNodeEntityConfig{Enabled: false},
 				},
 			},
 		},
@@ -86,7 +92,7 @@ func TestMetricsBuilderConfig(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := loadMetricsBuilderConfig(t, tt.name)
-			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(K8sPodCPUTimeMetricConfig{}, K8sPodPhaseMetricConfig{}, K8sReplicasetDesiredMetricConfig{}, K8sNamespaceNameResourceAttributeConfig{}, K8sPodNameResourceAttributeConfig{}, K8sPodUIDResourceAttributeConfig{}, K8sReplicasetNameResourceAttributeConfig{}, K8sReplicasetUIDResourceAttributeConfig{}))
+			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(K8sPodCPUTimeMetricConfig{}, K8sPodPhaseMetricConfig{}, K8sReplicasetDesiredMetricConfig{}, K8sNamespaceNameResourceAttributeConfig{}, K8sNodeNameResourceAttributeConfig{}, K8sNodeUIDResourceAttributeConfig{}, K8sPodNameResourceAttributeConfig{}, K8sPodUIDResourceAttributeConfig{}, K8sReplicasetNameResourceAttributeConfig{}, K8sReplicasetUIDResourceAttributeConfig{}))
 			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
 		})
 	}
@@ -114,6 +120,16 @@ func loadMetricsBuilderConfig(t *testing.T, name string) MetricsBuilderConfig {
 	return cfg
 }
 
+func loadLogsBuilderConfig(t *testing.T, name string) LogsBuilderConfig {
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
+	require.NoError(t, err)
+	sub, err := cm.Sub(name)
+	require.NoError(t, err)
+	cfg := DefaultLogsBuilderConfig()
+	require.NoError(t, sub.Unmarshal(&cfg, confmap.WithIgnoreUnused()))
+	return cfg
+}
+
 func TestResourceAttributesConfig(t *testing.T) {
 	tests := []struct {
 		name string
@@ -127,6 +143,8 @@ func TestResourceAttributesConfig(t *testing.T) {
 			name: "all_set",
 			want: ResourceAttributesConfig{
 				K8sNamespaceName:  K8sNamespaceNameResourceAttributeConfig{Enabled: true},
+				K8sNodeName:       K8sNodeNameResourceAttributeConfig{Enabled: true},
+				K8sNodeUID:        K8sNodeUIDResourceAttributeConfig{Enabled: true},
 				K8sPodName:        K8sPodNameResourceAttributeConfig{Enabled: true},
 				K8sPodUID:         K8sPodUIDResourceAttributeConfig{Enabled: true},
 				K8sReplicasetName: K8sReplicasetNameResourceAttributeConfig{Enabled: true},
@@ -137,6 +155,8 @@ func TestResourceAttributesConfig(t *testing.T) {
 			name: "none_set",
 			want: ResourceAttributesConfig{
 				K8sNamespaceName:  K8sNamespaceNameResourceAttributeConfig{Enabled: false},
+				K8sNodeName:       K8sNodeNameResourceAttributeConfig{Enabled: false},
+				K8sNodeUID:        K8sNodeUIDResourceAttributeConfig{Enabled: false},
 				K8sPodName:        K8sPodNameResourceAttributeConfig{Enabled: false},
 				K8sPodUID:         K8sPodUIDResourceAttributeConfig{Enabled: false},
 				K8sReplicasetName: K8sReplicasetNameResourceAttributeConfig{Enabled: false},
@@ -147,7 +167,7 @@ func TestResourceAttributesConfig(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := loadResourceAttributesConfig(t, tt.name)
-			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(K8sNamespaceNameResourceAttributeConfig{}, K8sPodNameResourceAttributeConfig{}, K8sPodUIDResourceAttributeConfig{}, K8sReplicasetNameResourceAttributeConfig{}, K8sReplicasetUIDResourceAttributeConfig{}))
+			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(K8sNamespaceNameResourceAttributeConfig{}, K8sNodeNameResourceAttributeConfig{}, K8sNodeUIDResourceAttributeConfig{}, K8sPodNameResourceAttributeConfig{}, K8sPodUIDResourceAttributeConfig{}, K8sReplicasetNameResourceAttributeConfig{}, K8sReplicasetUIDResourceAttributeConfig{}))
 			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
 		})
 	}
@@ -156,6 +176,8 @@ func TestResourceAttributesConfig(t *testing.T) {
 func TestResourceAttributesOverrideConfig(t *testing.T) {
 	cfg := loadResourceAttributesConfig(t, "override_set")
 	assert.NotNil(t, cfg.K8sNamespaceName.OverrideValue, "override_value should be set for k8s.namespace.name")
+	assert.NotNil(t, cfg.K8sNodeName.OverrideValue, "override_value should be set for k8s.node.name")
+	assert.NotNil(t, cfg.K8sNodeUID.OverrideValue, "override_value should be set for k8s.node.uid")
 	assert.NotNil(t, cfg.K8sPodName.OverrideValue, "override_value should be set for k8s.pod.name")
 	assert.NotNil(t, cfg.K8sPodUID.OverrideValue, "override_value should be set for k8s.pod.uid")
 	assert.NotNil(t, cfg.K8sReplicasetName.OverrideValue, "override_value should be set for k8s.replicaset.name")
@@ -188,6 +210,7 @@ func TestEntitiesConfig(t *testing.T) {
 			want: EntitiesConfig{
 				K8sReplicaset: K8sReplicasetEntityConfig{Enabled: true},
 				K8sPod:        K8sPodEntityConfig{Enabled: true},
+				K8sNode:       K8sNodeEntityConfig{Enabled: true},
 			},
 		},
 		{
@@ -195,6 +218,7 @@ func TestEntitiesConfig(t *testing.T) {
 			want: EntitiesConfig{
 				K8sReplicaset: K8sReplicasetEntityConfig{Enabled: false},
 				K8sPod:        K8sPodEntityConfig{Enabled: false},
+				K8sNode:       K8sNodeEntityConfig{Enabled: false},
 			},
 		},
 	}

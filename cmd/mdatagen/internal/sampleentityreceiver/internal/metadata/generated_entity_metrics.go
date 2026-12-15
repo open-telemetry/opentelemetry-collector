@@ -59,6 +59,9 @@ func (eb *K8sPodMetricsBuilder) Emit() {
 		if eb.entity.controlledByK8sReplicaset != nil && cfg.Entities.K8sReplicaset.Enabled {
 			eb.entity.controlledByK8sReplicaset.copyToResource(cfg, res)
 		}
+		if eb.entity.runsOnK8sNode != nil && cfg.Entities.K8sNode.Enabled {
+			eb.entity.runsOnK8sNode.copyToResource(cfg, res)
+		}
 	}
 	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
