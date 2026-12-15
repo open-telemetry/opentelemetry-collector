@@ -98,6 +98,9 @@ func (d *Deprecated) validate() error {
 }
 
 func (md Metadata) GetCodeCovComponentID() string {
+	if md.Status == nil {
+		return ""
+	}
 	if md.Status.CodeCovComponentID != "" {
 		return md.Status.CodeCovComponentID
 	}
