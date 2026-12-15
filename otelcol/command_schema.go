@@ -32,10 +32,8 @@ func newSchemaPrintSubCommand(set CollectorSettings) *cobra.Command {
 				return fmt.Errorf("embedded config schema is not valid JSON: %w", err)
 			}
 
-			if _, err := formatted.WriteTo(cmd.OutOrStdout()); err != nil {
-				return err
-			}
-			_, err := fmt.Fprintln(cmd.OutOrStdout())
+			formatted.WriteByte('\n')
+			_, err := formatted.WriteTo(cmd.OutOrStdout())
 			return err
 		},
 	}
