@@ -4,7 +4,7 @@
 change_type: enhancement
 
 # The name of the component, or a single word describing the area of concern, (e.g. receiver/otlp)
-component: scraper/scraperhelper
+component: pkg/scraperhelper
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
 note: Add AddFactory and the WithCollectionInterval scraper option, so a scraper can be scraped on its own collection interval instead of the controller's
