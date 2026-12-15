@@ -47,9 +47,9 @@ func TestMergeSplitProfiles(t *testing.T) {
 			name:     "both_requests_empty",
 			szt:      exporterhelper.RequestSizerTypeItems,
 			maxSize:  10,
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
-			pr2:      newProfilesRequest(pprofile.NewProfiles()),
-			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
+			pr1:      newProfilesRequest(newTestProfiles()),
+			pr2:      newProfilesRequest(newTestProfiles()),
+			expected: []Request{newProfilesRequest(newTestProfiles())},
 		},
 		{
 			name:    "first_request_empty",
@@ -67,9 +67,9 @@ func TestMergeSplitProfiles(t *testing.T) {
 			name:     "first_empty_second_nil",
 			szt:      exporterhelper.RequestSizerTypeItems,
 			maxSize:  10,
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
+			pr1:      newProfilesRequest(newTestProfiles()),
 			pr2:      nil,
-			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
+			expected: []Request{newProfilesRequest(newTestProfiles())},
 		},
 		{
 			name:    "merge_only",
@@ -133,7 +133,11 @@ func TestMergeSplitProfiles(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, res, len(tt.expected))
 			for i, r := range res {
-				assert.Equal(t, tt.expected[i].(*profilesRequest).pd, r.(*profilesRequest).pd)
+				want := tt.expected[i].(*profilesRequest).pd
+				if i < len(res)-1 {
+					want = pruneDictionary(t, want)
+				}
+				assert.Equal(t, want, r.(*profilesRequest).pd)
 			}
 		})
 	}
@@ -152,15 +156,15 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			name:     "both_requests_empty",
 			szt:      exporterhelper.RequestSizerTypeItems,
 			maxSize:  10,
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
-			pr2:      newProfilesRequest(pprofile.NewProfiles()),
-			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
+			pr1:      newProfilesRequest(newTestProfiles()),
+			pr2:      newProfilesRequest(newTestProfiles()),
+			expected: []Request{newProfilesRequest(newTestProfiles())},
 		},
 		{
 			name:     "first_request_empty",
 			szt:      exporterhelper.RequestSizerTypeItems,
 			maxSize:  10,
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
+			pr1:      newProfilesRequest(newTestProfiles()),
 			pr2:      newProfilesRequest(testdata.GenerateProfiles(5)),
 			expected: []Request{newProfilesRequest(testdata.GenerateProfiles(5))},
 		},
@@ -168,9 +172,9 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			name:     "first_empty_second_nil",
 			szt:      exporterhelper.RequestSizerTypeItems,
 			maxSize:  10,
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
+			pr1:      newProfilesRequest(newTestProfiles()),
 			pr2:      nil,
-			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
+			expected: []Request{newProfilesRequest(newTestProfiles())},
 		},
 		{
 			name:    "merge_only",
@@ -231,15 +235,15 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			name:     "both_requests_empty",
 			szt:      exporterhelper.RequestSizerTypeBytes,
 			maxSize:  profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
-			pr2:      newProfilesRequest(pprofile.NewProfiles()),
-			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
+			pr1:      newProfilesRequest(newTestProfiles()),
+			pr2:      newProfilesRequest(newTestProfiles()),
+			expected: []Request{newProfilesRequest(newTestProfiles())},
 		},
 		{
 			name:     "first_request_empty",
 			szt:      exporterhelper.RequestSizerTypeBytes,
 			maxSize:  profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
+			pr1:      newProfilesRequest(newTestProfiles()),
 			pr2:      newProfilesRequest(testdata.GenerateProfiles(5)),
 			expected: []Request{newProfilesRequest(testdata.GenerateProfiles(5))},
 		},
@@ -247,9 +251,9 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			name:     "first_empty_second_nil",
 			szt:      exporterhelper.RequestSizerTypeBytes,
 			maxSize:  profilesMarshaler.ProfilesSize(testdata.GenerateProfiles(10)),
-			pr1:      newProfilesRequest(pprofile.NewProfiles()),
+			pr1:      newProfilesRequest(newTestProfiles()),
 			pr2:      nil,
-			expected: []Request{newProfilesRequest(pprofile.NewProfiles())},
+			expected: []Request{newProfilesRequest(newTestProfiles())},
 		},
 		{
 			name:    "merge_only",
@@ -270,9 +274,9 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			pr1:     newProfilesRequest(testdata.GenerateProfiles(0)),
 			pr2:     newProfilesRequest(testdata.GenerateProfiles(10)),
 			expected: []Request{
+				newProfilesRequest(testdata.GenerateProfiles(3)),
 				newProfilesRequest(testdata.GenerateProfiles(4)),
-				newProfilesRequest(testdata.GenerateProfiles(5)),
-				newProfilesRequest(testdata.GenerateProfiles(1)),
+				newProfilesRequest(testdata.GenerateProfiles(3)),
 			},
 		},
 		{
@@ -284,11 +288,11 @@ func TestMergeSplitProfilesBasedOnByteSize(t *testing.T) {
 			expected: []Request{
 				newProfilesRequest(func() pprofile.Profiles {
 					profiles := testdata.GenerateProfiles(7)
-					testdata.GenerateProfiles(3).ResourceProfiles().MoveAndAppendTo(profiles.ResourceProfiles())
+					testdata.GenerateProfiles(2).ResourceProfiles().MoveAndAppendTo(profiles.ResourceProfiles())
 					return profiles
 				}()),
-				newProfilesRequest(testdata.GenerateProfiles(11)),
-				newProfilesRequest(testdata.GenerateProfiles(7)),
+				newProfilesRequest(testdata.GenerateProfiles(10)),
+				newProfilesRequest(testdata.GenerateProfiles(9)),
 			},
 		},
 	}
@@ -409,7 +413,7 @@ func addProfile(ps pprofile.ProfilesSlice, label string) {
 }
 
 func newProfilesWithLabels(labels ...string) pprofile.Profiles {
-	pd := pprofile.NewProfiles()
+	pd := newTestProfiles()
 	ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
 	for _, l := range labels {
 		addProfile(ps, l)
@@ -495,7 +499,7 @@ func TestMergeSplitProfilesAllProfilesOversized(t *testing.T) {
 func TestMergeSplitProfilesItemlessOversizedRequest(t *testing.T) {
 	// Resource attributes alone exceed max size and there is no profile at all, so
 	// nothing can be exported and nothing is lost that needs reporting.
-	pd := pprofile.NewProfiles()
+	pd := newTestProfiles()
 	pd.ResourceProfiles().AppendEmpty().Resource().Attributes().PutStr("big", strings.Repeat("x", 500))
 	req := newProfilesRequest(pd)
 	require.Greater(t, req.BytesSize(), 100, "precondition: request must start oversized")
@@ -509,7 +513,7 @@ func TestMergeSplitProfilesDropsOnlyOversizedAcrossResourcesAndScopes(t *testing
 	// Only the oversized profile is dropped; profiles in the other scope and resource
 	// must survive intact.
 	oversized := strings.Repeat("x", 1000)
-	pd := pprofile.NewProfiles()
+	pd := newTestProfiles()
 	rp1 := pd.ResourceProfiles().AppendEmpty()
 	addProfile(rp1.ScopeProfiles().AppendEmpty().Profiles(), oversized)
 	addProfile(rp1.ScopeProfiles().AppendEmpty().Profiles(), "second_scope")
@@ -525,7 +529,7 @@ func TestMergeSplitProfilesDropsOnlyOversizedAcrossResourcesAndScopes(t *testing
 func TestMergeSplitProfilesEmptyOversizedResourceDoesNotStopSplitting(t *testing.T) {
 	// A resource with big attributes and no profiles must not stop splitting of the
 	// profiles behind it, and no sample may be reported as dropped.
-	pd := pprofile.NewProfiles()
+	pd := newTestProfiles()
 	empty := pd.ResourceProfiles().AppendEmpty()
 	empty.Resource().Attributes().PutStr("big", strings.Repeat("B", 400))
 	empty.ScopeProfiles().AppendEmpty()
@@ -556,7 +560,7 @@ func TestMergeSplitProfilesStopsWhenNoProgressIsPossible(t *testing.T) {
 	// added to any batch. Splitting must stop instead of looping, and must not return a
 	// batch larger than max size.
 	const maxSize = 300
-	pd := pprofile.NewProfiles()
+	pd := newTestProfiles()
 	rp := pd.ResourceProfiles().AppendEmpty()
 	for pad := 0; ; pad++ {
 		rp.Resource().Attributes().PutStr("pad", strings.Repeat("p", pad))
@@ -571,4 +575,153 @@ func TestMergeSplitProfilesStopsWhenNoProgressIsPossible(t *testing.T) {
 	res, err := newProfilesRequest(pd).MergeSplit(context.Background(), maxSize, exporterhelper.RequestSizerTypeBytes, nil)
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
 	assert.Empty(t, res, "samples that cannot fit any batch must not be returned")
+}
+
+// addDictionaryStrings fills the profiles dictionary so that it takes a meaningful number of bytes.
+func addDictionaryStrings(pd pprofile.Profiles, count, length int) {
+	for i := range count {
+		pd.Dictionary().StringTable().Append(fmt.Sprintf("%0*d", length, i))
+	}
+}
+
+func TestExtractProfilesDictionaryExceedsCapacity(t *testing.T) {
+	// The dictionary alone is larger than the capacity, so nothing may be extracted and
+	// nothing may be removed from the source, not even a profile that is too big for any batch.
+	const capacity = 100
+	pd := newTestProfiles()
+	addDictionaryStrings(pd, 1, 500)
+	ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+	addProfile(ps, strings.Repeat("x", 1000))
+	addProfile(ps, "small")
+	sz := &sizer.ProfilesBytesSizer{}
+	require.GreaterOrEqual(t, sz.ProfilesSize(pd), capacity, "precondition: dictionary alone exceeds capacity")
+
+	dest, removedSize := extractProfiles(pd, capacity, sz)
+	assert.Zero(t, removedSize)
+	assert.Zero(t, dest.ResourceProfiles().Len())
+	assert.Equal(t, 2, pd.SampleCount(), "the source must be left untouched")
+}
+
+// pruneDictionary returns a copy of pd that keeps only the dictionary entries it references.
+func pruneDictionary(t *testing.T, pd pprofile.Profiles) pprofile.Profiles {
+	cp := newTestProfiles()
+	pd.Dictionary().CopyTo(cp.Dictionary())
+	pd.ResourceProfiles().CopyTo(cp.ResourceProfiles())
+	pruned := newTestProfiles()
+	require.NoError(t, cp.MergeTo(pruned))
+	return pruned
+}
+
+// newTestProfiles returns empty profiles holding the zero dictionary entries that receivers now require.
+func newTestProfiles() pprofile.Profiles {
+	pd := pprofile.NewProfiles()
+	_ = pprofile.NewProfiles().MergeTo(pd)
+	return pd
+}
+
+func TestMergeSplitProfilesDictionary(t *testing.T) {
+	withDictionary := func() pprofile.Profiles {
+		pd := newTestProfiles()
+		addDictionaryStrings(pd, 5, 20)
+		ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+		for range 12 {
+			addProfile(ps, strings.Repeat("v", 40))
+		}
+		return pd
+	}
+
+	tests := []struct {
+		name        string
+		newProfiles func() pprofile.Profiles
+		maxSize     int
+		wantErr     string
+		minBatches  int
+		wantSamples int  // samples expected across all returned batches
+		exactSizes  bool // every batch fits max size and its cached size is exact
+		wantPruned  bool // every batch drops the unreferenced dictionary strings
+	}{
+		{
+			// Every batch carries a copy of the dictionary, so it has to count towards max size.
+			name:        "dictionary_counts_towards_max_size",
+			newProfiles: withDictionary,
+			maxSize:     300,
+			minBatches:  2,
+			wantSamples: 12,
+			exactSizes:  true,
+		},
+		{
+			// Every batch cut from the source must carry only the dictionary entries it references.
+			name:        "batches_drop_unreferenced_entries",
+			newProfiles: withDictionary,
+			maxSize:     300,
+			minBatches:  2,
+			wantSamples: 12,
+			exactSizes:  true,
+			wantPruned:  true,
+		},
+		{
+			// The dictionary alone is bigger than max size, so no batch can ever hold it.
+			name: "dictionary_larger_than_max_size",
+			newProfiles: func() pprofile.Profiles {
+				pd := newTestProfiles()
+				addDictionaryStrings(pd, 1, 500)
+				ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+				addProfile(ps, "first")
+				addProfile(ps, "second")
+				return pd
+			},
+			maxSize: 100,
+			wantErr: "cannot be split further",
+		},
+		{
+			// A sample pointing past the end of the attribute table makes the dictionary pruning
+			// fail. The batches must still be returned unpruned instead of being lost.
+			name: "pruning_failure_keeps_samples",
+			newProfiles: func() pprofile.Profiles {
+				labels := make([]string, 30)
+				for i := range labels {
+					labels[i] = fmt.Sprintf("profile-%02d", i)
+				}
+				pd := newProfilesWithLabels(labels...)
+				pd.ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(0).Samples().At(0).AttributeIndices().Append(99)
+				return pd
+			},
+			maxSize:     100,
+			wantSamples: 30,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pd := tt.newProfiles()
+			total := pd.Dictionary().StringTable().Len()
+			require.Greater(t, profilesMarshaler.ProfilesSize(pd), tt.maxSize, "precondition: request starts oversized")
+
+			res, err := newProfilesRequest(pd).MergeSplit(context.Background(), tt.maxSize, exporterhelper.RequestSizerTypeBytes, nil)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+			require.GreaterOrEqual(t, len(res), tt.minBatches)
+			if tt.wantSamples == 0 {
+				assert.Empty(t, res, "nothing can fit in a batch, so nothing may be returned")
+			}
+
+			survived := 0
+			for _, r := range res {
+				pr := r.(*profilesRequest)
+				survived += pr.pd.SampleCount()
+				if tt.exactSizes {
+					assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), tt.maxSize, "no batch may exceed max size")
+					assert.Equal(t, profilesMarshaler.ProfilesSize(pr.pd), pr.size(&sizer.ProfilesBytesSizer{}),
+						"the cached size must match a freshly computed size")
+				}
+				if tt.wantPruned {
+					assert.Less(t, pr.pd.Dictionary().StringTable().Len(), total, "batch must not carry unreferenced strings")
+				}
+			}
+			assert.Equal(t, tt.wantSamples, survived, "every sample must survive")
+		})
+	}
 }
