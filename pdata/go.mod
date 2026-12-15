@@ -8,11 +8,11 @@ require (
 	go.opentelemetry.io/collector/featuregate v1.73.0
 	go.opentelemetry.io/collector/internal/testutil v0.167.0
 	go.opentelemetry.io/proto/slim/otlp v1.12.0
-	go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.4.1
-	go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.4.1
+	go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.5.0
+	go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.5.0
 	go.uber.org/goleak v1.3.0
 	go.uber.org/multierr v1.11.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
 
@@ -24,7 +24,7 @@ require (
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459 // indirect
 )
 
 retract (
