@@ -188,8 +188,8 @@ func TestEntityBuilders(t *testing.T) {
 		require.Equal(t, 1, metrics.ResourceMetrics().Len())
 		res := metrics.ResourceMetrics().At(0).Resource()
 		entities := entity.ResourceEntities(res)
-		{{- range $rel := $ent.Relationships }}
-		_, ok := entities.Get("{{ $rel.Target }}")
+		{{- range $i, $rel := $ent.Relationships }}
+		_, ok {{ if $i }}={{ else }}:={{ end }} entities.Get("{{ $rel.Target }}")
 		assert.False(t, ok)
 		{{- range $other := $.Entities }}
 		{{- if eq $other.Type $rel.Target }}
@@ -261,8 +261,8 @@ func TestEntityBuilders(t *testing.T) {
 		require.Equal(t, 1, metrics.ResourceMetrics().Len())
 		res := metrics.ResourceMetrics().At(0).Resource()
 		entities := entity.ResourceEntities(res)
-		{{- range $rel := $ent.Relationships }}
-		_, ok := entities.Get("{{ $rel.Target }}")
+		{{- range $i, $rel := $ent.Relationships }}
+		_, ok {{ if $i }}={{ else }}:={{ end }} entities.Get("{{ $rel.Target }}")
 		assert.True(t, ok)
 		{{- end }}
 		_, ok = entities.Get("{{ $entityType }}")
