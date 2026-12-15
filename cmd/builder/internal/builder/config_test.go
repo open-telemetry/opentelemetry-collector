@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest"
+	"golang.org/x/mod/modfile"
 
 	"go.opentelemetry.io/collector/cmd/builder/internal/config"
 )
@@ -620,6 +621,109 @@ func TestParseModulesAbsoluteReplacePathsFlag(t *testing.T) {
 	require.NoError(t, err)
 	expectedPath := filepath.ToSlash(filepath.Join(cwd, "templates"))
 	assert.Equal(t, expectedPath, cfg.Extensions[0].Path)
+}
+
+func TestParseModulesRelativeReplacePath(t *testing.T) {
+	parentDir := t.TempDir()
+	outputDir := filepath.Join(parentDir, "out")
+	subDir := filepath.Join(outputDir, "receiver", "telemetryapireceiver")
+	hiddenSubDir := filepath.Join(outputDir, ".local", "myreceiver")
+	siblingDir := filepath.Join(parentDir, "sibling")
+
+	for _, dir := range []string{outputDir, subDir, hiddenSubDir, siblingDir} {
+		require.NoError(t, os.MkdirAll(dir, 0o750))
+	}
+
+	tests := []struct {
+		name        string
+		useAbsolute bool
+		modPath     string
+		wantPath    string
+	}{
+		{
+			name:     "subdirectory inside output_path",
+			modPath:  subDir,
+			wantPath: "./receiver/telemetryapireceiver",
+		},
+		{
+			name:     "hidden subdirectory inside output_path",
+			modPath:  hiddenSubDir,
+			wantPath: "./.local/myreceiver",
+		},
+		{
+			name:     "same directory as output_path",
+			modPath:  outputDir,
+			wantPath: ".",
+		},
+		{
+			name:     "parent directory of output_path",
+			modPath:  parentDir,
+			wantPath: "..",
+		},
+		{
+			name:     "sibling directory outside output_path",
+			modPath:  siblingDir,
+			wantPath: "../sibling",
+		},
+		{
+			name:        "absolute replace path enabled",
+			useAbsolute: true,
+			modPath:     subDir,
+			wantPath:    filepath.ToSlash(subDir),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := Config{
+				Distribution: Distribution{
+					OutputPath:              outputDir,
+					UseAbsoluteReplacePaths: tt.useAbsolute,
+				},
+				Receivers: []Module{{
+					GoMod: "github.com/example/collector/receiver/test v0.98.0",
+					Path:  tt.modPath,
+				}},
+			}
+
+			require.NoError(t, cfg.ParseModules())
+			assert.Equal(t, tt.wantPath, cfg.Receivers[0].Path)
+		})
+	}
+}
+
+func TestGenerateGoModLocalSubdirectoryReplace(t *testing.T) {
+	cfg := newTestConfig(t)
+	outputDir := t.TempDir()
+	localModDir := filepath.Join(outputDir, "receiver", "telemetryapireceiver")
+	require.NoError(t, os.MkdirAll(localModDir, 0o750))
+
+	cfg.Distribution.OutputPath = outputDir
+	cfg.Receivers = []Module{{
+		GoMod: "github.com/example/collector/receiver/telemetryapireceiver v0.98.0",
+		Path:  localModDir,
+	}}
+
+	require.NoError(t, cfg.Validate())
+	require.NoError(t, cfg.ParseModules())
+	require.NoError(t, Generate(cfg))
+
+	goModPath := filepath.Join(outputDir, "go.mod")
+	content, err := os.ReadFile(filepath.Clean(goModPath))
+	require.NoError(t, err)
+
+	mf, err := modfile.Parse(goModPath, content, nil)
+	require.NoError(t, err)
+
+	var found bool
+	for _, r := range mf.Replace {
+		if r.Old.Path == "github.com/example/collector/receiver/telemetryapireceiver" {
+			found = true
+			assert.Equal(t, "./receiver/telemetryapireceiver", r.New.Path)
+			assert.True(t, modfile.IsDirectoryPath(r.New.Path))
+		}
+	}
+	assert.True(t, found, "expected replace directive for local receiver module")
 }
 
 func TestIsEmpty(t *testing.T) {
