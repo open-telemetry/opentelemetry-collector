@@ -3682,6 +3682,10 @@ func TestInvalidTestSlice(t *testing.T) {
 		{name: "bool missing false", enum: []any{true}, itemType: BoolType, expected: `[]bool{false}`},
 		{name: "bool missing true", enum: []any{false}, itemType: BoolType, expected: `[]bool{true}`},
 		{name: "bool full", enum: []any{true, false}, itemType: BoolType, expected: ""},
+		{name: "uint8 full", enum: allUint8Except(-1), itemType: Uint8Type, expected: ""},
+		{name: "int without numeric values", enum: []any{"a"}, itemType: Int16Type, expected: `[]int16{-32768}`},
+		{name: "int64 and uint64 values", enum: []any{int64(1), uint64(2)}, itemType: Int64Type, expected: `[]int64{3}`},
+		{name: "any", enum: []any{"a"}, itemType: AnyType, expected: `[]any{"__invalid__"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -3715,6 +3719,15 @@ func TestConfigTestImports(t *testing.T) {
 	require.Empty(t, ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(false, true)}))
 	require.Empty(t, ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(true, true, false)}),
 		"no test is generated when every value is in the enum")
+
+	nested := &ConfigMetadata{
+		Type:       "object",
+		Properties: map[string]*ConfigMetadata{"nested": sliceWithItemEnum(true, true)},
+	}
+	require.Equal(t,
+		[]string{"go.opentelemetry.io/collector/config/configoptional"},
+		ConfigTestImports(&ConfigsMetadata{Config: nested}),
+		"optional slices in nested types need the import too")
 }
 
 func TestExtractValidators_EnumWithDifferentCustomTypeIsOmitted(t *testing.T) {
