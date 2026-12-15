@@ -109,6 +109,21 @@ func (md Metadata) HasEntities() bool {
 	return len(md.Entities) > 0
 }
 
+func (md Metadata) MetricEntities() []Entity {
+	lookup := make(map[string]bool)
+	for _, metric := range md.Metrics {
+		lookup[metric.Entity] = true
+	}
+
+	entities := make([]Entity, 0)
+	for _, entity := range md.Entities {
+		if _, ok := lookup[entity.Type]; ok {
+			entities = append(entities, entity)
+		}
+	}
+	return entities
+}
+
 func (md *Metadata) Validate() error {
 	var errs error
 	if err := md.validateType(); err != nil {

@@ -1313,3 +1313,23 @@ func TestMigrationTargetHelpers(t *testing.T) {
 		})
 	}
 }
+
+func TestMetadataMetricEntities(t *testing.T) {
+	md := &Metadata{
+		Entities: []Entity{
+			{Type: "entityA"},
+			{Type: "entityB"},
+		},
+		Metrics: map[MetricName]Metric{
+			"metricA": {
+				Signal: Signal{
+					Entity: "entityA",
+				},
+			},
+		},
+	}
+
+	me := md.MetricEntities()
+	require.Len(t, me, 1)
+	assert.Equal(t, "entityA", me[0].Type)
+}

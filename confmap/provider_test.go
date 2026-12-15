@@ -233,3 +233,41 @@ func TestNewRetrievedFromYAMLString(t *testing.T) {
 		})
 	}
 }
+
+func TestRetrievedAsString(t *testing.T) {
+	const secret = "test-secret"
+	tests := []struct {
+		name     string
+		value    any
+		opts     []RetrievedOption
+		want     string
+		wantType string
+	}{
+		{name: "map", value: map[string]any{"token": secret}, wantType: "map[string]interface {}"},
+		{name: "slice", value: []any{map[string]any{"token": secret}}, wantType: "[]interface {}"},
+		{name: "nil", wantType: "<nil>"},
+		{name: "integer", value: 42, wantType: "int"},
+		{name: "boolean", value: true, wantType: "bool"},
+		{name: "string", value: "value", want: "value"},
+		{name: "empty string", value: ""},
+		{name: "explicit representation", value: map[string]any{"token": secret}, opts: []RetrievedOption{withStringRepresentation("literal")}, want: "literal"},
+		{name: "empty explicit representation", value: map[string]any{"token": secret}, opts: []RetrievedOption{withStringRepresentation("")}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ret, err := NewRetrieved(tt.value, tt.opts...)
+			require.NoError(t, err)
+			got, err := ret.AsString()
+			if tt.wantType != "" {
+				require.Error(t, err)
+				assert.Empty(t, got)
+				require.ErrorContains(t, err, "does not have unambiguous string representation")
+				require.ErrorContains(t, err, "type="+tt.wantType)
+				assert.NotContains(t, err.Error(), secret)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
