@@ -22,10 +22,10 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.opentelemetry.io/proto/slim/otlp v1.12.0 h1:x+MkCnDZG0KYEA/RHtPUH8IizN9E/7OVN6ueFiOnYqU=
 go.opentelemetry.io/proto/slim/otlp v1.12.0/go.mod h1:15pWfj6/rYjQzyrC3ZGQoZ0rNgLqI/Lk+jFgYgV4UIE=
-go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.4.1 h1:pgPIbi29ViNY/gE//bHlHuLyqHE+PDhhw7jAhItWIaM=
-go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.4.1/go.mod h1:MSbd82YGFGySHE+GsR2J7+RvMf7mgnknr7IFjsxfoTs=
-go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.4.1 h1:pso/53PWXaoGeW+/ww9WHKxoWTbTJBSmUH1VsiEmelU=
-go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.4.1/go.mod h1:axuN0N02xZ3l+3zFqWXXRBTC6766vGQ0PbeCh46kuXA=
+go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.5.0 h1:vB0HS3ZcyHqt5zm3ggVcKW2w0MHrpGd8a7mVfCmFa9I=
+go.opentelemetry.io/proto/slim/otlp/collector/profiles/v1development v0.5.0/go.mod h1:hSVO4/C9SE//bMij75PquM34jcAaCIxPngpLPqDWzVQ=
+go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.5.0 h1:0gFbgG75EcIdOzh1bG/XvNPjHGQ+eb5ZEyoFhqCtjcw=
+go.opentelemetry.io/proto/slim/otlp/profiles/v1development v0.5.0/go.mod h1:XsKagApvIbzaUkS0b6PFERWzgZQZF0m2BlLfhq53deY=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=
 go.uber.org/goleak v1.3.0/go.mod h1:CoHD4mav9JJNrW/WLlf7HGZPjdw8EucARQHekz1X6bE=
 go.uber.org/multierr v1.11.0 h1:blXXJkSxSSfBVBlC76pxqeO+LN3aDfLQo+309xJstO0=
