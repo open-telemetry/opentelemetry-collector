@@ -49,6 +49,42 @@ func depthOf(tb testing.TB, p *spb.Status) int {
 	return depth
 }
 
+// nestedAny returns m wrapped in levels google.protobuf.Any messages, each one being the value of the next.
+func nestedAny(tb testing.TB, m proto.Message, levels int) *anypb.Any {
+	tb.Helper()
+	var nested *anypb.Any
+	for range levels {
+		a, err := anypb.New(m)
+		require.NoError(tb, err)
+		nested, m = a, a
+	}
+	return nested
+}
+
+// expandedDepthOf returns how many levels of google.protobuf.Any an encoder expands in a, following
+// an Any nested directly in another one or through the first detail of a Status.
+func expandedDepthOf(tb testing.TB, a *anypb.Any) int {
+	tb.Helper()
+	depth := 0
+	for len(a.GetValue()) > 0 {
+		depth++
+		m, err := a.UnmarshalNew()
+		require.NoError(tb, err)
+		switch m := m.(type) {
+		case *anypb.Any:
+			a = m
+		case *spb.Status:
+			if len(m.GetDetails()) == 0 {
+				return depth
+			}
+			a = m.GetDetails()[0]
+		default:
+			return depth
+		}
+	}
+	return depth
+}
+
 func TestBoundDetailsKeepsOrdinaryDetails(t *testing.T) {
 	retryInfo, err := anypb.New(&errdetails.RetryInfo{RetryDelay: durationpb.New(5 * time.Second)})
 	require.NoError(t, err)
@@ -56,11 +92,12 @@ func TestBoundDetailsKeepsOrdinaryDetails(t *testing.T) {
 	require.NoError(t, err)
 	shallow, err := anypb.New(nestedStatus(t, 3))
 	require.NoError(t, err)
+	shallowAny := nestedAny(t, nestedStatus(t, 1), 3)
 
 	st := status.FromProto(&spb.Status{
 		Code:    int32(codes.ResourceExhausted),
 		Message: "rejected",
-		Details: []*anypb.Any{retryInfo, errorInfo, shallow},
+		Details: []*anypb.Any{retryInfo, errorInfo, shallow, shallowAny},
 	})
 	assert.Same(t, st, BoundDetails(st), "a status within the limits is returned as is")
 
@@ -102,6 +139,57 @@ func TestBoundDetailsLimitsNesting(t *testing.T) {
 	// The result can be expanded by protojson without the cost of the input.
 	_, err = protojson.Marshal(out.Proto())
 	require.NoError(t, err)
+}
+
+func TestBoundDetailsLimitsNestingOfAnyInAny(t *testing.T) {
+	// A google.protobuf.Any can be the value of another one, with no message in between.
+	errorInfo := &errdetails.ErrorInfo{Reason: "innermost"}
+	alternating := nestedAny(t, errorInfo, 2)
+	for range 400 {
+		alternating = nestedAny(t, &spb.Status{Details: []*anypb.Any{alternating}}, 2)
+	}
+	tests := []struct {
+		name   string
+		detail *anypb.Any
+	}{
+		{name: "any_in_any", detail: nestedAny(t, errorInfo, 1000)},
+		{name: "nested_status_in_any", detail: nestedAny(t, nestedStatus(t, 1000), 2)},
+		{name: "alternating_status_and_any", detail: alternating},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The detail is within the size limit: what is tested is the depth limit.
+			require.LessOrEqual(t, len(tt.detail.GetValue()), MaxDetailBytes)
+			require.Greater(t, expandedDepthOf(t, tt.detail), MaxDetailDepth)
+			retryInfo, err := anypb.New(&errdetails.RetryInfo{RetryDelay: durationpb.New(5 * time.Second)})
+			require.NoError(t, err)
+
+			in := status.FromProto(&spb.Status{
+				Code:    int32(codes.ResourceExhausted),
+				Message: "rejected",
+				Details: []*anypb.Any{tt.detail, retryInfo},
+			})
+			original := proto.Clone(in.Proto())
+
+			out := BoundDetails(in)
+			require.Len(t, out.Proto().GetDetails(), 2)
+
+			// The nested detail is kept down to the maximum depth, its type is kept below it.
+			bounded := out.Proto().GetDetails()[0]
+			assert.True(t, bounded.MessageIs((*anypb.Any)(nil)))
+			assert.Equal(t, MaxDetailDepth, expandedDepthOf(t, bounded))
+			// The other detail is untouched.
+			assert.True(t, proto.Equal(retryInfo, out.Proto().GetDetails()[1]))
+
+			// The input is not modified.
+			assert.True(t, proto.Equal(original, in.Proto()))
+
+			// The result can be expanded by protojson without the cost of the input.
+			expanded, err := protojson.Marshal(out.Proto())
+			require.NoError(t, err)
+			assert.NotContains(t, string(expanded), "innermost")
+		})
+	}
 }
 
 func TestBoundDetailsLimitsSize(t *testing.T) {
