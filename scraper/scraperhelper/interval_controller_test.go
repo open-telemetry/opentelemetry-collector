@@ -305,7 +305,7 @@ func TestAddFactoryWithoutOptionsUsesControllerInterval(t *testing.T) {
 	})
 }
 
-// TestLogsControllerWithNoScrapersStillTicks pins the behaviour of a controller
+// TestLogsControllerWithNoScrapersStillTicks pins the behavior of a controller
 // that was given no scrapers at all, which a receiver produces when none of its
 // collections are enabled. Grouping must not turn that into a controller with no
 // scrape loop, because it emitted an (empty) batch per interval before.

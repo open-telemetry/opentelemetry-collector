@@ -83,7 +83,7 @@ func NewGroupedController[T component.Component](
 	}
 
 	// A controller with no groups still runs one scrape loop, so that a caller
-	// that configured no scrapers at all keeps the behaviour it had when the
+	// that configured no scrapers at all keeps the behavior it had when the
 	// controller owned a single ticker unconditionally.
 	if len(groups) == 0 {
 		groups = []ScraperGroup[T]{{}}
