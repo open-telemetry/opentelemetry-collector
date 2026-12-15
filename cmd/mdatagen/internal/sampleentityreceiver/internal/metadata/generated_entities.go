@@ -56,6 +56,7 @@ type K8sPodEntity struct {
 	k8sPodName                string
 	k8sNamespaceName          string
 	controlledByK8sReplicaset *K8sReplicasetEntity
+	runsOnK8sNode             *K8sNodeEntity
 }
 
 // NewK8sPodEntity creates a new K8sPodEntity.
@@ -89,6 +90,12 @@ func (e *K8sPodEntity) SetControlledByK8sReplicaset(target *K8sReplicasetEntity)
 	e.controlledByK8sReplicaset = target
 }
 
+// SetRunsOnK8sNode sets the runs_on relationship to a k8s.node entity.
+// The related entity will be emitted alongside this entity's metrics.
+func (e *K8sPodEntity) SetRunsOnK8sNode(target *K8sNodeEntity) {
+	e.runsOnK8sNode = target
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
 // If all identity attributes are enabled, an entity ref is produced; otherwise
 // the enabled attributes are written directly as plain resource attributes.
@@ -111,6 +118,48 @@ func (e *K8sPodEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.
 		}
 		if cfg.K8sNamespaceName.Enabled {
 			res.Attributes().PutStr("k8s.namespace.name", e.k8sNamespaceName)
+		}
+	}
+}
+
+// K8sNodeEntity represents a k8s.node entity.
+// Create one with NewK8sNodeEntity and pass it to ForK8sNode on the MetricsBuilder.
+type K8sNodeEntity struct {
+	k8sNodeUID  string
+	k8sNodeName string
+}
+
+// NewK8sNodeEntity creates a new K8sNodeEntity.
+// Identity attributes are required and must be provided at construction time.
+func NewK8sNodeEntity(k8sNodeUID string) *K8sNodeEntity {
+	return &K8sNodeEntity{
+		k8sNodeUID: k8sNodeUID,
+	}
+}
+
+// Description attribute setters for k8s.node.
+
+// SetK8sNodeName sets the k8s.node.name description attribute.
+func (e *K8sNodeEntity) SetK8sNodeName(val string) {
+	e.k8sNodeName = val
+}
+
+// copyToResource populates res with the entity's attributes according to cfg.
+// If all identity attributes are enabled, an entity ref is produced; otherwise
+// the enabled attributes are written directly as plain resource attributes.
+func (e *K8sNodeEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
+	if cfg.K8sNodeUID.Enabled {
+		ent := entity.ResourceEntities(res).PutEmpty("k8s.node")
+		ent.IdentifyingAttributes().PutStr("k8s.node.uid", e.k8sNodeUID)
+		if cfg.K8sNodeName.Enabled {
+			ent.DescriptiveAttributes().PutStr("k8s.node.name", e.k8sNodeName)
+		}
+	} else {
+		if cfg.K8sNodeUID.Enabled {
+			res.Attributes().PutStr("k8s.node.uid", e.k8sNodeUID)
+		}
+		if cfg.K8sNodeName.Enabled {
+			res.Attributes().PutStr("k8s.node.name", e.k8sNodeName)
 		}
 	}
 }

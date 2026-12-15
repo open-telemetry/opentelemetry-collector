@@ -17,6 +17,8 @@ func TestResourceBuilder(t *testing.T) {
 			cfg := loadResourceAttributesConfig(t, tt)
 			rb := NewResourceBuilder(cfg)
 			rb.SetK8sNamespaceName("k8s.namespace.name-val")
+			rb.SetK8sNodeName("k8s.node.name-val")
+			rb.SetK8sNodeUID("k8s.node.uid-val")
 			rb.SetK8sPodName("k8s.pod.name-val")
 			rb.SetK8sPodUID("k8s.pod.uid-val")
 			rb.SetK8sReplicasetName("k8s.replicaset.name-val")
@@ -27,9 +29,9 @@ func TestResourceBuilder(t *testing.T) {
 
 			switch tt {
 			case "default":
-				assert.Equal(t, 5, res.Attributes().Len())
+				assert.Equal(t, 7, res.Attributes().Len())
 			case "all_set":
-				assert.Equal(t, 5, res.Attributes().Len())
+				assert.Equal(t, 7, res.Attributes().Len())
 			case "none_set":
 				assert.Equal(t, 0, res.Attributes().Len())
 				return
@@ -40,6 +42,16 @@ func TestResourceBuilder(t *testing.T) {
 			assert.True(t, ok)
 			if ok {
 				assert.Equal(t, "k8s.namespace.name-val", k8sNamespaceNameAttrVal.Str())
+			}
+			k8sNodeNameAttrVal, ok := res.Attributes().Get("k8s.node.name")
+			assert.True(t, ok)
+			if ok {
+				assert.Equal(t, "k8s.node.name-val", k8sNodeNameAttrVal.Str())
+			}
+			k8sNodeUIDAttrVal, ok := res.Attributes().Get("k8s.node.uid")
+			assert.True(t, ok)
+			if ok {
+				assert.Equal(t, "k8s.node.uid-val", k8sNodeUIDAttrVal.Str())
 			}
 			k8sPodNameAttrVal, ok := res.Attributes().Get("k8s.pod.name")
 			assert.True(t, ok)
@@ -70,6 +82,8 @@ func TestResourceBuilderOverrideValue(t *testing.T) {
 	require.NoError(t, confmap.Validate(cfg))
 	rb := NewResourceBuilder(cfg)
 	rb.SetK8sNamespaceName("k8s.namespace.name-val")
+	rb.SetK8sNodeName("k8s.node.name-val")
+	rb.SetK8sNodeUID("k8s.node.uid-val")
 	rb.SetK8sPodName("k8s.pod.name-val")
 	rb.SetK8sPodUID("k8s.pod.uid-val")
 	rb.SetK8sReplicasetName("k8s.replicaset.name-val")
@@ -81,6 +95,20 @@ func TestResourceBuilderOverrideValue(t *testing.T) {
 		assert.True(t, ok, "k8s.namespace.name should be present")
 		if ok {
 			assert.Equal(t, "override-k8s.namespace.name", val.Str())
+		}
+	}
+	{
+		val, ok := res.Attributes().Get("k8s.node.name")
+		assert.True(t, ok, "k8s.node.name should be present")
+		if ok {
+			assert.Equal(t, "override-k8s.node.name", val.Str())
+		}
+	}
+	{
+		val, ok := res.Attributes().Get("k8s.node.uid")
+		assert.True(t, ok, "k8s.node.uid should be present")
+		if ok {
+			assert.Equal(t, "override-k8s.node.uid", val.Str())
 		}
 	}
 	{
@@ -128,6 +156,20 @@ func TestResourceBuilderOverrideWithoutSet(t *testing.T) {
 		}
 	}
 	{
+		val, ok := res.Attributes().Get("k8s.node.name")
+		assert.True(t, ok, "k8s.node.name should be present even without calling Set")
+		if ok {
+			assert.Equal(t, "override-k8s.node.name", val.Str())
+		}
+	}
+	{
+		val, ok := res.Attributes().Get("k8s.node.uid")
+		assert.True(t, ok, "k8s.node.uid should be present even without calling Set")
+		if ok {
+			assert.Equal(t, "override-k8s.node.uid", val.Str())
+		}
+	}
+	{
 		val, ok := res.Attributes().Get("k8s.pod.name")
 		assert.True(t, ok, "k8s.pod.name should be present even without calling Set")
 		if ok {
@@ -161,6 +203,8 @@ func TestResourceBuilderOverrideWithoutSet(t *testing.T) {
 func TestResourceBuilderOverrideDisabled(t *testing.T) {
 	cfg := loadResourceAttributesConfig(t, "override_set")
 	cfg.K8sNamespaceName.Enabled = false
+	cfg.K8sNodeName.Enabled = false
+	cfg.K8sNodeUID.Enabled = false
 	cfg.K8sPodName.Enabled = false
 	cfg.K8sPodUID.Enabled = false
 	cfg.K8sReplicasetName.Enabled = false
@@ -177,23 +221,37 @@ func TestResourceBuilderNoOverride(t *testing.T) {
 	cfg := loadResourceAttributesConfig(t, "all_set")
 	require.NoError(t, confmap.Validate(cfg))
 	assert.Nil(t, cfg.K8sNamespaceName.OverrideValue, "OverrideValue should be nil for k8s.namespace.name")
+	assert.Nil(t, cfg.K8sNodeName.OverrideValue, "OverrideValue should be nil for k8s.node.name")
+	assert.Nil(t, cfg.K8sNodeUID.OverrideValue, "OverrideValue should be nil for k8s.node.uid")
 	assert.Nil(t, cfg.K8sPodName.OverrideValue, "OverrideValue should be nil for k8s.pod.name")
 	assert.Nil(t, cfg.K8sPodUID.OverrideValue, "OverrideValue should be nil for k8s.pod.uid")
 	assert.Nil(t, cfg.K8sReplicasetName.OverrideValue, "OverrideValue should be nil for k8s.replicaset.name")
 	assert.Nil(t, cfg.K8sReplicasetUID.OverrideValue, "OverrideValue should be nil for k8s.replicaset.uid")
 	rb := NewResourceBuilder(cfg)
 	rb.SetK8sNamespaceName("k8s.namespace.name-val")
+	rb.SetK8sNodeName("k8s.node.name-val")
+	rb.SetK8sNodeUID("k8s.node.uid-val")
 	rb.SetK8sPodName("k8s.pod.name-val")
 	rb.SetK8sPodUID("k8s.pod.uid-val")
 	rb.SetK8sReplicasetName("k8s.replicaset.name-val")
 	rb.SetK8sReplicasetUID("k8s.replicaset.uid-val")
 
 	res := rb.Emit()
-	assert.Equal(t, 5, res.Attributes().Len())
+	assert.Equal(t, 7, res.Attributes().Len())
 	k8sNamespaceNameAttrVal, ok := res.Attributes().Get("k8s.namespace.name")
 	assert.True(t, ok)
 	if ok {
 		assert.Equal(t, "k8s.namespace.name-val", k8sNamespaceNameAttrVal.Str())
+	}
+	k8sNodeNameAttrVal, ok := res.Attributes().Get("k8s.node.name")
+	assert.True(t, ok)
+	if ok {
+		assert.Equal(t, "k8s.node.name-val", k8sNodeNameAttrVal.Str())
+	}
+	k8sNodeUIDAttrVal, ok := res.Attributes().Get("k8s.node.uid")
+	assert.True(t, ok)
+	if ok {
+		assert.Equal(t, "k8s.node.uid-val", k8sNodeUIDAttrVal.Str())
 	}
 	k8sPodNameAttrVal, ok := res.Attributes().Get("k8s.pod.name")
 	assert.True(t, ok)
