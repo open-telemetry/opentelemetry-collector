@@ -7,6 +7,47 @@ If you are looking for user-facing changes, check out [CHANGELOG.md](./CHANGELOG
 
 <!-- next version -->
 
+## v1.73.0/v0.167.0
+
+### 🚩 Deprecations 🚩
+
+- `pkg/filter`: The filter module is deprecated in favour of using the strmatch module (#11153)
+  The following symbols have moved to the strmatch module:
+    - filter.CreateFilter is now strmatch.New
+    - filter.Filter is now strmatch.Matcher
+    - filter.Config is now strmatch.Config
+  
+
+### 🚀 New components 🚀
+
+- `pkg/strmatch`: Add the strmatch module, which replaces the deprecated filter module. (#11153)
+
+### 💡 Enhancements 💡
+
+- `cmd/mdatagen`: Move entity types out of generated_entity_metrics.go to standalone generated_entities.go (#16558)
+- `pkg/confighttp`: Add `max_response_body_size` and `error_on_max_response_body_size` to `ClientConfig` to limit the number of bytes read from HTTP response bodies. (#16453)
+  By default a larger body is truncated without an error. Set `error_on_max_response_body_size` to return an error instead.
+  
+- `pkg/confignet`: Add experimental `vsock` (VM sockets) transport type for Linux, enabling communication between virtual machines and their host via `cid:port` endpoints. (#242, #15567)
+  The `vsock` transport is behind the `pkg.confignet.vsockTransportEnabled` alpha feature gate.
+- `processor/batch`: Migrate the batch processor configuration to metadata.yaml and generate its config schema from the metadata. (#14543)
+- `receiver/otlp`: Mark otlpreceiver module as stable (#12979)
+
+### 🧰 Bug fixes 🧰
+
+- `cmd/mdatagen`: Preserve declared Go types when generating defaults for optional numeric config fields. (#16516)
+  This fixes compilation errors when Go would infer a different type for a numeric literal, such as `int` for an `int64` field.
+- `pkg/confighttp`: Populate `client.Info.Addr` for HTTP requests from IPv6 zoned addresses and Unix sockets. (#14545)
+  `client.Info.Addr` was derived by parsing the request's `RemoteAddr` string, which failed for IPv6
+   addresses with a zone (e.g. `fe80::1%eth0`) and for Unix socket clients, leaving `Addr` unset.
+   HTTP servers now take the address from the connection instead. TCP addresses are still exposed as
+   `*net.IPAddr` (IP and zone, no port), and Unix socket clients are exposed as `*net.UnixAddr`.
+  
+- `pkg/configoptional`: Implement `fmt.Formatter` on `Optional` so that `configopaque.String` values wrapped in it stay masked when formatted. (#16458)
+- `pkg/confmap`: Anchor provider scheme validation regex to match the full scheme string (#16542)
+
+<!-- previous-version -->
+
 ## v1.72.0/v0.166.0
 
 ### 🛑 Breaking changes 🛑
