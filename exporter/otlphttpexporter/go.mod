@@ -82,7 +82,7 @@ require (
 	go.opentelemetry.io/collector/receiver v1.73.0 // indirect
 	go.opentelemetry.io/collector/receiver/receivertest v0.167.0 // indirect
 	go.opentelemetry.io/collector/receiver/xreceiver v0.167.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.48.0 // indirect
