@@ -75,6 +75,7 @@ func (c TracesConfigV030) Marshal(conf *confmap.Conf) error {
 	// Redact header values the way configopaque would
 	sm := conf.ToStringMap()
 	redactHeaders(sm, "processors.*.simple|batch.exporter.otlp.headers.*.value")
+	redactHeaders(sm, "processors.*.simple|batch.exporter.otlp.headers_list")
 	return conf.Marshal(sm)
 }
 
@@ -143,6 +144,7 @@ func (c MetricsConfigV030) Marshal(conf *confmap.Conf) error {
 	// Redact header values the way configopaque would
 	sm := conf.ToStringMap()
 	redactHeaders(sm, "readers.*.periodic.exporter.otlp.headers.*.value")
+	redactHeaders(sm, "readers.*.periodic.exporter.otlp.headers_list")
 	return conf.Marshal(sm)
 }
 
@@ -338,5 +340,6 @@ func (c LogsConfigV030) Marshal(conf *confmap.Conf) error {
 	// Redact header values the way configopaque would
 	sm := conf.ToStringMap()
 	redactHeaders(sm, "processors.*.simple|batch.exporter.otlp.headers.*.value")
+	redactHeaders(sm, "processors.*.simple|batch.exporter.otlp.headers_list")
 	return conf.Marshal(sm)
 }
