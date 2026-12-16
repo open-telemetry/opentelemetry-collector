@@ -149,6 +149,21 @@
           "type": "integer",
           "description": "Is the read buffer size for the HTTP client. See http.Transport.ReadBufferSize.\nDefault is 0.\n"
         },
+        "response_body": {
+          "type": "object",
+          "properties": {
+            "max_size": {
+              "type": "integer",
+              "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+            },
+            "max_size_handler": {
+              "type": "string",
+              "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+              "default": "truncate"
+            }
+          },
+          "description": "Defines settings for handling response body limits."
+        },
         "timeout": {
           "type": "string",
           "description": "Is a parameter that configures `http.Client.Timeout`.\nDefault is 0 (unlimited).\n",
@@ -177,7 +192,7 @@
               "properties": {
                 "ca_file": {
                   "type": "string",
-                  "description": "Path to the CA cert. For a client this verifies the server certificate. \nFor a server this verifies client certificates. If empty uses system root CA. (optional)\n"
+                  "description": "Path to the CA cert. For a client this verifies the server certificate.\nIf empty uses system root CA. Not used by servers: to verify client certificates\na server must set client_ca_file instead. (optional)\n"
                 },
                 "ca_pem": {
                   "type": "string",
@@ -332,6 +347,21 @@
         }
       }
     },
+    "response_body": {
+      "type": "object",
+      "properties": {
+        "max_size": {
+          "type": "integer",
+          "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+        },
+        "max_size_handler": {
+          "type": "string",
+          "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+          "default": "truncate"
+        }
+      },
+      "description": "Defines settings for handling response body limits."
+    },
     "server_config": {
       "type": "object",
       "properties": {
@@ -480,7 +510,7 @@
               "properties": {
                 "ca_file": {
                   "type": "string",
-                  "description": "Path to the CA cert. For a client this verifies the server certificate. \nFor a server this verifies client certificates. If empty uses system root CA. (optional)\n"
+                  "description": "Path to the CA cert. For a client this verifies the server certificate.\nIf empty uses system root CA. Not used by servers: to verify client certificates\na server must set client_ca_file instead. (optional)\n"
                 },
                 "ca_pem": {
                   "type": "string",
@@ -594,7 +624,7 @@
             },
             "transport": {
               "type": "string",
-              "description": "Defines the type of transport protocol used. Allowed protocols are \"tcp\", \"tcp4\" (IPv4-only), \n\"tcp6\" (IPv6-only), \"udp\", \"udp4\" (IPv4-only), \"udp6\" (IPv6-only), \"ip\", \"ip4\" (IPv4-only), \n\"ip6\" (IPv6-only), \"unix\", \"unixgram\", \"unixpacket\" and \"npipe\" (Windows named pipes, Windows-only).\n"
+              "description": "Defines the type of transport protocol used. Allowed protocols are \"tcp\", \"tcp4\" (IPv4-only), \n\"tcp6\" (IPv6-only), \"udp\", \"udp4\" (IPv4-only), \"udp6\" (IPv6-only), \"ip\", \"ip4\" (IPv4-only), \n\"ip6\" (IPv6-only), \"unix\", \"unixgram\", \"unixpacket\", \"npipe\" (Windows named pipes, Windows-only)\nand \"vsock\" (VM sockets, Linux-only). For vsock, the endpoint must be in the form \"cid:port\".\nThe \"vsock\" transport is experimental and requires the `pkg.confignet.vsockTransportEnabled` feature gate.\n"
             }
           },
           "description": "Holds configuration for the network listener.\nTransport defaults to \"tcp\" if unspecified, and only\n\"tcp\", \"tcp4\", \"tcp6\", and \"unix\" are valid options.\n",

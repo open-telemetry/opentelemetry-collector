@@ -15,8 +15,34 @@ import (
 	"go.opentelemetry.io/collector/pdata/internal/metadata"
 )
 
+// appendZeroEntries adds the zero entry of every dictionary table, which every
+// request must carry.
+func appendZeroEntries(dict ProfilesDictionary) {
+	dict.StringTable().Append("")
+	dict.AttributeTable().AppendEmpty()
+	dict.MappingTable().AppendEmpty()
+	dict.LocationTable().AppendEmpty()
+	dict.FunctionTable().AppendEmpty()
+	dict.LinkTable().AppendEmpty()
+	dict.StackTable().AppendEmpty()
+}
+
+// newZeroDictionary returns a dictionary holding only the zero entry of every table.
+func newZeroDictionary() internal.ProfilesDictionary {
+	return internal.ProfilesDictionary{
+		MappingTable:   []*internal.Mapping{{}},
+		LocationTable:  []*internal.Location{{}},
+		FunctionTable:  []*internal.Function{{}},
+		LinkTable:      []*internal.Link{{}},
+		StringTable:    []string{""},
+		AttributeTable: []*internal.KeyValueAndUnit{{}},
+		StackTable:     []*internal.Stack{{}},
+	}
+}
+
 func TestResolveProfilesReferencesEmpty(t *testing.T) {
 	profiles := NewProfiles()
+	appendZeroEntries(profiles.Dictionary())
 	// Should not panic on empty profiles
 	require.NoError(t, resolveProfilesReferences(profiles))
 	assert.Equal(t, 0, profiles.ResourceProfiles().Len())
@@ -24,7 +50,7 @@ func TestResolveProfilesReferencesEmpty(t *testing.T) {
 
 func TestResolveProfilesReferencesWithInlineKey(t *testing.T) {
 	profiles := NewProfiles()
-	profiles.Dictionary().StringTable().Append("") // index 0 is the required sentinel, not a key reference
+	appendZeroEntries(profiles.Dictionary()) // index 0 is the required sentinel, not a key reference
 
 	attrs := profiles.ResourceProfiles().AppendEmpty().Resource().Attributes()
 	attrs.PutStr("service.name", "checkout")
@@ -42,7 +68,7 @@ func TestResolveProfilesReferencesWithInlineKey(t *testing.T) {
 func TestResolveProfilesReferencesWithKeyRef(t *testing.T) {
 	profiles := NewProfiles()
 	dict := profiles.Dictionary()
-	dict.StringTable().Append("") // index 0
+	appendZeroEntries(dict) // index 0
 	dict.StringTable().Append("test-key")
 	dict.StringTable().Append("test-value")
 
@@ -75,7 +101,7 @@ func TestResolveProfilesReferencesWithKeyRef(t *testing.T) {
 func TestResolveProfilesReferencesInvalidIndices(t *testing.T) {
 	profiles := NewProfiles()
 	dict := profiles.Dictionary()
-	dict.StringTable().Append("") // index 0
+	appendZeroEntries(dict) // index 0
 	dict.StringTable().Append("valid")
 
 	rp := profiles.ResourceProfiles().AppendEmpty()
@@ -106,7 +132,7 @@ func TestResolveProfilesReferencesInvalidIndices(t *testing.T) {
 func TestResolveProfilesReferencesWithBothKeyAndKeyStrindex(t *testing.T) {
 	profiles := NewProfiles()
 	dict := profiles.Dictionary()
-	dict.StringTable().Append("") // index 0
+	appendZeroEntries(dict) // index 0
 	dict.StringTable().Append("other-key")
 
 	rp := profiles.ResourceProfiles().AppendEmpty()
@@ -152,8 +178,10 @@ func TestUnmarshalProfilesRejectsInvalidDictionaryReferences(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			dict := newZeroDictionary()
+			dict.StringTable = append(dict.StringTable, "key")
 			request := &internal.ExportProfilesServiceRequest{
-				Dictionary: internal.ProfilesDictionary{StringTable: []string{"", "key"}},
+				Dictionary: dict,
 				ResourceProfiles: []*internal.ResourceProfiles{{Resource: internal.Resource{
 					Attributes: []internal.KeyValue{tc.attribute},
 				}}},
