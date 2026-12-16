@@ -437,12 +437,16 @@ func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error
 			if p.Periodic.Exporter.OTLP != nil && p.Periodic.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Periodic.Exporter.OTLP.Protocol
 			}
+			props, err := additionalPropertiesFromAny(p.Periodic.Exporter.AdditionalProperties)
+			if err != nil {
+				return err
+			}
 			readers[idx].Periodic = &xotelconf.PeriodicMetricReader{
 				Interval: p.Periodic.Interval,
 				Timeout:  p.Periodic.Timeout,
 				Exporter: xotelconf.PushMetricExporter{
 					// OTLP:                 otlpMetricV02ToV03(p.Periodic.Exporter.OTLP),
-					AdditionalProperties: p.Periodic.Exporter.AdditionalProperties,
+					AdditionalProperties: props,
 				},
 			}
 			if p.Periodic.Exporter.Console != nil {
@@ -460,10 +464,14 @@ func metricsConfigV03ToV120(v3 MetricsConfigV030, v120 *MetricsConfigV120) error
 			if err != nil {
 				return err
 			}
+			props, err := additionalPropertiesFromAny(p.Pull.Exporter.AdditionalProperties)
+			if err != nil {
+				return err
+			}
 			readers[idx].Pull = &xotelconf.PullMetricReader{
 				Exporter: xotelconf.PullMetricExporter{
 					PrometheusDevelopment: prom,
-					AdditionalProperties:  p.Pull.Exporter.AdditionalProperties,
+					AdditionalProperties:  props,
 				},
 			}
 		}
@@ -520,13 +528,17 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 			if p.Batch.Exporter.OTLP != nil && p.Batch.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Batch.Exporter.OTLP.Protocol
 			}
+			props, err := additionalPropertiesFromAny(p.Batch.Exporter.AdditionalProperties)
+			if err != nil {
+				return err
+			}
 			processors[idx].Batch = &xotelconf.BatchLogRecordProcessor{
 				ExportTimeout:      p.Batch.ExportTimeout,
 				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
 				MaxQueueSize:       p.Batch.MaxQueueSize,
 				ScheduleDelay:      p.Batch.ScheduleDelay,
 				Exporter: xotelconf.LogRecordExporter{
-					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
+					AdditionalProperties: props,
 				},
 			}
 			if p.Batch.Exporter.Console != nil {
@@ -544,9 +556,13 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 			if p.Simple.Exporter.OTLP != nil && p.Simple.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Simple.Exporter.OTLP.Protocol
 			}
+			props, err := additionalPropertiesFromAny(p.Simple.Exporter.AdditionalProperties)
+			if err != nil {
+				return err
+			}
 			processors[idx].Simple = &xotelconf.SimpleLogRecordProcessor{
 				Exporter: xotelconf.LogRecordExporter{
-					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
+					AdditionalProperties: props,
 				},
 			}
 			if p.Simple.Exporter.Console != nil {
@@ -559,7 +575,11 @@ func logsConfigV03ToV120(v3 LogsConfigV030, v120 *LogsConfigV120) error {
 				processors[idx].Simple.Exporter.OTLPHttp = otlpHTTPV03ToV120(p.Simple.Exporter.OTLP)
 			}
 		}
-		processors[idx].AdditionalProperties = p.AdditionalProperties
+		props, err := additionalPropertiesFromAny(p.AdditionalProperties)
+		if err != nil {
+			return err
+		}
+		processors[idx].AdditionalProperties = props
 	}
 	v120.Level = v3.Level
 	v120.Development = v3.Development
@@ -589,13 +609,17 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 			if p.Batch.Exporter.Zipkin != nil {
 				return errors.New("zipkin exporter is no longer supported, please update your configuration")
 			}
+			props, err := additionalPropertiesFromAny(p.Batch.Exporter.AdditionalProperties)
+			if err != nil {
+				return err
+			}
 			processors[idx].Batch = &xotelconf.BatchSpanProcessor{
 				ExportTimeout:      p.Batch.ExportTimeout,
 				MaxExportBatchSize: p.Batch.MaxExportBatchSize,
 				MaxQueueSize:       p.Batch.MaxQueueSize,
 				ScheduleDelay:      p.Batch.ScheduleDelay,
 				Exporter: xotelconf.SpanExporter{
-					AdditionalProperties: p.Batch.Exporter.AdditionalProperties,
+					AdditionalProperties: props,
 				},
 			}
 			if p.Batch.Exporter.Console != nil {
@@ -616,9 +640,13 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 			if p.Simple.Exporter.OTLP != nil && p.Simple.Exporter.OTLP.Protocol != nil {
 				protocol = *p.Simple.Exporter.OTLP.Protocol
 			}
+			props, err := additionalPropertiesFromAny(p.Simple.Exporter.AdditionalProperties)
+			if err != nil {
+				return err
+			}
 			processors[idx].Simple = &xotelconf.SimpleSpanProcessor{
 				Exporter: xotelconf.SpanExporter{
-					AdditionalProperties: p.Simple.Exporter.AdditionalProperties,
+					AdditionalProperties: props,
 				},
 			}
 			if p.Simple.Exporter.Console != nil {
@@ -631,7 +659,11 @@ func tracesConfigV03ToV120(v3 TracesConfigV030, v120 *TracesConfigV120) error {
 				processors[idx].Simple.Exporter.OTLPHttp = otlpHTTPV03ToV120(p.Simple.Exporter.OTLP)
 			}
 		}
-		processors[idx].AdditionalProperties = p.AdditionalProperties
+		props, err := additionalPropertiesFromAny(p.AdditionalProperties)
+		if err != nil {
+			return err
+		}
+		processors[idx].AdditionalProperties = props
 	}
 	v120.Level = v3.Level
 	v120.Propagators = v3.Propagators

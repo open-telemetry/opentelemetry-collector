@@ -6,6 +6,7 @@ package migration // import "go.opentelemetry.io/collector/service/telemetry/ote
 import (
 	"errors"
 	"fmt"
+	"reflect"
 
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.uber.org/zap/zapcore"
@@ -13,6 +14,16 @@ import (
 	"go.opentelemetry.io/collector/config/configtelemetry"
 	"go.opentelemetry.io/collector/confmap"
 )
+
+func additionalPropertiesFromAny(props any) (map[string]any, error) {
+	if props == nil {
+		return nil, nil
+	}
+	if c, ok := props.(map[string]any); ok {
+		return c, nil
+	}
+	return nil, fmt.Errorf("failed parsing additionalProperties")
+}
 
 // unmarshalOrError unmarshals conf into result. The otelconf v1.2.0 types carry an
 // `AdditionalProperties any` field tagged `mapstructure:",remain"`, and mapstructure
@@ -25,7 +36,53 @@ func unmarshalOrError(conf *confmap.Conf, result any) (err error) {
 			err = fmt.Errorf("unmarshaling telemetry configuration: %v", r)
 		}
 	}()
-	return conf.Unmarshal(result)
+	if err := conf.Unmarshal(result); err != nil {
+		return err
+	}
+	if path := findAdditionalProperties(reflect.ValueOf(result), ""); path != "" {
+		return fmt.Errorf("unmarshaling telemetry configuration: unrecognized configuration at %q", path)
+	}
+	return nil
+}
+
+// findAdditionalProperties returns the path of the first non-empty
+// `AdditionalProperties` field found in v, or "" if there is none. The v1.2.0
+// types silently accept unknown keys (such as the legacy `otlp` exporter of
+// v0.2.0 / v0.3.0) as additional properties instead of failing, and the collector
+// registers no custom components, so any such key means the config is not v1.2.0.
+func findAdditionalProperties(v reflect.Value, path string) string {
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if v.IsNil() {
+			return ""
+		}
+		return findAdditionalProperties(v.Elem(), path)
+	case reflect.Slice:
+		for i := range v.Len() {
+			if p := findAdditionalProperties(v.Index(i), fmt.Sprintf("%s[%d]", path, i)); p != "" {
+				return p
+			}
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			f := v.Type().Field(i)
+			if !f.IsExported() {
+				continue
+			}
+			fp := path + "." + f.Name
+			fv := v.Field(i)
+			if f.Name == "AdditionalProperties" {
+				if !fv.IsZero() && (fv.Kind() != reflect.Map || fv.Len() > 0) {
+					return fp
+				}
+				continue
+			}
+			if p := findAdditionalProperties(fv, fp); p != "" {
+				return p
+			}
+		}
+	}
+	return ""
 }
 
 type TracesConfigV120 struct {
