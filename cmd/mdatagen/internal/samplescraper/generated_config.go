@@ -74,7 +74,7 @@ func (c *TargetsItem) Validate() error {
 
 func newDefaultTargetsItem() TargetsItem {
 	endpoint := confignet.NewDefaultAddrConfig()
-	endpoint.Transport = "ip4"
+	endpoint.Transport = confignet.TransportType("ip4")
 	return TargetsItem{
 		Endpoint:       configoptional.Default(endpoint),
 		Interval:       configoptional.Some[time.Duration](10 * time.Second),

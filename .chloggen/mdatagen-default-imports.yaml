@@ -1,0 +1,9 @@
+change_type: bug_fix
+
+component: cmd/mdatagen
+
+note: "Fix generated Go code for nested default overrides of referenced configs. Typed string defaults from another package (for example `compression: gzip`) are now converted to their type and keep their import used. A `null` default for an optional field whose type is defined in the referenced package now generates a qualified type (for example `configoptional.None[configgrpc.KeepaliveClientConfig]()`). Imports of properties that are not rendered are no longer added."
+
+issues: [14543]
+
+change_logs: [user]

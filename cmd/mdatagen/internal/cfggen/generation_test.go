@@ -3681,3 +3681,58 @@ func TestInvalidTestValue(t *testing.T) {
 	require.Equal(t, "-1.0", invalidTestValue(Float64Type))
 	require.Equal(t, `"__invalid__"`, invalidTestValue(ObjectType))
 }
+
+// clientConfigLikeSchema mimics a resolved reference to an external client
+// config. Its properties come from the external schema, so references between
+// them (keepalive_client_config) are internal to that package.
+func clientConfigLikeSchema(def map[string]any) *ConfigMetadata {
+	return &ConfigMetadata{
+		Type:    "object",
+		Ref:     "/config/configgrpc.client_config",
+		Default: def,
+		Properties: map[string]*ConfigMetadata{
+			"compression": {
+				Type: "string",
+				Ref:  "/config/configcompression.type",
+			},
+			"keepalive": {
+				Type:       "object",
+				Ref:        "keepalive_client_config",
+				IsOptional: true,
+				Properties: map[string]*ConfigMetadata{
+					"time": {Type: "string", GoStruct: GoStructConfig{Type: "time.Duration"}},
+				},
+			},
+		},
+	}
+}
+
+func TestExtractImports_NestedDefaultOverrideOfExternalSchema(t *testing.T) {
+	env := GeneratorEnv{rootPackage: "go.opentelemetry.io/collector", componentPackage: "go.opentelemetry.io/collector/exporter/foo"}
+	md := clientConfigLikeSchema(map[string]any{"compression": "gzip", "keepalive": nil})
+
+	result, err := ExtractImportsFromConfig(md, env)
+	require.NoError(t, err)
+	// time must not be imported: the keepalive properties are not rendered.
+	require.ElementsMatch(t, []string{
+		"go.opentelemetry.io/collector/config/configgrpc",
+		"go.opentelemetry.io/collector/config/configcompression",
+		"go.opentelemetry.io/collector/config/configoptional",
+	}, result)
+}
+
+func TestMapCustomDefaults_TypedStringFromOtherPackage(t *testing.T) {
+	env := GeneratorEnv{rootPackage: "go.opentelemetry.io/collector", componentPackage: "go.opentelemetry.io/collector/exporter/foo"}
+	md := clientConfigLikeSchema(map[string]any{"compression": "gzip"})
+
+	exprs := MapCustomDefaults(md, md.Default, env)
+	require.Equal(t, []string{`.Compression = configcompression.Type("gzip")`}, exprs)
+}
+
+func TestMapCustomDefaults_NoneOfTypeFromExternalSchema(t *testing.T) {
+	env := GeneratorEnv{rootPackage: "go.opentelemetry.io/collector", componentPackage: "go.opentelemetry.io/collector/exporter/foo"}
+	md := clientConfigLikeSchema(map[string]any{"keepalive": nil})
+
+	exprs := MapCustomDefaults(md, md.Default, env)
+	require.Equal(t, []string{".Keepalive = configoptional.None[configgrpc.KeepaliveClientConfig]()"}, exprs)
+}
