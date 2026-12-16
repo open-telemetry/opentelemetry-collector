@@ -29,21 +29,29 @@ func (e *K8sReplicasetEntity) SetK8sReplicasetName(val string) {
 	e.k8sReplicasetName = val
 }
 
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sReplicasetEntity) isEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.K8sReplicaset.Enabled && attrs.K8sReplicasetUID.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *K8sReplicasetEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.K8sReplicasetUID.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *K8sReplicasetEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.replicaset")
 		ent.IdentifyingAttributes().PutStr("k8s.replicaset.uid", e.k8sReplicasetUID)
-		if cfg.K8sReplicasetName.Enabled {
+		if resCfg.K8sReplicasetName.Enabled {
 			ent.DescriptiveAttributes().PutStr("k8s.replicaset.name", e.k8sReplicasetName)
 		}
 	} else {
-		if cfg.K8sReplicasetUID.Enabled {
+		if resCfg.K8sReplicasetUID.Enabled {
 			res.Attributes().PutStr("k8s.replicaset.uid", e.k8sReplicasetUID)
 		}
-		if cfg.K8sReplicasetName.Enabled {
+		if resCfg.K8sReplicasetName.Enabled {
 			res.Attributes().PutStr("k8s.replicaset.name", e.k8sReplicasetName)
 		}
 	}
@@ -96,27 +104,35 @@ func (e *K8sPodEntity) SetRunsOnK8sNode(target *K8sNodeEntity) {
 	e.runsOnK8sNode = target
 }
 
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sPodEntity) isEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.K8sPod.Enabled && attrs.K8sPodUID.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *K8sPodEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.K8sPodUID.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *K8sPodEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.pod")
 		ent.IdentifyingAttributes().PutStr("k8s.pod.uid", e.k8sPodUID)
-		if cfg.K8sPodName.Enabled {
+		if resCfg.K8sPodName.Enabled {
 			ent.DescriptiveAttributes().PutStr("k8s.pod.name", e.k8sPodName)
 		}
-		if cfg.K8sNamespaceName.Enabled {
+		if resCfg.K8sNamespaceName.Enabled {
 			res.Attributes().PutStr("k8s.namespace.name", e.k8sNamespaceName)
 		}
 	} else {
-		if cfg.K8sPodUID.Enabled {
+		if resCfg.K8sPodUID.Enabled {
 			res.Attributes().PutStr("k8s.pod.uid", e.k8sPodUID)
 		}
-		if cfg.K8sPodName.Enabled {
+		if resCfg.K8sPodName.Enabled {
 			res.Attributes().PutStr("k8s.pod.name", e.k8sPodName)
 		}
-		if cfg.K8sNamespaceName.Enabled {
+		if resCfg.K8sNamespaceName.Enabled {
 			res.Attributes().PutStr("k8s.namespace.name", e.k8sNamespaceName)
 		}
 	}
@@ -144,21 +160,29 @@ func (e *K8sNodeEntity) SetK8sNodeName(val string) {
 	e.k8sNodeName = val
 }
 
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *K8sNodeEntity) isEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.K8sNode.Enabled && attrs.K8sNodeUID.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *K8sNodeEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.K8sNodeUID.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *K8sNodeEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("k8s.node")
 		ent.IdentifyingAttributes().PutStr("k8s.node.uid", e.k8sNodeUID)
-		if cfg.K8sNodeName.Enabled {
+		if resCfg.K8sNodeName.Enabled {
 			ent.DescriptiveAttributes().PutStr("k8s.node.name", e.k8sNodeName)
 		}
 	} else {
-		if cfg.K8sNodeUID.Enabled {
+		if resCfg.K8sNodeUID.Enabled {
 			res.Attributes().PutStr("k8s.node.uid", e.k8sNodeUID)
 		}
-		if cfg.K8sNodeName.Enabled {
+		if resCfg.K8sNodeName.Enabled {
 			res.Attributes().PutStr("k8s.node.name", e.k8sNodeName)
 		}
 	}

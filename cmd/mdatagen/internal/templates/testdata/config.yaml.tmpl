@@ -21,6 +21,13 @@ all_set:
       enabled: true
     {{- end }}
   {{- end }}
+  {{- if .Entities }}
+  entities:
+    {{- range $e := .Entities }}
+    {{ $e.Type }}:
+      enabled: true
+    {{- end }}
+  {{- end }}
   {{- if .ResourceAttributes }}
   resource_attributes:
     {{- range $name, $_ := .ResourceAttributes }}
@@ -72,6 +79,13 @@ none_set:
   events:
     {{- range $name, $_ := .Events }}
     {{ $name }}:
+      enabled: false
+    {{- end }}
+  {{- end }}
+  {{- if .Entities }}
+  entities:
+    {{- range $e := .Entities }}
+    {{ $e.Type }}:
       enabled: false
     {{- end }}
   {{- end }}
