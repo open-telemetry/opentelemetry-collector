@@ -96,7 +96,33 @@ func Build(ctx context.Context, set Settings) (*Graph, error) {
 	// TODO: Revisit this warning when custom builds no longer need batchprocessor.
 	// See https://github.com/open-telemetry/opentelemetry-collector/issues/15965.
 	pipelines.warnIfDoubleBatching(set.PipelineConfigs)
+	pipelines.warnIfDuplicateComponents(set.PipelineConfigs)
 	return pipelines, nil
+}
+
+func (g *Graph) warnIfDuplicateComponents(pipelineConfigs pipelines.Config) {
+	for pipelineID, pipelineCfg := range pipelineConfigs {
+		for _, check := range []struct {
+			refs []component.ID
+			kind string
+		}{
+			{pipelineCfg.Receivers, "receiver"},
+			{pipelineCfg.Exporters, "exporter"},
+		} {
+			seen := make(map[component.ID]int, len(check.refs))
+			for _, ref := range check.refs {
+				if seen[ref] == 1 {
+					g.telemetry.Logger.Warn(
+						"Component is configured multiple times in the same pipeline; duplicates are ignored",
+						zap.Stringer("pipeline", pipelineID),
+						zap.String("kind", check.kind),
+						zap.Stringer("component", ref),
+					)
+				}
+				seen[ref]++
+			}
+		}
+	}
 }
 
 func (g *Graph) warnIfDoubleBatching(pipelineConfigs pipelines.Config) {

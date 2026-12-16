@@ -1,0 +1,6 @@
+change_type: enhancement
+component: pkg/service
+note: Log a warning when a receiver or exporter is configured multiple times in the same pipeline
+issues: [16639]
+subtext:
+change_logs: [user]
