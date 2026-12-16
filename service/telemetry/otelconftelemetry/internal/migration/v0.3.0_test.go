@@ -449,8 +449,8 @@ func TestUnmarshalGRPCExportersV030ToV120(t *testing.T) {
 		}})
 		var cfg TracesConfigV120
 		require.NoError(t, cm.Unmarshal(&cfg))
-		assert.True(t, cfg.MigratedFromV03)
-		assert.False(t, cfg.MigratedFromV02)
+		require.True(t, cfg.MigratedFromV03)
+		require.False(t, cfg.MigratedFromV02)
 		require.Len(t, cfg.Processors, 2)
 		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, spanGRPC)
 	})
@@ -462,8 +462,8 @@ func TestUnmarshalGRPCExportersV030ToV120(t *testing.T) {
 		}})
 		var cfg MetricsConfigV120
 		require.NoError(t, cm.Unmarshal(&cfg))
-		assert.True(t, cfg.MigratedFromV03)
-		assert.False(t, cfg.MigratedFromV02)
+		require.True(t, cfg.MigratedFromV03)
+		require.False(t, cfg.MigratedFromV02)
 		require.Len(t, cfg.Readers, 2)
 		requireGRPCExporters(t, cfg.Readers[0].Periodic.Exporter, cfg.Readers[1].Periodic.Exporter, metricGRPC)
 	})
@@ -475,8 +475,8 @@ func TestUnmarshalGRPCExportersV030ToV120(t *testing.T) {
 		}})
 		var cfg LogsConfigV120
 		require.NoError(t, cm.Unmarshal(&cfg))
-		assert.True(t, cfg.MigratedFromV03)
-		assert.False(t, cfg.MigratedFromV02)
+		require.True(t, cfg.MigratedFromV03)
+		require.False(t, cfg.MigratedFromV02)
 		require.Len(t, cfg.Processors, 2)
 		requireGRPCExporters(t, cfg.Processors[0].Batch.Exporter, cfg.Processors[1].Simple.Exporter, logGRPC)
 	})
