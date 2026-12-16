@@ -5,6 +5,7 @@ package memorylimiterprocessor // import "go.opentelemetry.io/collector/processo
 
 import (
 	"context"
+	"sync"
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/internal/memorylimiter"
@@ -41,12 +42,36 @@ func newMemoryLimiterProcessor(set processor.Settings, cfg *Config) (*memoryLimi
 	return p, nil
 }
 
-func (p *memoryLimiterProcessor) start(ctx context.Context, host component.Host) error {
-	return p.memlimiter.Start(ctx, host)
+// limiterLifecycle owns at most one shared limiter reference for a single processor.
+type limiterLifecycle struct {
+	limiter  *memorylimiter.MemoryLimiter
+	mu       sync.Mutex
+	acquired bool
 }
 
-func (p *memoryLimiterProcessor) shutdown(ctx context.Context) error {
-	return p.memlimiter.Shutdown(ctx)
+func (l *limiterLifecycle) start(ctx context.Context, host component.Host) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if l.acquired {
+		return nil
+	}
+	if err := l.limiter.Start(ctx, host); err != nil {
+		return err
+	}
+	l.acquired = true
+	return nil
+}
+
+func (l *limiterLifecycle) shutdown(ctx context.Context) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if !l.acquired {
+		return nil
+	}
+	l.acquired = false
+	return l.limiter.Shutdown(ctx)
 }
 
 func (p *memoryLimiterProcessor) processTraces(ctx context.Context, td ptrace.Traces) (ptrace.Traces, error) {
