@@ -11,6 +11,13 @@ all_set:
   events:
     k8s.node.condition_changed:
       enabled: true
+  entities:
+    k8s.replicaset:
+      enabled: true
+    k8s.pod:
+      enabled: true
+    k8s.node:
+      enabled: true
   resource_attributes:
     k8s.namespace.name:
       enabled: true
@@ -64,6 +71,13 @@ none_set:
       enabled: false
   events:
     k8s.node.condition_changed:
+      enabled: false
+  entities:
+    k8s.replicaset:
+      enabled: false
+    k8s.pod:
+      enabled: false
+    k8s.node:
       enabled: false
   resource_attributes:
     k8s.namespace.name:

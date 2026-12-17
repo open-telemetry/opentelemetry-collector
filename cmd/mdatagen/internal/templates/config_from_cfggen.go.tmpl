@@ -237,6 +237,15 @@ import (
     }
 {{- end }}
 
+{{ define "itemEnumValidator" -}}
+    for _, item := range {{ template "fieldValue" . }} {
+        if !slices.Contains({{ formatEnumSlice .Rules.ItemEnum .Rules.ItemType }}, item) {
+            err = errors.Join(err, errors.New("{{ .FieldName }} items must be one of {{ formatEnumValues .Rules.ItemEnum }}"))
+            break
+        }
+    }
+{{- end }}
+
 {{ define "valueValidators" }}
     {{ if .Rules.MaxLength }}{{ template "maxLengthValidator" . }}{{ end }}
     {{ if .Rules.MinLength }}{{ template "minLengthValidator" . }}{{ end }}
@@ -246,6 +255,7 @@ import (
     {{ if .Rules.ExclusiveMinimum }}{{ template "exclusiveMinimumValidator" . }}{{ end }}
     {{ if .Rules.ExclusiveMaximum }}{{ template "exclusiveMaximumValidator" . }}{{ end }}
     {{ if .Rules.Enum }}{{ template "enumValidator" . }}{{ end }}
+    {{ if .Rules.ItemEnum }}{{ template "itemEnumValidator" . }}{{ end }}
 {{ end -}}
 
 {{ define "validation" }}

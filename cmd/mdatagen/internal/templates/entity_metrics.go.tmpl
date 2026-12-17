@@ -72,20 +72,25 @@ func (eb *{{ $builderType }}) Record{{ $name.Render }}DataPoint(ts pcommon.Times
 {{- end }}
 {{- end }}
 
-// Emit emits all pending metrics for the entity. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *{{ $builderType }}) Emit() {
 	res := pcommon.NewResource()
-	cfg := eb.mb.config.ResourceAttributes
+	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
-	{{- range $rel := $ent.Relationships }}
-	if eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }} != nil {
-		eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }}.copyToResource(cfg, res)
+	{{- if $ent.Relationships }}
+	if cfg.Entities.{{ $entityType | publicVar }}.Enabled {
+		{{- range $rel := $ent.Relationships }}
+		if eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }} != nil && cfg.Entities.{{ publicVar $rel.Target }}.Enabled {
+			eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }}.copyToResource(cfg, res)
+		}
+		{{- end }}
 	}
 	{{- end }}
 	{{- if $.OverrideValueEnabled }}
-	cfg.applyOverrideValues(res)
+	cfg.ResourceAttributes.applyOverrideValues(res)
 	{{- end }}
 	eb.mb.EmitForResource(withResourceMoved(res))
 }
