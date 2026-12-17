@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/configgrpc
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Add a `connection_timeout` setting to the gRPC server configuration, which limits the time a new connection has to complete its handshake. It defaults to 30 seconds, down from grpc-go's 120 seconds.
+note: Add a `connection_timeout` setting to the gRPC server configuration, which limits the time a new connection has to complete its handshake. It is off by default.
 
 # One or more tracking issues or pull requests related to the change
 issues: [16664]
