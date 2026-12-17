@@ -76,6 +76,10 @@
           },
           "description": "Dialer middleware is a handler customizing how the client will dial connections over TCP."
         },
+        "dscp": {
+          "type": "integer",
+          "description": "Sets the Differentiated Services Code Point (DSCP) value on outgoing HTTP connections.\nValid values are 0 to 63. Common values: 0 (Default/Best Effort, CS0),\n46 (Expedited Forwarding, EF), 34 (Assured Forwarding AF41).\nDefault is 0 (disabled, no marking applied).\nWith dialer_middleware, DSCP is applied to the connection returned by the middleware.\n"
+        },
         "endpoint": {
           "type": "string",
           "description": "Is the target URL to send data to (e.g.: http://some.url:9411/v1/traces)."
