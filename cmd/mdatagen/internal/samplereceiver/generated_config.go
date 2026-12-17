@@ -9,7 +9,10 @@ import (
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/samplepkg"
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/samplereceiver/internal/metadata"
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/config/configcompression"
+	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/configopaque"
+	"go.opentelemetry.io/collector/config/configoptional"
 )
 
 // Config defines the configuration for Sample Receiver component.
@@ -35,6 +38,9 @@ type Config struct {
 	// Headers extra HTTP headers to attach to each request.
 	Headers configopaque.MapList `mapstructure:"headers,omitempty"`
 
+	// HTTPClient client settings used to reach the endpoint over HTTP.
+	HTTPClient confighttp.ClientConfig `mapstructure:"http_client"`
+
 	SamplePkg samplepkg.SampleConfig `mapstructure:"sample_pkg"`
 
 	// prevent unkeyed literal initialization
@@ -53,10 +59,15 @@ func (c *Config) Validate() error {
 }
 
 func createDefaultConfig() component.Config {
+	httpClient := confighttp.NewDefaultClientConfig()
+	httpClient.TLS.Insecure = true
+	httpClient.Compression = configcompression.Type("gzip")
+	httpClient.Cookies = configoptional.None[confighttp.CookiesConfig]()
 	return &Config{
 		Endpoint:   "localhost:12345",
 		Timeout:    10 * time.Second,
 		MaxResults: 100,
+		HTTPClient: httpClient,
 		SamplePkg:  samplepkg.NewDefaultSampleConfig(),
 	}
 }

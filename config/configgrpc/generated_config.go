@@ -272,7 +272,7 @@ func (c *ServerConfig) Validate() error {
 // Prefer this over an empty struct literal so default changes stay in sync automatically.
 func NewDefaultServerConfig() ServerConfig {
 	addrConfig := confignet.NewDefaultAddrConfig()
-	addrConfig.Transport = "tcp"
+	addrConfig.Transport = confignet.TransportType("tcp")
 	return ServerConfig{
 		Auth:               configoptional.None[configauth.Config](),
 		Keepalive:          configoptional.Some(NewDefaultKeepaliveServerConfig()),
