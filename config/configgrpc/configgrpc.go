@@ -240,7 +240,7 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	}
 	opts = append(opts, grpc.WithDefaultCallOptions(callOpts...))
 
-	tlsCfg, err := cc.TLS.LoadTLSConfig(ctx)
+	tlsCfg, err := cc.TLS.LoadTLSConfigWithOptions(ctx, configtls.WithTelemetrySettings(settings))
 	if err != nil {
 		return nil, err
 	}
@@ -517,10 +517,7 @@ func (sc *ServerConfig) getGrpcServerOptions(
 	var opts []grpc.ServerOption
 
 	if sc.TLS.HasValue() {
-		tlsCtx := configtls.WithClientCAFileReloadErrorHandler(ctx, func(clientCAFile string, err error) {
-			settings.Logger.Error("Failed to reload client CA file", zap.String("client_ca_file", clientCAFile), zap.Error(err))
-		})
-		tlsCfg, err := sc.TLS.Get().LoadTLSConfig(tlsCtx)
+		tlsCfg, err := sc.TLS.Get().LoadTLSConfigWithOptions(ctx, configtls.WithTelemetrySettings(settings))
 		if err != nil {
 			return nil, err
 		}

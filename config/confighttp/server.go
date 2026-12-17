@@ -29,6 +29,7 @@ import (
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionmiddleware"
 )
@@ -98,7 +99,7 @@ func (sc *ServerConfig) ToListenerWithOptions(ctx context.Context, opts ...ToLis
 
 	if sc.TLS.HasValue() {
 		var tlsCfg *tls.Config
-		tlsCfg, err = sc.TLS.Get().LoadTLSConfig(ctx)
+		tlsCfg, err = sc.TLS.Get().LoadTLSConfigWithOptions(ctx, configtls.WithTelemetrySettings(listenerOpts.TelemetrySettings))
 		if err != nil {
 			return nil, err
 		}
@@ -128,6 +129,13 @@ type ToListenerOption = internal.ToListenerOption
 func WithExtensions(extensions map[component.ID]component.Component) ToListenerOption {
 	return internal.ToListenerOptionFunc(func(opts *toListenerOptions) {
 		opts.Extensions = extensions
+	})
+}
+
+// WithTelemetrySettings sets the telemetry settings used to report client CA file reload errors.
+func WithTelemetrySettings(settings component.TelemetrySettings) ToListenerOption {
+	return internal.ToListenerOptionFunc(func(opts *toListenerOptions) {
+		opts.TelemetrySettings = settings
 	})
 }
 

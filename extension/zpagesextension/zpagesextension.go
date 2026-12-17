@@ -17,7 +17,7 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componentstatus"
-	"go.opentelemetry.io/collector/config/configtls"
+	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/extension/zpagesextension/internal/supportbundle"
 	"go.opentelemetry.io/collector/featuregate"
 )
@@ -97,10 +97,7 @@ func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) erro
 
 	// Start the listener here so we can have earlier failure if port is
 	// already in use.
-	tlsCtx := configtls.WithClientCAFileReloadErrorHandler(ctx, func(clientCAFile string, err error) {
-		zpe.telemetry.Logger.Error("Failed to reload client CA file", zap.String("client_ca_file", clientCAFile), zap.Error(err))
-	})
-	ln, err := zpe.config.ServerConfig.ToListener(tlsCtx)
+	ln, err := zpe.config.ServerConfig.ToListenerWithOptions(ctx, confighttp.WithTelemetrySettings(zpe.telemetry))
 	if err != nil {
 		return err
 	}

@@ -4,7 +4,6 @@
 package configtls // import "go.opentelemetry.io/collector/config/configtls"
 
 import (
-	"context"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -15,31 +14,14 @@ import (
 	"time"
 )
 
-// ClientCAFileReloadErrorHandler handles errors reloading a server's client CA file.
-// The handler is called during TLS handshakes and must be concurrency-safe,
-// non-blocking, and non-panicking.
-type ClientCAFileReloadErrorHandler func(clientCAFile string, err error)
-
-type clientCAFileReloadErrorHandlerContextKey struct{}
-
-// WithClientCAFileReloadErrorHandler returns a context that causes server TLS
-// configurations loaded with it to report client CA file reload errors.
-func WithClientCAFileReloadErrorHandler(ctx context.Context, handler ClientCAFileReloadErrorHandler) context.Context {
-	if handler == nil {
-		return ctx
-	}
-	return context.WithValue(ctx, clientCAFileReloadErrorHandlerContextKey{}, handler)
-}
-
 // defaultClientCAsReloadInterval bounds how often the client CA file is checked
 // for modifications. The check only happens while TLS handshakes are being
 // served, so an idle server does no work at all.
 const defaultClientCAsReloadInterval = time.Second
 
 type clientCAsFileReloader struct {
-	clientCAsFile      string
-	loader             clientCAsFileLoader
-	reloadErrorHandler ClientCAFileReloadErrorHandler
+	clientCAsFile string
+	loader        clientCAsFileLoader
 	// reloadInterval is the minimum duration between two checks of
 	// clientCAsFile. Overridden by tests.
 	reloadInterval time.Duration
@@ -105,17 +87,9 @@ func newClientCAsReloader(clientCAsFile string, loader clientCAsFileLoader) (*cl
 
 func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Config, error) {
 	r.lock.Lock()
-	reloadErr := r.reloadIfModified(time.Now())
-	clientCAs := r.certPool
-	r.lock.Unlock()
+	defer r.lock.Unlock()
 
-	if reloadErr != nil && r.reloadErrorHandler != nil {
-		lastReloadError := r.getLastError()
-		if lastReloadError == nil {
-			lastReloadError = reloadErr
-		}
-		r.reloadErrorHandler(r.clientCAsFile, lastReloadError)
-	}
+	r.reloadIfModified(time.Now())
 
 	return &tls.Config{
 		RootCAs:              original.RootCAs,
@@ -124,7 +98,7 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 		MinVersion:           original.MinVersion,
 		MaxVersion:           original.MaxVersion,
 		NextProtos:           original.NextProtos,
-		ClientCAs:            clientCAs,
+		ClientCAs:            r.certPool,
 		ClientAuth:           tls.RequireAndVerifyClientCert,
 	}, nil
 }
@@ -135,26 +109,25 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 // so that a truncated or malformed file cannot break client authentication.
 //
 // The caller must hold r.lock.
-func (r *clientCAsFileReloader) reloadIfModified(now time.Time) error {
+func (r *clientCAsFileReloader) reloadIfModified(now time.Time) {
 	if now.Sub(r.lastCheck) < r.reloadInterval {
-		return nil
+		return
 	}
 	r.lastCheck = now
 
 	fileID := identifyFile(r.clientCAsFile)
 	if fileID == r.fileID {
-		return nil
+		return
 	}
 	r.fileID = fileID
 
 	certPool, err := r.loader.loadClientCAFile()
 	if err != nil {
 		r.lastReloadError = err
-		return err
+		return
 	}
 	r.certPool = certPool
 	r.lastReloadError = nil
-	return nil
 }
 
 func (r *clientCAsFileReloader) getLastError() error {
