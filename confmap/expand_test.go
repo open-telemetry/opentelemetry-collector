@@ -510,6 +510,45 @@ func TestResolverExpandReturnError(t *testing.T) {
 	}
 }
 
+func TestResolverExpandDoesNotExposeValues(t *testing.T) {
+	const secret = "test-secret"
+	value := map[string]any{"auth": map[string]any{"token": secret}}
+	tests := []struct {
+		name    string
+		input   string
+		wantErr bool
+	}{
+		{name: "inline reference", input: "prefix-${test:all}", wantErr: true},
+		{name: "standalone reference", input: "${test:all}"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inputProvider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+				return NewRetrieved(map[string]any{"value": tt.input})
+			})
+			testProvider := newFakeProvider("test", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+				return NewRetrieved(value)
+			})
+			resolver, err := NewResolver(ResolverSettings{
+				URIs:              []string{"input:"},
+				ProviderFactories: []ProviderFactory{inputProvider, testProvider},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, resolver.Shutdown(context.Background())) })
+			cfg, err := resolver.Resolve(context.Background())
+			if tt.wantErr {
+				require.Error(t, err)
+				require.ErrorContains(t, err, "expanding ${test:all}")
+				require.ErrorContains(t, err, "type=map[string]interface {}")
+				assert.NotContains(t, err.Error(), secret)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, map[string]any{"value": value}, cfg.ToStringMap())
+		})
+	}
+}
+
 func TestResolverInfiniteExpand(t *testing.T) {
 	const receiverValue = "${test:VALUE}"
 	provider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {

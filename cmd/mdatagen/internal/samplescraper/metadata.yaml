@@ -109,6 +109,13 @@ config:
       type: string
       enum: [debug, info, warn, error]
       default: info
+    event_types:
+      description: Event types the scraper subscribes to.
+      type: slice
+      values:
+        type: string
+        enum: [platform, function, extension]
+      default: [platform, function, extension]
     protocol:
       description: Protocol used when connecting to scrape targets, reused from samplepkg.
       $ref: ../samplepkg.protocol
