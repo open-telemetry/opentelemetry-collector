@@ -592,7 +592,7 @@ func TestResolverExpandInvalidOpaqueValue(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = resolver.Resolve(context.Background())
-	assert.EqualError(t, err, `the uri with scheme "test" contains unsupported characters ('$')`)
+	require.EqualError(t, err, `the uri with scheme "test" contains unsupported characters ('$')`)
 }
 
 func TestResolverExpandNestedValueNotInError(t *testing.T) {
@@ -642,7 +642,7 @@ func TestResolverExpandNestedValueNotInError(t *testing.T) {
 			require.NoError(t, err)
 
 			_, err = resolver.Resolve(context.Background())
-			assert.EqualError(t, err, tt.err)
+			require.EqualError(t, err, tt.err)
 			assert.NotContains(t, err.Error(), tt.value)
 		})
 	}
@@ -661,7 +661,7 @@ func TestResolverExpandUnsupportedScheme(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = resolver.Resolve(context.Background())
-	assert.EqualError(t, err, `scheme "unsupported" is not supported`)
+	require.EqualError(t, err, `scheme "unsupported" is not supported`)
 }
 
 func TestResolverDefaultProviderExpand(t *testing.T) {
