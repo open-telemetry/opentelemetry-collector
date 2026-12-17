@@ -499,8 +499,13 @@ func TestCollectorPartialExporterReload(t *testing.T) {
 			reloaded.Store(true)
 			watcher(&confmap.ChangeEvent{})
 
+			// The reload logs its outcome after the components are created, so wait for the log too.
 			assert.Eventually(t, func() bool {
-				return StateRunning == col.GetState() && expCreates.Load() == tt.wantExporterCreate && procCreates.Load() == tt.wantProcessorCreate
+				return StateRunning == col.GetState() &&
+					expCreates.Load() == tt.wantExporterCreate &&
+					procCreates.Load() == tt.wantProcessorCreate &&
+					hasLog(observedLogs, "Partial reload completed successfully") == tt.wantPartial &&
+					hasLog(observedLogs, "Config updated, restart service") == !tt.wantPartial
 			}, 2*time.Second, 50*time.Millisecond)
 			assert.Equal(t, tt.wantPartial, hasLog(observedLogs, "Partial reload completed successfully"))
 			assert.Equal(t, !tt.wantPartial, hasLog(observedLogs, "Config updated, restart service"))

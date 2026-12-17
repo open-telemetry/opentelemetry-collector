@@ -87,6 +87,8 @@ func TestUpdateRemovedDelivery(t *testing.T) {
 
 func TestUpdateRemovedAfterShutdown(t *testing.T) {
 	for _, state := range []componentstatus.Status{
+		// A component may report Stopped itself before the graph does.
+		componentstatus.StatusStopped,
 		componentstatus.StatusRecoverableError, componentstatus.StatusPermanentError, componentstatus.StatusFatalError,
 	} {
 		for _, shutdownFails := range []bool{false, true} {
