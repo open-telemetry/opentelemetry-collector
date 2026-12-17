@@ -9,7 +9,9 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"google.golang.org/grpc/status"
 
@@ -233,7 +235,13 @@ func writeStatusResponse(w http.ResponseWriter, enc encoder, statusCode int, st 
 			w.Header().Set("Retry-After", strconv.FormatInt(int64(retryInfo.GetRetryDelay().AsDuration()/time.Second), 10))
 		}
 	}
-	msg, err := enc.marshalStatus(st.Proto())
+	p := st.Proto()
+	if p != nil && !utf8.ValidString(p.Message) {
+		// Protobuf string fields require valid UTF-8; sanitize invalid sequences (e.g. raw bytes
+		// quoted in malformed JSON unmarshal errors) so status marshaling does not fail with 500.
+		p.Message = strings.ToValidUTF8(p.Message, string(utf8.RuneError))
+	}
+	msg, err := enc.marshalStatus(p)
 	if err != nil {
 		writeResponse(w, fallbackContentType, http.StatusInternalServerError, fallbackMsg)
 		return

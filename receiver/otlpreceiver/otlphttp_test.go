@@ -5,12 +5,14 @@ package otlpreceiver
 
 import (
 	"context"
+	stderrors "errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -186,6 +188,98 @@ func TestWriteErrorBoundsStatusDetails(t *testing.T) {
 			assert.True(t, got.GetDetails()[0].MessageIs((*spb.Status)(nil)))
 			assert.Less(t, rec.Body.Len(), 64*1024)
 		})
+	}
+}
+
+func TestWriteErrorInvalidUTF8(t *testing.T) {
+	tests := []struct {
+		name               string
+		err                error
+		inputStatusCode    int
+		expectedStatusCode int
+		expectedCode       codes.Code
+		expectedMsg        string
+	}{
+		{
+			name:               "PlainErrorInvalidUTF8",
+			err:                stderrors.New("malformed input: \xff\xfe"),
+			inputStatusCode:    http.StatusBadRequest,
+			expectedStatusCode: http.StatusBadRequest,
+			expectedCode:       codes.InvalidArgument,
+			expectedMsg:        "malformed input: \ufffd",
+		},
+		{
+			name:               "StatusErrorInvalidUTF8",
+			err:                status.New(codes.InvalidArgument, "invalid utf8 \x80 in status").Err(),
+			inputStatusCode:    http.StatusInternalServerError,
+			expectedStatusCode: http.StatusBadRequest,
+			expectedCode:       codes.InvalidArgument,
+			expectedMsg:        "invalid utf8 \ufffd in status",
+		},
+	}
+
+	for _, tt := range tests {
+		for _, enc := range []encoder{pbEncoder, jsEncoder} {
+			t.Run(tt.name+"/"+enc.contentType(), func(t *testing.T) {
+				rec := httptest.NewRecorder()
+				writeError(rec, enc, tt.err, tt.inputStatusCode)
+
+				assert.Equal(t, tt.expectedStatusCode, rec.Code)
+				assert.Equal(t, enc.contentType(), rec.Header().Get("Content-Type"))
+
+				got := &spb.Status{}
+				if enc == pbEncoder {
+					require.NoError(t, proto.Unmarshal(rec.Body.Bytes(), got))
+				} else {
+					require.NoError(t, protojson.Unmarshal(rec.Body.Bytes(), got))
+				}
+				assert.Equal(t, int32(tt.expectedCode), got.GetCode())
+				assert.True(t, utf8.ValidString(got.GetMessage()))
+				assert.Equal(t, tt.expectedMsg, got.GetMessage())
+			})
+		}
+	}
+}
+
+func TestHTTPMalformedJSONInvalidUTF8(t *testing.T) {
+	// Malformed JSON payloads containing raw invalid UTF-8 bytes.
+	payloads := []struct {
+		name string
+		body []byte
+	}{
+		{name: "single_invalid_byte", body: []byte{0xff}},
+		{name: "invalid_byte_in_json", body: []byte("{\"resourceSpans\": [\xff]}")},
+	}
+
+	handlers := []struct {
+		name string
+		fn   func(http.ResponseWriter, *http.Request)
+	}{
+		{name: "traces", fn: func(w http.ResponseWriter, r *http.Request) { handleTraces(w, r, nil) }},
+		{name: "metrics", fn: func(w http.ResponseWriter, r *http.Request) { handleMetrics(w, r, nil) }},
+		{name: "logs", fn: func(w http.ResponseWriter, r *http.Request) { handleLogs(w, r, nil) }},
+		{name: "profiles", fn: func(w http.ResponseWriter, r *http.Request) { handleProfiles(w, r, nil) }},
+	}
+
+	for _, h := range handlers {
+		for _, p := range payloads {
+			t.Run(h.name+"/"+p.name, func(t *testing.T) {
+				req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(string(p.body)))
+				req.Header.Set("Content-Type", jsonContentType)
+				rec := httptest.NewRecorder()
+
+				h.fn(rec, req)
+
+				assert.Equal(t, http.StatusBadRequest, rec.Code)
+				assert.Equal(t, jsonContentType, rec.Header().Get("Content-Type"))
+
+				got := &spb.Status{}
+				require.NoError(t, protojson.Unmarshal(rec.Body.Bytes(), got))
+				assert.Equal(t, int32(codes.InvalidArgument), got.GetCode())
+				assert.NotEmpty(t, got.GetMessage())
+				assert.True(t, utf8.ValidString(got.GetMessage()))
+			})
+		}
 	}
 }
 
