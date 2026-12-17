@@ -84,7 +84,9 @@ jobs:
       - name: Install otelcorecol as a service
         run: |
           New-Service -Name "otelcorecol" -StartupType "Manual" -BinaryPathName "${PWD}\bin\otelcorecol_windows_$(go env GOARCH) --config ${PWD}\examples\local\otel-config.yaml"
-          eventcreate.exe /t information /id 1 /l application /d "Creating event provider for 'otelcorecol'" /so otelcorecol
+          reg.exe add HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\otelcorecol /v CustomSource /t REG_DWORD /d 1
+          reg.exe add HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\otelcorecol /v EventMessageFile /t REG_EXPAND_SZ /d %SystemRoot%\System32\EventCreate.exe
+          reg.exe add HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\otelcorecol /v TypesSupported /t REG_DWORD /d 7
 
       - name: Test otelcorecol service
         working-directory: ${{ github.workspace }}/otelcol
