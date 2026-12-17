@@ -185,7 +185,8 @@ func (mr *Resolver) findAndExpandURI(ctx context.Context, input string) (any, bo
 
 	repl, err := expanded.AsString()
 	if err != nil {
-		return input, false, fmt.Errorf("expanding %v: %w", uri, err)
+		// uri may contain the value of a nested reference, so it must not be quoted.
+		return input, false, fmt.Errorf("expanding URI: %w", err)
 	}
 	return strings.ReplaceAll(input, uri, repl), true, err
 }

@@ -637,3 +637,25 @@ func TestResolverDefaultProviderExpand(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"foo": "localhost"}, cfgMap.ToStringMap())
 }
+
+// TestResolverExpandEmbeddedNestedValueNotInError checks that the "expanding ..." error in findAndExpandURI
+// does not quote a nested value. ${secret:VALUE} is replaced first, then ${test:s3cr3tvalue}
+// returns a map, which cannot be embedded in "prefix ...".
+func TestResolverExpandEmbeddedNestedValueNotInError(t *testing.T) {
+	provider := newFakeProvider("input", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved(map[string]any{"test": "prefix ${test:${secret:VALUE}}"})
+	})
+	testProvider := newFakeProvider("test", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved(map[string]any{"key": "value"})
+	})
+	secretProvider := newFakeProvider("secret", func(context.Context, string, WatcherFunc) (*Retrieved, error) {
+		return NewRetrieved("s3cr3tvalue")
+	})
+
+	resolver, err := NewResolver(ResolverSettings{URIs: []string{"input:"}, ProviderFactories: []ProviderFactory{provider, testProvider, secretProvider}})
+	require.NoError(t, err)
+
+	_, err = resolver.Resolve(t.Context())
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "s3cr3tvalue")
+}
