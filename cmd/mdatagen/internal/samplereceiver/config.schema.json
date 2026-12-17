@@ -21,6 +21,270 @@
         "type": "string"
       }
     },
+    "http_client": {
+      "type": "object",
+      "properties": {
+        "auth": {
+          "type": "object",
+          "properties": {
+            "authenticator": {
+              "type": "string",
+              "description": "Specifies the name of the extension to use in order to authenticate the incoming data point."
+            }
+          },
+          "description": "Is authentication configuration for outgoing HTTP calls."
+        },
+        "compression": {
+          "type": "string",
+          "description": "Is the key for the supported compression types within the collector.",
+          "enum": [
+            "gzip",
+            "zlib",
+            "deflate",
+            "snappy",
+            "x-snappy-framed",
+            "zstd",
+            "lz4",
+            "none",
+            ""
+          ]
+        },
+        "compression_params": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer"
+            }
+          },
+          "description": "Provides advanced configuration options for the configured compression type."
+        },
+        "cookies": {
+          "description": "Configures the cookie management of the HTTP client."
+        },
+        "dialer_middleware": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Specifies the name of the extension to use."
+            }
+          },
+          "description": "Dialer middleware is a handler customizing how the client will dial connections over TCP."
+        },
+        "endpoint": {
+          "type": "string",
+          "description": "Is the target URL to send data to (e.g.: http://some.url:9411/v1/traces)."
+        },
+        "force_attempt_http2": {
+          "type": "boolean",
+          "description": "Controls whether the HTTP transport is forced to use the HTTP/2 protocol.\nBy default, this is set to true.\nNOTE: HTTP/2 does not support settings such as max_conns_per_host, max_idle_conns_per_host and max_idle_conns.\n",
+          "default": true
+        },
+        "headers": {
+          "type": "object",
+          "description": "Defines additional headers attached to each HTTP request sent by the client.\nExisting header values are overwritten if collision happens.\nHeader values are opaque since they may be sensitive.\n",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "http2_ping_timeout": {
+          "type": "string",
+          "description": "Is the duration to wait for a response to a health check ping before the connection is closed.\nIf not set or set to 0, it defaults to 15s.\n",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+        },
+        "http2_read_idle_timeout": {
+          "type": "string",
+          "description": "Is the duration after which, if the connection has been idle, a ping frame is sent for a health check.\n0s means no health check will be performed.\nThis is needed in case you run into\nhttps://github.com/golang/go/issues/59690\nhttps://github.com/golang/go/issues/36026\n",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+        },
+        "keepalive": {
+          "type": "object",
+          "properties": {
+            "idle_conn_timeout": {
+              "type": "string",
+              "description": "Is the maximum amount of time an idle (keep-alive) connection will remain open before closing itself.\nBy default, it is set to 90 seconds.\n",
+              "default": "90s",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+            },
+            "max_idle_conns": {
+              "type": "integer",
+              "description": "Is used to set a limit to the maximum idle HTTP connections the client can keep open.\nBy default, it is set to 100. Zero means no limit.\n",
+              "default": 100
+            },
+            "max_idle_conns_per_host": {
+              "type": "integer",
+              "description": "Is used to set a limit to the maximum idle HTTP connections the host can keep open.\nIf zero, [net/http.DefaultMaxIdleConnsPerHost] is used.\n"
+            }
+          },
+          "description": "Controls HTTP client keep-alives. Unmarshal folds this section into the deprecated\nfields below, which remain the source of truth during their deprecation\nwindow, and always resets it to None. A value visible to ToClient was\ntherefore set programmatically after unmarshaling (or the config was\nnever unmarshaled) and takes precedence over the deprecated fields.\n"
+        },
+        "max_conns_per_host": {
+          "type": "integer",
+          "description": "Limits the total number of connections per host, including connections in the dialing,\nactive, and idle states. Default is 0 (unlimited).\n"
+        },
+        "middlewares": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Specifies the name of the extension to use."
+              }
+            },
+            "description": "Defines the extension ID for a middleware component."
+          },
+          "description": "Are used to add custom functionality to the HTTP client.\nMiddleware handlers are called in the order they appear in this list,\nwith the first middleware becoming the outermost handler.\n"
+        },
+        "proxy_url": {
+          "type": "string",
+          "description": "Is the proxy setting for the collector."
+        },
+        "read_buffer_size": {
+          "type": "integer",
+          "description": "Is the read buffer size for the HTTP client. See http.Transport.ReadBufferSize.\nDefault is 0.\n"
+        },
+        "response_body": {
+          "type": "object",
+          "properties": {
+            "max_size": {
+              "type": "integer",
+              "description": "Sets the maximum response body size in bytes that the client will read.\nBy default, the rest of a larger body is ignored and the reader sees a\nshorter body without an error. Set max_size_handler to\nreturn an error instead. Default is 0 (unlimited).\n"
+            },
+            "max_size_handler": {
+              "type": "string",
+              "description": "Provides a way to either truncate a response body or return an error\nthat exceeds max_size. Default is truncate.\n",
+              "default": "truncate"
+            }
+          },
+          "description": "Defines settings for handling response body limits."
+        },
+        "timeout": {
+          "type": "string",
+          "description": "Is a parameter that configures `http.Client.Timeout`.\nDefault is 0 (unlimited).\n",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+        },
+        "tls": {
+          "type": "object",
+          "properties": {
+            "insecure": {
+              "type": "boolean",
+              "description": "In gRPC and HTTP when set to true, this is used to disable the client transport security. \nSee https://godoc.org/google.golang.org/grpc#WithInsecure for gRPC. \nPlease refer to https://godoc.org/crypto/tls#Config for more information. (optional, default false)\n"
+            },
+            "insecure_skip_verify": {
+              "type": "boolean",
+              "description": "Enables TLS but not verify the certificate."
+            },
+            "server_name_override": {
+              "type": "string",
+              "description": "Server name requested by client for virtual hosting. This sets the ServerName in the TLSConfig. \nPlease refer to https://godoc.org/crypto/tls#Config for more information. (optional)\n"
+            }
+          },
+          "description": "Exposes TLS client configuration.",
+          "allOf": [
+            {
+              "type": "object",
+              "properties": {
+                "ca_file": {
+                  "type": "string",
+                  "description": "Path to the CA cert. For a client this verifies the server certificate.\nIf empty uses system root CA. Not used by servers: to verify client certificates\na server must set client_ca_file instead. (optional)\n"
+                },
+                "ca_pem": {
+                  "type": "string",
+                  "description": "In memory PEM encoded cert. (optional)"
+                },
+                "cert_file": {
+                  "type": "string",
+                  "description": "Path to the TLS cert to use for TLS required connections. (optional)"
+                },
+                "cert_pem": {
+                  "type": "string",
+                  "description": "In memory PEM encoded TLS cert to use for TLS required connections. (optional)"
+                },
+                "cipher_suites": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "A list of TLS cipher suites that the TLS transport can use. If left blank, a safe default list is used. \nSee https://go.dev/src/crypto/tls/cipher_suites.go for a list of supported cipher suites.\n"
+                },
+                "curve_preferences": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Contains the elliptic curves that will be used in an ECDHE handshake, \nin preference order Defaults to empty list and \"crypto/tls\" defaults are used, internally.\n"
+                },
+                "include_insecure_cipher_suites": {
+                  "type": "boolean",
+                  "description": "Enables support for insecure cipher suites. When set to true, cipher suites returned by \ntls.InsecureCipherSuites() will be available for selection in addition to the secure ones. \nThis should only be used when working with legacy systems that require insecure cipher suites. \n(optional, default false)\n"
+                },
+                "include_system_ca_certs_pool": {
+                  "type": "boolean",
+                  "description": "If true, load system CA certificates pool in addition to the certificates configured in this struct."
+                },
+                "key_file": {
+                  "type": "string",
+                  "description": "Path to the TLS key to use for TLS required connections. (optional)"
+                },
+                "key_pem": {
+                  "type": "string",
+                  "description": "In memory PEM encoded TLS key to use for TLS required connections. (optional)"
+                },
+                "max_version": {
+                  "type": "string",
+                  "description": "Sets the maximum TLS version that is acceptable. If not set, refer to crypto/tls for defaults. (optional)"
+                },
+                "min_version": {
+                  "type": "string",
+                  "description": "Sets the minimum TLS version that is acceptable. If not set, TLS 1.2 will be used. (optional)"
+                },
+                "reload_interval": {
+                  "type": "string",
+                  "description": "Specifies the duration after which the certificate will be reloaded If not set, it will never be reloaded (optional)",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "tpm": {
+                  "type": "object",
+                  "properties": {
+                    "auth": {
+                      "type": "string",
+                      "description": "The authorization value of the TLS key stored in the TPM. (optional)"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "owner_auth": {
+                      "type": "string",
+                      "description": "The owner authorization value of the TPM. (optional)"
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "The path to the TPM device or Unix domain socket. For instance /dev/tpm0 or /dev/tpmrm0."
+                    }
+                  },
+                  "description": "Trusted platform module configuration"
+                }
+              },
+              "description": "Exposes the common client and server TLS configurations. \nNote: Since there isn't anything specific to a server connection. Components with server connections should use Config.\n",
+              "default": {}
+            }
+          ]
+        },
+        "write_buffer_size": {
+          "type": "integer",
+          "description": "Is the write buffer size for the HTTP client. See http.Transport.WriteBufferSize.\nDefault is 0.\n"
+        }
+      },
+      "description": "Client settings used to reach the endpoint over HTTP.",
+      "default": {
+        "compression": "gzip",
+        "cookies": null,
+        "tls": {
+          "insecure": true
+        }
+      }
+    },
     "max_results": {
       "type": "integer",
       "description": "Maximum number of results to return per scrape.",

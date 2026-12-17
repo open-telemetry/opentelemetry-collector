@@ -66,6 +66,14 @@ config:
     headers:
       description: Extra HTTP headers to attach to each request.
       type: opaque_map
+    http_client:
+      description: Client settings used to reach the endpoint over HTTP.
+      $ref: /config/confighttp.client_config
+      default:
+        compression: gzip
+        cookies: null
+        tls:
+          insecure: true
     sample_pkg:
       $ref: ../samplepkg.sample_config
   required: [endpoint]

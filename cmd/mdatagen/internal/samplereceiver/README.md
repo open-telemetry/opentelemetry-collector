@@ -43,6 +43,7 @@ This is where warnings are described.
 | `api_token` | string |  | no | API token used to authenticate with the endpoint. |
 | `component_id` | string |  | no | Component ID used to identify this receiver instance. |
 | `headers` | map[string]string |  | no | Extra HTTP headers to attach to each request. |
+| `http_client` | object (see [http_client](#http_client)) | {compression: gzip, cookies: null, tls: {insecure: true}} | no | Client settings used to reach the endpoint over HTTP. |
 | `sample_pkg` | object (see [sample_pkg](#sample_pkg)) |  | no |  |
 
 ### <a id="metrics"></a>metrics
@@ -222,6 +223,86 @@ This is where warnings are described.
 | `metrics_exclude` | []object |  | no | Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude. |
 | `events_include` | []object |  | no | Experimental: EventsInclude defines a list of filters for attribute values. If the list is not empty, only events with matching resource attribute values will be emitted. |
 | `events_exclude` | []object |  | no | Experimental: EventsExclude defines a list of filters for attribute values. If the list is not empty, events with matching resource attribute values will not be emitted. EventsInclude has higher priority than EventsExclude. |
+
+### <a id="http_client"></a>http_client
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `dialer_middleware` | object (see [http_client.dialer_middleware](#http_client.dialer_middleware)) |  | no | Dialer middleware is a handler customizing how the client will dial connections over TCP. |
+| `endpoint` | string |  | no | Is the target URL to send data to (e.g.: http://some.url:9411/v1/traces). |
+| `proxy_url` | string |  | no | Is the proxy setting for the collector. |
+| `tls` | object (see [http_client.tls](#http_client.tls)) |  | no | Exposes TLS client configuration. |
+| `read_buffer_size` | int |  | no | Is the read buffer size for the HTTP client. See http.Transport.ReadBufferSize. Default is 0. |
+| `write_buffer_size` | int |  | no | Is the write buffer size for the HTTP client. See http.Transport.WriteBufferSize. Default is 0. |
+| `timeout` | duration |  | no | Is a parameter that configures `http.Client.Timeout`. Default is 0 (unlimited). |
+| `headers` | map[string]string |  | no | Defines additional headers attached to each HTTP request sent by the client. Existing header values are overwritten if collision happens. Header values are opaque since they may be sensitive. |
+| `auth` | object (see [http_client.auth](#http_client.auth)) |  | no | Is authentication configuration for outgoing HTTP calls. |
+| `compression` | string (one of: gzip, zlib, deflate, snappy, x-snappy-framed, zstd, lz4, none, ) |  | no | Is the key for the supported compression types within the collector. |
+| `compression_params` | object (see [http_client.compression_params](#http_client.compression_params)) |  | no | Provides advanced configuration options for the configured compression type. |
+| `max_conns_per_host` | int |  | no | Limits the total number of connections per host, including connections in the dialing, active, and idle states. Default is 0 (unlimited). |
+| `response_body` | object (see [http_client.response_body](#http_client.response_body)) |  | no | Defines settings for handling response body limits. |
+| `http2_read_idle_timeout` | duration |  | no | Is the duration after which, if the connection has been idle, a ping frame is sent for a health check. 0s means no health check will be performed. This is needed in case you run into https://github.com/golang/go/issues/59690 https://github.com/golang/go/issues/36026 |
+| `http2_ping_timeout` | duration |  | no | Is the duration to wait for a response to a health check ping before the connection is closed. If not set or set to 0, it defaults to 15s. |
+| `cookies` |  |  | no | Configures the cookie management of the HTTP client. |
+| `force_attempt_http2` | bool | true | no | Controls whether the HTTP transport is forced to use the HTTP/2 protocol. By default, this is set to true. NOTE: HTTP/2 does not support settings such as max_conns_per_host, max_idle_conns_per_host and max_idle_conns. |
+| `middlewares` | []object |  | no | Are used to add custom functionality to the HTTP client. Middleware handlers are called in the order they appear in this list, with the first middleware becoming the outermost handler. |
+| `keepalive` | object (see [http_client.keepalive](#http_client.keepalive)) |  | no | Controls HTTP client keep-alives. Unmarshal folds this section into the deprecated fields below, which remain the source of truth during their deprecation window, and always resets it to None. A value visible to ToClient was therefore set programmatically after unmarshaling (or the config was never unmarshaled) and takes precedence over the deprecated fields. |
+
+### <a id="http_client.dialer_middleware"></a>http_client.dialer_middleware
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `id` | string |  | no | Specifies the name of the extension to use. |
+
+### <a id="http_client.tls"></a>http_client.tls
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `insecure` | bool |  | no | In gRPC and HTTP when set to true, this is used to disable the client transport security. See https://godoc.org/google.golang.org/grpc#WithInsecure for gRPC. Please refer to https://godoc.org/crypto/tls#Config for more information. (optional, default false) |
+| `insecure_skip_verify` | bool |  | no | Enables TLS but not verify the certificate. |
+| `server_name_override` | string |  | no | Server name requested by client for virtual hosting. This sets the ServerName in the TLSConfig. Please refer to https://godoc.org/crypto/tls#Config for more information. (optional) |
+| `ca_file` | string |  | no | Path to the CA cert. For a client this verifies the server certificate. If empty uses system root CA. Not used by servers: to verify client certificates a server must set client_ca_file instead. (optional) |
+| `ca_pem` | string |  | no | In memory PEM encoded cert. (optional) |
+| `cert_file` | string |  | no | Path to the TLS cert to use for TLS required connections. (optional) |
+| `cert_pem` | string |  | no | In memory PEM encoded TLS cert to use for TLS required connections. (optional) |
+| `cipher_suites` | []string |  | no | A list of TLS cipher suites that the TLS transport can use. If left blank, a safe default list is used. See https://go.dev/src/crypto/tls/cipher_suites.go for a list of supported cipher suites. |
+| `include_insecure_cipher_suites` | bool |  | no | Enables support for insecure cipher suites. When set to true, cipher suites returned by tls.InsecureCipherSuites() will be available for selection in addition to the secure ones. This should only be used when working with legacy systems that require insecure cipher suites. (optional, default false) |
+| `curve_preferences` | []string |  | no | Contains the elliptic curves that will be used in an ECDHE handshake, in preference order Defaults to empty list and "crypto/tls" defaults are used, internally. |
+| `include_system_ca_certs_pool` | bool |  | no | If true, load system CA certificates pool in addition to the certificates configured in this struct. |
+| `key_file` | string |  | no | Path to the TLS key to use for TLS required connections. (optional) |
+| `key_pem` | string |  | no | In memory PEM encoded TLS key to use for TLS required connections. (optional) |
+| `max_version` | string |  | no | Sets the maximum TLS version that is acceptable. If not set, refer to crypto/tls for defaults. (optional) |
+| `min_version` | string |  | no | Sets the minimum TLS version that is acceptable. If not set, TLS 1.2 will be used. (optional) |
+| `reload_interval` | duration |  | no | Specifies the duration after which the certificate will be reloaded If not set, it will never be reloaded (optional) |
+| `tpm` | object (see [http_client.tls.tpm](#http_client.tls.tpm)) |  | no | Trusted platform module configuration |
+
+### <a id="http_client.tls.tpm"></a>http_client.tls.tpm
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `auth` | string |  | no | The authorization value of the TLS key stored in the TPM. (optional) |
+| `enabled` | bool |  | no |  |
+| `owner_auth` | string |  | no | The owner authorization value of the TPM. (optional) |
+| `path` | string |  | no | The path to the TPM device or Unix domain socket. For instance /dev/tpm0 or /dev/tpmrm0. |
+
+### <a id="http_client.auth"></a>http_client.auth
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `authenticator` | string |  | no | Specifies the name of the extension to use in order to authenticate the incoming data point. |
+
+### <a id="http_client.compression_params"></a>http_client.compression_params
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `level` | int |  | no |  |
+
+### <a id="http_client.response_body"></a>http_client.response_body
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `max_size` | int64 |  | no | Sets the maximum response body size in bytes that the client will read. By default, the rest of a larger body is ignored and the reader sees a shorter body without an error. Set max_size_handler to return an error instead. Default is 0 (unlimited). |
+| `max_size_handler` | string | truncate | no | Provides a way to either truncate a response body or return an error that exceeds max_size. Default is truncate. |
+
+### <a id="http_client.keepalive"></a>http_client.keepalive
+| Setting | Type | Default | Required | Description |
+| ------- | ---- | ------- | -------- | ----------- |
+| `idle_conn_timeout` | duration | 90s | no | Is the maximum amount of time an idle (keep-alive) connection will remain open before closing itself. By default, it is set to 90 seconds. |
+| `max_idle_conns` | int | 100 | no | Is used to set a limit to the maximum idle HTTP connections the client can keep open. By default, it is set to 100. Zero means no limit. |
+| `max_idle_conns_per_host` | int |  | no | Is used to set a limit to the maximum idle HTTP connections the host can keep open. If zero, [net/http.DefaultMaxIdleConnsPerHost] is used. |
 
 ### <a id="sample_pkg"></a>sample_pkg
 | Setting | Type | Default | Required | Description |

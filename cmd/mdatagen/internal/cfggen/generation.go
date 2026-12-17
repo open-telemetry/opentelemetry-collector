@@ -474,6 +474,15 @@ func collectCustomDefaultImports(md *ConfigMetadata, defaultValue any, imports m
 			if prop == nil {
 				continue
 			}
+			// A nested override of a struct is rendered field by field (for
+			// example ".TLS.Insecure = true"), so the struct's own type is
+			// never named and its package must not be imported.
+			if nested, ok := value.(map[string]any); ok && isStructSchema(prop) {
+				if err := collectCustomDefaultImports(prop, nested, imports, env); err != nil {
+					return err
+				}
+				continue
+			}
 			if err := collectImports(prop, imports, env); err != nil {
 				return err
 			}
