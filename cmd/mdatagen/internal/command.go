@@ -12,10 +12,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime/debug"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -323,6 +325,26 @@ func uniqueMigrationGates(md Metadata, sel func(MigrationGates) FeatureGateID) [
 	return gates
 }
 
+// quote renders its arguments, concatenated, as a Go string literal, so a metadata value cannot end the
+// literal it is placed in. Pointers are dereferenced, and a nil pointer is rendered as the empty string.
+func quote(vs ...any) string {
+	var sb strings.Builder
+	for _, v := range vs {
+		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+			if rv.IsNil() {
+				continue
+			}
+			v = rv.Elem().Interface()
+		}
+		if s, ok := v.(fmt.Stringer); ok {
+			sb.WriteString(s.String())
+			continue
+		}
+		fmt.Fprint(&sb, v)
+	}
+	return strconv.Quote(sb.String())
+}
+
 func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 	isClass := func(class string) func() bool {
 		return func() bool {
@@ -497,6 +519,8 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 			}
 			return false
 		},
+		"quote":        quote,
+		"contains":     strings.Contains,
 		"stringsJoin":  strings.Join,
 		"stringsSplit": strings.Split,
 		"trimRight":    strings.TrimRight,

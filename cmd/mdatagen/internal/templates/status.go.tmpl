@@ -25,19 +25,11 @@ import (
 {{- end }}
 
 var (
-	{{- if isComponentType .Type }}
-	Type           = component.MustNewType("{{ .Type }}")
-	{{- else }}
-	Type           = "{{ .Type }}"
-	{{- end }}
-{{- if .DeprecatedType }}
-	{{- if isComponentType .DeprecatedType }}
-	DeprecatedType = component.MustNewType("{{ .DeprecatedType }}")
-	{{- else }}
-	DeprecatedType = "{{ .DeprecatedType }}"
-	{{- end }}
+	Type           = component.MustNewType({{ quote .Type }})
+{{-	if .DeprecatedType }}
+	DeprecatedType = component.MustNewType({{ quote .DeprecatedType }})
 {{- end }}
-	ScopeName      = "{{ .ScopeName }}"
+	ScopeName      = {{ quote .ScopeName }}
 )
 {{- if .Status }}
 
