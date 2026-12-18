@@ -12,8 +12,19 @@ exported_configs:
     properties:
       level:
         $ref: level
+      effort:
+        $ref: effort
+        optional: true
+        default: balanced
   level:
     type: int
+  effort:
+    description: Controls the tradeoff between compression speed and output size.
+    type: string
+    enum:
+      - balanced
+      - performance
+      - compact
   type:
     description: Type represents a compression method
     type: string
