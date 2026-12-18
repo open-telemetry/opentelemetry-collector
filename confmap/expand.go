@@ -27,6 +27,9 @@ var (
 
 func (mr *Resolver) expandValueRecursively(ctx context.Context, value any) (any, error) {
 	for range 1000 {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		val, changed, err := mr.expandValue(ctx, value)
 		if err != nil {
 			return nil, err
@@ -104,12 +107,15 @@ func (mr *Resolver) expandValue(ctx context.Context, value any) (any, bool, erro
 	return value, false, nil
 }
 
-// findURI attempts to find the first potentially expandable URI in input. It returns a potentially expandable
-// URI, or an empty string if none are found.
+// findURI attempts to find the first potentially expandable URI in input. It returns the [start, end)
+// byte offsets of the URI, or (-1, -1) if none are found.
 // Note: findURI is only called when input contains a closing bracket.
 // We do not support escaping nested URIs (such as ${env:$${FOO}}, since that would result in an invalid outer URI (${env:${FOO}}).
-func (mr *Resolver) findURI(input string) string {
+func (mr *Resolver) findURI(input string) (int, int) {
 	closeIndex := strings.Index(input, "}")
+	if closeIndex < 0 {
+		return -1, -1
+	}
 	remaining := input[closeIndex+1:]
 	openIndex := strings.LastIndex(input[:closeIndex+1], "${")
 
@@ -119,10 +125,11 @@ func (mr *Resolver) findURI(input string) string {
 	// then check the next URI.
 	if openIndex < 0 || (mr.defaultScheme == "" && !strings.Contains(input[openIndex:closeIndex+1], ":")) {
 		// if remaining does not contain "}", there are no URIs left: stop recursion.
-		if !strings.Contains(remaining, "}") {
-			return ""
+		start, end := mr.findURI(remaining)
+		if start < 0 {
+			return -1, -1
 		}
-		return mr.findURI(remaining)
+		return closeIndex + 1 + start, closeIndex + 1 + end
 	}
 
 	index := openIndex - 1
@@ -137,28 +144,30 @@ func (mr *Resolver) findURI(input string) string {
 	}
 	// if we found an odd number of immediately $ preceding ${, then the expansion is escaped
 	if count%2 == 1 {
-		if !strings.Contains(remaining, "}") {
-			return ""
+		start, end := mr.findURI(remaining)
+		if start < 0 {
+			return -1, -1
 		}
-		return mr.findURI(remaining)
+		return closeIndex + 1 + start, closeIndex + 1 + end
 	}
 
-	return input[openIndex : closeIndex+1]
+	return openIndex, closeIndex + 1
 }
 
 // findAndExpandURI attempts to find and expand the first occurrence of an expandable URI in input. If an expandable URI is found it
 // returns the input with the URI expanded, true and nil. Otherwise, it returns the unchanged input, false and the expanding error.
 // This method expects input to start with ${ and end with }
 func (mr *Resolver) findAndExpandURI(ctx context.Context, input string) (any, bool, error) {
-	uri := mr.findURI(input)
-	if uri == "" {
+	start, end := mr.findURI(input)
+	if start < 0 {
 		// No URI found, return.
 		return input, false, nil
 	}
-	if uri == input {
+	uri := input[start:end]
+	if start == 0 && end == len(input) {
 		// If the value is a single URI, then the return value can be anything.
 		// This is the case `foo: ${file:some_extra_config.yml}`.
-		ret, err := mr.expandURI(ctx, input)
+		ret, err := mr.expandURI(ctx, uri)
 		if err != nil {
 			return input, false, err
 		}
@@ -186,7 +195,12 @@ func (mr *Resolver) findAndExpandURI(ctx context.Context, input string) (any, bo
 	if err != nil {
 		return input, false, fmt.Errorf("expanding %v: %w", uri, err)
 	}
-	return strings.ReplaceAll(input, uri, repl), true, err
+	// Replace only the occurrence findURI verified as unescaped. Replacing every
+	// textual match (e.g. with strings.ReplaceAll) also rewrites occurrences hidden
+	// behind an escape ($${...}), and turns expansions that reintroduce the same URI
+	// into an exponential blowup. Remaining unescaped occurrences are picked up on
+	// the next pass of expandValueRecursively.
+	return input[:start] + repl + input[end:], true, nil
 }
 
 func (mr *Resolver) expandURI(ctx context.Context, input string) (*Retrieved, error) {
