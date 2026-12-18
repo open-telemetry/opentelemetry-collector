@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"reflect"
 	"strings"
 )
@@ -38,7 +39,9 @@ type schemaLoader interface {
 type parserLoader struct{}
 
 func (parserLoader) Load(cfg *Config, pattern string) (*Schema, error) {
-	return NewParser(cfg).ParsePattern(pattern)
+	p := NewParser(cfg)
+	p.keepInterfaces = true
+	return p.ParsePattern(pattern)
 }
 
 type RefResolver struct {
@@ -209,11 +212,19 @@ func (r *RefResolver) copyDef(schema *Schema, defName string, cfg *Config, pkgNa
 	if err := r.resolveDef(schema, defName, cfg, pkgName); err != nil {
 		return nil, err
 	}
-	c := schema.Defs[defName].clone()
+	def := schema.Defs[defName]
 	key := defKey{schema: schema, name: defName}
-	if r.defStates[key] == defResolving {
-		r.pending[key] = append(r.pending[key], c)
+	if r.defStates[key] != defResolving {
+		return def.clone(), nil
 	}
+	// The definition names another type, which contains it, as in
+	// "type A B" where B has a field of type A. A copy of the reference
+	// cannot be completed later, so the copy is taken from B.
+	if ref, isRef := def.(*RefSchemaElement); isRef {
+		return r.resolveRef(schema, ref, cfg, pkgName)
+	}
+	c := def.clone()
+	r.pending[key] = append(r.pending[key], c)
 	return c, nil
 }
 
@@ -248,6 +259,7 @@ func (r *RefResolver) resolveObject(schema *Schema, object ObjectSchemaElement, 
 		kept = append(kept, e)
 	}
 	object.AllOf = kept
+	liftRemain(&object)
 
 	for propName, prop := range object.Properties {
 		e, err := r.resolveElement(schema, prop, cfg, pkgName)
@@ -273,7 +285,86 @@ func (r *RefResolver) resolveObject(schema *Schema, object ObjectSchemaElement, 
 		object.AdditionalProperties = a
 	}
 
+	if object.remainRef != nil {
+		if err := r.resolveRemain(schema, &object, cfg, pkgName); err != nil {
+			return nil, err
+		}
+	}
+
 	return &object, nil
+}
+
+// resolveRemain sets the additional properties of an object whose ",remain"
+// field has a named type of another package: they are the values of that map
+// type. When the type is not a map or is not found, any value is accepted.
+func (r *RefResolver) resolveRemain(schema *Schema, object *ObjectSchemaElement, cfg *Config, pkgName string) error {
+	ref := object.remainRef
+	object.remainRef = nil
+	resolved, err := r.resolveRef(schema, ref, cfg, pkgName)
+	if nf, ok := isNotFound(err); ok {
+		log.Printf("schemagen: remain field accepts any value: %v", nf)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if m, isMap := resolved.(*ObjectSchemaElement); isMap && m.AdditionalProperties != nil {
+		object.AdditionalProperties = m.AdditionalProperties
+	}
+	return nil
+}
+
+// liftRemain handles a squashed embedded struct that has a ",remain" field.
+// Inside allOf, its additionalProperties would reject the properties of the
+// enclosing struct, which mapstructure accepts. So the object entries of allOf
+// are merged into the enclosing object, as mapstructure does with a squashed
+// struct, and the enclosing object takes the additional properties. A remain
+// field of the enclosing struct itself has precedence.
+func liftRemain(object *ObjectSchemaElement) {
+	var values SchemaElement
+	var find func(entries []SchemaElement)
+	find = func(entries []SchemaElement) {
+		for _, e := range entries {
+			o, ok := e.(*ObjectSchemaElement)
+			if !ok {
+				continue
+			}
+			if values == nil {
+				values = o.AdditionalProperties
+			}
+			find(o.AllOf)
+		}
+	}
+	find(object.AllOf)
+	if values == nil {
+		return
+	}
+
+	props := make(map[string]SchemaElement, len(object.Properties))
+	maps.Copy(props, object.Properties)
+	var rest []SchemaElement
+	var merge func(entries []SchemaElement)
+	merge = func(entries []SchemaElement) {
+		for _, e := range entries {
+			o, ok := e.(*ObjectSchemaElement)
+			if !ok {
+				rest = append(rest, e)
+				continue
+			}
+			for name, prop := range o.Properties {
+				if _, exists := props[name]; !exists {
+					props[name] = prop
+				}
+			}
+			merge(o.AllOf)
+		}
+	}
+	merge(object.AllOf)
+	object.Properties = props
+	object.AllOf = rest
+	if object.AdditionalProperties == nil {
+		object.AdditionalProperties = values
+	}
 }
 
 func (r *RefResolver) resolveElement(schema *Schema, element SchemaElement, config *Config, parentPkg string) (SchemaElement, error) {

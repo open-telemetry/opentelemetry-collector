@@ -279,9 +279,6 @@ $defs:
         format: duration
     allOf:
       - $ref: /config/confignet.addr_config
-  to_client_option:
-    description: ToClientOption is an option to change the behavior of the HTTP client
-      returned by ClientConfig.ToClient(). There are currently no available options.
   to_listener_option:
     description: ToListenerOption is an option to change the behavior of the HTTP
       listener returned by ServerConfig.ToListenerWithOptions().

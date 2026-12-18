@@ -9,8 +9,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -418,4 +420,72 @@ func TestResolveNamedTypesIsStable(t *testing.T) {
 			}
 		})
 	}
+}
+
+func test18Config(mode RunMode, configType string) *Config {
+	dir, _ := filepath.Abs("testdata/test18")
+	return &Config{
+		Mode:        mode,
+		DirPath:     dir,
+		Mappings:    testMappings(),
+		Namespace:   "go.opentelemetry.io/collector",
+		Pattern:     ".",
+		ConfigType:  configType,
+		ResolveRefs: true,
+	}
+}
+
+func TestPackageParserEmitsOnlyReferencedInterfaces(t *testing.T) {
+	schema, err := NewParser(test18Config(Package, "")).Parse()
+	require.NoError(t, err)
+	assert.Contains(t, schema.Defs, "handler")
+	assert.NotContains(t, schema.Defs, "marshaler")
+
+	// The resolver loads a package with every interface, because a reference
+	// from another package can name any of them.
+	schema, err = parserLoader{}.Load(test18Config(Package, ""), ".")
+	require.NoError(t, err)
+	assert.Contains(t, schema.Defs, "handler")
+	assert.Contains(t, schema.Defs, "marshaler")
+}
+
+func TestResolveRemainInSquashedStruct(t *testing.T) {
+	cfg := test18Config(Component, "RemainConfig")
+	schema, err := NewParser(cfg).Parse()
+	require.NoError(t, err)
+	schema, err = NewRefResolver(cfg).Resolve(schema)
+	require.NoError(t, err)
+
+	// The squashed struct is merged into the config, so its additional
+	// properties do not reject the properties of the config.
+	assert.Empty(t, schema.AllOf)
+	assert.ElementsMatch(t, []string{"name", "handler", "endpoint"}, slices.Collect(maps.Keys(schema.Properties)))
+	values, ok := schema.AdditionalProperties.(*FieldSchemaElement)
+	require.True(t, ok)
+	assert.Equal(t, SchemaTypeInteger, values.ElementType)
+}
+
+func TestResolveRemainOfNamedMapOfAnotherPackage(t *testing.T) {
+	cfg := test18Config(Component, "HeadersConfig")
+	schema, err := NewParser(cfg).Parse()
+	require.NoError(t, err)
+	// Before resolution the value schema is not known, so any value is accepted.
+	assert.True(t, isAny(schema.AdditionalProperties))
+
+	schema, err = NewRefResolver(cfg).Resolve(schema)
+	require.NoError(t, err)
+	values, ok := schema.AdditionalProperties.(*FieldSchemaElement)
+	require.True(t, ok)
+	assert.Equal(t, SchemaTypeString, values.ElementType)
+}
+
+func TestParseRemainFieldError(t *testing.T) {
+	src := "package test\ntype Config struct {\n\tRest chan int `mapstructure:\",remain\"`\n}\n"
+	file, err := parser.ParseFile(token.NewFileSet(), "test.go", src, 0)
+	require.NoError(t, err)
+	typeSpec := file.Decls[0].(*ast.GenDecl).Specs[0].(*ast.TypeSpec)
+
+	p := NewParser(&Config{})
+	_, err = p.parseType(&TypeInfo{spec: typeSpec, typeName: "Config", imports: map[string]string{}})
+	require.ErrorContains(t, err, "remain field")
 }

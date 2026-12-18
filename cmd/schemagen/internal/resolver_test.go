@@ -5,6 +5,8 @@ package internal
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -560,4 +562,50 @@ func TestResolveDefLoadErrorIsReturned(t *testing.T) {
 
 	_, err := resolverWithStub(localCfg(), nil).Resolve(root)
 	require.ErrorContains(t, err, "failed to load ref schema")
+}
+
+// A definition that names another type, which contains it: "type Alias Node"
+// where Node has a field of type Alias.
+func TestResolveCycleThroughAliasDef(t *testing.T) {
+	root := CreateSchema()
+	node := CreateObjectField("")
+	node.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	node.AddProperty("child", CreateRefField("alias", ""))
+	root.Defs["node"] = node
+	root.Defs["alias"] = CreateRefField("node", "")
+	root.AddProperty("tree", CreateRefField("alias", ""))
+
+	r := resolverWithStub(localCfg(), nil)
+	// Resolve the alias first, so the copy is taken while it is a reference.
+	require.NoError(t, r.resolveDef(root, "alias", localCfg(), ""))
+	got, err := r.Resolve(root)
+	require.NoError(t, err)
+
+	raw, err := got.ToJSON()
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "$ref")
+
+	tree, ok := got.Properties["tree"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.Contains(t, tree.Properties, "name")
+	// The nested occurrence is cut by breakCycles, not left as a reference.
+	assert.True(t, isAny(tree.Properties["child"]), "nested occurrence should be any, got %T", tree.Properties["child"])
+}
+
+func TestLiftRemainKeepsOwnRemainAndNonObjectEntries(t *testing.T) {
+	inner := CreateObjectField("")
+	inner.AddProperty("b", CreateSimpleField(SchemaTypeString, ""))
+	squashed := CreateMapField(CreateSimpleField(SchemaTypeInteger, ""), "")
+	squashed.AddProperty("a", CreateSimpleField(SchemaTypeString, ""))
+	squashed.AllOf = []SchemaElement{inner}
+	other := CreateSimpleField(SchemaTypeString, "")
+
+	own := CreateSimpleField(SchemaTypeBoolean, "")
+	object := CreateMapField(own, "")
+	object.AllOf = []SchemaElement{squashed, other}
+	liftRemain(object)
+
+	assert.Equal(t, []SchemaElement{other}, object.AllOf)
+	assert.ElementsMatch(t, []string{"a", "b"}, slices.Collect(maps.Keys(object.Properties)))
+	assert.Same(t, own, object.AdditionalProperties)
 }

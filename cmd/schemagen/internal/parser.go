@@ -22,6 +22,11 @@ type Parser struct {
 	processQueue *list.List
 	pkg          *packages.Package
 	current      *TypeInfo
+	// keepInterfaces makes package mode emit a definition for every named
+	// interface type. The resolver sets it: a reference from another package
+	// can name any type. Otherwise an interface is emitted only when a field
+	// refers to it, because most interfaces are not configuration.
+	keepInterfaces bool
 }
 
 type TypeInfo struct {
@@ -192,6 +197,9 @@ func (p *Parser) feedProcessQueue(pattern string) error {
 		}
 	} else { // in package mode process all exported types
 		for _, typeInfo := range p.types {
+			if _, isInterface := typeInfo.spec.Type.(*ast.InterfaceType); isInterface && !p.keepInterfaces {
+				continue // added by parseIdent if a field refers to it
+			}
 			p.processQueue.PushBack(typeInfo)
 		}
 	}
@@ -261,8 +269,8 @@ func (p *Parser) isConfigType(typeInfo *TypeInfo) bool {
 func (p *Parser) parseType(typeInfo *TypeInfo) (SchemaElement, error) {
 	typeSpec := typeInfo.spec
 	// A func type has no configuration representation. A named interface type
-	// is kept: it becomes a definition that accepts any value, so that a
-	// reference to it resolves, from this package or from another one.
+	// that is processed becomes a definition that accepts any value, so that a
+	// reference to it resolves.
 	if _, isFunc := typeSpec.Type.(*ast.FuncType); isFunc {
 		return nil, nil
 	}
@@ -311,7 +319,9 @@ func (p *Parser) parseStruct(structType *ast.StructType) (SchemaElement, error) 
 			continue
 		}
 		if tag.Remain {
-			p.addRemainField(field, schemaObject)
+			if err := p.addRemainField(field, schemaObject); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		if len(field.Names) == 0 || tag.Squash {
@@ -329,7 +339,7 @@ func (p *Parser) parseStruct(structType *ast.StructType) (SchemaElement, error) 
 // addRemainField handles a field tagged with mapstructure ",remain". Such a
 // field collects every key that no other field of the struct claims, so it is
 // not a property: it describes the additional properties of the object.
-func (p *Parser) addRemainField(field *ast.Field, object *ObjectSchemaElement) {
+func (p *Parser) addRemainField(field *ast.Field, object *ObjectSchemaElement) error {
 	fieldType := field.Type
 	if ident, isIdent := fieldType.(*ast.Ident); isIdent {
 		// Look through a named map type to its value schema.
@@ -337,13 +347,22 @@ func (p *Parser) addRemainField(field *ast.Field, object *ObjectSchemaElement) {
 			fieldType = info.spec.Type
 		}
 	}
-	var values SchemaElement = CreateSimpleField(SchemaTypeAny, "")
-	if element, err := p.parseExpr(fieldType); err == nil {
-		if m, isMap := element.(*ObjectSchemaElement); isMap && m.AdditionalProperties != nil {
-			values = m.AdditionalProperties
-		}
+	element, err := p.parseExpr(fieldType)
+	if err != nil {
+		return fmt.Errorf("remain field: %w", err)
 	}
-	object.AdditionalProperties = values
+	object.AdditionalProperties = CreateSimpleField(SchemaTypeAny, "")
+	switch e := element.(type) {
+	case *ObjectSchemaElement:
+		if e.AdditionalProperties != nil {
+			object.AdditionalProperties = e.AdditionalProperties
+		}
+	case *RefSchemaElement:
+		// A named type of another package. Its value schema is known only
+		// when the resolver loads that package.
+		object.remainRef = e
+	}
+	return nil
 }
 
 func (p *Parser) addEmbeddedField(field *ast.Field, schemaObject SchemaObject) error {

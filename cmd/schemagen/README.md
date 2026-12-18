@@ -194,15 +194,19 @@ types have been inlined.
   property name so only documented configuration knobs make it into the schema.
 - A field tagged `mapstructure:",remain"` is not a property. It sets the
   `additionalProperties` of the enclosing object: the value schema of the map
-  when the field is a map or a named map type, otherwise any value.
+  when the field is a map or a named map type, otherwise any value. For a named
+  map type of another package the value schema is known only with `-r`;
+  without it, any value is accepted. When the struct is squashed into another
+  one, `-r` merges it into the enclosing object, which takes the
+  `additionalProperties`, so the properties of the enclosing struct stay valid.
 - A named type that has an `UnmarshalText([]byte) error` method (value or
   pointer receiver) is emitted as `type: string`, whatever its underlying Go
   type.
 - Fields of type `interface{}` and inline interface types produce an element
   with no type, which accepts any value.
-- A named interface type is kept as a definition with no type, which accepts
-  any value. A field of that type refers to it, from the same package or from
-  another one.
+- A named interface type that a field refers to is emitted as a definition
+  with no type, which accepts any value. In `package` mode, an interface that
+  no field of the package refers to is not emitted.
 - Named map types such as `type Headers map[string]string` are kept as
   definitions.
 - Selectors that match entries under `mappings` produce
