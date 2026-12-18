@@ -44,6 +44,9 @@ func computeOrder(exts *Extensions) ([]component.ID, error) {
 				if !ok {
 					return nil, fmt.Errorf("unable to find extension %s on which extension %s depends", depID, extID)
 				}
+				if depID == extID {
+					return nil, fmt.Errorf("unable to order extensions by dependencies, cycle found [%s -> %s]", extID, extID)
+				}
 				graph.SetEdge(graph.NewEdge(d, n))
 			}
 		}
