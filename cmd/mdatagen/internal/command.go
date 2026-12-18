@@ -507,6 +507,7 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 			return false
 		},
 		"quote":        quote,
+		"contains":     strings.Contains,
 		"stringsJoin":  strings.Join,
 		"stringsSplit": strings.Split,
 		"trimRight":    strings.TrimRight,

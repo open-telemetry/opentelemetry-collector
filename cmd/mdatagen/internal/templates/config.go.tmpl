@@ -59,14 +59,14 @@ func (ms *{{ $name.Render }}MetricConfig) Validate() error {
 		switch val {
 		case {{ range $index, $element := $metric.Attributes -}}{{ if $index }}, {{ end }}{{ $name.Render }}MetricAttributeKey{{ $element.Render }}{{ end }}:
 		default:
-			return fmt.Errorf("metric {{ metricConfigKey $name }} doesn't have an attribute %v, valid attributes: [{{ range $index, $element := $metric.Attributes -}}{{ if $index }}, {{ end }}{{ (attributeInfo $element).Name }}{{ end }}]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", {{ quote (metricConfigKey $name) }}, val, {{ $validAttrs := "" }}{{ range $index, $element := $metric.Attributes }}{{ if $index }}{{ $validAttrs = printf "%s, " $validAttrs }}{{ end }}{{ $validAttrs = printf "%s%s" $validAttrs (attributeInfo $element).Name }}{{ end }}{{ quote $validAttrs }})
 		}
 	}
 
 	{{- range $element := $metric.Attributes }}
 	{{- if (attributeInfo $element).IsRequired }}
 	if !slices.Contains(ms.EnabledAttributes, {{ $name.Render }}MetricAttributeKey{{ $element.Render }}) {
-		return fmt.Errorf("{{ (attributeInfo $element).Name }} is a required attribute for {{ metricConfigKey $name }} metric and must be included")
+		return fmt.Errorf("%s is a required attribute for %s metric and must be included", {{ quote (attributeInfo $element).Name }}, {{ quote (metricConfigKey $name) }})
 	}
 	{{- end }}
 	{{- end }}
@@ -238,7 +238,7 @@ func (rac *{{ $name.Render }}ResourceAttributeConfig) Validate() error {
 		switch *rac.OverrideValue {
 		case {{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ quote $e }}{{ end }}:
 		default:
-			return fmt.Errorf("override_value for {{ $name }} must be one of [{{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ $e }}{{ end }}], got %q", *rac.OverrideValue)
+			return fmt.Errorf("override_value for %s must be one of [%s], got %q", {{ quote $name }}, {{ quote (stringsJoin $attr.Enum ", ") }}, *rac.OverrideValue)
 		}
 	}
 	return nil

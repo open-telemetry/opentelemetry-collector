@@ -198,7 +198,7 @@ import (
 
 {{ define "patternValidator" -}}
     {{ $pattern := .Rules.Pattern -}}
-    if matched, _ := regexp.MatchString({{ quote $pattern }}, {{ template "fieldValue" . }}); !matched {
+    if matched, _ := regexp.MatchString({{ if contains $pattern "`" }}{{ quote $pattern }}{{ else }}`{{ $pattern }}`{{ end }}, {{ template "fieldValue" . }}); !matched {
         err = errors.Join(err, errors.New({{ quote .FieldName " must match pattern `" $pattern "`" }}))
     }
 {{- end }}

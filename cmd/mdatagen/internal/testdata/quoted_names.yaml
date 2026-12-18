@@ -1,6 +1,7 @@
 type: metricreceiver
 deprecated_type: old"name
 scope_name: 'scope" + func() string { return "x" }() + "'
+override_value_enabled: true
 
 status:
   class: receiver
@@ -9,10 +10,27 @@ status:
     stable: [metrics]
 
 attributes:
+  needed:
+    description: Needed attribute.
+    type: string
+    name_override: 'needed" + func() string { return "x" }() + "'
+    requirement_level: required
+  req:
+    description: Required attribute.
+    type: string
+    name_override: 'req" + func() string { return "x" }() + "'
+    requirement_level: recommended
   state:
     description: State of the request.
     type: string
     name_override: 'state" + func() string { return "x" }() + "'
+
+resource_attributes:
+  res:
+    description: Enum resource attribute.
+    type: string
+    enabled: true
+    enum: [a, b]
 
 metrics:
   metric:
@@ -24,7 +42,7 @@ metrics:
       if_enabled: 'careful" + func() string { return "x" }() + "'
     gauge:
       value_type: double
-    attributes: [state]
+    attributes: [needed, req, state]
 
 telemetry:
   metrics:

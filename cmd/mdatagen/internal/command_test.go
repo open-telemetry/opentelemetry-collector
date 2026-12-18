@@ -2798,6 +2798,10 @@ func TestRunQuotedNames(t *testing.T) {
 	assert.Contains(t, read("generated_telemetry.go"), "Meter("+strconv.Quote(scopeName)+")")
 	assert.Contains(t, read("generated_telemetry_test.go"), strconv.Quote(scopeName))
 	assert.Contains(t, read("generated_metrics.go"), strconv.Quote(overrideName))
+	cfg := read("generated_config.go")
+	assert.NotContains(t, cfg, `" + func() string { return "x" }() + "`)
+	assert.Contains(t, cfg, strconv.Quote("needed\" + func() string { return \"x\" }() + \", req\" + func() string { return \"x\" }() + \", state\" + func() string { return \"x\" }() + \""))
+	assert.Contains(t, cfg, strconv.Quote("a, b"))
 	assert.Contains(t, read("generated_metrics.go"), "Warn("+strconv.Quote("[WARNING] `metric` should not be enabled: careful\" + func() string { return \"x\" }() + \""))
 }
 
