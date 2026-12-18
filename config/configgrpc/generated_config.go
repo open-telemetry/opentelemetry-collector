@@ -25,8 +25,10 @@ type ClientConfig struct {
 	Authority string `mapstructure:"authority,omitempty"`
 
 	// BalancerName sets the balancer in grpclb_policy to discover the servers.
-	// Default is pick_first.
-	// https://github.com/grpc/grpc-go/blob/master/examples/features/load_balancing/README.md
+	// Default is round_robin (before v0.103.0 it was pick_first; set to
+	// pick_first to restore the previous behavior).
+	// See https://github.com/grpc/grpc-go/blob/master/examples/features/load_balancing/README.md
+	// and https://github.com/open-telemetry/opentelemetry-collector/issues/10298.
 	BalancerName string `mapstructure:"balancer_name"`
 
 	// PickFirst configures the pick_first balancer. Only valid when balancer_name is pick_first or empty.
@@ -103,7 +105,7 @@ func NewDefaultClientConfig() ClientConfig {
 
 // KeepaliveClientConfig exposes the keepalive.ClientParameters to be used by the exporter.
 // Refer to the original data-structure for the meaning of each parameter:
-// https://godoc.org/google.golang.org/grpc/keepalive#ClientParameters'
+// https://godoc.org/google.golang.org/grpc/keepalive#ClientParameters
 type KeepaliveClientConfig struct {
 	PermitWithoutStream bool `mapstructure:"permit_without_stream,omitempty"`
 
@@ -218,9 +220,17 @@ type ServerConfig struct {
 
 	// MaxConcurrentStreams sets the limit on the number of concurrent streams to each ServerTransport.
 	// It has effect only for streaming RPCs.
+	// See https://godoc.org/google.golang.org/grpc#MaxConcurrentStreams.
 	MaxConcurrentStreams uint32 `mapstructure:"max_concurrent_streams,omitempty"`
 
 	// MaxRecvMsgSizeMiB sets the maximum size (in MiB) of messages accepted by the server.
+	// See https://godoc.org/google.golang.org/grpc#MaxRecvMsgSize.
+	// This also bounds the zstd decoder window (between 8MiB and 512MiB):
+	// a compressed message declares a window in its frame header that the
+	// decoder allocates before producing any output, so a zstd frame declaring
+	// a larger window is rejected.
+	// Setting grpc.MaxRecvMsgSize through WithGrpcServerOption instead of this
+	// field does not raise the decoder's window bound.
 	MaxRecvMsgSizeMiB int `mapstructure:"max_recv_msg_size_mib,omitempty"`
 
 	// Middlewares middlewares for the gRPC server.

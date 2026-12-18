@@ -81,11 +81,11 @@
             },
             "max_concurrent_streams": {
               "type": "integer",
-              "description": "Sets the limit on the number of concurrent streams to each ServerTransport. \nIt has effect only for streaming RPCs.\n"
+              "description": "Sets the limit on the number of concurrent streams to each ServerTransport.\nIt has effect only for streaming RPCs.\nSee https://godoc.org/google.golang.org/grpc#MaxConcurrentStreams.\n"
             },
             "max_recv_msg_size_mib": {
               "type": "integer",
-              "description": "Sets the maximum size (in MiB) of messages accepted by the server."
+              "description": "Sets the maximum size (in MiB) of messages accepted by the server.\nSee https://godoc.org/google.golang.org/grpc#MaxRecvMsgSize.\nThis also bounds the zstd decoder window (between 8MiB and 512MiB):\na compressed message declares a window in its frame header that the\ndecoder allocates before producing any output, so a zstd frame declaring\na larger window is rejected.\nSetting grpc.MaxRecvMsgSize through WithGrpcServerOption instead of this\nfield does not raise the decoder's window bound.\n"
             },
             "middlewares": {
               "type": "array",
