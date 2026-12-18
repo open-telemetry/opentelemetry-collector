@@ -35,11 +35,13 @@ List the current code owners:
 - [ ] The component meets all [documentation requirements](https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/component-stability.md#documentation-requirements) for stable components
 - [ ] The component meets all [observability requirements](https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/component-stability.md#observability-requirements) for stable components
 - [ ] The component follows the [coding guidelines](https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/coding-guidelines.md), including naming conventions
+- [ ] The component abides by a particular semantic conventions version, or publicly documents which semantic conventions it abides by (and, if those are not stable, the rationale and the plan to migrate to stable semantic conventions in a future major version)
 
 Please provide links to evidence:
 - **Test coverage report**: <!-- link -->
 - **Benchmark results**: <!-- link -->
 - **Documentation**: <!-- link to component README -->
+- **Semantic conventions**: <!-- semantic conventions version, or link to the document -->
 
 ## Adoption Evidence
 
