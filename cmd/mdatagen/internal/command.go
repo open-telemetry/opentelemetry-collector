@@ -12,7 +12,6 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime/debug"
 	"slices"
 	"sort"
@@ -606,13 +605,33 @@ func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, 
 		return err
 	}
 
-	re := regexp.MustCompile(fmt.Sprintf("%s[\\s\\S]*%s", start, end))
-	if !re.Match(readmeContents) {
+	// Use byte-index based approach instead of regex to avoid:
+	// 1. Unescaped regex metacharacters in start/end markers
+	// 2. ReplaceAllString interpreting $ as regex capture group references
+	startBytes := []byte(start)
+	endBytes := []byte(end)
+
+	startIdx := bytes.Index(readmeContents, startBytes)
+	if startIdx == -1 {
 		if !required {
 			return nil
 		}
-		hasStart := bytes.Contains(readmeContents, []byte(start))
-		hasEnd := bytes.Contains(readmeContents, []byte(end))
+		hasEnd := bytes.Contains(readmeContents, endBytes)
+		switch {
+		case !hasEnd:
+			return fmt.Errorf("cannot update %s: README has no %q / %q pair; add both markers with the start marker first", outputFile, start, end)
+		default:
+			return fmt.Errorf("cannot update %s: README is missing the start marker %q", outputFile, start)
+		}
+	}
+
+	endIdx := bytes.LastIndex(readmeContents, endBytes)
+	if startIdx == -1 || endIdx < startIdx+len(start) {
+		if !required {
+			return nil
+		}
+		hasStart := startIdx != -1
+		hasEnd := endIdx != -1
 		switch {
 		case !hasStart && !hasEnd:
 			return fmt.Errorf("cannot update %s: README has no %q / %q pair; add both markers with the start marker first", outputFile, start, end)
@@ -634,8 +653,15 @@ func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, 
 		return err
 	}
 
-	s := re.ReplaceAllString(string(readmeContents), string(buf))
-	if err := os.WriteFile(outputFile, []byte(s), 0o600); err != nil { // #nosec G703
+	// Replace the entire matched block (from start of start marker to end of end marker)
+	// The template output already includes both start and end markers
+	endMarkerEnd := endIdx + len(end)
+	newContents := make([]byte, 0, len(readmeContents)+len(buf))
+	newContents = append(newContents, readmeContents[:startIdx]...)
+	newContents = append(newContents, buf...)
+	newContents = append(newContents, readmeContents[endMarkerEnd:]...)
+
+	if err := os.WriteFile(outputFile, newContents, 0o600); err != nil { // #nosec G703
 		return fmt.Errorf("failed writing %q: %w", outputFile, err)
 	}
 
