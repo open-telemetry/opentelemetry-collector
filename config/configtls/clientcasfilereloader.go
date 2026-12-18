@@ -87,9 +87,9 @@ func newClientCAsReloader(clientCAsFile string, loader clientCAsFileLoader) (*cl
 
 func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Config, error) {
 	r.lock.Lock()
+	defer r.lock.Unlock()
+
 	reloadErr := r.reloadIfModified(time.Now())
-	clientCAs := r.certPool
-	r.lock.Unlock()
 
 	return &tls.Config{
 		RootCAs:              original.RootCAs,
@@ -98,7 +98,7 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 		MinVersion:           original.MinVersion,
 		MaxVersion:           original.MaxVersion,
 		NextProtos:           original.NextProtos,
-		ClientCAs:            clientCAs,
+		ClientCAs:            r.certPool,
 		ClientAuth:           tls.RequireAndVerifyClientCert,
 	}, reloadErr
 }

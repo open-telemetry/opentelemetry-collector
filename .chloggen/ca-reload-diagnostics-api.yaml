@@ -10,7 +10,7 @@ component: pkg/configtls
 note: Add `configtls.LoadTLSConfigWithOptions` and deprecate `configtls.LoadTLSConfig`.
 
 # One or more tracking issues or pull requests related to this change
-issues: [16581]
+issues: [16587]
 
 # Optional: The change log or logs in which this entry should be included.
 change_logs: [api]
