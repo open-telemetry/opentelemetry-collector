@@ -101,6 +101,7 @@ func TestObsMetrics(t *testing.T) {
 		queuebatchtelemetry.MetricBatchSendSize,
 		queuebatchtelemetry.MetricBatchSendSizeBytes,
 		queuebatchtelemetry.MetricInFlight,
+		queuebatchtelemetry.MetricQueueDropped,
 		queuebatchtelemetry.MetricSent,
 		queuebatchtelemetry.MetricSendFailure,
 	} {
@@ -127,6 +128,7 @@ func TestObsMetrics(t *testing.T) {
 	}
 	obsMetrics.RecordInt(ctx, queuebatchtelemetry.MetricInFlight, 2)
 	obsMetrics.RecordInt(ctx, queuebatchtelemetry.MetricInFlight, -1)
+	obsMetrics.RecordInt(ctx, queuebatchtelemetry.MetricQueueDropped, 2)
 	obsMetrics.RecordInt(ctx, queuebatchtelemetry.MetricSent, 5)
 	obsMetrics.RecordInt(ctx, queuebatchtelemetry.MetricSendFailure, 6, metric.WithAttributes(
 		attribute.String("error.type", "test"),
@@ -160,6 +162,7 @@ func TestObsMetrics(t *testing.T) {
 	requireHistogram(t, tt, "otelcol_processor_queuebatch_batch_send_size", 4, attrs)
 	requireHistogram(t, tt, "otelcol_processor_queuebatch_batch_send_size_bytes", 40, attrs)
 	requireSum(t, tt, "otelcol_processor_queuebatch_in_flight_requests", 1, attrs)
+	requireSum(t, tt, "otelcol_processor_queuebatch_queue_dropped_requests", 2, attrs)
 	requireSum(t, tt, "otelcol_processor_queuebatch_sent_items", 5, attrs)
 	requireSum(t, tt, "otelcol_processor_queuebatch_send_failed_items", 6, failureAttrs)
 
