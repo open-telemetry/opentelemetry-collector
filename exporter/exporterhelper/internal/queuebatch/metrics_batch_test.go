@@ -769,3 +769,18 @@ func (m *mockMetricsSizer) ScopeMetricsSize(_ pmetric.ScopeMetrics) int {
 func (m *mockMetricsSizer) DeltaSize(size int) int {
 	return size
 }
+
+// The request that opened a pending batch is released with its own done, which can
+// happen before a split remainder is exported, so the remainder must not live in it.
+func TestMergeSplitMetricsRemainderIsANewRequest(t *testing.T) {
+	r1 := newMetricsRequest(testdata.GenerateMetrics(5))
+	r2 := newMetricsRequest(testdata.GenerateMetrics(8))
+	total := r1.ItemsCount() + r2.ItemsCount()
+	res, err := r1.MergeSplit(context.Background(), total-1, request.SizerTypeItems, r2)
+	require.NoError(t, err)
+	require.Len(t, res, 2)
+	assert.Equal(t, total-1, res[0].ItemsCount())
+	assert.Equal(t, 1, res[1].ItemsCount())
+	assert.NotSame(t, r1, res[1])
+	assert.Equal(t, 0, r1.(*metricsRequest).md.DataPointCount())
+}

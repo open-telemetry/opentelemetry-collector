@@ -59,8 +59,22 @@ func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request
 		req.sizes.Update(szt, req.size(sz, szt)-rmSize)
 		res = append(res, newMetricsRequest(md))
 	}
-	res = append(res, req)
+	if len(res) == 0 {
+		return []request.Request{req}, nil
+	}
+	res = append(res, req.moveRemainder())
 	return res, nil
+}
+
+// moveRemainder moves what is left in req into a new request. req stays with the
+// caller that holds its references, which can release req.md before the remainder
+// is exported, so the remainder must not live in req.md.
+func (req *metricsRequest) moveRemainder() request.Request {
+	md := pmetric.NewMetrics()
+	req.md.ResourceMetrics().MoveAndAppendTo(md.ResourceMetrics())
+	rem := &metricsRequest{md: md, sizes: req.sizes}
+	req.sizes = request.NewSizeCache()
+	return rem
 }
 
 // extractMetrics extracts metrics from srcMetrics until capacity is reached.
