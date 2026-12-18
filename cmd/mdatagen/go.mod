@@ -245,5 +245,3 @@ replace go.opentelemetry.io/collector/receiver/receiverhelper => ../../receiver/
 replace go.opentelemetry.io/collector/scraper/scraperhelper => ../../scraper/scraperhelper
 
 replace go.opentelemetry.io/collector/config/configstorage => ../../config/configstorage
-
-replace go.opentelemetry.io/collector/filter => ../../filter
