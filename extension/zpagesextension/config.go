@@ -65,6 +65,9 @@ type GatherersConfig struct {
 	// BuildInfo collects the Go module versions of the collector build.
 	// (default = enabled)
 	BuildInfo configoptional.Optional[BuildInfoConfig] `mapstructure:"build_info"`
+	// CommandLine collects the process arguments.
+	// (default = enabled)
+	CommandLine configoptional.Optional[CommandLineConfig] `mapstructure:"command_line"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
@@ -83,6 +86,16 @@ type FeatureGatesConfig struct {
 
 // BuildInfoConfig has the configuration for the build_info gatherer.
 type BuildInfoConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// CommandLineConfig has the configuration for the command_line gatherer.
+type CommandLineConfig struct {
+	// Redact replaces the values of the --set and --config flags with
+	// "[REDACTED]", because they can hold secrets.
+	// (default = true)
+	Redact bool `mapstructure:"redact"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
