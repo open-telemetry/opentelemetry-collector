@@ -1,0 +1,5 @@
+change_type: enhancement
+component: pkg/service
+note: Add an optional ValidationLogger to service.Settings for logging during service.Validate; validation remains silent when it is nil.
+issues: [16486]
+change_logs: [api]
