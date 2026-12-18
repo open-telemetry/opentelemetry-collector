@@ -87,9 +87,9 @@ func newClientCAsReloader(clientCAsFile string, loader clientCAsFileLoader) (*cl
 
 func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Config, error) {
 	r.lock.Lock()
-	defer r.lock.Unlock()
-
-	r.reloadIfModified(time.Now())
+	reloadErr := r.reloadIfModified(time.Now())
+	clientCAs := r.certPool
+	r.lock.Unlock()
 
 	return &tls.Config{
 		RootCAs:              original.RootCAs,
@@ -98,9 +98,9 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 		MinVersion:           original.MinVersion,
 		MaxVersion:           original.MaxVersion,
 		NextProtos:           original.NextProtos,
-		ClientCAs:            r.certPool,
+		ClientCAs:            clientCAs,
 		ClientAuth:           tls.RequireAndVerifyClientCert,
-	}, nil
+	}, reloadErr
 }
 
 // reloadIfModified reloads the client CA CertPool if clientCAsFile has changed
@@ -109,25 +109,26 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 // so that a truncated or malformed file cannot break client authentication.
 //
 // The caller must hold r.lock.
-func (r *clientCAsFileReloader) reloadIfModified(now time.Time) {
+func (r *clientCAsFileReloader) reloadIfModified(now time.Time) error {
 	if now.Sub(r.lastCheck) < r.reloadInterval {
-		return
+		return nil
 	}
 	r.lastCheck = now
 
 	fileID := identifyFile(r.clientCAsFile)
 	if fileID == r.fileID {
-		return
+		return nil
 	}
 	r.fileID = fileID
 
 	certPool, err := r.loader.loadClientCAFile()
 	if err != nil {
 		r.lastReloadError = err
-		return
+		return err
 	}
 	r.certPool = certPool
 	r.lastReloadError = nil
+	return nil
 }
 
 func (r *clientCAsFileReloader) getLastError() error {

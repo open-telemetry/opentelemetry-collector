@@ -6,7 +6,7 @@ package configtls // import "go.opentelemetry.io/collector/config/configtls"
 import "go.opentelemetry.io/collector/component"
 
 type loadTLSConfigOptions struct {
-	telemetrySettings component.TelemetrySettings
+	telemetrySettings *component.TelemetrySettings
 }
 
 // LoadTLSConfigOption is an option for LoadTLSConfigWithOptions.
@@ -21,7 +21,7 @@ func (f loadTLSConfigOptionFunc) apply(opts *loadTLSConfigOptions) {
 }
 
 // WithTelemetrySettings sets the telemetry settings used to report client CA file reload errors.
-func WithTelemetrySettings(settings component.TelemetrySettings) LoadTLSConfigOption {
+func WithTelemetrySettings(settings *component.TelemetrySettings) LoadTLSConfigOption {
 	return loadTLSConfigOptionFunc(func(opts *loadTLSConfigOptions) {
 		opts.telemetrySettings = settings
 	})

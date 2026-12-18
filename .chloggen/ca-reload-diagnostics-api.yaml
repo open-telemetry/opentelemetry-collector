@@ -1,0 +1,16 @@
+# Use this changelog template to create an entry for release notes.
+
+# One of 'breaking', 'deprecation', 'new_component', 'enhancement', 'bug_fix'
+change_type: deprecation
+
+# The name of the component, or a single word describing the area of concern, (e.g. receiver/otlp)
+component: pkg/configtls
+
+# A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
+note: Add `configtls.LoadTLSConfigWithOptions` and deprecate `configtls.LoadTLSConfig`.
+
+# One or more tracking issues or pull requests related to this change
+issues: [16581]
+
+# Optional: The change log or logs in which this entry should be included.
+change_logs: [api]

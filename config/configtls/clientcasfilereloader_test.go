@@ -76,7 +76,7 @@ func TestReloaderKeepsPreviousPoolWhenReloadFails(t *testing.T) {
 	writeFile(t, filePath, "updated contents")
 
 	clientCfg, err := reloader.getClientConfig(&tls.Config{})
-	require.NoError(t, err)
+	require.EqualError(t, err, "test error on reload")
 
 	assert.Equal(t, 2, loader.reloadNumber())
 	assert.Same(t, originalPool, clientCfg.ClientCAs)
@@ -90,7 +90,7 @@ func TestReloaderRecordsErrorIfFileDeleted(t *testing.T) {
 	require.NoError(t, os.Remove(filePath))
 
 	_, err := reloader.getClientConfig(&tls.Config{})
-	require.NoError(t, err)
+	require.EqualError(t, err, "test error on reload")
 
 	assert.Equal(t, 2, loader.reloadNumber())
 	require.EqualError(t, reloader.getLastError(), "test error on reload")
@@ -108,7 +108,7 @@ func TestReloaderRecoversAfterFileReappears(t *testing.T) {
 	require.NoError(t, os.Remove(filePath))
 
 	_, err := reloader.getClientConfig(&tls.Config{})
-	require.NoError(t, err)
+	require.EqualError(t, err, "test error on reload")
 	require.Error(t, reloader.getLastError())
 
 	loader.stopReturningError()

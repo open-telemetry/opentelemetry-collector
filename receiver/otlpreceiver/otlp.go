@@ -201,7 +201,7 @@ func (r *otlpReceiver) startHTTPServer(ctx context.Context, host component.Host)
 	var hln net.Listener
 	if hln, err = httpCfg.ServerConfig.ToListenerWithOptions(ctx,
 		confighttp.WithExtensions(host.GetExtensions()),
-		confighttp.WithTelemetrySettings(r.settings.TelemetrySettings),
+		confighttp.WithTelemetrySettings(&r.settings.TelemetrySettings),
 	); err != nil {
 		return err
 	}

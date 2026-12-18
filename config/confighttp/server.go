@@ -133,7 +133,7 @@ func WithExtensions(extensions map[component.ID]component.Component) ToListenerO
 }
 
 // WithTelemetrySettings sets the telemetry settings used to report client CA file reload errors.
-func WithTelemetrySettings(settings component.TelemetrySettings) ToListenerOption {
+func WithTelemetrySettings(settings *component.TelemetrySettings) ToListenerOption {
 	return internal.ToListenerOptionFunc(func(opts *toListenerOptions) {
 		opts.TelemetrySettings = settings
 	})

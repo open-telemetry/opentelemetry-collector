@@ -345,7 +345,7 @@ func TestLoadTLSServerConfigReload(t *testing.T) {
 
 	observedCore, observedLogs := observer.New(zapcore.ErrorLevel)
 	settings := component.TelemetrySettings{Logger: zap.New(observedCore)}
-	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(settings))
+	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(&settings))
 	require.NoError(t, err)
 	assert.NotNil(t, tlsCfg)
 
@@ -374,7 +374,7 @@ func TestLoadTLSServerConfigFailingReload(t *testing.T) {
 
 	observedCore, observedLogs := observer.New(zapcore.ErrorLevel)
 	settings := component.TelemetrySettings{Logger: zap.New(observedCore)}
-	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(settings))
+	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(&settings))
 	require.NoError(t, err)
 	assert.NotNil(t, tlsCfg)
 
@@ -415,7 +415,7 @@ func TestLoadTLSServerConfigFailingInitialLoad(t *testing.T) {
 
 	observedCore, observedLogs := observer.New(zapcore.ErrorLevel)
 	settings := component.TelemetrySettings{Logger: zap.New(observedCore)}
-	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(settings))
+	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(&settings))
 	require.Error(t, err)
 	assert.Nil(t, tlsCfg)
 	assert.Zero(t, observedLogs.Len())

@@ -97,7 +97,7 @@ func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) erro
 
 	// Start the listener here so we can have earlier failure if port is
 	// already in use.
-	ln, err := zpe.config.ServerConfig.ToListenerWithOptions(ctx, confighttp.WithTelemetrySettings(zpe.telemetry))
+	ln, err := zpe.config.ServerConfig.ToListenerWithOptions(ctx, confighttp.WithTelemetrySettings(&zpe.telemetry))
 	if err != nil {
 		return err
 	}

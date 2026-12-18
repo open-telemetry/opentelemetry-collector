@@ -43,7 +43,7 @@ func (of ToServerOptionFunc) apply(e *ToServerOptions) {
 // returned by ServerConfig.ToListenerWithOptions().
 type ToListenerOptions struct {
 	Extensions        map[component.ID]component.Component
-	TelemetrySettings component.TelemetrySettings
+	TelemetrySettings *component.TelemetrySettings
 }
 
 func (tlo *ToListenerOptions) Apply(opts ...ToListenerOption) {

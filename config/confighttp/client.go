@@ -89,7 +89,7 @@ func (cc *ClientConfig) ToClient(ctx context.Context, extensions map[component.I
 		settings.Logger.Warn(warning)
 	}
 
-	tlsCfg, err := cc.TLS.LoadTLSConfigWithOptions(ctx, configtls.WithTelemetrySettings(settings))
+	tlsCfg, err := cc.TLS.LoadTLSConfig(ctx)
 	if err != nil {
 		return nil, err
 	}

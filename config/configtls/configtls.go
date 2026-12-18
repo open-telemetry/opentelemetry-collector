@@ -337,14 +337,7 @@ func (c Config) loadCert(caPath string) (*x509.CertPool, error) {
 }
 
 // LoadTLSConfig loads the TLS configuration.
-//
-// Deprecated: Use LoadTLSConfigWithOptions instead.
-func (c ClientConfig) LoadTLSConfig(ctx context.Context) (*tls.Config, error) {
-	return c.LoadTLSConfigWithOptions(ctx)
-}
-
-// LoadTLSConfigWithOptions loads the TLS configuration with optional behaviors.
-func (c ClientConfig) LoadTLSConfigWithOptions(_ context.Context, _ ...LoadTLSConfigOption) (*tls.Config, error) {
+func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 	if c.Insecure && !c.hasCA() {
 		return nil, nil
 	}
@@ -382,26 +375,12 @@ func (c ServerConfig) LoadTLSConfigWithOptions(ctx context.Context, options ...L
 			return nil, err
 		}
 		if c.ReloadClientCAFile {
-			var reloadErrorMu sync.Mutex
-			lastLoggedReloadError := ""
 			tlsCfg.GetConfigForClient = func(*tls.ClientHelloInfo) (*tls.Config, error) {
-				clientCfg, err := reloader.getClientConfig(tlsCfg)
-				if logger := opts.telemetrySettings.Logger; logger != nil {
-					reloadErr := reloader.getLastError()
-					reloadErrorMu.Lock()
-					shouldLog := false
-					if reloadErr == nil {
-						lastLoggedReloadError = ""
-					} else if reloadErr.Error() != lastLoggedReloadError {
-						lastLoggedReloadError = reloadErr.Error()
-						shouldLog = true
-					}
-					reloadErrorMu.Unlock()
-					if shouldLog {
-						logger.Error("Failed to reload client CA file", zap.String("client_ca_file", c.ClientCAFile), zap.Error(reloadErr))
-					}
+				clientCfg, reloadErr := reloader.getClientConfig(tlsCfg)
+				if reloadErr != nil && opts.telemetrySettings != nil && opts.telemetrySettings.Logger != nil {
+					opts.telemetrySettings.Logger.Error("Failed to reload client CA file", zap.String("client_ca_file", c.ClientCAFile), zap.Error(reloadErr))
 				}
-				return clientCfg, err
+				return clientCfg, nil
 			}
 		}
 		tlsCfg.ClientCAs = reloader.certPool
