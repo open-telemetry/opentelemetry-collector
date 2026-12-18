@@ -16,6 +16,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 	"gonum.org/v1/gonum/graph/simple"
 
 	"go.opentelemetry.io/collector/component"
@@ -4404,4 +4407,31 @@ func TestProcessorSettingsPipelineID(t *testing.T) {
 		gotPipelineIDs = append(gotPipelineIDs, s.PipelineID)
 	}
 	assert.ElementsMatch(t, []pipeline.ID{tracesP1, tracesP2, metricsP, logsP, profilesP}, gotPipelineIDs)
+}
+
+func TestWarnIfDuplicateComponents(t *testing.T) {
+	t.Parallel()
+
+	tracesID := pipeline.NewID(pipeline.SignalTraces)
+	nopID := component.MustNewID("nop")
+	core, logs := observer.New(zapcore.WarnLevel)
+	g := &Graph{
+		telemetry: component.TelemetrySettings{Logger: zap.New(core)},
+	}
+
+	g.warnIfDuplicateComponents(pipelines.Config{
+		tracesID: {
+			Receivers: []component.ID{nopID, nopID, nopID},
+			Exporters: []component.ID{nopID, nopID},
+		},
+	})
+
+	entries := logs.All()
+	require.Len(t, entries, 2)
+	assert.Equal(t, "receiver", entries[0].ContextMap()["kind"])
+	assert.Equal(t, "exporter", entries[1].ContextMap()["kind"])
+	for _, entry := range entries {
+		assert.Equal(t, "traces", entry.ContextMap()["pipeline"])
+		assert.Equal(t, "nop", entry.ContextMap()["component"])
+	}
 }
