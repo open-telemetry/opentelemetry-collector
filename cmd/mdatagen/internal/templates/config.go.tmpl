@@ -264,6 +264,32 @@ func DefaultResourceAttributesConfig() ResourceAttributesConfig {
 	}
 }
 
+{{- if .Entities }}
+{{- range $entity := .Entities }}
+// {{ $entity.ID }}EntityConfig provides config for the {{ $entity.Type }} entity.
+type {{$entity.ID}}EntityConfig struct {
+	Enabled bool `mapstructure:"enabled"`
+}
+{{- end }}
+
+// EntitiesConfig provides config for entities associated with {{ .Type }} resource.
+type EntitiesConfig struct {
+{{- range $entity := .Entities }}
+	{{ $entity.ID }} {{ $entity.ID }}EntityConfig `mapstructure:"{{ $entity.Type }}"`
+{{- end }}
+}
+
+func DefaultEntitiesConfig() EntitiesConfig {
+	return EntitiesConfig {
+	{{- range $entity := .Entities }}
+		{{ $entity.ID }}: {{ $entity.ID }}EntityConfig {
+			Enabled: {{ $entity.Enabled }},
+		},
+	{{- end }}
+	}
+}
+{{- end }}
+
 {{- if .OverrideValueEnabled }}
 
 // applyOverrideValues applies override values to the given resource.
@@ -292,6 +318,9 @@ type MetricsBuilderConfig struct {
 	{{- if .ResourceAttributes }}
 	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
 	{{- end }}
+	{{- if .Entities }}
+	Entities EntitiesConfig  `mapstructure:"entities"`
+	{{- end }}
 }
 
 func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
@@ -300,6 +329,9 @@ func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 		{{- if .ResourceAttributes }}
 		ResourceAttributes: DefaultResourceAttributesConfig(),
 		{{- end }}
+        {{- if .Entities }}
+        Entities: DefaultEntitiesConfig(),
+        {{- end }}
 	}
 }
 

@@ -188,7 +188,7 @@ func TestMetricsBuilder(t *testing.T) {
 			defaultMetricsCount := 0
 			allMetricsCount := 0
 
-			{{- range $ent := .Entities }}
+			{{- range $ent := .MetricEntities }}
 			eb{{ publicVar $ent.Type }} := mb.For{{ publicVar $ent.Type }}(New{{ publicVar $ent.Type }}Entity(
 				{{- range $i, $idAttr := $ent.Identity -}}
 				{{- $attr := index $.ResourceAttributes $idAttr.Ref -}}
@@ -294,7 +294,7 @@ func TestMetricsBuilder(t *testing.T) {
 			{{- end }}
 			{{- end }}
 
-			{{- range $ent := .Entities }}
+			{{- range $ent := .MetricEntities }}
 			eb{{ publicVar $ent.Type }}.Emit()
 			{{- end }}
 

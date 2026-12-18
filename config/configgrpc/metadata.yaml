@@ -157,6 +157,13 @@ exported_configs:
       include_metadata:
         description: Propagates the incoming connection's metadata to downstream consumers.
         type: bool
+      connection_timeout:
+        description: |
+          Sets the maximum time a new connection has to complete its TLS and HTTP/2 handshakes.
+          A connection that is still handshaking delays a shutdown until the handshake completes
+          or times out. When set to 0, the gRPC library default (120s) applies.
+        type: duration
+        minimum: 0
       keepalive:
         description: Anchor for all the settings related to keepalive.
         optional: true
