@@ -5,6 +5,7 @@ package configgrpc
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"math"
@@ -23,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/balancer/pickfirst"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
@@ -304,35 +306,98 @@ func TestDefaultServiceConfig(t *testing.T) {
 		name         string
 		balancerName string
 		pickFirst    configoptional.Optional[PickFirstConfig]
+		rotate       bool
+		validateCfg  bool
 		expected     string
 	}{
 		{
 			name:         "round_robin",
-			balancerName: "round_robin",
+			balancerName: DefaultBalancerName,
+			validateCfg:  true,
 			expected:     `{"loadBalancingPolicy":"round_robin"}`,
 		},
 		{
 			name:         "pick_first without the pick_first block keeps address order",
 			balancerName: pickfirst.Name,
+			validateCfg:  true,
 			expected:     `{"loadBalancingPolicy":"pick_first"}`,
 		},
 		{
 			name:         "pick_first shuffles addresses",
 			balancerName: pickfirst.Name,
 			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			validateCfg:  true,
 			expected:     `{"loadBalancingConfig":[{"pick_first":{"shuffleAddressList":true}}]}`,
 		},
 		{
 			name:         "pick_first with shuffle_address_list false",
 			balancerName: pickfirst.Name,
 			pickFirst:    configoptional.Some(PickFirstConfig{}),
+			validateCfg:  true,
 			expected:     `{"loadBalancingConfig":[{"pick_first":{"shuffleAddressList":false}}]}`,
 		},
 		{
 			name:         "empty balancer_name uses pick_first",
 			balancerName: "",
 			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			validateCfg:  true,
 			expected:     `{"loadBalancingConfig":[{"pick_first":{"shuffleAddressList":true}}]}`,
+		},
+		{
+			name:         "empty balancer_name without pick_first and rotation disabled",
+			balancerName: "",
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":""}`,
+		},
+		{
+			name:         "custom balancer with rotation disabled",
+			balancerName: "custom_policy",
+			expected:     `{"loadBalancingPolicy":"custom_policy"}`,
+		},
+		{
+			name:         "rotation enabled for round_robin",
+			balancerName: DefaultBalancerName,
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":"otel_certificate_round_robin"}`,
+		},
+		{
+			name:         "rotation enabled for pick_first",
+			balancerName: pickfirst.Name,
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":"otel_certificate_pick_first"}`,
+		},
+		{
+			name:         "rotation enabled for empty balancer_name resolves to pick_first",
+			balancerName: "",
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingPolicy":"otel_certificate_pick_first"}`,
+		},
+		{
+			name:         "rotation enabled for pick_first with shuffle_address_list true",
+			balancerName: pickfirst.Name,
+			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingConfig":[{"otel_certificate_pick_first":{"shuffleAddressList":true}}]}`,
+		},
+		{
+			name:         "rotation enabled for pick_first with shuffle_address_list false",
+			balancerName: pickfirst.Name,
+			pickFirst:    configoptional.Some(PickFirstConfig{}),
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingConfig":[{"otel_certificate_pick_first":{"shuffleAddressList":false}}]}`,
+		},
+		{
+			name:         "rotation enabled for empty balancer_name with pick_first block",
+			balancerName: "",
+			pickFirst:    configoptional.Some(PickFirstConfig{ShuffleAddressList: true}),
+			rotate:       true,
+			validateCfg:  true,
+			expected:     `{"loadBalancingConfig":[{"otel_certificate_pick_first":{"shuffleAddressList":true}}]}`,
 		},
 	}
 	for _, tt := range tests {
@@ -341,11 +406,28 @@ func TestDefaultServiceConfig(t *testing.T) {
 			cfg.Endpoint = "localhost:4317"
 			cfg.BalancerName = tt.balancerName
 			cfg.PickFirst = tt.pickFirst
+
+			got := cfg.defaultServiceConfig(tt.rotate)
+			assert.True(t, json.Valid([]byte(got)))
+			assert.Equal(t, tt.expected, got)
+
+			if !tt.validateCfg {
+				return
+			}
 			require.NoError(t, cfg.Validate())
-			assert.Equal(t, tt.expected, cfg.defaultServiceConfig())
 
 			// grpc.NewClient rejects a service config that the balancer cannot parse.
-			conn, err := cfg.ToClientConn(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+			if tt.rotate {
+				conn, err := grpc.NewClient(
+					cfg.grpcDialTarget(),
+					grpc.WithTransportCredentials(insecure.NewCredentials()),
+					grpc.WithDefaultServiceConfig(got),
+				)
+				require.NoError(t, err)
+				require.NoError(t, conn.Close())
+				return
+			}
+			conn, err := cfg.ToClientConn(t.Context(), nil, componenttest.NewNopTelemetrySettings())
 			require.NoError(t, err)
 			require.NoError(t, conn.Close())
 		})
