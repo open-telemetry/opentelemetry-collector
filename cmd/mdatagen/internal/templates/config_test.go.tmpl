@@ -115,7 +115,8 @@ func Test{{ $name.Render }}MetricsConfig_Validate(t *testing.T) {
   require.NoError(t, cfg.Validate())
 
   cfg.EnabledAttributes = []{{ $name.Render }}MetricAttributeKey{"invalid"}
-  require.ErrorContains(t, cfg.Validate(), "metric {{ $name }} doesn't have an attribute invalid, valid attributes: [{{ range $index, $element := $metric.Attributes -}}{{ if $index }}, {{ end }}{{ (attributeInfo $element).Name }}{{ end }}]")
+  {{ $validAttrs := "" }}{{ range $index, $element := $metric.Attributes }}{{ if $index }}{{ $validAttrs = printf "%s, " $validAttrs }}{{ end }}{{ $validAttrs = printf "%s%s" $validAttrs (attributeInfo $element).Name }}{{ end -}}
+  require.ErrorContains(t, cfg.Validate(), {{ quote "metric " (metricConfigKey $name) " doesn't have an attribute invalid, valid attributes: [" $validAttrs "]" }})
 
   cfg = DefaultMetricsConfig().{{ $name.Render }}
   cfg.AggregationStrategy = "invalid"
