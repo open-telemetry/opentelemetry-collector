@@ -538,7 +538,7 @@ func TestResolverExpandDoesNotExposeValues(t *testing.T) {
 			cfg, err := resolver.Resolve(context.Background())
 			if tt.wantErr {
 				require.Error(t, err)
-				require.ErrorContains(t, err, "expanding ${test:all}")
+				require.ErrorContains(t, err, "expanding URI")
 				require.ErrorContains(t, err, "type=map[string]interface {}")
 				assert.NotContains(t, err.Error(), secret)
 				return
