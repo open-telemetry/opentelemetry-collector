@@ -238,13 +238,17 @@ func (cc *ClientConfig) getGrpcDialOptions(
 	}
 	opts = append(opts, grpc.WithDefaultCallOptions(callOpts...))
 
-	tlsCfg, err := cc.TLS.LoadTLSConfig(ctx)
+	tlsCfg, rootCAsFunc, err := cc.TLS.LoadReloadableTLSConfig(ctx)
 	if err != nil {
 		return nil, err
 	}
 	cred := insecure.NewCredentials()
 	if tlsCfg != nil {
-		cred = credentials.NewTLS(tlsCfg)
+		if rootCAsFunc != nil {
+			cred = newReloadingRootCAsCredentials(tlsCfg, rootCAsFunc)
+		} else {
+			cred = credentials.NewTLS(tlsCfg)
+		}
 	} else if cc.isSchemeHTTPS() {
 		cred = credentials.NewTLS(&tls.Config{})
 	}

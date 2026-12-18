@@ -21,6 +21,14 @@ exported_configs:
       insecure_skip_verify:
         description: Enables TLS but not verify the certificate.
         type: bool
+      ca_file_reload:
+        description: |
+          Experimental: Reload the CA file (ca_file) when it is modified, so new connections trust a rotated CA without a restart.
+          Requires the pkg.configtls.ReloadCAFile feature gate.
+          Clients must call `LoadReloadableTLSConfig` to get a function that returns the current, reloaded CA pool; `LoadTLSConfig` returns an error when this is set. (optional, default false)
+        type: bool
+        go_struct:
+          field_name: ReloadCAFile
       server_name_override:
         description: |
           Server name requested by client for virtual hosting. This sets the ServerName in the TLSConfig. 
@@ -135,6 +143,11 @@ exported_configs:
         type: string
 
 feature_gates:
+  - id: pkg.configtls.ReloadCAFile
+    description: When enabled, client TLS configurations can set ca_file_reload to reload ca_file when it is modified.
+    stage: beta
+    from_version: v0.167.0
+    reference_url: https://github.com/open-telemetry/opentelemetry-collector/issues/11265
   - id: pkg.configtls.ValidateServerCAFile
     description: When enabled, a server TLS configuration that sets ca_file or ca_pem without client_ca_file is rejected at config validation. When disabled, ca_file and ca_pem are silently ignored by servers.
     stage: beta
