@@ -146,41 +146,51 @@ func run(ymlPath string) error {
 
 	tmplDir := "templates"
 
-	codeDir := filepath.Join(ymlDir, "internal", md.GeneratedPackageName)
+	// Write and remove the generated files through an os.Root so that an entry already present in
+	// the component directory (for example a symlink named README.md or internal/metadata) cannot
+	// redirect the operation outside of it. The output paths below are relative to that root.
+	root, err := os.OpenRoot(ymlDir)
+	if err != nil {
+		return fmt.Errorf("failed to open output directory %q: %w", ymlDir, err)
+	}
+	defer root.Close()
+
+	codeDir := filepath.Join("internal", md.GeneratedPackageName)
 	toGenerate := map[string]string{}
 	if md.Status != nil {
 		if !slices.Contains(nonComponents, md.Status.Class) {
 			toGenerate[filepath.Join(tmplDir, "status.go.tmpl")] = filepath.Join(codeDir, "generated_status.go")
-			err = generateFile(filepath.Join(tmplDir, "component_test.go.tmpl"),
-				filepath.Join(ymlDir, "generated_component_test.go"), md, packageName, importRootPath)
+			err = generateFile(root, filepath.Join(tmplDir, "component_test.go.tmpl"),
+				"generated_component_test.go", md, packageName, importRootPath)
 			if err != nil {
 				return err
 			}
 		} else {
-			if _, err = os.Stat(filepath.Join(codeDir, "generated_status.go")); err == nil {
-				err = os.Remove(filepath.Join(codeDir, "generated_status.go"))
+			if _, err = root.Lstat(filepath.Join(codeDir, "generated_status.go")); err == nil {
+				err = root.Remove(filepath.Join(codeDir, "generated_status.go"))
 				if err != nil {
 					return err
 				}
 			}
-			if _, err = os.Stat(filepath.Join(ymlDir, "generated_component_test.go")); err == nil {
-				err = os.Remove(filepath.Join(ymlDir, "generated_component_test.go"))
+			if _, err = root.Lstat("generated_component_test.go"); err == nil {
+				err = root.Remove("generated_component_test.go")
 				if err != nil {
 					return err
 				}
 			}
 		}
 
-		err = generateFile(filepath.Join(tmplDir, "package_test.go.tmpl"),
-			filepath.Join(ymlDir, "generated_package_test.go"), md, packageName, importRootPath)
+		err = generateFile(root, filepath.Join(tmplDir, "package_test.go.tmpl"),
+			"generated_package_test.go", md, packageName, importRootPath)
 		if err != nil {
 			return err
 		}
 
-		if _, err = os.Stat(filepath.Join(ymlDir, "README.md")); err == nil {
+		if _, err = root.Lstat("README.md"); err == nil {
 			err = inlineReplaceWithFns(
+				root,
 				filepath.Join(tmplDir, "readme.md.tmpl"),
-				filepath.Join(ymlDir, "README.md"),
+				"README.md",
 				md, statusStart, statusEnd, md.GeneratedPackageName, importRootPath, nil, true,
 			)
 			if err != nil {
@@ -190,8 +200,8 @@ func run(ymlPath string) error {
 	}
 
 	if len(md.Telemetry.Metrics) != 0 { // if there are telemetry metrics, generate telemetry specific files
-		testDir := filepath.Join(ymlDir, "internal", md.GeneratedPackageName+"test")
-		if err = os.MkdirAll(testDir, 0o700); err != nil {
+		testDir := filepath.Join("internal", md.GeneratedPackageName+"test")
+		if err = root.MkdirAll(testDir, 0o700); err != nil {
 			return fmt.Errorf("unable to create output test directory %q: %w", testDir, err)
 		}
 		toGenerate[filepath.Join(tmplDir, "telemetry.go.tmpl")] = filepath.Join(codeDir, "generated_telemetry.go")
@@ -199,26 +209,26 @@ func run(ymlPath string) error {
 		toGenerate[filepath.Join(tmplDir, "telemetrytest.go.tmpl")] = filepath.Join(testDir, "generated_telemetrytest.go")
 		toGenerate[filepath.Join(tmplDir, "telemetrytest_test.go.tmpl")] = filepath.Join(testDir, "generated_telemetrytest_test.go")
 	} else {
-		if _, err = os.Stat(filepath.Join(ymlDir, "generated_telemetry.go")); err == nil {
-			err = os.Remove(filepath.Join(ymlDir, "generated_telemetry.go"))
+		if _, err = root.Lstat("generated_telemetry.go"); err == nil {
+			err = root.Remove("generated_telemetry.go")
 			if err != nil {
 				return err
 			}
 		}
-		if _, err = os.Stat(filepath.Join(ymlDir, "generated_telemetry_test.go")); err == nil {
-			err = os.Remove(filepath.Join(ymlDir, "generated_telemetry_test.go"))
+		if _, err = root.Lstat("generated_telemetry_test.go"); err == nil {
+			err = root.Remove("generated_telemetry_test.go")
 			if err != nil {
 				return err
 			}
 		}
-		if _, err = os.Stat(filepath.Join(ymlDir, "generated_telemetrytest.go")); err == nil {
-			err = os.Remove(filepath.Join(ymlDir, "generated_telemetrytest.go"))
+		if _, err = root.Lstat("generated_telemetrytest.go"); err == nil {
+			err = root.Remove("generated_telemetrytest.go")
 			if err != nil {
 				return err
 			}
 		}
-		if _, err = os.Stat(filepath.Join(ymlDir, "generated_telemetrytest_test.go")); err == nil {
-			err = os.Remove(filepath.Join(ymlDir, "generated_telemetrytest_test.go"))
+		if _, err = root.Lstat("generated_telemetrytest_test.go"); err == nil {
+			err = root.Remove("generated_telemetrytest_test.go")
 			if err != nil {
 				return err
 			}
@@ -226,10 +236,10 @@ func run(ymlPath string) error {
 	}
 
 	if len(md.Metrics) != 0 || len(md.Telemetry.Metrics) != 0 || len(md.ResourceAttributes) != 0 || len(md.Events) != 0 || len(md.FeatureGates) != 0 || (md.SendingQueue != nil && !md.SendingQueue.IsImplicit()) { // if there's component metadata to document
-		toGenerate[filepath.Join(tmplDir, "documentation.md.tmpl")] = filepath.Join(ymlDir, "documentation.md")
+		toGenerate[filepath.Join(tmplDir, "documentation.md.tmpl")] = "documentation.md"
 	} else {
-		if _, err = os.Stat(filepath.Join(ymlDir, "documentation.md")); err == nil {
-			err = os.Remove(filepath.Join(ymlDir, "documentation.md"))
+		if _, err = root.Lstat("documentation.md"); err == nil {
+			err = root.Remove("documentation.md")
 			if err != nil {
 				return err
 			}
@@ -238,7 +248,7 @@ func run(ymlPath string) error {
 
 	if len(md.Metrics) > 0 || len(md.Events) > 0 || len(md.ResourceAttributes) > 0 {
 		testdataDir := filepath.Join(codeDir, "testdata")
-		if err = os.MkdirAll(filepath.Join(codeDir, "testdata"), 0o700); err != nil {
+		if err = root.MkdirAll(testdataDir, 0o700); err != nil {
 			return fmt.Errorf("unable to create output directory %q: %w", testdataDir, err)
 		}
 
@@ -266,8 +276,8 @@ func run(ymlPath string) error {
 	if len(md.FeatureGates) > 0 { // only generate feature gates if feature gates are present
 		toGenerate[filepath.Join(tmplDir, "feature_gates.go.tmpl")] = filepath.Join(codeDir, "generated_feature_gates.go")
 	} else {
-		if _, err = os.Stat(filepath.Join(codeDir, "generated_feature_gates.go")); err == nil {
-			err = os.Remove(filepath.Join(codeDir, "generated_feature_gates.go"))
+		if _, err = root.Lstat(filepath.Join(codeDir, "generated_feature_gates.go")); err == nil {
+			err = root.Remove(filepath.Join(codeDir, "generated_feature_gates.go"))
 			if err != nil {
 				return err
 			}
@@ -282,18 +292,18 @@ func run(ymlPath string) error {
 
 	// If at least one file to generate, will need the codeDir
 	if len(toGenerate) > 0 {
-		if err = os.MkdirAll(codeDir, 0o700); err != nil {
+		if err = root.MkdirAll(codeDir, 0o700); err != nil {
 			return fmt.Errorf("unable to create output directory %q: %w", codeDir, err)
 		}
 	}
 
 	for tmpl, dst := range toGenerate {
-		if err := generateFile(tmpl, dst, md, md.GeneratedPackageName, importRootPath); err != nil {
+		if err := generateFile(root, tmpl, dst, md, md.GeneratedPackageName, importRootPath); err != nil {
 			return err
 		}
 	}
 
-	if err := generateConfigFiles(md, ymlDir, importRootPath); err != nil {
+	if err := generateConfigFiles(md, root, importRootPath); err != nil {
 		return fmt.Errorf("failed to generate config files: %w", err)
 	}
 
@@ -592,18 +602,22 @@ func executeTemplate(tmplFile string, md Metadata, goPackage, importRootPath str
 	return buf.Bytes(), nil
 }
 
-func generateFile(tmplFile, outputFile string, md Metadata, goPackage, importRootPath string) error {
-	return generateFileWithFns(tmplFile, outputFile, md, goPackage, importRootPath, getTemplateFuncMap(md, importRootPath))
+// generateFile renders tmplFile into outputName, a path relative to root.
+func generateFile(root *os.Root, tmplFile, outputName string, md Metadata, goPackage, importRootPath string) error {
+	return generateFileWithFns(root, tmplFile, outputName, md, goPackage, importRootPath, getTemplateFuncMap(md, importRootPath))
 }
 
-func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, goPackage, importRootPath string, fns template.FuncMap, required bool) error {
+// inlineReplaceWithFns updates the section between start and end in outputName, a path relative to root.
+func inlineReplaceWithFns(root *os.Root, tmplFile, outputName string, md Metadata, start, end, goPackage, importRootPath string, fns template.FuncMap, required bool) error {
 	if fns == nil {
 		fns = getTemplateFuncMap(md, importRootPath)
 	}
+	// The file is only accessed through root, outputFile is its full path for error messages.
+	outputFile := filepath.Join(root.Name(), outputName)
 	var readmeContents []byte
 	var err error
-	if readmeContents, err = os.ReadFile(filepath.Clean(outputFile)); err != nil {
-		return err
+	if readmeContents, err = root.ReadFile(outputName); err != nil {
+		return fmt.Errorf("failed reading %q: %w", outputFile, err)
 	}
 
 	re := regexp.MustCompile(fmt.Sprintf("%s[\\s\\S]*%s", start, end))
@@ -635,15 +649,18 @@ func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, 
 	}
 
 	s := re.ReplaceAllString(string(readmeContents), string(buf))
-	if err := os.WriteFile(outputFile, []byte(s), 0o600); err != nil { // #nosec G703
+	if err := root.WriteFile(outputName, []byte(s), 0o600); err != nil {
 		return fmt.Errorf("failed writing %q: %w", outputFile, err)
 	}
 
 	return nil
 }
 
-func generateFileWithFns(tmplFile, outputFile string, md Metadata, goPackage, importRootPath string, fns template.FuncMap) error {
-	if err := os.Remove(outputFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
+// generateFileWithFns renders tmplFile into outputName, a path relative to root.
+func generateFileWithFns(root *os.Root, tmplFile, outputName string, md Metadata, goPackage, importRootPath string, fns template.FuncMap) error {
+	// The file is only accessed through root, outputFile is its full path for error messages.
+	outputFile := filepath.Join(root.Name(), outputName)
+	if err := root.Remove(outputName); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("unable to remove generated file %q: %w", outputFile, err)
 	}
 
@@ -660,7 +677,7 @@ func generateFileWithFns(tmplFile, outputFile string, md Metadata, goPackage, im
 		}
 	}
 
-	if err := os.WriteFile(outputFile, result, 0o600); err != nil {
+	if err := root.WriteFile(outputName, result, 0o600); err != nil {
 		return fmt.Errorf("failed writing %q: %w", outputFile, err)
 	}
 
@@ -770,10 +787,11 @@ func mergeInternalMetadataDefs(raw []byte, src *cfggen.ConfigsMetadata) error {
 	return nil
 }
 
-func generateConfigFiles(md Metadata, mdDir, importRootPath string) error {
+func generateConfigFiles(md Metadata, root *os.Root, importRootPath string) error {
 	if md.ConfigsMetadata == nil || md.Config == nil && md.ExportedConfigs == nil {
 		return nil
 	}
+	mdDir := root.Name()
 	// if component config set and internal metrics available, inject schema
 	if md.Config != nil {
 		if err := injectInternalMetadataDefs(md, mdDir, md.ConfigsMetadata); err != nil {
@@ -795,11 +813,11 @@ func generateConfigFiles(md Metadata, mdDir, importRootPath string) error {
 		return fmt.Errorf("failed to write config schema: %w", err)
 	}
 
-	if err := generateConfigGoStruct(mdWithConfig, mdDir); err != nil {
+	if err := generateConfigGoStruct(mdWithConfig, root); err != nil {
 		return fmt.Errorf("failed to generate config Go struct: %w", err)
 	}
 
-	if err := injectConfigDocsToReadme(mdWithConfig, mdDir, importRootPath); err != nil {
+	if err := injectConfigDocsToReadme(mdWithConfig, root, importRootPath); err != nil {
 		return err
 	}
 
@@ -815,7 +833,8 @@ func generateJSONSchema(dir string, md Metadata) error {
 	return cfggen.WriteJSONSchema(dir, id, title, md.ConfigsMetadata)
 }
 
-func generateConfigGoStruct(md Metadata, outputDir string) error {
+func generateConfigGoStruct(md Metadata, root *os.Root) error {
+	outputDir := root.Name()
 	rootPkg, err := helpers.RootPackage(outputDir)
 	if err != nil {
 		return fmt.Errorf("unable to determine root package: %w", err)
@@ -833,20 +852,18 @@ func generateConfigGoStruct(md Metadata, outputDir string) error {
 	var allErrs error
 	for _, file := range files {
 		tmplFile := filepath.Join("templates", file.tmpl)
-		dstFile := filepath.Join(outputDir, file.dst)
 
-		allErrs = multierr.Append(allErrs, generateFileWithFns(tmplFile, dstFile, md, packageName, rootPkg, fns))
+		allErrs = multierr.Append(allErrs, generateFileWithFns(root, tmplFile, file.dst, md, packageName, rootPkg, fns))
 	}
 
 	return allErrs
 }
 
-func injectConfigDocsToReadme(md Metadata, mdDir, importRootPath string) error {
-	readmePath := filepath.Join(mdDir, "README.md")
-	if _, statErr := os.Stat(readmePath); statErr == nil {
+func injectConfigDocsToReadme(md Metadata, root *os.Root, importRootPath string) error {
+	if _, statErr := root.Lstat("README.md"); statErr == nil {
 		rootPkg := importRootPath
 		if rootPkg == "" {
-			pkg, err := helpers.RootPackage(mdDir)
+			pkg, err := helpers.RootPackage(root.Name())
 			if err != nil {
 				return fmt.Errorf("unable to determine root package for config doc: %w", err)
 			}
@@ -855,8 +872,9 @@ func injectConfigDocsToReadme(md Metadata, mdDir, importRootPath string) error {
 		env := cfggen.NewGeneratorEnv(rootPkg, md.PackageName, isComponent(md.Status))
 		fns := cfggen.WithCfgFns(getTemplateFuncMap(md, rootPkg), env)
 		if err := inlineReplaceWithFns(
+			root,
 			filepath.Join("templates", "config_doc.md.tmpl"),
-			readmePath,
+			"README.md",
 			md, configDocStart, configDocEnd,
 			md.GeneratedPackageName, rootPkg, fns, false,
 		); err != nil {
