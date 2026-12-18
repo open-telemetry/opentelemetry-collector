@@ -7,12 +7,13 @@ import (
 	"context"
 	"sort"
 
-	otelconf "go.opentelemetry.io/contrib/otelconf/v0.3.0"
+	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/service/internal/metadata"
 	"go.opentelemetry.io/collector/service/telemetry"
 )
 
@@ -66,6 +67,11 @@ func createLogger(
 			zap.String("url", "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration"))
 	}
 
+	if cfg.Logs.MigratedFromV03 && metadata.PkgServiceTelemetryV1SchemaFeatureGate.IsEnabled() {
+		logger.Warn("Telemetry logs configuration is using the deprecated v0.3.0 Declarative Configuration format, please migrate to the v1.2.0 format",
+			zap.String("url", "https://opentelemetry.io/docs/specs/otel/configuration/#declarative-configuration"))
+	}
+
 	// The attributes in res.Attributes(), which are generated in resource.go,
 	// are added to logs exported through the LoggerProvider instantiated below.
 	// To make sure they are also exposed in logs written to stdout, we add
@@ -110,9 +116,9 @@ func createLogger(
 		sdkErrorLogger.Error("OpenTelemetry internal telemetry error", zap.Error(err))
 	}))
 
-	sdk, err := otelconf.NewSDK(otelconf.WithContext(ctx), otelconf.WithOpenTelemetryConfiguration(otelconf.OpenTelemetryConfiguration{
+	sdk, err := xotelconf.NewSDK(xotelconf.WithContext(ctx), xotelconf.WithOpenTelemetryConfiguration(xotelconf.OpenTelemetryConfiguration{
 		Resource: resourceConfig,
-		LoggerProvider: &otelconf.LoggerProvider{
+		LoggerProvider: &xotelconf.LoggerProvider{
 			Processors: cfg.Logs.Processors,
 		},
 	}))

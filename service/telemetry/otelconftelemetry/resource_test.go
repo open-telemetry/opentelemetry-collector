@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
 	xotelconf "go.opentelemetry.io/contrib/otelconf/x"
 	"go.opentelemetry.io/otel/attribute"
 
@@ -52,7 +51,7 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Contains(t, raw, "service.instance.id")
 		delete(raw, "service.instance.id") // remove since it's random
 		assert.Equal(t, map[string]any{
@@ -73,7 +72,7 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Equal(t, map[string]any{
 			"extra.attr":      "value",
 			"service.name":    "custom-service",
@@ -93,14 +92,18 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
+		// The OTel SDK always sets service.name, falling back to unknown_service
+		// when it is not provided.
+		assert.Contains(t, raw["service.name"], "unknown_service")
+		delete(raw, "service.name")
 		assert.Equal(t, map[string]any{
 			"custom.attr": "value",
 		}, raw)
 	})
 	t.Run("with resource attributes (new format)", func(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "extra.attr", Value: "value"},
 			{Name: "service.name", Value: "custom-service"},
 			{Name: "service.version", Value: "0.1.0"},
@@ -110,7 +113,7 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Equal(t, map[string]any{
 			"extra.attr":          "value",
 			"service.name":        "custom-service",
@@ -122,7 +125,7 @@ func TestCreateResource(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
 		customSchemaURL := "https://opentelemetry.io/schemas/1.39.0"
 		cfg.Resource.SchemaUrl = &customSchemaURL
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "service.name", Value: "test-service"},
 		}
 		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
@@ -130,7 +133,7 @@ func TestCreateResource(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, customSchemaURL, schemaURL)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Contains(t, raw, "service.name")
 		assert.Equal(t, "test-service", raw["service.name"])
 		assert.Contains(t, raw, "service.instance.id")
@@ -147,7 +150,7 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Contains(t, raw, "host.name")
 		assert.Contains(t, raw, "os.type")
 		assert.Contains(t, raw, "os.description")
@@ -163,7 +166,7 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		require.Contains(t, raw, "process.command_args")
 		expected := make([]any, len(os.Args))
 		for i, arg := range os.Args {
@@ -178,14 +181,14 @@ func TestCreateResource(t *testing.T) {
 				{Service: xotelconf.ExperimentalServiceResourceDetector{}},
 			},
 		}
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "service.name", Value: "configured-service"},
 		}
 		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Equal(t, "configured-service", raw["service.name"])
 		assert.Contains(t, raw, "service.instance.id")
 	})
@@ -211,30 +214,14 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Equal(t, "collector-service", raw["service.name"])
 		assert.Equal(t, "collector-instance", raw["service.instance.id"])
 		assert.Equal(t, "1.2.3", raw["service.version"])
 	})
-	t.Run("stable resource detectors remain ignored", func(t *testing.T) {
-		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Detectors = &config.Detectors{
-			Attributes: &config.DetectorsAttributes{
-				Included: []string{"host.*", "os.*"},
-			},
-		}
-		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
-		res, _, err := createResource(t.Context(), set, cfg)
-		require.NoError(t, err)
-
-		raw := res.Attributes().AsRaw()
-		assert.NotContains(t, raw, "host.name")
-		assert.NotContains(t, raw, "os.type")
-	})
-
 	t.Run("with typed attributes", func(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "bool.attr", Value: true},
 			{Name: "int64.attr", Value: int64(42)},
 			{Name: "int32.attr", Value: int32(-32)},
@@ -254,7 +241,7 @@ func TestCreateResource(t *testing.T) {
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Equal(t, true, raw["bool.attr"])
 		assert.Equal(t, int64(42), raw["int64.attr"])
 		assert.Equal(t, int64(-32), raw["int32.attr"])
@@ -273,14 +260,14 @@ func TestCreateResource(t *testing.T) {
 	})
 	t.Run("with unsupported type", func(t *testing.T) {
 		cfg := createDefaultConfig().(*Config)
-		cfg.Resource.Attributes = []config.AttributeNameValue{
+		cfg.Resource.Attributes = []xotelconf.AttributeNameValue{
 			{Name: "complex.attr", Value: complex(1, 2)},
 		}
 		set := telemetry.Settings{BuildInfo: component.BuildInfo{Command: "otelcol", Version: "latest"}}
 		res, _, err := createResource(t.Context(), set, cfg)
 		require.NoError(t, err)
 
-		raw := res.Attributes().AsRaw()
+		raw := rawResourceAttributes(t, res)
 		assert.Equal(t, "(1+2i)", raw["complex.attr"])
 	})
 }
@@ -355,7 +342,7 @@ func TestCreateInitialResourceConfig(t *testing.T) {
 }
 
 func TestResourceConfigValidateAttributesListUnsupported(t *testing.T) {
-	cfg := migration.ResourceConfigV030{}
+	cfg := migration.ResourceConfigV120{}
 	conf := confmap.NewFromStringMap(map[string]any{
 		"attributes_list": "service.name=override",
 	})
@@ -394,10 +381,10 @@ func TestFactoryDoesNotCacheResourceAcrossConfigs(t *testing.T) {
 	factory := NewFactory()
 
 	cfg1 := createDefaultConfig().(*Config)
-	cfg1.Resource.Attributes = []config.AttributeNameValue{{Name: "service.name", Value: "svc-1"}}
+	cfg1.Resource.Attributes = []xotelconf.AttributeNameValue{{Name: "service.name", Value: "svc-1"}}
 
 	cfg2 := createDefaultConfig().(*Config)
-	cfg2.Resource.Attributes = []config.AttributeNameValue{{Name: "service.name", Value: "svc-2"}}
+	cfg2.Resource.Attributes = []xotelconf.AttributeNameValue{{Name: "service.name", Value: "svc-2"}}
 
 	res1, _, err := factory.CreateResource(t.Context(), telemetry.Settings{
 		BuildInfo: component.BuildInfo{Command: "otelcol", Version: "1.0.0"},
@@ -411,4 +398,19 @@ func TestFactoryDoesNotCacheResourceAcrossConfigs(t *testing.T) {
 
 	assert.Equal(t, "svc-1", res1.Attributes().AsRaw()["service.name"])
 	assert.Equal(t, "svc-2", res2.Attributes().AsRaw()["service.name"])
+}
+
+// rawResourceAttributes returns the attributes of the resource, after checking
+// that the OTel SDK identified itself and removing those attributes, so that
+// tests can focus on the configured attributes.
+func rawResourceAttributes(t *testing.T, res pcommon.Resource) map[string]any {
+	t.Helper()
+	raw := res.Attributes().AsRaw()
+	assert.Equal(t, "opentelemetry", raw["telemetry.sdk.name"])
+	assert.Equal(t, "go", raw["telemetry.sdk.language"])
+	assert.NotEmpty(t, raw["telemetry.sdk.version"])
+	delete(raw, "telemetry.sdk.name")
+	delete(raw, "telemetry.sdk.language")
+	delete(raw, "telemetry.sdk.version")
+	return raw
 }
