@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"go.opentelemetry.io/collector/config/configoptional"
 )
 
 func TestUnmarshalText(t *testing.T) {
@@ -186,6 +188,47 @@ func TestValidateParams(t *testing.T) {
 			err := temp.ValidateParams(compressionParams)
 			if tt.shouldError {
 				assert.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestValidateParamsMaxBytes(t *testing.T) {
+	tests := []struct {
+		name        string
+		maxBytes    configoptional.Optional[int64]
+		expectedErr string
+	}{
+		{
+			name:        "Negative",
+			maxBytes:    configoptional.Some[int64](-1),
+			expectedErr: "max_bytes value must be greater than 0, currently -1",
+		},
+		{
+			name:        "Zero",
+			maxBytes:    configoptional.Some[int64](0),
+			expectedErr: "max_bytes value must be greater than 0, currently 0",
+		},
+		{
+			name:     "Positive",
+			maxBytes: configoptional.Some[int64](100),
+		},
+		{
+			name:     "Unset",
+			maxBytes: configoptional.None[int64](),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			typ := TypeGzip
+			err := typ.ValidateParams(CompressionParams{
+				Level:    zlib.DefaultCompression,
+				MaxBytes: tt.maxBytes,
+			})
+			if tt.expectedErr != "" {
+				require.EqualError(t, err, tt.expectedErr)
 				return
 			}
 			require.NoError(t, err)
