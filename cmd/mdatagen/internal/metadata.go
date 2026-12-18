@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/helpers"
@@ -149,6 +150,10 @@ func (md *Metadata) Validate() error {
 		errs = errors.Join(errs, err)
 	}
 
+	if err := md.validateNames(); err != nil {
+		errs = errors.Join(errs, err)
+	}
+
 	// status is optional for subcomponents but required for components.
 	if md.Parent == "" || md.Status != nil {
 		errs = errors.Join(errs, md.Status.Validate())
@@ -187,6 +192,54 @@ func (md *Metadata) Validate() error {
 	}
 
 	return errs
+}
+
+// validateNames ensures that the names used as identifiers, map keys and comments in the generated code
+// (metrics, events, attributes, entities, enum values) cannot break out of the context they are rendered in.
+// Line breaks and other control characters would start a new line of Go code (for instance a //go:generate
+// directive) when rendered in a comment, and backticks would end the struct tag they are rendered in. Quotes
+// and backslashes are escaped by the quote template function wherever a name is rendered as a string literal.
+func (md *Metadata) validateNames() error {
+	var errs error
+	check := func(kind, name string) {
+		if !isSafeName(name) {
+			errs = errors.Join(errs, fmt.Errorf("invalid %s name %q: must not contain control characters or backticks", kind, name))
+		}
+	}
+	checkAttributes := func(kind string, attrs map[AttributeName]Attribute) {
+		for name, attr := range attrs {
+			check(kind, string(name))
+			check(kind+" name_override", attr.NameOverride)
+			for _, e := range attr.Enum {
+				check(kind+" enum value", e)
+			}
+		}
+	}
+	checkAttributes("attribute", md.Attributes)
+	checkAttributes("resource attribute", md.ResourceAttributes)
+	for name := range md.Metrics {
+		check("metric", string(name))
+	}
+	for name := range md.Events {
+		check("event", string(name))
+	}
+	for name := range md.Telemetry.Metrics {
+		check("telemetry metric", string(name))
+	}
+	for _, entity := range md.Entities {
+		check("entity type", entity.Type)
+		for _, rel := range entity.Relationships {
+			check("relationship type", rel.Type)
+			check("relationship target", rel.Target)
+		}
+	}
+	return errs
+}
+
+func isSafeName(s string) bool {
+	return !strings.ContainsFunc(s, func(r rune) bool {
+		return unicode.IsControl(r) || r == '`'
+	})
 }
 
 // validateGeneratedPackageName ensures generated_package_name is a plain Go identifier. The value is used

@@ -122,7 +122,7 @@ require.NotNil(t, cfg)
             cfg := createDefaultConfig().(*Config)
             {{- template "setInvalidItems" $validator }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} items must be one of")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " items must be one of" }})
             }
         {{ end }}
     {{- end }}
@@ -304,7 +304,7 @@ require.NotNil(t, cfg)
                     {{- end }}
                     {{- template "setInvalidItems" $validator }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} items must be one of")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " items must be one of" }})
                     }
                 {{ end }}
             {{- end }}
