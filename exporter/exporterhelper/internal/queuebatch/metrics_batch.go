@@ -50,6 +50,9 @@ func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.MetricsSizer, s
 }
 
 func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request.SizerType) ([]request.Request, error) {
+	if req.size(sz, szt) <= maxSize {
+		return []request.Request{req}, nil
+	}
 	var res []request.Request
 	for req.size(sz, szt) > maxSize {
 		md, rmSize := extractMetrics(req.md, maxSize, sz)
@@ -59,7 +62,12 @@ func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request
 		req.sizes.Update(szt, req.size(sz, szt)-rmSize)
 		res = append(res, newMetricsRequest(md))
 	}
-	res = append(res, req)
+	// The leftover must not be the receiver: the receiver's done callback releases
+	// its pdata, which may still be referenced by the batching queue.
+	rest := &metricsRequest{md: pmetric.NewMetrics(), sizes: req.sizes}
+	req.md.MoveTo(rest.md)
+	req.sizes = request.NewSizeCache()
+	res = append(res, rest)
 	return res, nil
 }
 

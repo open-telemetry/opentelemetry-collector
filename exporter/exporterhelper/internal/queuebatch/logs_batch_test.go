@@ -666,3 +666,79 @@ func TestMergeSplitLogsStopsWhenNoProgressIsPossible(t *testing.T) {
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
 	assert.Empty(t, res, "records that cannot fit any batch must not be returned")
 }
+
+// TestMergeSplitLogsRemainderNotLeftInReceiver pins the ownership contract of
+// split: the leftover batch must be a new request holding its own pdata state,
+// never the receiver. Returning the receiver makes the batching queue release
+// data that is still queued when the earlier batch's done callback unrefs it.
+func TestMergeSplitLogsRemainderNotLeftInReceiver(t *testing.T) {
+	first := []string{"a0", "a1", "a2", "a3", "a4"}
+	second := []string{"b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7"}
+	all := append(append([]string{}, first...), second...)
+
+	tests := []struct {
+		name      string
+		szt       request.SizerType
+		maxSize   int
+		wantItems []int
+	}{
+		{
+			name:      "items_5_plus_8_max_10",
+			szt:       request.SizerTypeItems,
+			maxSize:   10,
+			wantItems: []int{10, 3},
+		},
+		{
+			// A max size shaped like a ten-record batch forces at least one split
+			// without pinning exact byte-boundary item counts.
+			name:    "bytes_5_plus_8",
+			szt:     request.SizerTypeBytes,
+			maxSize: logsMarshaler.LogsSize(newLogsWithBodies(all[:10]...)),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := newLogsRequest(newLogsWithBodies(first...))
+			res, err := req.MergeSplit(context.Background(), tt.maxSize, tt.szt, newLogsRequest(newLogsWithBodies(second...)))
+			require.NoError(t, err)
+			require.GreaterOrEqual(t, len(res), 2, "split must produce a remainder batch")
+
+			last := res[len(res)-1]
+			assert.NotSame(t, req, last, "the remainder must not be the receiver")
+			assert.Zero(t, req.(*logsRequest).ld.LogRecordCount(), "the receiver must be left empty")
+			assert.Zero(t, req.ItemsCount(), "the receiver must not keep a stale item count")
+			assert.Equal(t, all, logBodies(res), "every record must survive in order")
+
+			if tt.wantItems != nil {
+				gotItems := make([]int, len(res))
+				for i, r := range res {
+					gotItems[i] = r.ItemsCount()
+				}
+				assert.Equal(t, tt.wantItems, gotItems)
+			}
+
+			fresh := func(ld plog.Logs) *logsRequest {
+				dst := plog.NewLogs()
+				ld.CopyTo(dst)
+				return newLogsRequest(dst).(*logsRequest)
+			}
+			receiver := req.(*logsRequest)
+			freshReceiver := fresh(receiver.ld)
+			assert.Equal(t, freshReceiver.ItemsCount(), receiver.ItemsCount(), "receiver item cache must match its emptied content")
+			assert.Equal(t, freshReceiver.BytesSize(), receiver.BytesSize(), "receiver byte cache must match its emptied content")
+
+			for i, r := range res {
+				lr := r.(*logsRequest)
+				if tt.szt == request.SizerTypeItems {
+					assert.LessOrEqual(t, lr.ItemsCount(), tt.maxSize, "batch %d must not exceed max items", i)
+				} else {
+					assert.LessOrEqual(t, logsMarshaler.LogsSize(lr.ld), tt.maxSize, "batch %d must not exceed max bytes", i)
+				}
+				freshReq := fresh(lr.ld)
+				assert.Equal(t, freshReq.ItemsCount(), lr.ItemsCount(), "batch %d item cache must match a recompute", i)
+				assert.Equal(t, freshReq.BytesSize(), lr.BytesSize(), "batch %d byte cache must match a recompute", i)
+			}
+		})
+	}
+}

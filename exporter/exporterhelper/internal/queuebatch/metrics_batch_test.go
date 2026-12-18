@@ -769,3 +769,115 @@ func (m *mockMetricsSizer) ScopeMetricsSize(_ pmetric.ScopeMetrics) int {
 func (m *mockMetricsSizer) DeltaSize(size int) int {
 	return size
 }
+
+// newMetricsWithNames builds one single-data-point gauge metric per name, so a
+// data point maps to a named metric across splits.
+func newMetricsWithNames(names ...string) pmetric.Metrics {
+	md := pmetric.NewMetrics()
+	ms := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics()
+	for _, name := range names {
+		m := ms.AppendEmpty()
+		m.SetName(name)
+		m.SetEmptyGauge().DataPoints().AppendEmpty().SetIntValue(1)
+	}
+	return md
+}
+
+// metricNames returns every metric name across the given requests, in order.
+func metricNames(reqs []request.Request) []string {
+	var out []string
+	for _, r := range reqs {
+		rms := r.(*metricsRequest).md.ResourceMetrics()
+		for i := 0; i < rms.Len(); i++ {
+			sms := rms.At(i).ScopeMetrics()
+			for j := 0; j < sms.Len(); j++ {
+				metrics := sms.At(j).Metrics()
+				for k := 0; k < metrics.Len(); k++ {
+					out = append(out, metrics.At(k).Name())
+				}
+			}
+		}
+	}
+	return out
+}
+
+// TestMergeSplitMetricsRemainderNotLeftInReceiver pins the ownership contract of
+// split: the leftover batch must be a new request holding its own pdata state,
+// never the receiver. Returning the receiver makes the batching queue release
+// data that is still queued when the earlier batch's done callback unrefs it.
+func TestMergeSplitMetricsRemainderNotLeftInReceiver(t *testing.T) {
+	first := []string{"a0", "a1", "a2", "a3", "a4"}
+	second := []string{"b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7"}
+	all := append(append([]string{}, first...), second...)
+
+	tests := []struct {
+		name      string
+		szt       request.SizerType
+		maxSize   int
+		wantItems []int
+	}{
+		{
+			name:      "items_5_plus_8_max_10",
+			szt:       request.SizerTypeItems,
+			maxSize:   10,
+			wantItems: []int{10, 3},
+		},
+		{
+			// A max size shaped like a ten-data-point batch forces at least one split
+			// without pinning exact byte-boundary item counts.
+			name:    "bytes_5_plus_8",
+			szt:     request.SizerTypeBytes,
+			maxSize: metricsMarshaler.MetricsSize(newMetricsWithNames(all[:10]...)),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := newMetricsRequest(newMetricsWithNames(first...))
+			res, err := req.MergeSplit(context.Background(), tt.maxSize, tt.szt, newMetricsRequest(newMetricsWithNames(second...)))
+			require.NoError(t, err)
+			require.GreaterOrEqual(t, len(res), 2, "split must produce a remainder batch")
+
+			last := res[len(res)-1]
+			assert.NotSame(t, req, last, "the remainder must not be the receiver")
+			assert.Zero(t, req.(*metricsRequest).md.DataPointCount(), "the receiver must be left empty")
+			assert.Zero(t, req.ItemsCount(), "the receiver must not keep a stale item count")
+			assert.Equal(t, all, metricNames(res), "every data point's metric must survive in order")
+
+			if tt.wantItems != nil {
+				gotItems := make([]int, len(res))
+				for i, r := range res {
+					gotItems[i] = r.ItemsCount()
+				}
+				assert.Equal(t, tt.wantItems, gotItems)
+			}
+
+			fresh := func(md pmetric.Metrics) *metricsRequest {
+				dst := pmetric.NewMetrics()
+				md.CopyTo(dst)
+				return newMetricsRequest(dst).(*metricsRequest)
+			}
+			receiver := req.(*metricsRequest)
+			freshReceiver := fresh(receiver.md)
+			assert.Equal(t, freshReceiver.ItemsCount(), receiver.ItemsCount(), "receiver item cache must match its emptied content")
+			assert.Equal(t, freshReceiver.BytesSize(), receiver.BytesSize(), "receiver byte cache must match its emptied content")
+
+			for i, r := range res {
+				mr := r.(*metricsRequest)
+				if tt.szt == request.SizerTypeItems {
+					assert.LessOrEqual(t, mr.ItemsCount(), tt.maxSize, "batch %d must not exceed max items", i)
+				} else {
+					assert.LessOrEqual(t, metricsMarshaler.MetricsSize(mr.md), tt.maxSize, "batch %d must not exceed max bytes", i)
+				}
+				freshReq := fresh(mr.md)
+				assert.Equal(t, freshReq.ItemsCount(), mr.ItemsCount(), "batch %d item cache must match a recompute", i)
+				// Metrics byte accounting has a pinned drift (see request_size_test.go):
+				// the cached value may overcount but must never undercount.
+				assert.GreaterOrEqual(t, mr.BytesSize(), freshReq.BytesSize(), "batch %d byte cache must not undercount", i)
+				if tt.szt == request.SizerTypeItems {
+					assert.Equal(t, freshReq.BytesSize(), mr.BytesSize(), "batch %d byte cache must match a recompute", i)
+				}
+			}
+		})
+	}
+}
