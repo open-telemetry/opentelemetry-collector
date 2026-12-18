@@ -48,6 +48,7 @@ description: Config has the configuration for the extension enabling the zPages 
 type: object
 properties:
   expvar:
+    description: Expvar has the configuration for the expvar service.
     $ref: expvar_config
   support_bundle:
     description: SupportBundle configures the support bundle endpoint at /debug/v1/supportbundle.
