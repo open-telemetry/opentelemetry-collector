@@ -70,12 +70,23 @@ func (req *tracesRequest) split(maxSize int, sz sizer.TracesSizer, szt request.S
 	}
 	// Splitting can leave nothing to export once oversized spans and span-less resources are gone.
 	if req.td.SpanCount() > 0 {
-		res = append(res, req)
+		res = append(res, req.moveRemainder())
 	}
 	if droppedItems > 0 {
 		return res, fmt.Errorf("single span exceeds the max size limit, dropping items: %d", droppedItems)
 	}
 	return res, nil
+}
+
+// moveRemainder moves what is left in req into a new request. req stays with the
+// caller that holds its references, which can release req.td before the remainder
+// is exported, so the remainder must not live in req.td.
+func (req *tracesRequest) moveRemainder() request.Request {
+	td := ptrace.NewTraces()
+	req.td.ResourceSpans().MoveAndAppendTo(td.ResourceSpans())
+	rem := &tracesRequest{td: td, sizes: req.sizes}
+	req.sizes = request.NewSizeCache()
+	return rem
 }
 
 // extractTraces extracts a new traces with a maximum number of spans.
