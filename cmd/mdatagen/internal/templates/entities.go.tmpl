@@ -103,15 +103,15 @@ func (e *{{ $entityStructType }}) isEnabled(cfg MetricsBuilderConfig) bool {
 func (e *{{ $entityStructType }}) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
 	resCfg := cfg.ResourceAttributes
 	if e.isEnabled(cfg) {
-		ent := entity.ResourceEntities(res).PutEmpty("{{ $entityType }}")
+		ent := entity.ResourceEntities(res).PutEmpty({{ quote $entityType }})
 		{{- range $idAttr := $ent.Identity }}
 		{{- $attr := index $resourceAttributes $idAttr.Ref }}
 		{{- if eq $attr.Type.ValueType.String "Str" }}
-		ent.IdentifyingAttributes().PutStr("{{ $idAttr.Ref }}", e.{{ $idAttr.Ref.RenderUnexported }})
+		ent.IdentifyingAttributes().PutStr({{ quote $idAttr.Ref }}, e.{{ $idAttr.Ref.RenderUnexported }})
 		{{- else if or (eq $attr.Type.ValueType.String "Map") (eq $attr.Type.ValueType.String "Slice") (eq $attr.Type.ValueType.String "Bytes") }}
-		ent.IdentifyingAttributes().PutEmpty("{{ $idAttr.Ref }}").SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
+		ent.IdentifyingAttributes().PutEmpty({{ quote $idAttr.Ref }}).SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
 		{{- else }}
-		ent.IdentifyingAttributes().PutEmpty("{{ $idAttr.Ref }}").Set{{ $attr.Type.ValueType }}(e.{{ $idAttr.Ref.RenderUnexported }})
+		ent.IdentifyingAttributes().PutEmpty({{ quote $idAttr.Ref }}).Set{{ $attr.Type.ValueType }}(e.{{ $idAttr.Ref.RenderUnexported }})
 		{{- end }}
 		{{- end }}
 
@@ -119,11 +119,11 @@ func (e *{{ $entityStructType }}) copyToResource(cfg MetricsBuilderConfig, res p
 		{{- $attr := index $resourceAttributes $descAttr.Ref }}
 		if resCfg.{{ publicVar $descAttr.Ref.Render }}.Enabled {
 			{{- if eq $attr.Type.ValueType.String "Str" }}
-			ent.DescriptiveAttributes().PutStr("{{ $descAttr.Ref }}", e.{{ $descAttr.Ref.RenderUnexported }})
+			ent.DescriptiveAttributes().PutStr({{ quote $descAttr.Ref }}, e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- else if or (eq $attr.Type.ValueType.String "Map") (eq $attr.Type.ValueType.String "Slice") (eq $attr.Type.ValueType.String "Bytes") }}
-			ent.DescriptiveAttributes().PutEmpty("{{ $descAttr.Ref }}").SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
+			ent.DescriptiveAttributes().PutEmpty({{ quote $descAttr.Ref }}).SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- else }}
-			ent.DescriptiveAttributes().PutEmpty("{{ $descAttr.Ref }}").Set{{ $attr.Type.ValueType }}(e.{{ $descAttr.Ref.RenderUnexported }})
+			ent.DescriptiveAttributes().PutEmpty({{ quote $descAttr.Ref }}).Set{{ $attr.Type.ValueType }}(e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -132,11 +132,11 @@ func (e *{{ $entityStructType }}) copyToResource(cfg MetricsBuilderConfig, res p
 		{{- $attr := index $resourceAttributes $extraAttr.Ref }}
 		if resCfg.{{ publicVar $extraAttr.Ref.Render }}.Enabled {
 			{{- if eq $attr.Type.ValueType.String "Str" }}
-			res.Attributes().PutStr("{{ $extraAttr.Ref }}", e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutStr({{ quote $extraAttr.Ref }}, e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- else if or (eq $attr.Type.ValueType.String "Map") (eq $attr.Type.ValueType.String "Slice") (eq $attr.Type.ValueType.String "Bytes") }}
-			res.Attributes().PutEmpty("{{ $extraAttr.Ref }}").SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty({{ quote $extraAttr.Ref }}).SetEmpty{{ $attr.Type.ValueType }}().FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().PutEmpty("{{ $extraAttr.Ref }}").Set{{ $attr.Type.ValueType }}(e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty({{ quote $extraAttr.Ref }}).Set{{ $attr.Type.ValueType }}(e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -145,9 +145,9 @@ func (e *{{ $entityStructType }}) copyToResource(cfg MetricsBuilderConfig, res p
 		{{- $attr := index $resourceAttributes $idAttr.Ref }}
 		if resCfg.{{ publicVar $idAttr.Ref.Render }}.Enabled {
 			{{- if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-			res.Attributes().PutEmpty{{ $attr.Type }}("{{ $idAttr.Ref }}").FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty{{ $attr.Type }}({{ quote $idAttr.Ref }}).FromRaw(e.{{ $idAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().Put{{ $attr.Type }}("{{ $idAttr.Ref }}", e.{{ $idAttr.Ref.RenderUnexported }})
+			res.Attributes().Put{{ $attr.Type }}({{ quote $idAttr.Ref }}, e.{{ $idAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -155,9 +155,9 @@ func (e *{{ $entityStructType }}) copyToResource(cfg MetricsBuilderConfig, res p
 		{{- $attr := index $resourceAttributes $descAttr.Ref }}
 		if resCfg.{{ publicVar $descAttr.Ref.Render }}.Enabled {
 			{{- if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-			res.Attributes().PutEmpty{{ $attr.Type }}("{{ $descAttr.Ref }}").FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty{{ $attr.Type }}({{ quote $descAttr.Ref }}).FromRaw(e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().Put{{ $attr.Type }}("{{ $descAttr.Ref }}", e.{{ $descAttr.Ref.RenderUnexported }})
+			res.Attributes().Put{{ $attr.Type }}({{ quote $descAttr.Ref }}, e.{{ $descAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
@@ -165,9 +165,9 @@ func (e *{{ $entityStructType }}) copyToResource(cfg MetricsBuilderConfig, res p
 		{{- $attr := index $resourceAttributes $extraAttr.Ref }}
 		if resCfg.{{ publicVar $extraAttr.Ref.Render }}.Enabled {
 			{{- if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-			res.Attributes().PutEmpty{{ $attr.Type }}("{{ $extraAttr.Ref }}").FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().PutEmpty{{ $attr.Type }}({{ quote $extraAttr.Ref }}).FromRaw(e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- else }}
-			res.Attributes().Put{{ $attr.Type }}("{{ $extraAttr.Ref }}", e.{{ $extraAttr.Ref.RenderUnexported }})
+			res.Attributes().Put{{ $attr.Type }}({{ quote $extraAttr.Ref }}, e.{{ $extraAttr.Ref.RenderUnexported }})
 			{{- end }}
 		}
 		{{- end }}
