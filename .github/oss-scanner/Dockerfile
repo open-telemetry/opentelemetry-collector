@@ -1,4 +1,4 @@
-FROM golang:1.27@sha256:45a63811b083527861ca094c776af896eba8e071db662f16be72e4b0d5aa4c40 AS build
+FROM golang:1.27@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
 
 # libssl-dev: the config/configtls tests use a TPM simulator that is built with cgo against OpenSSL.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git make libssl-dev \

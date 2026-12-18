@@ -32,6 +32,7 @@ This scraper is used for testing purposes to check the output of mdatagen.
 | `job_name` | string | test_job | **yes** | Name of the scrape job, used to identify the source in telemetry. |
 | `targets` | []object | [{}] | **yes** | List of targets to scrape metrics from. |
 | `log_level` | string (one of: debug, info, warn, error) | info | no | Logging level for the scraper. Controls the verbosity of logs emitted during scraping (debug \| info). |
+| `event_types` | []string (one of: platform, function, extension) | [platform, function, extension] | no | Event types the scraper subscribes to. |
 | `protocol` | string (one of: http, tcp, smtp, ftp) | http | no | Protocol used when connecting to scrape targets, reused from samplepkg. |
 
 ### <a id="metrics"></a>metrics
