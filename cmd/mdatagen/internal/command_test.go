@@ -2861,3 +2861,41 @@ func TestInlineReplaceWithFns_DollarSequencesInReplacement(t *testing.T) {
 		})
 	}
 }
+
+// TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers tests that the existing
+// status markers (which contain regex metacharacter '.') work correctly with the
+// byte-index approach (regression test for issue #16708).
+func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
+	// The statusStart/End constants contain '.' which is a regex metacharacter.
+	// This test ensures they are handled correctly as literal strings.
+	tmpdir := t.TempDir()
+	readmeFile := filepath.Join(tmpdir, "README.md")
+	readmeContent := "before" + statusStart + "\nold status\n" + statusEnd + "\nafter"
+	require.NoError(t, os.WriteFile(readmeFile, []byte(readmeContent), 0o600))
+
+	md := Metadata{
+		GithubProject:   "open-telemetry/opentelemetry-collector",
+		Type:            "test",
+		ShortFolderName: "test",
+		Description:     "New content with $1 and $VAR",
+		Status: &Status{
+			Stability: map[component.StabilityLevel][]string{
+				component.StabilityLevelDevelopment: {"metrics"},
+			},
+			Distributions: []string{"contrib"},
+			Class:         "receiver",
+		},
+	}
+
+	err := inlineReplaceWithFns("templates/readme.md.tmpl", readmeFile, md, statusStart, statusEnd, "metadata", "go.opentelemetry.io/collector", nil, true)
+	require.NoError(t, err)
+
+	got, err := os.ReadFile(filepath.Clean(readmeFile))
+	require.NoError(t, err)
+
+	// Verify the markers are preserved and content is replaced
+	assert.Contains(t, string(got), "before"+statusStart)
+	assert.Contains(t, string(got), statusEnd+"\nafter")
+	assert.Contains(t, string(got), "New content with $1 and $VAR")
+	assert.NotContains(t, string(got), "old status")
+}
