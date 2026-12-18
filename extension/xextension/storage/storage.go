@@ -97,6 +97,16 @@ type Walker interface {
 	Walk(ctx context.Context, fn WalkFunc) error
 }
 
+// ClientRemover is the interface that a storage Extension may implement
+// in order to support deleting the data stored for a component, for example
+// when a component created at runtime is removed for good.
+type ClientRemover interface {
+	// RemoveClients deletes the data stored for the component under every
+	// storage name. It returns nil if nothing is stored for the component.
+	// It returns an error if a client of the component is still open.
+	RemoveClients(ctx context.Context, kind component.Kind, id component.ID) error
+}
+
 type OpType int
 
 const (
