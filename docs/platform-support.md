@@ -12,8 +12,12 @@ The current verification process of the OpenTelemetry Collector includes unit an
 
 The cross compile supports the following targets:
 - darwin/amd64 and darwin/arm64
-- linux/amd64, linux/arm64, linux/386, linux/arm and linux/ppc64le
+- linux/amd64, linux/arm64, linux/386, linux/arm, linux/ppc64le, linux/riscv64 and linux/s390x
 - windows/amd64, windows/arm64 and windows/386.
+- solaris/amd64
+- aix/ppc64
+- freebsd/amd64
+- js/wasm
 
 Except of the mentioned tests for linux/amd64 and windows/amd64, no other platforms are tested by the CI/CD tooling.
 
