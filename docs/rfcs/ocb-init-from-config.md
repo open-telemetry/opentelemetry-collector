@@ -56,10 +56,12 @@ ocb init --path ./mycol --from-config ./collector-config.yaml
 module.
 The generated `manifest.yaml` contains a `gomod` entry for every resolved
 component.
-The supplied configuration file is copied to `<path>/config.yaml` (instead of
-rendering the static `config.yaml.tmpl`), so the generated `Makefile`'s `run`
-target (which passes `--config ../../config.yaml`) actually runs the
-configuration the manifest was built for.
+The supplied configuration file is not copied by default, as it may contain
+sensitive values. With `--copy-config`, it is copied to `<path>/config.yaml`
+(instead of rendering the static `config.yaml.tmpl`), so the generated
+`Makefile`'s `run` target (which passes `--config ../../config.yaml`) actually
+runs the configuration the manifest was built for.
+A configuration that does not reference any component is rejected.
 
 Unresolved components produce:
 
