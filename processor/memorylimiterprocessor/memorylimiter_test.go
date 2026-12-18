@@ -64,13 +64,14 @@ func TestNoDataLoss(t *testing.T) {
 	limiter, err := newMemoryLimiterProcessor(set, cfg)
 	require.NoError(t, err)
 
+	lifecycle := &limiterLifecycle{limiter: limiter.memlimiter}
 	processor, err := processorhelper.NewLogs(context.Background(), processor.Settings{
 		ID:                component.MustNewID("nop"),
 		TelemetrySettings: componenttest.NewNopTelemetrySettings(),
 	}, cfg, exporter,
 		limiter.processLogs,
-		processorhelper.WithStart(limiter.start),
-		processorhelper.WithShutdown(limiter.shutdown))
+		processorhelper.WithStart(lifecycle.start),
+		processorhelper.WithShutdown(lifecycle.shutdown))
 	require.NoError(t, err)
 
 	// Create a receiver.
@@ -193,6 +194,7 @@ func TestMetricsMemoryPressureResponse(t *testing.T) {
 
 			ml, err := newMemoryLimiterProcessor(processortest.NewNopSettings(metadata.Type), tt.mlCfg)
 			require.NoError(t, err)
+			lifecycle := &limiterLifecycle{limiter: ml.memlimiter}
 			mp, err := processorhelper.NewMetrics(
 				ctx,
 				processortest.NewNopSettings(metadata.Type),
@@ -200,8 +202,8 @@ func TestMetricsMemoryPressureResponse(t *testing.T) {
 				consumertest.NewNop(),
 				ml.processMetrics,
 				processorhelper.WithCapabilities(processorCapabilities),
-				processorhelper.WithStart(ml.start),
-				processorhelper.WithShutdown(ml.shutdown),
+				processorhelper.WithStart(lifecycle.start),
+				processorhelper.WithShutdown(lifecycle.shutdown),
 			)
 			require.NoError(t, err)
 
@@ -318,6 +320,7 @@ func TestTraceMemoryPressureResponse(t *testing.T) {
 
 			ml, err := newMemoryLimiterProcessor(processortest.NewNopSettings(metadata.Type), tt.mlCfg)
 			require.NoError(t, err)
+			lifecycle := &limiterLifecycle{limiter: ml.memlimiter}
 			tp, err := processorhelper.NewTraces(
 				ctx,
 				processortest.NewNopSettings(metadata.Type),
@@ -325,8 +328,8 @@ func TestTraceMemoryPressureResponse(t *testing.T) {
 				consumertest.NewNop(),
 				ml.processTraces,
 				processorhelper.WithCapabilities(processorCapabilities),
-				processorhelper.WithStart(ml.start),
-				processorhelper.WithShutdown(ml.shutdown),
+				processorhelper.WithStart(lifecycle.start),
+				processorhelper.WithShutdown(lifecycle.shutdown),
 			)
 			require.NoError(t, err)
 
@@ -413,6 +416,7 @@ func TestLogMemoryPressureResponse(t *testing.T) {
 
 			ml, err := newMemoryLimiterProcessor(processortest.NewNopSettings(metadata.Type), tt.mlCfg)
 			require.NoError(t, err)
+			lifecycle := &limiterLifecycle{limiter: ml.memlimiter}
 			tp, err := processorhelper.NewLogs(
 				ctx,
 				processortest.NewNopSettings(metadata.Type),
@@ -420,8 +424,8 @@ func TestLogMemoryPressureResponse(t *testing.T) {
 				consumertest.NewNop(),
 				ml.processLogs,
 				processorhelper.WithCapabilities(processorCapabilities),
-				processorhelper.WithStart(ml.start),
-				processorhelper.WithShutdown(ml.shutdown),
+				processorhelper.WithStart(lifecycle.start),
+				processorhelper.WithShutdown(lifecycle.shutdown),
 			)
 			require.NoError(t, err)
 
@@ -508,6 +512,7 @@ func TestProfileMemoryPressureResponse(t *testing.T) {
 
 			ml, err := newMemoryLimiterProcessor(processortest.NewNopSettings(metadata.Type), tt.mlCfg)
 			require.NoError(t, err)
+			lifecycle := &limiterLifecycle{limiter: ml.memlimiter}
 			tp, err := xprocessorhelper.NewProfiles(
 				ctx,
 				processortest.NewNopSettings(metadata.Type),
@@ -515,8 +520,8 @@ func TestProfileMemoryPressureResponse(t *testing.T) {
 				consumertest.NewNop(),
 				ml.processProfiles,
 				xprocessorhelper.WithCapabilities(processorCapabilities),
-				xprocessorhelper.WithStart(ml.start),
-				xprocessorhelper.WithShutdown(ml.shutdown),
+				xprocessorhelper.WithStart(lifecycle.start),
+				xprocessorhelper.WithShutdown(lifecycle.shutdown),
 			)
 			require.NoError(t, err)
 
