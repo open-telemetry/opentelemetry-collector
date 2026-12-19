@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: cmd/mdatagen
+note: Fix inlineReplaceWithFns to use byte-index based search instead of regex to handle markers with regex meta-characters and replacement text with $ sequences.
+issues: [16708]
+change_logs: [user]
