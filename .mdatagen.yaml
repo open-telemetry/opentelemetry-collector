@@ -22,6 +22,9 @@ exclusions:
       - name: service.AllowNoPipelines
         validation:
           enabled: false
+      - name: service.panicRecovery
+        validation:
+          enabled: false
       - name: service.partialReload
         validation:
           enabled: false

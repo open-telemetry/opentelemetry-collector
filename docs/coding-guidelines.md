@@ -247,6 +247,18 @@ sender. If it is elsewhere in the pipeline it may be too late to send a response
 to the sender (particularly in processors which are not synchronously processing
 data). In either case, it is recommended to keep a metric that counts bad input data.
 
+## Panics
+
+Programs should try not to panic. When a nil pointer, array out-of-bounds,
+or other condition causes a panic, it will cause the Collector to exit
+unless:
+
+- For pipeline consumers, an automatic panic recovery is available by
+setting the `service.panicRecovery` feature flag. When set, the
+service graph inserts recovery points into the pipeline automatically.
+- Components that operate standalone goroutines should use [panic
+recovery](https://go.dev/blog/defer-panic-and-recover).
+
 ## Error Handling and Retries
 
 Be rigorous in error handling. Don't ignore errors. Think carefully about each
