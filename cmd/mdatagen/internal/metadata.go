@@ -15,11 +15,14 @@ import (
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/helpers"
 	"go.opentelemetry.io/collector/component"
-	"go.opentelemetry.io/collector/filter"
 	"go.opentelemetry.io/collector/pdata/pcommon"
+	"go.opentelemetry.io/collector/strmatch"
 )
 
-const semConvURL = "https://github.com/open-telemetry/semantic-conventions/blob"
+const (
+	semConvURL           = "https://github.com/open-telemetry/semantic-conventions/blob"
+	defaultCodeownersURL = "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#becoming-a-code-owner"
+)
 
 var (
 	featureGateIDRegexp       = regexp.MustCompile(`^[0-9a-zA-Z._]*$`)
@@ -105,8 +108,35 @@ func (md Metadata) GetCodeCovComponentID() string {
 	return strings.ReplaceAll(md.Status.Class+"_"+strings.ReplaceAll(md.Type, "_", ""), "/", "_")
 }
 
+func (md Metadata) GetCodeownersURL() string {
+	if md.Status != nil && md.Status.Codeowners != nil && md.Status.Codeowners.URL != "" {
+		return md.Status.Codeowners.URL
+	}
+	if md.GithubProject == "" ||
+		md.GithubProject == "open-telemetry/opentelemetry-collector" ||
+		md.GithubProject == "open-telemetry/opentelemetry-collector-contrib" {
+		return defaultCodeownersURL
+	}
+	return ""
+}
+
 func (md Metadata) HasEntities() bool {
 	return len(md.Entities) > 0
+}
+
+func (md Metadata) MetricEntities() []Entity {
+	lookup := make(map[string]bool)
+	for _, metric := range md.Metrics {
+		lookup[metric.Entity] = true
+	}
+
+	entities := make([]Entity, 0)
+	for _, entity := range md.Entities {
+		if _, ok := lookup[entity.Type]; ok {
+			entities = append(entities, entity)
+		}
+	}
+	return entities
 }
 
 func (md *Metadata) Validate() error {
@@ -274,8 +304,46 @@ func (md *Metadata) validateMigrations() error {
 		if _, ok := gates[m.Migration.ThroughGates.EnableNew]; !ok || m.Migration.ThroughGates.EnableNew == "" {
 			errs = errors.Join(errs, fmt.Errorf(`metric "%v": migration.through_gates.enable_new must reference an existing feature gate`, mn))
 		}
+		if m.Migration.IndependentValue && mn.EmittedName() == m.Migration.To.EmittedName() {
+			errs = errors.Join(errs, fmt.Errorf(`metric "%v": migration.independent_value requires the target metric "%v" to have a different emitted name`, mn, m.Migration.To))
+		}
+		if m.Migration.EmittedNameConfigKey {
+			for other := range md.Metrics {
+				if other != m.Migration.To && other.EmittedName() == m.Migration.To.EmittedName() {
+					errs = errors.Join(errs, fmt.Errorf(`metric "%v": migration.emitted_name_config_key requires the emitted name of "%v" to be unique, but it is shared with "%v"`, mn, m.Migration.To, other))
+				}
+			}
+		}
 	}
 	return errs
+}
+
+// migrationSource returns the metric that migrates to targetName, if any.
+func (md *Metadata) migrationSource(targetName MetricName) (Metric, bool) {
+	for _, m := range md.Metrics {
+		if m.Migration != nil && m.Migration.To == targetName {
+			return m, true
+		}
+	}
+	return Metric{}, false
+}
+
+// metricConfigKey returns the key used for the metric in the user configuration
+// and the documentation. It is the metric key from the metadata file, unless the
+// metric is a migration target with migration.emitted_name_config_key enabled, in
+// which case it is the emitted name.
+func (md *Metadata) metricConfigKey(name MetricName) string {
+	if src, ok := md.migrationSource(name); ok && src.Migration.EmittedNameConfigKey {
+		return name.EmittedName()
+	}
+	return string(name)
+}
+
+// hasIndependentValue reports whether targetName is the target of a migration
+// with migration.independent_value enabled, i.e. whether it gets its own Record function.
+func (md *Metadata) hasIndependentValue(targetName MetricName) bool {
+	src, ok := md.migrationSource(targetName)
+	return ok && src.Migration.IndependentValue
 }
 
 func (md *Metadata) validateEntities() error {
@@ -696,9 +764,9 @@ type Attribute struct {
 	// EnabledPtr defines whether the attribute is enabled by default.
 	EnabledPtr *bool `mapstructure:"enabled"`
 	// Include can be used to filter attributes.
-	Include []filter.Config `mapstructure:"include"`
+	Include []strmatch.Config `mapstructure:"include"`
 	// Include can be used to filter attributes.
-	Exclude []filter.Config `mapstructure:"exclude"`
+	Exclude []strmatch.Config `mapstructure:"exclude"`
 	// Enum can optionally describe the set of values to which the attribute can belong.
 	Enum []string `mapstructure:"enum"`
 	// Type is an attribute type.
@@ -870,6 +938,8 @@ type Entity struct {
 	Identity []EntityAttributeRef `mapstructure:"identity"`
 	// Description contains references to resource attributes that describe the entity.
 	Description []EntityAttributeRef `mapstructure:"description"`
+	// EnabledPtr defines whether the entity is enabled by default.
+	EnabledPtr *bool `mapstructure:"enabled"`
 	// ExtraAttributes contains references to resource attributes that are contextually
 	// relevant to the entity but are not part of its identity or description
 	// (e.g. k8s.namespace.name on a pod entity).
@@ -878,6 +948,21 @@ type Entity struct {
 	// Relationships should be defined only on one end. It is recommended to define
 	// relationships on entities with lower lifespan (higher churn).
 	Relationships []EntityRelationship `mapstructure:"relationships"`
+}
+
+// ID is a go variable name corresponding to entity type.
+// May return error if type couldn't be formatted.
+func (e *Entity) ID() (string, error) {
+	return helpers.FormatIdentifier(e.Type, true)
+}
+
+// Enabled returns the boolean value of EnabledPtr.
+// If not set, returns `true` as a default value.
+func (e *Entity) Enabled() bool {
+	if e.EnabledPtr == nil {
+		return true
+	}
+	return *e.EnabledPtr
 }
 
 type EntityAttributeRef struct {

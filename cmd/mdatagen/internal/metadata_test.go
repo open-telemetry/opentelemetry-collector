@@ -228,6 +228,14 @@ func TestValidate(t *testing.T) {
 			wantErr: "metric \"system.cpu.time\": migration.to refers to undefined metric \"system.cpu.time@v1\"\nfeature gate \"versioned.metrics.DontEmitV0SystemConventions\": ID must be prefixed with \"receiver.test_versioned.\"\nfeature gate \"versioned.metrics.EmitV1SystemConventions\": ID must be prefixed with \"receiver.test_versioned.\"",
 		},
 		{
+			name:    "testdata/validate_migrations_independent_value_same_name.yaml",
+			wantErr: `metric "system.memory.utilization": migration.independent_value requires the target metric "system.memory.utilization@v1" to have a different emitted name`,
+		},
+		{
+			name:    "testdata/validate_migrations_emitted_name_config_key_not_unique.yaml",
+			wantErr: `metric "system.memory.limit_utilization": migration.emitted_name_config_key requires the emitted name of "system.memory.limit.utilization@v1" to be unique, but it is shared with "system.memory.limit.utilization"`,
+		},
+		{
 			name:    "testdata/feature_gates.yaml",
 			wantErr: "",
 		},
@@ -367,6 +375,64 @@ func TestCodeCovID(t *testing.T) {
 		t.Run(tt.md.Type, func(t *testing.T) {
 			got := tt.md.GetCodeCovComponentID()
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestGetCodeownersURL(t *testing.T) {
+	tests := []struct {
+		name string
+		md   Metadata
+		want string
+	}{
+		{
+			name: "custom url overrides github project",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-lambda",
+				Status: &Status{
+					Codeowners: &Codeowners{
+						URL: "https://github.com/open-telemetry/opentelemetry-lambda/blob/main/CONTRIBUTING.md",
+					},
+				},
+			},
+			want: "https://github.com/open-telemetry/opentelemetry-lambda/blob/main/CONTRIBUTING.md",
+		},
+		{
+			name: "empty github project uses default url",
+			md:   Metadata{},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "collector github project uses default url",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-collector",
+			},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "collector-contrib github project uses default url",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-collector-contrib",
+			},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "external github project without custom url returns empty",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-lambda",
+				Status: &Status{
+					Codeowners: &Codeowners{
+						Active: []string{"foo"},
+					},
+				},
+			},
+			want: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.md.GetCodeownersURL())
 		})
 	}
 }
@@ -1274,4 +1340,96 @@ func TestAttributeTestValueEnum(t *testing.T) {
 			assert.Equal(t, tt.wantTestVal2, attr.TestValueTwo())
 		})
 	}
+}
+
+func TestMigrationTargetHelpers(t *testing.T) {
+	md := &Metadata{
+		Metrics: map[MetricName]Metric{
+			"legacy.plain":         {Migration: &MetricMigration{To: "target.plain@v1"}},
+			"target.plain@v1":      {},
+			"legacy.opt_in":        {Migration: &MetricMigration{To: "target.opt_in@v1", IndependentValue: true, EmittedNameConfigKey: true}},
+			"target.opt_in@v1":     {},
+			"standalone.metric":    {},
+			"standalone.metric@v2": {},
+		},
+	}
+
+	tests := []struct {
+		name                 MetricName
+		wantConfigKey        string
+		wantIndependentValue bool
+	}{
+		{name: "target.plain@v1", wantConfigKey: "target.plain@v1"},
+		{name: "target.opt_in@v1", wantConfigKey: "target.opt_in", wantIndependentValue: true},
+		{name: "legacy.opt_in", wantConfigKey: "legacy.opt_in"},
+		{name: "standalone.metric@v2", wantConfigKey: "standalone.metric@v2"},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.name), func(t *testing.T) {
+			assert.Equal(t, tt.wantConfigKey, md.metricConfigKey(tt.name))
+			assert.Equal(t, tt.wantIndependentValue, md.hasIndependentValue(tt.name))
+		})
+	}
+}
+
+func TestEntityID(t *testing.T) {
+	tests := []struct {
+		entityType string
+		want       string
+		wantErr    bool
+	}{
+		{entityType: "host", want: "Host"},
+		{entityType: "k8s.pod", want: "K8sPod"},
+		{entityType: "cloud.provider_account", want: "CloudProviderAccount"},
+		{entityType: "", want: "", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.entityType, func(t *testing.T) {
+			id, err := (&Entity{Type: tt.entityType}).ID()
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, tt.want, id)
+			}
+		})
+	}
+}
+
+func TestEntityEnabled(t *testing.T) {
+	enabled, disabled := true, false
+	tests := []struct {
+		name string
+		ptr  *bool
+		want bool
+	}{
+		{name: "unset defaults to true", ptr: nil, want: true},
+		{name: "explicitly enabled", ptr: &enabled, want: true},
+		{name: "explicitly disabled", ptr: &disabled, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, (&Entity{EnabledPtr: tt.ptr}).Enabled())
+		})
+	}
+}
+
+func TestMetadataMetricEntities(t *testing.T) {
+	md := &Metadata{
+		Entities: []Entity{
+			{Type: "entityA"},
+			{Type: "entityB"},
+		},
+		Metrics: map[MetricName]Metric{
+			"metricA": {
+				Signal: Signal{
+					Entity: "entityA",
+				},
+			},
+		},
+	}
+
+	me := md.MetricEntities()
+	require.Len(t, me, 1)
+	assert.Equal(t, "entityA", me[0].Type)
 }

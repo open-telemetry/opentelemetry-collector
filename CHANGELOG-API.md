@@ -7,6 +7,86 @@ If you are looking for user-facing changes, check out [CHANGELOG.md](./CHANGELOG
 
 <!-- next version -->
 
+## v1.73.0/v0.167.0
+
+### 🚩 Deprecations 🚩
+
+- `pkg/filter`: The filter module is deprecated in favour of using the strmatch module (#11153)
+  The following symbols have moved to the strmatch module:
+    - filter.CreateFilter is now strmatch.New
+    - filter.Filter is now strmatch.Matcher
+    - filter.Config is now strmatch.Config
+  
+
+### 🚀 New components 🚀
+
+- `pkg/strmatch`: Add the strmatch module, which replaces the deprecated filter module. (#11153)
+
+### 💡 Enhancements 💡
+
+- `cmd/mdatagen`: Move entity types out of generated_entity_metrics.go to standalone generated_entities.go (#16558)
+- `pkg/confighttp`: Add `max_response_body_size` and `error_on_max_response_body_size` to `ClientConfig` to limit the number of bytes read from HTTP response bodies. (#16453)
+  By default a larger body is truncated without an error. Set `error_on_max_response_body_size` to return an error instead.
+  
+- `pkg/confignet`: Add experimental `vsock` (VM sockets) transport type for Linux, enabling communication between virtual machines and their host via `cid:port` endpoints. (#242, #15567)
+  The `vsock` transport is behind the `pkg.confignet.vsockTransportEnabled` alpha feature gate.
+- `processor/batch`: Migrate the batch processor configuration to metadata.yaml and generate its config schema from the metadata. (#14543)
+- `receiver/otlp`: Mark otlpreceiver module as stable (#12979)
+
+### 🧰 Bug fixes 🧰
+
+- `cmd/mdatagen`: Preserve declared Go types when generating defaults for optional numeric config fields. (#16516)
+  This fixes compilation errors when Go would infer a different type for a numeric literal, such as `int` for an `int64` field.
+- `pkg/confighttp`: Populate `client.Info.Addr` for HTTP requests from IPv6 zoned addresses and Unix sockets. (#14545)
+  `client.Info.Addr` was derived by parsing the request's `RemoteAddr` string, which failed for IPv6
+   addresses with a zone (e.g. `fe80::1%eth0`) and for Unix socket clients, leaving `Addr` unset.
+   HTTP servers now take the address from the connection instead. TCP addresses are still exposed as
+   `*net.IPAddr` (IP and zone, no port), and Unix socket clients are exposed as `*net.UnixAddr`.
+  
+- `pkg/configoptional`: Implement `fmt.Formatter` on `Optional` so that `configopaque.String` values wrapped in it stay masked when formatted. (#16458)
+- `pkg/confmap`: Anchor provider scheme validation regex to match the full scheme string (#16542)
+
+<!-- previous-version -->
+
+## v1.72.0/v0.166.0
+
+### 🛑 Breaking changes 🛑
+
+- `pkg/exporterhelper`: Change the storageID to use optional and use the new configstorage module (#13822)
+
+### 💡 Enhancements 💡
+
+- `cmd/builder`: Added `ocbplugin` package. (#16409)
+  This package will be used in the [upcoming OCB hooks feature](https://github.com/open-telemetry/opentelemetry-collector/issues/16066).
+- `cmd/mdatagen`: Add `independent_value` and `emitted_name_config_key` options to metric migrations. (#16318)
+  `independent_value` generates a separate Record function for the migration target, for metrics
+  whose new definition is calculated differently from the legacy one.
+  `emitted_name_config_key` configures and documents the migration target by its emitted name instead
+  of its `@vN` key, for renames where the legacy and target names map to the same Go identifier.
+  With `emitted_name_config_key`, generated config validation errors and log warnings also refer
+  to the target by its emitted name, so the `@vN` suffix is never shown to users.
+  
+- `cmd/mdatagen`: Added new _internal_ status.class (#16313)
+- `pkg/configgrpc`: Add the `pick_first.shuffle_address_list` option to shuffle the resolved address list for gRPC clients that use the `pick_first` balancer. (#16235)
+  When enabled, clients that receive the same address list no longer all connect to the first address (gRFC A62).
+  The option is disabled by default.
+  
+- `pkg/configopaque`: Add an `Equal` method to `configopaque.String` that compares its contents with a string using `subtle.ConstantTimeCompare`. (#16463)
+- `pkg/pdata`: Add `ValidateUTF8` and `RejectInvalidUTF8` methods to the OTLP `ExportRequest` types (#11449)
+  The methods are available on `ptraceotlp.ExportRequest`, `pmetricotlp.ExportRequest`, `plogotlp.ExportRequest` and `pprofileotlp.ExportRequest`.
+  `ValidateUTF8` reports whether every string in the request is valid UTF-8.
+  `RejectInvalidUTF8` removes the smallest signal units (spans, data points, log records, profiles) that contain invalid UTF-8 and returns how many were removed.
+  
+- `pkg/pdata`: Add `SanitizeUTF8` to the OTLP `ExportRequest` types to replace invalid UTF-8 byte sequences in all string fields with `U+FFFD` (#11449)
+- `pkg/processor`: Added `PipelineID` to `processor.Settings`. (#16398)
+  The service graph will now populate this field so a processor will know what pipeline its current instance belongs to.
+
+### 🧰 Bug fixes 🧰
+
+- `pkg/configtls`: Update `tpm::auth` and `tpm::owner_auth` fields as opaque so they are redacted like `key_pem`. (#16435)
+
+<!-- previous-version -->
+
 ## v1.71.0/v0.165.0
 
 ### 🚩 Deprecations 🚩

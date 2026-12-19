@@ -128,7 +128,7 @@ func TestLoader_LoadFromFile_StatError(t *testing.T) {
 	t.Cleanup(func() {
 		_ = os.Chmod(blockedDir, 0o750) // #nosec G302
 	})
-	require.NoError(t, os.Chmod(blockedDir, 0o000)) // #nosec G302
+	require.NoError(t, os.Chmod(blockedDir, 0o000))
 
 	loader := NewLoader(tempDir).(*schemaLoader)
 	result, err := loader.loadFromFile(filepath.Join(blockedDir, schemaFileName))

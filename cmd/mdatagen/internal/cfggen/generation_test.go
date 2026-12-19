@@ -1732,6 +1732,11 @@ func TestValidationRules_Enabled(t *testing.T) {
 			expected: true,
 		},
 		{
+			name:     "item enum only",
+			rules:    ValidationRules{ItemEnum: []any{"a", "b"}, ItemType: StringType},
+			expected: true,
+		},
+		{
 			name:     "required with value rule",
 			rules:    ValidationRules{Required: true, MaxLength: new(64)},
 			expected: true,
@@ -2590,7 +2595,46 @@ func TestFormatDefaultValue_ScalarDefaults(t *testing.T) {
 			schema:       &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{Type: "time.Duration"}, IsOptional: true},
 			propName:     "interval",
 			defaultValue: defaultValue("10s"),
-			expected:     "configoptional.Some(10*time.Second)",
+			expected:     "configoptional.Some[time.Duration](10*time.Second)",
+		},
+		{
+			name:         "optional zero duration",
+			schema:       &ConfigMetadata{Type: StringType, GoStruct: GoStructConfig{Type: "time.Duration"}, IsOptional: true},
+			propName:     "interval",
+			defaultValue: defaultValue("0s"),
+			expected:     "configoptional.Some[time.Duration](0)",
+		},
+		{
+			name:         "optional int",
+			schema:       &ConfigMetadata{Type: IntType, IsOptional: true},
+			propName:     "count",
+			defaultValue: defaultValue(1),
+			expected:     "configoptional.Some[int](1)",
+		},
+		{
+			name:         "optional int64",
+			schema:       &ConfigMetadata{Type: Int64Type, IsOptional: true},
+			propName:     "max_bytes",
+			defaultValue: defaultValue(1_000_000),
+			expected:     "configoptional.Some[int64](1000000)",
+		},
+		{
+			name: "optional uint16 in some mode",
+			schema: &ConfigMetadata{
+				Type:       Uint16Type,
+				IsOptional: true,
+				GoStruct:   GoStructConfig{OptionalMode: OptionalModeSome},
+			},
+			propName:     "port",
+			defaultValue: defaultValue(4317),
+			expected:     "configoptional.Some[uint16](4317)",
+		},
+		{
+			name:         "optional float32 with whole number default",
+			schema:       &ConfigMetadata{Type: Float32Type, IsOptional: true},
+			propName:     "ratio",
+			defaultValue: defaultValue(1),
+			expected:     "configoptional.Some[float32](1)",
 		},
 	}
 
@@ -2635,6 +2679,15 @@ func TestFormatDefaultValue_CustomDefault(t *testing.T) {
 			name: "custom_default takes precedence over an optional wrapper",
 			schema: &ConfigMetadata{
 				Type:       "string",
+				IsOptional: true,
+				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "configoptional.Some(defaultProtocol())",
+		},
+		{
+			name: "optional numeric custom_default uses the return type",
+			schema: &ConfigMetadata{
+				Type:       Int64Type,
 				IsOptional: true,
 				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
@@ -2850,6 +2903,23 @@ func TestFormatDefaultValue_Panics(t *testing.T) {
 		metadata     *ConfigMetadata
 		defaultValue any
 	}{
+		{
+			name: "invalid optional primitive type with a default",
+			metadata: &ConfigMetadata{
+				Type:       Int64Type,
+				IsOptional: true,
+				GoStruct:   GoStructConfig{Type: "github.com/pkg."},
+			},
+			defaultValue: defaultValue(1),
+		},
+		{
+			name: "invalid optional primitive type without a default",
+			metadata: &ConfigMetadata{
+				Type:       Int64Type,
+				IsOptional: true,
+				GoStruct:   GoStructConfig{Type: "github.com/pkg."},
+			},
+		},
 		{
 			name: "invalid reference",
 			metadata: &ConfigMetadata{
@@ -3513,6 +3583,151 @@ func TestExtractValidators_EnumValidators(t *testing.T) {
 			require.Equal(t, tt.expected, result)
 		})
 	}
+}
+
+func TestExtractValidators_SliceItemEnum(t *testing.T) {
+	tests := []struct {
+		name     string
+		items    *ConfigMetadata
+		goType   string
+		expected []Validator
+	}{
+		{
+			name:  "string items with enum",
+			items: &ConfigMetadata{Type: "string", Enum: []any{"platform", "function"}},
+			expected: []Validator{
+				{
+					FieldName: "types",
+					FieldType: "slice",
+					Rules: ValidationRules{
+						ItemEnum: []any{"platform", "function"},
+						ItemType: "string",
+					},
+				},
+			},
+		},
+		{
+			name:     "items without enum",
+			items:    &ConfigMetadata{Type: "string"},
+			expected: []Validator{},
+		},
+		{
+			name:     "items with different custom type",
+			items:    &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{Type: "int"}, Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+		{
+			name:     "slice with custom type",
+			items:    &ConfigMetadata{Type: "string", Enum: []any{"a"}},
+			goType:   "mySlice",
+			expected: []Validator{},
+		},
+		{
+			name:     "items with ref",
+			items:    &ConfigMetadata{Ref: "item_type", Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+		{
+			name:     "pointer items",
+			items:    &ConfigMetadata{Type: "string", IsPointer: true, Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+		{
+			name:     "optional items",
+			items:    &ConfigMetadata{Type: "string", IsOptional: true, Enum: []any{"a"}},
+			expected: []Validator{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			md := &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"types": {Type: "slice", Values: tt.items, GoStruct: GoStructConfig{Type: tt.goType}},
+				},
+			}
+			require.Equal(t, tt.expected, ExtractValidators("config", md))
+		})
+	}
+}
+
+func TestExtractImports_SliceItemEnumAddsSlicesAndErrors(t *testing.T) {
+	md := &ConfigMetadata{
+		Type: "object",
+		Properties: map[string]*ConfigMetadata{
+			"types": {Type: "slice", Values: &ConfigMetadata{Type: "string", Enum: []any{"a", "b"}}},
+		},
+	}
+	imports, err := ExtractImportsFromConfig(md, GeneratorEnv{rootPackage: "example.com/root", componentPackage: "example.com/component"})
+	require.NoError(t, err)
+	require.Contains(t, imports, "slices")
+	require.Contains(t, imports, "errors")
+}
+
+func TestInvalidTestSlice(t *testing.T) {
+	tests := []struct {
+		name     string
+		enum     []any
+		itemType SchemaType
+		expected string
+	}{
+		{name: "string", enum: []any{"a", "b"}, itemType: StringType, expected: `[]string{"__invalid__"}`},
+		{name: "string enum contains sentinel", enum: []any{"__invalid__"}, itemType: StringType, expected: `[]string{"__invalid___"}`},
+		{name: "int", enum: []any{-1, 2}, itemType: IntType, expected: `[]int{3}`},
+		{name: "int at max", enum: []any{126, 127}, itemType: Int8Type, expected: `[]int8{125}`},
+		{name: "uint", enum: []any{1, 2}, itemType: Uint8Type, expected: `[]uint8{3}`},
+		{name: "uint8 all but one", enum: allUint8Except(7), itemType: Uint8Type, expected: `[]uint8{7}`},
+		{name: "float", enum: []any{0.5, 1.5}, itemType: Float64Type, expected: `[]float64{2.5}`},
+		{name: "bool missing false", enum: []any{true}, itemType: BoolType, expected: `[]bool{false}`},
+		{name: "bool missing true", enum: []any{false}, itemType: BoolType, expected: `[]bool{true}`},
+		{name: "bool full", enum: []any{true, false}, itemType: BoolType, expected: ""},
+		{name: "uint8 full", enum: allUint8Except(-1), itemType: Uint8Type, expected: ""},
+		{name: "int without numeric values", enum: []any{"a"}, itemType: Int16Type, expected: `[]int16{-32768}`},
+		{name: "int64 and uint64 values", enum: []any{int64(1), uint64(2)}, itemType: Int64Type, expected: `[]int64{3}`},
+		{name: "any", enum: []any{"a"}, itemType: AnyType, expected: `[]any{"__invalid__"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.expected, invalidTestSlice(tt.enum, tt.itemType))
+		})
+	}
+}
+
+func allUint8Except(skip int) []any {
+	values := make([]any, 0, 255)
+	for v := 0; v <= 255; v++ {
+		if v != skip {
+			values = append(values, v)
+		}
+	}
+	return values
+}
+
+func TestConfigTestImports(t *testing.T) {
+	sliceWithItemEnum := func(optional bool, enum ...any) *ConfigMetadata {
+		return &ConfigMetadata{
+			Type: "object",
+			Properties: map[string]*ConfigMetadata{
+				"types": {Type: "slice", IsOptional: optional, Values: &ConfigMetadata{Type: "bool", Enum: enum}},
+			},
+		}
+	}
+	require.Equal(t,
+		[]string{"go.opentelemetry.io/collector/config/configoptional"},
+		ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(true, true)}))
+	require.Empty(t, ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(false, true)}))
+	require.Empty(t, ConfigTestImports(&ConfigsMetadata{Config: sliceWithItemEnum(true, true, false)}),
+		"no test is generated when every value is in the enum")
+
+	nested := &ConfigMetadata{
+		Type:       "object",
+		Properties: map[string]*ConfigMetadata{"nested": sliceWithItemEnum(true, true)},
+	}
+	require.Equal(t,
+		[]string{"go.opentelemetry.io/collector/config/configoptional"},
+		ConfigTestImports(&ConfigsMetadata{Config: nested}),
+		"optional slices in nested types need the import too")
 }
 
 func TestExtractValidators_EnumWithDifferentCustomTypeIsOmitted(t *testing.T) {

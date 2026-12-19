@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.yaml.in/yaml/v3"
+	"go.yaml.in/yaml/v4"
 
 	"go.opentelemetry.io/collector/confmap"
 )
@@ -294,15 +294,6 @@ func TestConfigMetadata_Validate_Deprecated(t *testing.T) {
 			assert.Contains(t, err.Error(), tt.wantErr)
 		})
 	}
-}
-
-func TestConfigMetadata_Validate_NilMetadata(t *testing.T) {
-	var md *ConfigMetadata
-	// The current implementation panics on nil receiver
-	// This test documents that behavior
-	assert.Panics(t, func() {
-		_ = md.Validate()
-	}, "Validate() should panic when called on nil ConfigMetadata")
 }
 
 func TestGoStructConfig_Unmarshal(t *testing.T) {

@@ -70,6 +70,9 @@ type ClientConfig struct {
 	// active, and idle states. Default is 0 (unlimited).
 	MaxConnsPerHost int `mapstructure:"max_conns_per_host,omitempty"`
 
+	// ResponseBody defines settings for handling response body limits.
+	ResponseBody configoptional.Optional[ResponseBody] `mapstructure:"response_body,omitempty"`
+
 	// HTTP2ReadIdleTimeout is the duration after which, if the connection has been idle, a ping frame is sent for a health check.
 	// 0s means no health check will be performed.
 	// This is needed in case you run into
@@ -180,6 +183,30 @@ func NewDefaultKeepaliveServerConfig() KeepaliveServerConfig {
 	}
 }
 
+// ResponseBody defines settings for handling response body limits.
+type ResponseBody struct {
+	// MaxSize sets the maximum response body size in bytes that the client will read.
+	// By default, the rest of a larger body is ignored and the reader sees a
+	// shorter body without an error. Set max_size_handler to
+	// return an error instead. Default is 0 (unlimited).
+	MaxSize int64 `mapstructure:"max_size,omitempty"`
+
+	// MaxSizeHandler provides a way to either truncate a response body or return an error
+	// that exceeds max_size. Default is truncate.
+	MaxSizeHandler string `mapstructure:"max_size_handler"`
+
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// NewDefaultResponseBody returns a new ResponseBody with its default values applied.
+// Prefer this over an empty struct literal so default changes stay in sync automatically.
+func NewDefaultResponseBody() ResponseBody {
+	return ResponseBody{
+		MaxSizeHandler: "truncate",
+	}
+}
+
 // ServerConfig defines settings for creating an HTTP server.
 type ServerConfig struct {
 	// NetAddr holds configuration for the network listener.
@@ -195,6 +222,9 @@ type ServerConfig struct {
 
 	// Auth is the authentication configuration for this receiver.
 	Auth configoptional.Optional[AuthConfig] `mapstructure:"auth,omitempty"`
+
+	// ListenerMiddleware listener middleware is a handler customizing how the server will listen for connections over TCP.
+	ListenerMiddleware configoptional.Optional[configmiddleware.Config] `mapstructure:"listener_middleware,omitempty"`
 
 	// MaxRequestBodySize sets the maximum request body size in bytes. Default: 20MiB.
 	// The limit is enforced on the bytes received and, when the request has a

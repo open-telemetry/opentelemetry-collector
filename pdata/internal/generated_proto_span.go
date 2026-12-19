@@ -21,6 +21,7 @@ import (
 type Span struct {
 	TraceState             string
 	Name                   string
+	Type                   string
 	Attributes             []KeyValue
 	Events                 []*SpanEvent
 	Links                  []*SpanLink
@@ -79,6 +80,7 @@ func DeleteSpan(orig *Span, nullable bool) {
 	}
 
 	DeleteStatus(&orig.Status, false)
+
 	orig.Reset()
 	if nullable {
 		protoPoolSpan.Put(orig)
@@ -120,6 +122,8 @@ func CopySpan(dest, src *Span) *Span {
 
 	dest.DroppedLinksCount = src.DroppedLinksCount
 	CopyStatus(&dest.Status, &src.Status)
+
+	dest.Type = src.Type
 
 	return dest
 }
@@ -260,6 +264,10 @@ func (orig *Span) MarshalJSON(dest *json.Stream) {
 	}
 	dest.WriteObjectField("status")
 	orig.Status.MarshalJSON(dest)
+	if orig.Type != "" {
+		dest.WriteObjectField("type")
+		dest.WriteString(orig.Type)
+	}
 	dest.WriteObjectEnd()
 }
 
@@ -315,6 +323,8 @@ func (orig *Span) UnmarshalJSON(iter *json.Iterator) {
 		case "status":
 
 			orig.Status.UnmarshalJSON(iter)
+		case "type":
+			orig.Type = iter.ReadString()
 		default:
 			iter.HandleUnknownField(f)
 		}
@@ -376,6 +386,11 @@ func (orig *Span) SizeProto() int {
 	}
 	l = orig.Status.SizeProto()
 	n += 1 + proto.Sov(uint64(l)) + l
+
+	l = len(orig.Type)
+	if l > 0 {
+		n += 2 + proto.Sov(uint64(l)) + l
+	}
 	return n
 }
 
@@ -484,6 +499,16 @@ func (orig *Span) MarshalProto(buf []byte) int {
 	pos--
 	buf[pos] = 0x7a
 
+	l = len(orig.Type)
+	if l > 0 {
+		pos -= l
+		copy(buf[pos:], orig.Type)
+		pos = proto.EncodeVarint(buf, pos, uint64(l))
+		pos--
+		buf[pos] = 0x1
+		pos--
+		buf[pos] = 0x8a
+	}
 	return len(buf) - pos
 }
 
@@ -717,6 +742,18 @@ func (orig *Span) UnmarshalProto(buf []byte) error {
 			if err != nil {
 				return err
 			}
+
+		case 17:
+			if wireType != proto.WireTypeLen {
+				return fmt.Errorf("proto: wrong wireType = %d for field Type", wireType)
+			}
+			var length int
+			length, pos, err = proto.ConsumeLen(buf, pos)
+			if err != nil {
+				return err
+			}
+			startPos := pos - length
+			orig.Type = string(buf[startPos:pos])
 		default:
 			pos, err = proto.ConsumeUnknown(buf, pos, wireType)
 			if err != nil {
@@ -745,6 +782,7 @@ func GenTestSpan() *Span {
 	orig.Links = []*SpanLink{{}, GenTestSpanLink()}
 	orig.DroppedLinksCount = uint32(13)
 	orig.Status = *GenTestStatus()
+	orig.Type = "test_type"
 	return orig
 }
 
