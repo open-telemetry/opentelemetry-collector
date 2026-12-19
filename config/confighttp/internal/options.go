@@ -42,7 +42,8 @@ func (of ToServerOptionFunc) apply(e *ToServerOptions) {
 // ToListenerOptions has options that change the behavior of the HTTP listener
 // returned by ServerConfig.ToListenerWithOptions().
 type ToListenerOptions struct {
-	Extensions map[component.ID]component.Component
+	Extensions        map[component.ID]component.Component
+	TelemetrySettings *component.TelemetrySettings
 }
 
 func (tlo *ToListenerOptions) Apply(opts ...ToListenerOption) {
