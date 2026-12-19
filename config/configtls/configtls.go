@@ -352,8 +352,6 @@ func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 }
 
 // LoadTLSConfig loads the TLS configuration.
-//
-// Deprecated: Use LoadTLSConfigWithOptions instead.
 func (c ServerConfig) LoadTLSConfig(ctx context.Context) (*tls.Config, error) {
 	return c.LoadTLSConfigWithOptions(ctx)
 }
