@@ -46,11 +46,11 @@ func (s *SizerType) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func (s *SizerType) MarshalText() ([]byte, error) {
+func (s SizerType) MarshalText() ([]byte, error) {
 	return []byte(s.val), nil
 }
 
-func (s *SizerType) String() string {
+func (s SizerType) String() string {
 	return s.val
 }
 
