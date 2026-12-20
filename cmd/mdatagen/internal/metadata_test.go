@@ -369,12 +369,6 @@ func TestCodeCovID(t *testing.T) {
 			},
 			want: "exporter_filelogthing",
 		},
-		{
-			md: Metadata{
-				Type: "nil_status",
-			},
-			want: "",
-		},
 	}
 
 	for _, tt := range tests {

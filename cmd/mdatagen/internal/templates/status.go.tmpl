@@ -8,21 +8,16 @@
 // build information for the {{ .Type }} subcomponent.
 {{ end -}}
 package {{ .Package }}
-
-{{- $needsComponentImport := or .Status (isComponentType .Type) (and .DeprecatedType (isComponentType .DeprecatedType)) }}
+{{ if .Status }}
 {{- $hasSendingQueue := and isExporter (not .SendingQueue.IsOmitted) }}
-{{- if or $needsComponentImport $hasSendingQueue }}
 
 import (
-	{{- if $needsComponentImport }}
 	"go.opentelemetry.io/collector/component"
-	{{- end }}
 	{{- if $hasSendingQueue }}
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	{{- end }}
 )
-{{- end }}
 
 var (
 	Type           = component.MustNewType({{ quote .Type }})
@@ -31,7 +26,6 @@ var (
 {{- end }}
 	ScopeName      = {{ quote .ScopeName }}
 )
-{{- if .Status }}
 
 const (
 	{{- range $stability, $signals := .Status.Stability }}
@@ -40,7 +34,6 @@ const (
 	{{- end }}
 	{{- end }}
 )
-{{- end }}
 
 {{ if $hasSendingQueue -}}
 // NewDefaultSendingQueueConfig returns the sending queue default declared in metadata.yaml.
@@ -101,4 +94,15 @@ func NewDefaultSendingQueueConfig() configoptional.Optional[exporterhelper.Queue
 	{{- end }}
 	{{- end }}
 }
+{{ end -}}
+{{ else }}
+
+const (
+	TypeStr = {{ quote .Type }}
+{{- if .DeprecatedType }}
+	DeprecatedTypeStr = {{ quote .DeprecatedType }}
+{{- end }}
+)
+
+var ScopeName = {{ quote .ScopeName }}
 {{ end -}}

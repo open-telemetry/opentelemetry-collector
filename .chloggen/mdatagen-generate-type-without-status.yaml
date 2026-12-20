@@ -7,7 +7,7 @@ change_type: enhancement
 component: cmd/mdatagen
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Generate `Type`, `DeprecatedType`, and `ScopeName` in `generated_status.go` even when `status` is omitted from `metadata.yaml`.
+note: Generate `TypeStr`, `DeprecatedTypeStr`, and `ScopeName` in `generated_status.go` when `status` is omitted from `metadata.yaml` (except config-only metadata files).
 
 # One or more tracking issues or pull requests related to the change
 issues: [11470]

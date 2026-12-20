@@ -150,7 +150,7 @@ func run(ymlPath string) error {
 
 	codeDir := filepath.Join(ymlDir, "internal", md.GeneratedPackageName)
 	toGenerate := map[string]string{}
-	if md.Status == nil || !slices.Contains(nonComponents, md.Status.Class) {
+	if (md.Status == nil && !isConfigOnly(md)) || (md.Status != nil && !slices.Contains(nonComponents, md.Status.Class)) {
 		toGenerate[filepath.Join(tmplDir, "status.go.tmpl")] = filepath.Join(codeDir, "generated_status.go")
 	}
 	if md.Status != nil {
@@ -346,11 +346,6 @@ func quote(vs ...any) string {
 }
 
 func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
-	isClass := func(class string) func() bool {
-		return func() bool {
-			return md.Status != nil && md.Status.Class == class
-		}
-	}
 	return template.FuncMap{
 		"publicVar": func(s string) (string, error) {
 			return helpers.FormatIdentifier(s, true)
@@ -549,16 +544,29 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"schemaRef": func(ref string) string {
 			return cfggen.LocalizeRef(ref, importRootPath)
 		},
-		"inc":                        func(i int) int { return i + 1 },
-		"distroURL":                  distroURL,
-		"isComponentType":            typeRegexp.MatchString,
-		"isExporter":                 isClass("exporter"),
-		"isProcessor":                isClass("processor"),
-		"isReceiver":                 isClass("receiver"),
-		"isExtension":                isClass("extension"),
-		"isConnector":                isClass("connector"),
-		"isScraper":                  isClass("scraper"),
-		"isCommand":                  isClass("cmd"),
+		"inc":       func(i int) int { return i + 1 },
+		"distroURL": distroURL,
+		"isExporter": func() bool {
+			return md.Status.Class == "exporter"
+		},
+		"isProcessor": func() bool {
+			return md.Status.Class == "processor"
+		},
+		"isReceiver": func() bool {
+			return md.Status.Class == "receiver"
+		},
+		"isExtension": func() bool {
+			return md.Status.Class == "extension"
+		},
+		"isConnector": func() bool {
+			return md.Status.Class == "connector"
+		},
+		"isScraper": func() bool {
+			return md.Status.Class == "scraper"
+		},
+		"isCommand": func() bool {
+			return md.Status.Class == "cmd"
+		},
 		"isComponent":                func() bool { return isComponent(md.Status) },
 		"supportsLogs":               func() bool { return md.supportsSignal("logs") },
 		"supportsMetrics":            func() bool { return md.supportsSignal("metrics") },
@@ -899,4 +907,15 @@ func joinCamelCase(parts []string, exported bool) string {
 
 func isComponent(s *Status) bool {
 	return s != nil && !slices.Contains(nonComponents, s.Class)
+}
+
+func isConfigOnly(md Metadata) bool {
+	hasConfig := md.ConfigsMetadata != nil && (md.Config != nil || len(md.ExportedConfigs) > 0)
+	hasOtherMetadata := len(md.Metrics) > 0 ||
+		len(md.Events) > 0 ||
+		len(md.ResourceAttributes) > 0 ||
+		len(md.Entities) > 0 ||
+		len(md.FeatureGates) > 0 ||
+		len(md.Telemetry.Metrics) > 0
+	return hasConfig && !hasOtherMetadata
 }
