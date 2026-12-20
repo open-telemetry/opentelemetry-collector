@@ -482,7 +482,10 @@ func (col *Collector) Run(ctx context.Context) error {
 LOOP:
 	for {
 		select {
-		case err := <-col.configProvider.Watch():
+		case err, ok := <-col.configProvider.Watch():
+			if !ok {
+				break LOOP
+			}
 			if err != nil {
 				col.service.Logger().Error("Config watch failed", zap.Error(err))
 				break LOOP

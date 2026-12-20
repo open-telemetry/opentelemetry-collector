@@ -1424,6 +1424,37 @@ func TestCollectorRun(t *testing.T) {
 	}
 }
 
+func TestCollectorRun_ConfigProviderWatchClosed(t *testing.T) {
+	set := CollectorSettings{
+		BuildInfo:              component.NewDefaultBuildInfo(),
+		Factories:              nopFactories,
+		ConfigProviderSettings: newDefaultConfigProviderSettings(t, []string{filepath.Join("testdata", "otelcol-nop.yaml")}),
+	}
+	col, err := NewCollector(set)
+	require.NoError(t, err)
+
+	wg := startCollector(context.Background(), t, col)
+	require.Eventually(t, func() bool {
+		return col.GetState() == StateRunning
+	}, 2*time.Second, 200*time.Millisecond)
+
+	require.NoError(t, col.configProvider.Shutdown(context.Background()))
+
+	runFinished := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(runFinished)
+	}()
+
+	select {
+	case <-runFinished:
+	case <-time.After(5 * time.Second):
+		col.Shutdown()
+		t.Fatal("Run did not stop after the config provider watch channel closed")
+	}
+	assert.Equal(t, StateClosed, col.GetState())
+}
+
 func TestCollectorRun_AfterShutdown(t *testing.T) {
 	set := CollectorSettings{
 		BuildInfo:              component.NewDefaultBuildInfo(),
