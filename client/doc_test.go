@@ -46,6 +46,7 @@ func Example_receiver() {
 		panic(err)
 	}
 }
+
 func Example_processor() {
 	// Your processor or exporter will receive a context, from which you get the
 	// client information
@@ -55,6 +56,7 @@ func Example_processor() {
 	// And use the information from the client as you need
 	fmt.Println(cl.Addr)
 }
+
 func Example_authenticator() {
 	// Your configauth.AuthenticateFunc receives a context
 	ctx := context.Background()
