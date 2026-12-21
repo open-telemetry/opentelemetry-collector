@@ -176,6 +176,7 @@ For more information about the maintainer role, see the [community repository](h
 - [Antoine Toulme](https://github.com/atoulme), Splunk
 - [Damien Mathieu](https://github.com/dmathieu), Elastic
 - [Jade Guiton](https://github.com/jade-guiton-dd), Datadog
+- [Jan Korona](https://github.com/jkoronaAtCisco), Splunk
 - [Joshua MacDonald](https://github.com/jmacd), Microsoft
 - [Tyler Helmuth](https://github.com/TylerHelmuth), Grafana Labs
 - [Yang Song](https://github.com/songy23), Datadog
