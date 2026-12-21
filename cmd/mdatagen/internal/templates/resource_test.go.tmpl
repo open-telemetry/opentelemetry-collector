@@ -49,7 +49,7 @@ func TestResourceBuilder(t *testing.T) {
 			}
 
 			{{- range $name, $attr := .ResourceAttributes }}
-			{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get("{{ $name }}")
+			{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get({{ quote $name }})
 			{{- if $attr.Enabled }}
 			assert.True(t, ok)
 			{{- else }}
@@ -80,13 +80,13 @@ func TestResourceBuilderOverrideValue(t *testing.T) {
 	res := rb.Emit()
 	{{- range $name, $attr := .ResourceAttributes }}
 	{
-		val, ok := res.Attributes().Get("{{ $name }}")
-		assert.True(t, ok, "{{ $name }} should be present")
+		val, ok := res.Attributes().Get({{ quote $name }})
+		assert.True(t, ok, {{ quote $name " should be present" }})
 		if ok {
 			{{- if $attr.Enum }}
-			assert.Equal(t, "{{ index $attr.Enum 0 }}", val.Str())
+			assert.Equal(t, {{ quote (index $attr.Enum 0) }}, val.Str())
 			{{- else if eq $attr.Type.String "Str" }}
-			assert.Equal(t, "override-{{ $name }}", val.Str())
+			assert.Equal(t, {{ quote "override-" $name }}, val.Str())
 			{{- else if eq $attr.Type.String "Int" }}
 			assert.EqualValues(t, 123, val.Int())
 			{{- else if eq $attr.Type.String "Double" }}
@@ -112,13 +112,13 @@ func TestResourceBuilderOverrideWithoutSet(t *testing.T) {
 	res := rb.Emit()
 	{{- range $name, $attr := .ResourceAttributes }}
 	{
-		val, ok := res.Attributes().Get("{{ $name }}")
-		assert.True(t, ok, "{{ $name }} should be present even without calling Set")
+		val, ok := res.Attributes().Get({{ quote $name }})
+		assert.True(t, ok, {{ quote $name " should be present even without calling Set" }})
 		if ok {
 			{{- if $attr.Enum }}
-			assert.Equal(t, "{{ index $attr.Enum 0 }}", val.Str())
+			assert.Equal(t, {{ quote (index $attr.Enum 0) }}, val.Str())
 			{{- else if eq $attr.Type.String "Str" }}
-			assert.Equal(t, "override-{{ $name }}", val.Str())
+			assert.Equal(t, {{ quote "override-" $name }}, val.Str())
 			{{- else if eq $attr.Type.String "Int" }}
 			assert.EqualValues(t, 123, val.Int())
 			{{- else if eq $attr.Type.String "Double" }}
@@ -153,7 +153,7 @@ func TestResourceBuilderNoOverride(t *testing.T) {
 	cfg := loadResourceAttributesConfig(t, "all_set")
 	require.NoError(t, confmap.Validate(cfg))
 	{{- range $name, $_ := .ResourceAttributes }}
-	assert.Nil(t, cfg.{{ $name.Render }}.OverrideValue, "OverrideValue should be nil for {{ $name }}")
+	assert.Nil(t, cfg.{{ $name.Render }}.OverrideValue, {{ quote "OverrideValue should be nil for " $name }})
 	{{- end }}
 	rb := NewResourceBuilder(cfg)
 	{{- range $name, $attr := .ResourceAttributes }}
@@ -167,7 +167,7 @@ func TestResourceBuilderNoOverride(t *testing.T) {
 	res := rb.Emit()
 	assert.Equal(t, {{ len .ResourceAttributes }}, res.Attributes().Len())
 	{{- range $name, $attr := .ResourceAttributes }}
-	{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get("{{ $name }}")
+	{{ $name.RenderUnexported }}AttrVal, ok := res.Attributes().Get({{ quote $name }})
 	assert.True(t, ok)
 	if ok {
 		{{- template "assertResourceAttributeValue" $attr }}

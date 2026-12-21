@@ -78,7 +78,7 @@ require (
 	go.opentelemetry.io/collector/extension/extensionmiddleware v0.167.0 // indirect
 	go.opentelemetry.io/collector/extension/xextension v0.167.0 // indirect
 	go.opentelemetry.io/collector/internal/telemetry v0.167.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
@@ -261,5 +261,3 @@ replace go.opentelemetry.io/collector/receiver/receiverhelper => ../../receiver/
 replace go.opentelemetry.io/collector/scraper/scraperhelper => ../../scraper/scraperhelper
 
 replace go.opentelemetry.io/collector/config/configstorage => ../../config/configstorage
-
-replace go.opentelemetry.io/collector/filter => ../../filter

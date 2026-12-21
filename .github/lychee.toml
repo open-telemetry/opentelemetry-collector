@@ -5,6 +5,8 @@ accept = ["200..=299", "429"]
 exclude  = [
     "^http(s)?://localhost",
     "^http(s)?://example.com",
+    # placeholder endpoint from the confighttp schema description, rendered in generated READMEs
+    "^http(s)?://some.url",
     # excluding links to CNCF slack as they always return 403 for check-links
     "https://cloud-native.slack.com/archives/C01N6P7KR6W",
     # excluding links to pull requests and issues is done for performance

@@ -33,7 +33,7 @@ type {{ $name.Render }}MetricAttributeKey string
 
 const (
 	{{- range $metric.Attributes }}
-	{{ $name.Render }}MetricAttributeKey{{ .Render }} {{ $name.Render }}MetricAttributeKey = "{{ (attributeInfo .).Name }}"
+	{{ $name.Render }}MetricAttributeKey{{ .Render }} {{ $name.Render }}MetricAttributeKey = {{ quote ((attributeInfo .).Name) }}
 	{{- end }}
 )
 {{- end }}
@@ -59,14 +59,14 @@ func (ms *{{ $name.Render }}MetricConfig) Validate() error {
 		switch val {
 		case {{ range $index, $element := $metric.Attributes -}}{{ if $index }}, {{ end }}{{ $name.Render }}MetricAttributeKey{{ $element.Render }}{{ end }}:
 		default:
-			return fmt.Errorf("metric {{ metricConfigKey $name }} doesn't have an attribute %v, valid attributes: [{{ range $index, $element := $metric.Attributes -}}{{ if $index }}, {{ end }}{{ (attributeInfo $element).Name }}{{ end }}]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", {{ quote (metricConfigKey $name) }}, val, {{ $validAttrs := "" }}{{ range $index, $element := $metric.Attributes }}{{ if $index }}{{ $validAttrs = printf "%s, " $validAttrs }}{{ end }}{{ $validAttrs = printf "%s%s" $validAttrs (attributeInfo $element).Name }}{{ end }}{{ quote $validAttrs }})
 		}
 	}
 
 	{{- range $element := $metric.Attributes }}
 	{{- if (attributeInfo $element).IsRequired }}
 	if !slices.Contains(ms.EnabledAttributes, {{ $name.Render }}MetricAttributeKey{{ $element.Render }}) {
-		return fmt.Errorf("{{ (attributeInfo $element).Name }} is a required attribute for {{ metricConfigKey $name }} metric and must be included")
+		return fmt.Errorf("%s is a required attribute for %s metric and must be included", {{ quote (attributeInfo $element).Name }}, {{ quote (metricConfigKey $name) }})
 	}
 	{{- end }}
 	{{- end }}
@@ -236,9 +236,9 @@ func (rac *{{ $name.Render }}ResourceAttributeConfig) Unmarshal(parser *confmap.
 func (rac *{{ $name.Render }}ResourceAttributeConfig) Validate() error {
 	if rac.OverrideValue != nil {
 		switch *rac.OverrideValue {
-		case {{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}"{{ $e }}"{{ end }}:
+		case {{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ quote $e }}{{ end }}:
 		default:
-			return fmt.Errorf("override_value for {{ $name }} must be one of [{{ range $i, $e := $attr.Enum }}{{ if $i }}, {{ end }}{{ $e }}{{ end }}], got %q", *rac.OverrideValue)
+			return fmt.Errorf("override_value for %s must be one of [%s], got %q", {{ quote $name }}, {{ quote (stringsJoin $attr.Enum ", ") }}, *rac.OverrideValue)
 		}
 	}
 	return nil
@@ -299,11 +299,11 @@ func (rac *ResourceAttributesConfig) applyOverrideValues(res pcommon.Resource) {
 	{{- range $name, $attr := .ResourceAttributes }}
 	if rac.{{ $name.Render }}.Enabled && rac.{{ $name.Render }}.OverrideValue != nil {
 		{{- if $attr.Enum }}
-		res.Attributes().PutStr("{{ $name }}", *rac.{{ $name.Render }}.OverrideValue)
+		res.Attributes().PutStr({{ quote $name }}, *rac.{{ $name.Render }}.OverrideValue)
 		{{- else if or (eq $attr.Type.String "Bytes") (eq $attr.Type.String "Slice") (eq $attr.Type.String "Map") }}
-		res.Attributes().PutEmpty{{ $attr.Type }}("{{ $name }}").FromRaw(rac.{{ $name.Render }}.OverrideValue)
+		res.Attributes().PutEmpty{{ $attr.Type }}({{ quote $name }}).FromRaw(rac.{{ $name.Render }}.OverrideValue)
 		{{- else }}
-		res.Attributes().Put{{ $attr.Type }}("{{ $name }}", *rac.{{ $name.Render }}.OverrideValue)
+		res.Attributes().Put{{ $attr.Type }}({{ quote $name }}, *rac.{{ $name.Render }}.OverrideValue)
 		{{- end }}
 	}
 	{{- end }}

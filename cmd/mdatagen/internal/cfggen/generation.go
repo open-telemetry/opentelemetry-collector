@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -78,10 +80,12 @@ func NewCfgFns(env GeneratorEnv) map[string]any {
 		"mapCustomDefaults": func(schema *ConfigMetadata, defaultValue any) []string {
 			return MapCustomDefaults(schema, defaultValue, env)
 		},
-		"hasDefaultValue":  hasDefaultValue,
-		"formatEnumSlice":  formatEnumSlice,
-		"formatEnumValues": formatEnumValues,
-		"invalidTestValue": invalidTestValue,
+		"hasDefaultValue":   hasDefaultValue,
+		"formatEnumSlice":   formatEnumSlice,
+		"formatEnumValues":  formatEnumValues,
+		"invalidTestValue":  invalidTestValue,
+		"invalidTestSlice":  invalidTestSlice,
+		"configTestImports": ConfigTestImports,
 		"isExternalRef": func(ref string) bool {
 			if ref == "" {
 				return false
@@ -616,12 +620,16 @@ type ValidationRules struct {
 	ExclusiveMinimum *float64
 	ExclusiveMaximum *float64
 	Enum             []any
+	// ItemEnum is the set of allowed values for each item of a slice field.
+	ItemEnum []any
+	// ItemType is the schema type of the slice items checked against ItemEnum.
+	ItemType SchemaType
 }
 
 func (vr *ValidationRules) HasValueRule() bool {
 	return vr.MaxLength != nil || vr.MinLength != nil || vr.Pattern != nil ||
 		vr.Minimum != nil || vr.Maximum != nil || vr.ExclusiveMinimum != nil || vr.ExclusiveMaximum != nil ||
-		len(vr.Enum) > 0
+		len(vr.Enum) > 0 || len(vr.ItemEnum) > 0
 }
 
 func (vr *ValidationRules) Enabled() bool {
@@ -686,6 +694,10 @@ func createValidator(validators *[]Validator, fieldName string, md *ConfigMetada
 	}
 	if md.GoStruct.Type != "" && md.GoStruct.Type != string(md.Type) {
 		rules.Enum = nil
+	}
+	if hasItemEnum(md) {
+		rules.ItemEnum = md.Values.Enum
+		rules.ItemType = md.Values.Type
 	}
 	if rules.Enabled() {
 		*validators = append(*validators, Validator{
@@ -754,6 +766,19 @@ func collectValidators(name string, md *ConfigMetadata, validators *[]Validator)
 
 		createValidator(validators, fieldName, prop, false, required)
 	}
+}
+
+// hasItemEnum reports whether md is a slice whose items are restricted to an enum
+// that can be checked with slices.Contains on the generated Go types.
+func hasItemEnum(md *ConfigMetadata) bool {
+	if md.Type != SliceType || md.GoStruct.Type != "" || md.Values == nil || md.Values.Ref != "" {
+		return false
+	}
+	items := md.Values
+	if items.IsPointer || items.IsOptional {
+		return false
+	}
+	return len(items.Enum) > 0 && (items.GoStruct.Type == "" || items.GoStruct.Type == string(items.Type))
 }
 
 func generateValidatorName(propName string, desc *CustomValidatorConfig) string {
@@ -1155,14 +1180,17 @@ func formatDurationAsGoExpr(d time.Duration) string {
 	return strings.Join(parts, " + ")
 }
 
-func formatEnumSlice(values []any, fieldType SchemaType) string {
-	var goType string
+func enumGoType(fieldType SchemaType) string {
 	switch fieldType {
 	case ObjectType, SliceType, MapType, AnyType:
-		goType = "any"
+		return "any"
 	default:
-		goType = string(fieldType)
+		return string(fieldType)
 	}
+}
+
+func formatEnumSlice(values []any, fieldType SchemaType) string {
+	goType := enumGoType(fieldType)
 	formatted := make([]string, 0, len(values))
 	for _, v := range values {
 		switch tv := v.(type) {
@@ -1185,6 +1213,127 @@ func formatEnumValues(values []any) string {
 		formatted = append(formatted, strVal)
 	}
 	return "[" + strings.Join(formatted, ", ") + "]"
+}
+
+// invalidTestSlice returns a Go slice literal holding a single value of itemType
+// that is not in enum, for use in generated tests. It returns an empty string
+// when every value of itemType is in enum.
+func invalidTestSlice(enum []any, itemType SchemaType) string {
+	value, ok := invalidEnumValue(enum, itemType)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf("[]%s{%s}", enumGoType(itemType), value)
+}
+
+// integerRanges holds the bounds of the integer schema types.
+var integerRanges = map[SchemaType][2]float64{
+	ByteType:   {0, math.MaxUint8},
+	Uint8Type:  {0, math.MaxUint8},
+	Uint16Type: {0, math.MaxUint16},
+	Uint32Type: {0, math.MaxUint32},
+	UintType:   {0, math.MaxUint64},
+	Uint64Type: {0, math.MaxUint64},
+	Int8Type:   {math.MinInt8, math.MaxInt8},
+	Int16Type:  {math.MinInt16, math.MaxInt16},
+	Int32Type:  {math.MinInt32, math.MaxInt32},
+	RuneType:   {math.MinInt32, math.MaxInt32},
+	IntType:    {math.MinInt64, math.MaxInt64},
+	Int64Type:  {math.MinInt64, math.MaxInt64},
+}
+
+// invalidEnumValue returns a Go literal of fieldType that is not in enum.
+// It returns false when no such value exists.
+func invalidEnumValue(enum []any, fieldType SchemaType) (string, bool) {
+	switch fieldType {
+	case BoolType:
+		seen := map[bool]bool{}
+		for _, v := range enum {
+			if b, ok := v.(bool); ok {
+				seen[b] = true
+			}
+		}
+		for _, b := range []bool{false, true} {
+			if !seen[b] {
+				return strconv.FormatBool(b), true
+			}
+		}
+		return "", false
+	case Float32Type, Float64Type:
+		maxValue := 0.0
+		for _, v := range enum {
+			if f, ok := toFloat(v); ok && f > maxValue {
+				maxValue = f
+			}
+		}
+		return strconv.FormatFloat(maxValue+1, 'g', -1, 64), true
+	}
+
+	if bounds, ok := integerRanges[fieldType]; ok {
+		values := map[float64]bool{}
+		minValue, maxValue := math.Inf(1), math.Inf(-1)
+		for _, v := range enum {
+			if f, ok := toFloat(v); ok {
+				values[f] = true
+				minValue = math.Min(minValue, f)
+				maxValue = math.Max(maxValue, f)
+			}
+		}
+		if len(values) == 0 {
+			return strconv.FormatFloat(bounds[0], 'f', 0, 64), true
+		}
+		if maxValue+1 <= bounds[1] {
+			return strconv.FormatFloat(maxValue+1, 'f', 0, 64), true
+		}
+		if minValue-1 >= bounds[0] {
+			return strconv.FormatFloat(minValue-1, 'f', 0, 64), true
+		}
+		for v := bounds[0]; v <= bounds[1] && v <= bounds[0]+math.MaxUint16; v++ {
+			if !values[v] {
+				return strconv.FormatFloat(v, 'f', 0, 64), true
+			}
+		}
+		return "", false
+	}
+
+	value := "__invalid__"
+	for slices.ContainsFunc(enum, func(v any) bool { return fmt.Sprint(v) == value }) {
+		value += "_"
+	}
+	return strconv.Quote(value), true
+}
+
+// toFloat converts the numeric values produced when decoding an enum from YAML.
+func toFloat(v any) (float64, bool) {
+	switch n := v.(type) {
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case uint64:
+		return float64(n), true
+	case float64:
+		return n, true
+	default:
+		return 0, false
+	}
+}
+
+// ConfigTestImports returns the imports that generated config tests need
+// in addition to testing and require.
+func ConfigTestImports(md *ConfigsMetadata) []string {
+	validators := ExtractValidators("config", md.Config)
+	for name, def := range ExtractDefs(md) {
+		if !IsPrimitiveSchema(def) {
+			validators = append(validators, ExtractValidators(name, def)...)
+		}
+	}
+	for _, v := range validators {
+		if v.IsOptional && invalidTestSlice(v.Rules.ItemEnum, v.Rules.ItemType) != "" {
+			return []string{"go.opentelemetry.io/collector/config/configoptional"}
+		}
+	}
+	return nil
 }
 
 func invalidTestValue(fieldType SchemaType) string {

@@ -2,17 +2,19 @@
 
 package {{ .Package }}
 {{- $imports_addded := false }}
+{{- $extraImports := configTestImports .Metadata.ConfigsMetadata }}
 {{- define "imports"  }}
-{{- if not . }}
 import (
 "testing"
 
 "github.com/stretchr/testify/require"
+{{- range . }}
+"{{ . }}"
+{{- end }}
 )
 {{- end }}
-{{- end }}
 {{- if ne .Metadata.Config nil }}
-{{- template "imports" $imports_addded }}
+{{- if not $imports_addded }}{{ template "imports" $extraImports }}{{ end }}
 {{- $imports_addded = true }}
 
 func TestCreateDefaultConfig(t *testing.T) {
@@ -23,7 +25,7 @@ require.NotNil(t, cfg)
 
 {{ $validators := extractValidators "config" .Metadata.Config }}
 {{- if $validators }}
-    {{- template "imports" $imports_addded }}
+    {{- if not $imports_addded }}{{ template "imports" $extraImports }}{{ end }}
     {{- $imports_addded = true }}
 
     {{ range $validator := $validators }}
@@ -40,7 +42,7 @@ require.NotNil(t, cfg)
                 cfg.{{ $validator.FieldName | publicVar }} = ""
             {{- end }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} is required")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " is required" }})
             }
         {{ end }}
         {{- if $validator.Rules.Minimum }}
@@ -56,7 +58,7 @@ require.NotNil(t, cfg)
                 cfg.{{ $fieldName }} = {{ $minimum }} - 1
             {{- end }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be greater than or equal to {{ $minimum }}")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be greater than or equal to " $minimum }})
             }
         {{ end }}
         {{- if $validator.Rules.Maximum }}
@@ -72,7 +74,7 @@ require.NotNil(t, cfg)
                 cfg.{{ $fieldName }} = {{ $maximum }} + 1
             {{- end }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be less than or equal to {{ $maximum }}")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be less than or equal to " $maximum }})
             }
         {{ end }}
         {{- if $validator.Rules.ExclusiveMinimum }}
@@ -88,7 +90,7 @@ require.NotNil(t, cfg)
                 cfg.{{ $fieldName }} = {{ $exclMin }}
             {{- end }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be greater than {{ $exclMin }}")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be greater than " $exclMin }})
             }
         {{ end }}
         {{- if $validator.Rules.ExclusiveMaximum }}
@@ -104,7 +106,7 @@ require.NotNil(t, cfg)
                 cfg.{{ $fieldName }} = {{ $exclMax }}
             {{- end }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be less than {{ $exclMax }}")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be less than " $exclMax }})
             }
         {{ end }}
         {{- if $validator.Rules.Enum }}
@@ -112,7 +114,15 @@ require.NotNil(t, cfg)
             cfg := createDefaultConfig().(*Config)
             cfg.{{ $validator.FieldName | publicVar }} = {{ invalidTestValue $validator.FieldType }}
 
-            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} must be one of")
+            require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " must be one of" }})
+            }
+        {{ end }}
+        {{- if and $validator.Rules.ItemEnum (invalidTestSlice $validator.Rules.ItemEnum $validator.Rules.ItemType) }}
+            func TestConfigValidate_InvalidEnumItem{{ $validator.FieldName | publicVar }}(t *testing.T) {
+            cfg := createDefaultConfig().(*Config)
+            {{- template "setInvalidItems" $validator }}
+
+            require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} items must be one of")
             }
         {{ end }}
     {{- end }}
@@ -123,7 +133,7 @@ require.NotNil(t, cfg)
 {{ range $defName, $def := $defs }}
     {{ $defValidators := extractValidators $defName $def }}
     {{- if $defValidators }}
-        {{- template "imports" $imports_addded }}
+        {{- if not $imports_addded }}{{ template "imports" $extraImports }}{{ end }}
         {{- $imports_addded = true }}
 
         {{- if isPrimitiveSchema $def }}
@@ -133,7 +143,7 @@ require.NotNil(t, cfg)
                     {{- $minimum := $validator.Rules.Minimum }}
                     cfg := {{ $defName | publicVar }}({{ $minimum }} - 1)
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be greater than or equal to {{ $minimum }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be greater than or equal to " $minimum }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.Maximum }}
@@ -141,7 +151,7 @@ require.NotNil(t, cfg)
                     {{- $maximum := $validator.Rules.Maximum }}
                     cfg := {{ $defName | publicVar }}({{ $maximum }} + 1)
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be less than or equal to {{ $maximum }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be less than or equal to " $maximum }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.ExclusiveMinimum }}
@@ -149,7 +159,7 @@ require.NotNil(t, cfg)
                     {{- $exclMin := $validator.Rules.ExclusiveMinimum }}
                     cfg := {{ $defName | publicVar }}({{ $exclMin }})
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be greater than {{ $exclMin }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be greater than " $exclMin }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.ExclusiveMaximum }}
@@ -157,14 +167,14 @@ require.NotNil(t, cfg)
                     {{- $exclMax := $validator.Rules.ExclusiveMaximum }}
                     cfg := {{ $defName | publicVar }}({{ $exclMax }})
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be less than {{ $exclMax }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be less than " $exclMax }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.Enum }}
                     func Test{{ $defName | publicVar }}Validate_InvalidEnum{{ $validator.FieldName | publicVar }}(t *testing.T) {
                     cfg := {{ $defName | publicVar }}({{ invalidTestValue $validator.FieldType }})
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} must be one of")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " must be one of" }})
                     }
                 {{ end }}
             {{- end }}
@@ -190,7 +200,7 @@ require.NotNil(t, cfg)
                         cfg.{{ $validator.FieldName | publicVar }} = ""
                     {{- end }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} is required")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " is required" }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.Minimum }}
@@ -210,7 +220,7 @@ require.NotNil(t, cfg)
                         cfg.{{ $fieldName }} = {{ $minimum }} - 1
                     {{- end }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be greater than or equal to {{ $minimum }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be greater than or equal to " $minimum }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.Maximum }}
@@ -230,7 +240,7 @@ require.NotNil(t, cfg)
                         cfg.{{ $fieldName }} = {{ $maximum }} + 1
                     {{- end }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be less than or equal to {{ $maximum }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be less than or equal to " $maximum }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.ExclusiveMinimum }}
@@ -250,7 +260,7 @@ require.NotNil(t, cfg)
                         cfg.{{ $fieldName }} = {{ $exclMin }}
                     {{- end }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be greater than {{ $exclMin }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be greater than " $exclMin }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.ExclusiveMaximum }}
@@ -270,7 +280,7 @@ require.NotNil(t, cfg)
                         cfg.{{ $fieldName }} = {{ $exclMax }}
                     {{- end }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} value must be less than {{ $exclMax }}")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " value must be less than " $exclMax }})
                     }
                 {{ end }}
                 {{- if $validator.Rules.Enum }}
@@ -282,7 +292,19 @@ require.NotNil(t, cfg)
                     {{- end }}
                     cfg.{{ $validator.FieldName | publicVar }} = {{ invalidTestValue $validator.FieldType }}
 
-                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} must be one of")
+                    require.ErrorContains(t, cfg.Validate(), {{ quote $validator.FieldName " must be one of" }})
+                    }
+                {{ end }}
+                {{- if and $validator.Rules.ItemEnum (invalidTestSlice $validator.Rules.ItemEnum $validator.Rules.ItemType) }}
+                    func Test{{ $typeName }}Validate_InvalidEnumItem{{ $validator.FieldName | publicVar }}(t *testing.T) {
+                    {{- if $hasDefault }}
+                    {{- template "newDefaultCfgCall" $typeName }}
+                    {{- else }}
+                    cfg := {{ $typeName }}{}
+                    {{- end }}
+                    {{- template "setInvalidItems" $validator }}
+
+                    require.ErrorContains(t, cfg.Validate(), "{{ $validator.FieldName }} items must be one of")
                     }
                 {{ end }}
             {{- end }}
@@ -299,5 +321,18 @@ require.NotNil(t, cfg)
         cfg := newDefault{{ . }}()
     {{- else }}
         cfg := NewDefault{{ . }}()
+    {{- end }}
+{{- end }}
+
+{{- define "setInvalidItems" }}
+    {{- $fieldName := .FieldName | publicVar }}
+    {{- $items := invalidTestSlice .Rules.ItemEnum .Rules.ItemType }}
+    {{- if .IsPointer }}
+        items := {{ $items }}
+        cfg.{{ $fieldName }} = &items
+    {{- else if .IsOptional }}
+        cfg.{{ $fieldName }} = configoptional.Some({{ $items }})
+    {{- else }}
+        cfg.{{ $fieldName }} = {{ $items }}
     {{- end }}
 {{- end }}

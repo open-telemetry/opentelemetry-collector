@@ -17,6 +17,7 @@ import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configcompression"
 	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/config/configretry"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/exporter"
@@ -26,6 +27,9 @@ import (
 	"go.opentelemetry.io/collector/exporter/xexporter"
 	"go.opentelemetry.io/collector/pdata/pprofile/pprofileotlp"
 )
+
+// defaultMaxResponseBodySize is the default for max_response_body_size.
+const defaultMaxResponseBodySize = 64 * 1024 // 64KiB
 
 // NewFactory creates a factory for OTLP exporter.
 func NewFactory() exporter.Factory {
@@ -47,6 +51,10 @@ func createDefaultConfig() component.Config {
 	clientConfig.Compression = configcompression.TypeGzip
 	// We almost read 0 bytes, so no need to tune ReadBufferSize.
 	clientConfig.WriteBufferSize = 512 * 1024
+	// Responses are small, so cap how much of them is read.
+	clientConfig.ResponseBody = configoptional.Some(confighttp.ResponseBody{
+		MaxSize: defaultMaxResponseBodySize,
+	})
 
 	return &Config{
 		RetryConfig:  configretry.NewDefaultBackOffConfig(),
