@@ -379,6 +379,64 @@ func TestCodeCovID(t *testing.T) {
 	}
 }
 
+func TestGetCodeownersURL(t *testing.T) {
+	tests := []struct {
+		name string
+		md   Metadata
+		want string
+	}{
+		{
+			name: "custom url overrides github project",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-lambda",
+				Status: &Status{
+					Codeowners: &Codeowners{
+						URL: "https://github.com/open-telemetry/opentelemetry-lambda/blob/main/CONTRIBUTING.md",
+					},
+				},
+			},
+			want: "https://github.com/open-telemetry/opentelemetry-lambda/blob/main/CONTRIBUTING.md",
+		},
+		{
+			name: "empty github project uses default url",
+			md:   Metadata{},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "collector github project uses default url",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-collector",
+			},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "collector-contrib github project uses default url",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-collector-contrib",
+			},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "external github project without custom url returns empty",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-lambda",
+				Status: &Status{
+					Codeowners: &Codeowners{
+						Active: []string{"foo"},
+					},
+				},
+			},
+			want: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.md.GetCodeownersURL())
+		})
+	}
+}
+
 func TestAttributeRequirementLevel(t *testing.T) {
 	tests := []struct {
 		name             string
@@ -1310,6 +1368,48 @@ func TestMigrationTargetHelpers(t *testing.T) {
 		t.Run(string(tt.name), func(t *testing.T) {
 			assert.Equal(t, tt.wantConfigKey, md.metricConfigKey(tt.name))
 			assert.Equal(t, tt.wantIndependentValue, md.hasIndependentValue(tt.name))
+		})
+	}
+}
+
+func TestEntityID(t *testing.T) {
+	tests := []struct {
+		entityType string
+		want       string
+		wantErr    bool
+	}{
+		{entityType: "host", want: "Host"},
+		{entityType: "k8s.pod", want: "K8sPod"},
+		{entityType: "cloud.provider_account", want: "CloudProviderAccount"},
+		{entityType: "", want: "", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.entityType, func(t *testing.T) {
+			id, err := (&Entity{Type: tt.entityType}).ID()
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, tt.want, id)
+			}
+		})
+	}
+}
+
+func TestEntityEnabled(t *testing.T) {
+	enabled, disabled := true, false
+	tests := []struct {
+		name string
+		ptr  *bool
+		want bool
+	}{
+		{name: "unset defaults to true", ptr: nil, want: true},
+		{name: "explicitly enabled", ptr: &enabled, want: true},
+		{name: "explicitly disabled", ptr: &disabled, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, (&Entity{EnabledPtr: tt.ptr}).Enabled())
 		})
 	}
 }
