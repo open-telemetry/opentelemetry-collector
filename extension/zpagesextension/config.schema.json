@@ -17,7 +17,7 @@
       "properties": {
         "archive_name": {
           "type": "string",
-          "description": "Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses \"\u003ccommand\u003e-support-bundle\", where \u003ccommand\u003e is the collector command name, or \"otel\" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, \".\", \"_\" and \"-\". (default = \"\")"
+          "description": "Names the archive. The download file name starts with it, and it is the name\nof the top directory in the archive. If it is empty, the extension uses\n\"\u003ccommand\u003e-support-bundle\", where \u003ccommand\u003e is the collector command name,\nor \"otel\" if the command name is not set or is not a valid archive name.\nThe name can contain only letters, digits, \".\", \"_\" and \"-\". (default = \"\")\n"
         },
         "gatherers": {
           "type": "object",
@@ -79,7 +79,7 @@
       "properties": {
         "archive_name": {
           "type": "string",
-          "description": "Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses \"\u003ccommand\u003e-support-bundle\", where \u003ccommand\u003e is the collector command name, or \"otel\" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, \".\", \"_\" and \"-\". (default = \"\")"
+          "description": "Names the archive. The download file name starts with it, and it is the name\nof the top directory in the archive. If it is empty, the extension uses\n\"\u003ccommand\u003e-support-bundle\", where \u003ccommand\u003e is the collector command name,\nor \"otel\" if the command name is not set or is not a valid archive name.\nThe name can contain only letters, digits, \".\", \"_\" and \"-\". (default = \"\")\n"
         },
         "gatherers": {
           "type": "object",

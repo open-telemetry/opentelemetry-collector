@@ -49,7 +49,12 @@ exported_configs:
     properties:
       archive_name:
         type: string
-        description: Names the archive. The download file name starts with it, and it is the name of the top directory in the archive. If it is empty, the extension uses "<command>-support-bundle", where <command> is the collector command name, or "otel" if the command name is not set or is not a valid archive name. The name can contain only letters, digits, ".", "_" and "-". (default = "")
+        description: |
+          Names the archive. The download file name starts with it, and it is the name
+          of the top directory in the archive. If it is empty, the extension uses
+          "<command>-support-bundle", where <command> is the collector command name,
+          or "otel" if the command name is not set or is not a valid archive name.
+          The name can contain only letters, digits, ".", "_" and "-". (default = "")
         go_struct:
           custom_validator:
       gatherers:
