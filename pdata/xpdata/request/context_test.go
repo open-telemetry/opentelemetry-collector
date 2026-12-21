@@ -92,3 +92,21 @@ func TestEncodeDecodeContext(t *testing.T) {
 	// Decode a nil context
 	assert.Equal(t, context.Background(), decodeContext(context.Background(), nil))
 }
+
+func TestEncodeClientMetadataSortedKeys(t *testing.T) {
+	metadata := client.NewMetadata(map[string][]string{
+		"zebra": {"last"},
+		"apple": {"first"},
+		"kiwi":  {"middle"},
+	})
+	ctx := client.NewContext(context.Background(), client.Info{Metadata: metadata})
+
+	reqCtx := encodeContext(ctx)
+
+	var gotKeys []string
+	for _, item := range reqCtx.ClientMetadata {
+		gotKeys = append(gotKeys, item.Key)
+	}
+
+	assert.Equal(t, []string{"apple", "kiwi", "zebra"}, gotKeys)
+}
