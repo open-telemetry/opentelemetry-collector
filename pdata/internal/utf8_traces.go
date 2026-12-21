@@ -39,4 +39,5 @@ func sanitizeUTF8Span(span *Span) {
 		SanitizeUTF8KeyValueSlice(link.Attributes)
 	}
 	span.Status.Message = SanitizeUTF8String(span.Status.Message)
+	span.Type = SanitizeUTF8String(span.Type)
 }

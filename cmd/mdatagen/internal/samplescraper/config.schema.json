@@ -5,6 +5,23 @@
       "type": "string",
       "description": "Identifies the scraper, used for telemetry and logging."
     },
+    "event_types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "platform",
+          "function",
+          "extension"
+        ]
+      },
+      "description": "Event types the scraper subscribes to.",
+      "default": [
+        "platform",
+        "function",
+        "extension"
+      ]
+    },
     "job_name": {
       "type": "string",
       "description": "Name of the scrape job, used to identify the source in telemetry.",

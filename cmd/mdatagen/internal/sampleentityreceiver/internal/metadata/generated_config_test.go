@@ -49,6 +49,11 @@ func TestMetricsBuilderConfig(t *testing.T) {
 					K8sReplicasetName: K8sReplicasetNameResourceAttributeConfig{Enabled: true},
 					K8sReplicasetUID:  K8sReplicasetUIDResourceAttributeConfig{Enabled: true},
 				},
+				Entities: EntitiesConfig{
+					K8sReplicaset: K8sReplicasetEntityConfig{Enabled: true},
+					K8sPod:        K8sPodEntityConfig{Enabled: true},
+					K8sNode:       K8sNodeEntityConfig{Enabled: true},
+				},
 			},
 		},
 		{
@@ -75,6 +80,11 @@ func TestMetricsBuilderConfig(t *testing.T) {
 					K8sPodUID:         K8sPodUIDResourceAttributeConfig{Enabled: false},
 					K8sReplicasetName: K8sReplicasetNameResourceAttributeConfig{Enabled: false},
 					K8sReplicasetUID:  K8sReplicasetUIDResourceAttributeConfig{Enabled: false},
+				},
+				Entities: EntitiesConfig{
+					K8sReplicaset: K8sReplicasetEntityConfig{Enabled: false},
+					K8sPod:        K8sPodEntityConfig{Enabled: false},
+					K8sNode:       K8sNodeEntityConfig{Enabled: false},
 				},
 			},
 		},
@@ -183,5 +193,53 @@ func loadResourceAttributesConfig(t *testing.T, name string) ResourceAttributesC
 	require.NoError(t, err)
 	cfg := DefaultResourceAttributesConfig()
 	require.NoError(t, sub.Unmarshal(&cfg))
+	return cfg
+}
+
+func TestEntitiesConfig(t *testing.T) {
+	tests := []struct {
+		name string
+		want EntitiesConfig
+	}{
+		{
+			name: "default",
+			want: DefaultEntitiesConfig(),
+		},
+		{
+			name: "all_set",
+			want: EntitiesConfig{
+				K8sReplicaset: K8sReplicasetEntityConfig{Enabled: true},
+				K8sPod:        K8sPodEntityConfig{Enabled: true},
+				K8sNode:       K8sNodeEntityConfig{Enabled: true},
+			},
+		},
+		{
+			name: "none_set",
+			want: EntitiesConfig{
+				K8sReplicaset: K8sReplicasetEntityConfig{Enabled: false},
+				K8sPod:        K8sPodEntityConfig{Enabled: false},
+				K8sNode:       K8sNodeEntityConfig{Enabled: false},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := loadEntitiesConfig(t, tt.name)
+			diff := cmp.Diff(tt.want, cfg)
+			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
+		})
+	}
+}
+
+func loadEntitiesConfig(tb testing.TB, name string) EntitiesConfig {
+	tb.Helper()
+	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
+	require.NoError(tb, err)
+	sub, err := cm.Sub(name)
+	require.NoError(tb, err)
+	sub, err = sub.Sub("entities")
+	require.NoError(tb, err)
+	cfg := DefaultEntitiesConfig()
+	require.NoError(tb, sub.Unmarshal(&cfg))
 	return cfg
 }

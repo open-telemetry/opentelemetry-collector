@@ -33,6 +33,12 @@
                     }
                   ]
                 },
+                "connection_timeout": {
+                  "type": "string",
+                  "description": "Sets the maximum time a new connection has to complete its TLS and HTTP/2 handshakes.\nA connection that is still handshaking delays a shutdown until the handshake completes\nor times out. When set to 0, the gRPC library default (120s) applies.\n",
+                  "minimum": 0,
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
                 "include_metadata": {
                   "type": "boolean",
                   "description": "Propagates the incoming connection's metadata to downstream consumers."
