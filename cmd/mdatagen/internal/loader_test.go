@@ -4,10 +4,12 @@
 package internal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
@@ -1017,6 +1019,57 @@ func TestGithubLabel(t *testing.T) {
 			got, err := githubLabel(componentDir, "extension", "filestorage")
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestLoadMetadataWarnsOnEnabledEntityWithDisabledIdentity(t *testing.T) {
+	tests := []struct {
+		name          string
+		entityEnabled bool
+		attrEnabled   bool
+		wantWarning   bool
+	}{
+		{name: "enabled entity, disabled identity", entityEnabled: true, attrEnabled: false, wantWarning: true},
+		{name: "enabled entity, enabled identity", entityEnabled: true, attrEnabled: true},
+		{name: "disabled entity, disabled identity", entityEnabled: false, attrEnabled: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			metadataYAML := fmt.Sprintf(`type: sample
+status:
+  class: receiver
+  stability:
+    stable: [metrics]
+
+resource_attributes:
+  host.id:
+    description: The unique host identifier
+    type: string
+    enabled: %t
+
+entities:
+  - type: host
+    brief: A host instance.
+    stability: stable
+    enabled: %t
+    identity:
+      - ref: host.id
+`, tt.attrEnabled, tt.entityEnabled)
+			dir := t.TempDir()
+			require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o700))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module entitytest\n"), 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "component.go"), []byte("package entitytest\n"), 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "metadata.yaml"), []byte(metadataYAML), 0o600))
+
+			warnings := captureWarnings(t)
+			_, err := LoadMetadata(filepath.Join(dir, "metadata.yaml"))
+			require.NoError(t, err)
+			if tt.wantWarning {
+				assert.Contains(t, warnings.String(), `entity "host" is enabled but its identity attribute "host.id" is disabled`)
+			} else {
+				assert.Empty(t, warnings.String())
+			}
 		})
 	}
 }
