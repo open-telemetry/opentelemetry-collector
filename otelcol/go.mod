@@ -32,14 +32,15 @@ require (
 	go.opentelemetry.io/collector/receiver/receivertest v0.167.0
 	go.opentelemetry.io/collector/receiver/xreceiver v0.167.0
 	go.opentelemetry.io/collector/service v0.167.0
+	go.opentelemetry.io/collector/service/hostcapabilities v0.167.0
 	go.opentelemetry.io/collector/service/telemetry/telemetrytest v0.167.0
 	go.uber.org/goleak v1.3.0
 	go.uber.org/multierr v1.11.0
 	go.uber.org/zap v1.28.0
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/exp v0.0.0-20261204235906-32bfc6760be1
-	golang.org/x/sys v0.50.0
-	google.golang.org/grpc v1.85.0
+	golang.org/x/sys v0.51.0
+	google.golang.org/grpc v1.86.0
 )
 
 require (
@@ -90,7 +91,6 @@ require (
 	go.opentelemetry.io/collector/pdata/testdata v0.167.0 // indirect
 	go.opentelemetry.io/collector/pdata/xpdata v0.167.0 // indirect
 	go.opentelemetry.io/collector/pipeline/xpipeline v0.167.0 // indirect
-	go.opentelemetry.io/collector/service/hostcapabilities v0.167.0 // indirect
 	go.opentelemetry.io/contrib/otelconf v0.28.0 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc v0.24.0 // indirect
@@ -113,8 +113,8 @@ require (
 	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
 	go.opentelemetry.io/proto/slim/otlp v1.12.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/net v0.64.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	gonum.org/v1/gonum v0.17.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect

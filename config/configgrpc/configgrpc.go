@@ -538,6 +538,10 @@ func (sc *ServerConfig) getGrpcServerOptions(
 		opts = append(opts, grpc.MaxConcurrentStreams(sc.MaxConcurrentStreams))
 	}
 
+	if sc.ConnectionTimeout != 0 {
+		opts = append(opts, grpc.ConnectionTimeout(sc.ConnectionTimeout))
+	}
+
 	if sc.ReadBufferSize > 0 {
 		opts = append(opts, grpc.ReadBufferSize(sc.ReadBufferSize))
 	}
