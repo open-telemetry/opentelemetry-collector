@@ -67,7 +67,7 @@ func TestMetricsBuilder(t *testing.T) {
 			resAttrsSet: testDataSetNone,
 			expectEmpty: true,
 		},
-		{{- if .ResourceAttributes }}
+		{{- if and .ResourceAttributes (resourceAttrFilterEnabled) }}
 		{
 			name:        "filter_set_include",
 			resAttrsSet: testDataSetAll,

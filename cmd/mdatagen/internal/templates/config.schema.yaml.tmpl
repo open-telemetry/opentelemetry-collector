@@ -70,7 +70,7 @@
           enabled:
             type: bool
             default: {{ $attr.Enabled }}
-        {{- if $.Metrics }}
+        {{- if and $.Metrics (resourceAttrFilterEnabled) }}
           metrics_include:
             description: "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
             type: slice
@@ -82,7 +82,7 @@
             values:
               $ref: {{ schemaRef "go.opentelemetry.io/collector/strmatch.config" }}
         {{- end }}
-        {{- if $.Events }}
+        {{- if and $.Events (resourceAttrFilterEnabled) }}
           events_include:
             description: "Experimental: EventsInclude defines a list of filters for attribute values. If the list is not empty, only events with matching resource attribute values will be emitted."
             type: slice

@@ -120,7 +120,7 @@ override_set:
       {{- end }}
     {{- end }}
 {{- end }}
-{{- if and (or .Metrics .Events) .ResourceAttributes }}
+{{- if and (or .Metrics .Events) .ResourceAttributes (resourceAttrFilterEnabled) }}
 filter_set_include:
   resource_attributes:
     {{- range $name, $attr := .ResourceAttributes }}

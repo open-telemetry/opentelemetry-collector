@@ -21,6 +21,7 @@ import (
 
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/internal/schemagen"
 )
 
@@ -661,6 +662,56 @@ foo
 				}
 			} else {
 				require.NoFileExists(t, schemaYamlPath)
+			}
+		})
+	}
+}
+
+func TestRunContents_ResourceAttrFilterGate(t *testing.T) {
+	tests := []struct {
+		name string
+		fg   bool
+	}{
+		{name: "feature gate on", fg: true},
+		{name: "feature gate off", fg: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, featuregate.GlobalRegistry().Set("cmd.mdatagen.resourceattr.filter", tc.fg))
+			t.Cleanup(func() {
+				require.NoError(t, featuregate.GlobalRegistry().Set("cmd.mdatagen.resourceattr.filter", true))
+			})
+
+			tmpdir := filepath.Join(t.TempDir(), "shortname")
+			require.NoError(t, os.MkdirAll(tmpdir, 0o750))
+
+			ymlContent, err := os.ReadFile(filepath.Join("testdata", "entity_metrics_events_valid.yaml"))
+			require.NoError(t, err)
+
+			metadataFile := filepath.Join(tmpdir, "metadata.yaml")
+			require.NoError(t, os.WriteFile(metadataFile, ymlContent, 0o600)) // #nosec G703
+			require.NoError(t, os.WriteFile(filepath.Join(tmpdir, "empty.go"), []byte("package shortname"), 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(tmpdir, "go.mod"), []byte("module shortname"), 0o600))
+
+			md, err := LoadMetadata(metadataFile)
+			require.NoError(t, err)
+
+			require.NoError(t, run(metadataFile))
+
+			configFile := filepath.Join(tmpdir, "internal", md.GeneratedPackageName, "generated_config.go")
+			contents, err := os.ReadFile(filepath.Clean(configFile))
+			require.NoError(t, err)
+
+			markers := []string{
+				"MetricsInclude", "MetricsExclude", "EventsInclude", "EventsExclude",
+				"metrics_include", "events_include",
+			}
+			for _, m := range markers {
+				if tc.fg {
+					require.Contains(t, string(contents), m)
+				} else {
+					require.NotContains(t, string(contents), m)
+				}
 			}
 		})
 	}

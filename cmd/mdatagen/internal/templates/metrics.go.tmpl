@@ -32,7 +32,7 @@ import (
 	{{- if .SemConvVersion }}
 	conventions "go.opentelemetry.io/otel/semconv/v{{ .SemConvVersion }}"
 	{{- end }}
-	{{ if .ResourceAttributes -}}
+	{{- if and .ResourceAttributes (resourceAttrFilterEnabled) }}
 	"go.opentelemetry.io/collector/strmatch"
 	{{- end }}
 )
@@ -336,7 +336,7 @@ type MetricsBuilder struct {
 	metricsCapacity int                  // maximum observed number of metrics per resource.
 	metricsBuffer   pmetric.Metrics      // accumulates metrics data before emitting.
 	buildInfo       component.BuildInfo  // contains version information.
-	{{- if .ResourceAttributes }}
+	{{- if and .ResourceAttributes (resourceAttrFilterEnabled) }}
 	resourceAttributeIncludeFilter map[string]strmatch.Matcher
 	resourceAttributeExcludeFilter map[string]strmatch.Matcher
 	{{- end }}
@@ -394,7 +394,7 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
 	}
 	{{- end }}
 	{{- if $attr.Warnings.IfConfigured }}
-	if mbc.ResourceAttributes.{{ $name.Render }}.enabledSetByUser || mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude != nil || mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude != nil {
+	if mbc.ResourceAttributes.{{ $name.Render }}.enabledSetByUser {{ if (resourceAttrFilterEnabled) }} || mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude != nil || mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude != nil {{ end }} {
 		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be configured: " $attr.Warnings.IfConfigured }})
 	}
 	{{- end }}
@@ -407,11 +407,12 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
 		{{- range $name, $metric := .Metrics }}
 		metric{{ $name.Render }}: newMetric{{ $name.Render }}(mbc.Metrics.{{ $name.Render }}),
 		{{- end }}
-		{{ if .ResourceAttributes -}}
+		{{- if and .ResourceAttributes (resourceAttrFilterEnabled) }}
 		resourceAttributeIncludeFilter: make(map[string]strmatch.Matcher),
 		resourceAttributeExcludeFilter: make(map[string]strmatch.Matcher),
 		{{- end }}
 	}
+	{{- if and .ResourceAttributes (resourceAttrFilterEnabled) -}}
 	{{- range $name, $attr := .ResourceAttributes }}
 	if mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude != nil {
 		mb.resourceAttributeIncludeFilter[{{ quote $name }}] = strmatch.New(mbc.ResourceAttributes.{{ $name.Render }}.MetricsInclude)
@@ -419,6 +420,7 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings {{ .Status.Class }}.Se
 	if mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude != nil {
 		mb.resourceAttributeExcludeFilter[{{ quote $name }}] = strmatch.New(mbc.ResourceAttributes.{{ $name.Render }}.MetricsExclude)
 	}
+	{{- end }}
 	{{- end }}
 
   {{- range $name, $metric := .Metrics }}
@@ -577,7 +579,7 @@ func (mb *MetricsBuilder) EmitForResource(options ...ResourceMetricsOption) {
 	for _, op := range options {
 		op.apply(rm)
 	}
-	{{ if .ResourceAttributes -}}
+	{{- if and .ResourceAttributes (resourceAttrFilterEnabled) }}
 	for attr, filter := range mb.resourceAttributeIncludeFilter {
 		if val, ok := rm.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
 			return

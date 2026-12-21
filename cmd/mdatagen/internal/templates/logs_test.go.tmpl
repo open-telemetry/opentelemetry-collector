@@ -115,7 +115,7 @@ func TestLogsBuilder(t *testing.T) {
 			resAttrsSet: eventTestDataSetNone,
 			expectEmpty: true,
 		},
-		{{- if .ResourceAttributes }}
+		{{- if and .ResourceAttributes (resourceAttrFilterEnabled) }}
 		{
 			name:        "filter_set_include",
 			resAttrsSet: eventTestDataSetAll,

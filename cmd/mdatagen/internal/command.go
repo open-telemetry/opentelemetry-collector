@@ -6,6 +6,7 @@ package internal // import "go.opentelemetry.io/collector/cmd/mdatagen/internal"
 import (
 	"bytes"
 	"errors"
+	"flag"
 	"fmt"
 	"go/format"
 	"io/fs"
@@ -29,6 +30,8 @@ import (
 
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/cfggen"
 	"go.opentelemetry.io/collector/cmd/mdatagen/internal/helpers"
+	"go.opentelemetry.io/collector/cmd/mdatagen/internal/metadata"
+	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 )
 
@@ -87,6 +90,10 @@ func NewCommand() (*cobra.Command, error) {
 		return nil, err
 	}
 	rootCmd.AddCommand(checkStabilityCmd)
+
+	goFS := flag.NewFlagSet("disabled resource attr filter", flag.ContinueOnError)
+	featuregate.GlobalRegistry().RegisterFlags(goFS)
+	rootCmd.PersistentFlags().AddGoFlagSet(goFS)
 
 	return rootCmd, nil
 }
@@ -564,6 +571,9 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		},
 		"isCommand": func() bool {
 			return md.Status.Class == "cmd"
+		},
+		"resourceAttrFilterEnabled": func() bool {
+			return metadata.CmdMdatagenResourceattrFilterFeatureGate.IsEnabled()
 		},
 		"isComponent":                func() bool { return isComponent(md.Status) },
 		"supportsLogs":               func() bool { return md.supportsSignal("logs") },

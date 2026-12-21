@@ -17,7 +17,7 @@ import (
 	{{- end }}
 
 	"go.opentelemetry.io/collector/confmap"
-	{{- if and .Metrics .ResourceAttributes }}
+	{{- if and .Metrics .ResourceAttributes (resourceAttrFilterEnabled) }}
 	"go.opentelemetry.io/collector/strmatch"
 	{{- end }}
 	{{- if and .OverrideValueEnabled .ResourceAttributes }}
@@ -148,7 +148,7 @@ func DefaultEventsConfig() EventsConfig {
 // ResourceAttributeConfig provides common config for a particular resource attribute.
 type ResourceAttributeConfig struct {
 	Enabled bool `mapstructure:"enabled"`
-	{{- if .Metrics }}
+	{{- if and .Metrics (resourceAttrFilterEnabled) }}
 	// Experimental: MetricsInclude defines a list of filters for attribute values.
 	// If the list is not empty, only metrics with matching resource attribute values will be emitted.
 	MetricsInclude []strmatch.Config `mapstructure:"metrics_include"`
@@ -157,7 +157,7 @@ type ResourceAttributeConfig struct {
 	// MetricsInclude has higher priority than MetricsExclude.
 	MetricsExclude []strmatch.Config `mapstructure:"metrics_exclude"`
 	{{- end }}
-	{{- if .Events }}
+	{{- if and .Events (resourceAttrFilterEnabled) }}
 	// Experimental: EventsInclude defines a list of filters for attribute values.
 	// If the list is not empty, only events with matching resource attribute values will be emitted.
 	EventsInclude []strmatch.Config `mapstructure:"events_include"`
@@ -197,6 +197,7 @@ type {{ $name.Render }}ResourceAttributeConfig struct {
 	// OverrideValue allows users to override the value of this resource attribute.
 	OverrideValue *{{ $attr.Type.Primitive }} `mapstructure:"override_value"`
 	{{- end }}
+	{{- if (resourceAttrFilterEnabled) }}
 	{{- if $.Metrics }}
 	// Experimental: MetricsInclude defines a list of filters for attribute values.
 	// If the list is not empty, only metrics with matching resource attribute values will be emitted.
@@ -214,6 +215,7 @@ type {{ $name.Render }}ResourceAttributeConfig struct {
 	// If the list is not empty, events with matching resource attribute values will not be emitted.
 	// EventsInclude has higher priority than EventsExclude.
 	EventsExclude []strmatch.Config `mapstructure:"events_exclude"`
+	{{- end }}
 	{{- end }}
 
 	enabledSetByUser bool

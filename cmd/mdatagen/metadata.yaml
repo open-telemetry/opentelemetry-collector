@@ -9,3 +9,11 @@ status:
   codeowners:
     active: [braydonk, dmathieu, osullivandonal]
     emeritus: [dmitryax]
+
+feature_gates:
+  - id: cmd.mdatagen.resourceattr.filter
+    description: When enabled, filtering is enabled for resource attributes.
+    stage: beta
+    from_version: "v0.168.0"
+    reference_url: https://github.com/open-telemetry/opentelemetry-collector/issues/16732
+
