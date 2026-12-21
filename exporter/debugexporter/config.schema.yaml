@@ -18,6 +18,8 @@ properties:
       are logged.
     type: integer
   sending_queue:
+    description: QueueConfig defines configuration for queueing and batching for the
+      exporter.
     x-optional: true
     $ref: /exporter/exporterhelper.queue_batch_config
   use_internal_logger:
@@ -25,5 +27,6 @@ properties:
       the collector's internal logger.
     type: boolean
   verbosity:
-    description: Verbosity defines the debug exporter verbosity.
+    description: Verbosity defines the debug exporter verbosity. It accepts "basic",
+      "normal" or "detailed".
     $ref: /config/configtelemetry.level
