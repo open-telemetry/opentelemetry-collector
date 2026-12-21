@@ -358,7 +358,7 @@ func (c ServerConfig) LoadTLSConfig(ctx context.Context) (*tls.Config, error) {
 }
 
 // LoadTLSConfigWithOptions loads the TLS configuration with optional behaviors.
-func (c ServerConfig) LoadTLSConfigWithOptions(ctx context.Context, options ...LoadTLSConfigOption) (*tls.Config, error) {
+func (c ServerConfig) LoadTLSConfigWithOptions(_ context.Context, options ...LoadTLSConfigOption) (*tls.Config, error) {
 	opts := &loadTLSConfigOptions{}
 	for _, option := range options {
 		option.apply(opts)
