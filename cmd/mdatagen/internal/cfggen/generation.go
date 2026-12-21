@@ -131,6 +131,38 @@ type GeneratorEnv struct {
 	rootPackage      string
 	componentPackage string
 	isComponent      bool
+	// refOrigin is the import path of the external package whose schema is
+	// currently being walked. Internal references found inside that schema
+	// (for example "keepalive_client_config" inside configgrpc) belong to that
+	// package and must be qualified with it.
+	refOrigin string
+}
+
+// resolveRef resolves ref like ResolveGoTypeRef and, for internal references,
+// applies the package of the external schema being walked, if any.
+func (env GeneratorEnv) resolveRef(ref string) (GoTypeRef, error) {
+	tr, err := ResolveGoTypeRef(ref, env.rootPackage, env.componentPackage)
+	if err != nil {
+		return tr, err
+	}
+	if tr.ImportPath == "" && env.refOrigin != "" {
+		tr.ImportPath = env.refOrigin
+	}
+	return tr, nil
+}
+
+// withOrigin returns an env whose internal references resolve against the
+// package that defines md, when md references an external type.
+func (env GeneratorEnv) withOrigin(md *ConfigMetadata) GeneratorEnv {
+	if md == nil || md.Ref == "" {
+		return env
+	}
+	tr, err := env.resolveRef(md.Ref)
+	if err != nil {
+		return env
+	}
+	env.refOrigin = tr.ImportPath
+	return env
 }
 
 func NewGeneratorEnv(rootPackage, componentPackage string, isComponent bool) GeneratorEnv {
@@ -384,15 +416,18 @@ func collectImports(md *ConfigMetadata, imports map[string]bool, env GeneratorEn
 	}
 
 	if md.Ref != "" {
-		ref, err := ResolveGoTypeRef(md.Ref, env.rootPackage, env.componentPackage)
+		ref, err := env.resolveRef(md.Ref)
 		if err != nil {
 			return fmt.Errorf("failed to resolve import for reference %q: %w", md.Ref, err)
 		}
 		if ref.ImportPath != "" {
 			imports[ref.ImportPath] = true
 		}
+		// A reference to an external package (including an internal reference
+		// inside an external schema) is rendered by name only, so its
+		// properties never need imports here.
 		refDesc := NewRef(md.Ref)
-		if !refDesc.IsInternal() {
+		if ref.ImportPath != "" || !refDesc.IsInternal() {
 			if err := collectCustomDefaultImports(md, md.Default, imports, env); err != nil {
 				return err
 			}
@@ -432,6 +467,7 @@ func collectCustomDefaultImports(md *ConfigMetadata, defaultValue any, imports m
 		return nil
 	}
 
+	env = env.withOrigin(md)
 	switch typedValue := defaultValue.(type) {
 	case map[string]any:
 		if md.Values != nil {
@@ -440,6 +476,15 @@ func collectCustomDefaultImports(md *ConfigMetadata, defaultValue any, imports m
 		for key, value := range typedValue {
 			prop := md.Properties[key]
 			if prop == nil {
+				continue
+			}
+			// A nested override of a struct is rendered field by field (for
+			// example ".TLS.Insecure = true"), so the struct's own type is
+			// never named and its package must not be imported.
+			if nested, ok := value.(map[string]any); ok && isStructSchema(prop) {
+				if err := collectCustomDefaultImports(prop, nested, imports, env); err != nil {
+					return err
+				}
 				continue
 			}
 			if err := collectImports(prop, imports, env); err != nil {
@@ -476,7 +521,7 @@ func FormatTypeName(ref string, env GeneratorEnv) (string, error) {
 	if p, ok := primitiveSchemaGoTypes[SchemaType(ref)]; ok {
 		return p, nil
 	}
-	tr, err := ResolveGoTypeRef(ref, env.rootPackage, env.componentPackage)
+	tr, err := env.resolveRef(ref)
 	if err != nil {
 		return "", err
 	}
@@ -749,7 +794,7 @@ func generateDefaultCall(md *ConfigMetadata, name string, env GeneratorEnv) stri
 	qualifier := ""
 
 	if md.Ref != "" {
-		refType, err := ResolveGoTypeRef(md.Ref, env.rootPackage, env.componentPackage)
+		refType, err := env.resolveRef(md.Ref)
 		if err != nil {
 			panic(err)
 		}
@@ -783,6 +828,7 @@ func MapCustomDefaults(schema *ConfigMetadata, defaultValue any, env GeneratorEn
 		return nil
 	}
 	exps := make([]string, 0)
+	env = env.withOrigin(schema)
 	switch typedValue := defaultValue.(type) {
 	case map[string]any:
 		// is nested struct
@@ -1007,7 +1053,7 @@ func formatSimpleValue(md *ConfigMetadata, name string, defaultValue any, env Ge
 	if isStructSchema(md) {
 		if hasDefaultValue(md) {
 			if isReference {
-				refType, err := ResolveGoTypeRef(md.Ref, env.rootPackage, env.componentPackage)
+				refType, err := env.resolveRef(md.Ref)
 				if err != nil {
 					panic(err)
 				}
@@ -1031,6 +1077,18 @@ func formatSimpleValue(md *ConfigMetadata, name string, defaultValue any, env Ge
 		return ""
 	}
 
+	exp := formatLiteralValue(md, name, defaultValue, env)
+	// A literal for a named type from another package must be converted, for
+	// example configcompression.Type("gzip"). This also keeps the import used.
+	if md.Ref != "" && IsPrimitiveSchema(md) && exp != "" {
+		if refType, err := env.resolveRef(md.Ref); err == nil && refType.ImportPath != "" {
+			return refType.String() + "(" + exp + ")"
+		}
+	}
+	return exp
+}
+
+func formatLiteralValue(md *ConfigMetadata, name string, defaultValue any, env GeneratorEnv) string {
 	switch md.Type {
 	case SliceType:
 		typeExpr, err := resolveGoType(md.Values, name+"_item", GeneratorEnv{})

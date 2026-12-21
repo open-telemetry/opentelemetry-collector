@@ -89,6 +89,15 @@ func TestLoadMetadata(t *testing.T) {
 								Type:        "string",
 								Default:     "localhost:12345",
 							},
+							"http_client": {
+								Description: "Client settings used to reach the endpoint over HTTP.",
+								Ref:         "/config/confighttp.client_config",
+								Default: map[string]any{
+									"compression": "gzip",
+									"cookies":     nil,
+									"tls":         map[string]any{"insecure": true},
+								},
+							},
 							"sample_pkg": {
 								Ref: "../samplepkg.sample_config",
 							},
