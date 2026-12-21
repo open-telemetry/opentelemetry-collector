@@ -2869,36 +2869,35 @@ func TestQuote(t *testing.T) {
 // without being interpreted as regex (regression test for issue #16708).
 func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
 	tests := []struct {
-		name           string
-		startMarker    string
-		endMarker      string
-		wantInOutput   string
+		name         string
+		startMarker  string
+		endMarker    string
+		wantInOutput string
 	}{
 		{
-			name:           "dot in markers",
-			startMarker:    "<!-- status.start -->",
-			endMarker:      "<!-- status.end -->",
-			wantInOutput:   "status content",
+			name:         "dot in markers",
+			startMarker:  "<!-- status.start -->",
+			endMarker:    "<!-- status.end -->",
+			wantInOutput: "status content",
 		},
 		{
-			name:           "brackets in markers",
-			startMarker:    "<!-- [status] -->",
-			endMarker:      "<!-- [/status] -->",
-			wantInOutput:   "status content",
+			name:         "brackets in markers",
+			startMarker:  "<!-- [status] -->",
+			endMarker:    "<!-- [/status] -->",
+			wantInOutput: "status content",
 		},
 		{
-			name:           "plus in markers",
-			startMarker:    "<!-- +status+ -->",
-			endMarker:      "<!-- -status- -->",
-			wantInOutput:   "status content",
+			name:         "plus in markers",
+			startMarker:  "<!-- +status+ -->",
+			endMarker:    "<!-- -status- -->",
+			wantInOutput: "status content",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tmpdir := t.TempDir()
-			
-			
+
 			readmeFile := filepath.Join(tmpdir, "README.md")
 			// Use custom markers in the README content
 			readmeContent := tt.startMarker + "\nstale status\n" + tt.endMarker + "\n\nComponent documentation\n"
