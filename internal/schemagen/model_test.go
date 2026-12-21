@@ -246,7 +246,10 @@ func TestConfigMetadata_Validate_EmptyConfig(t *testing.T) {
 	md := &ConfigMetadata{Type: ""}
 	err := md.Validate()
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "config must specify at least one property")
+	assert.Contains(t, err.Error(), "config must specify a type, at least one property or a $ref")
+
+	// An explicit empty object is how a component declares no options.
+	require.NoError(t, (&ConfigMetadata{Type: ObjectType}).Validate())
 }
 
 func TestConfigMetadata_Validate_Deprecated(t *testing.T) {

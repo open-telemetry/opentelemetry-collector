@@ -1,0 +1,11 @@
+change_type: enhancement
+
+component: cmd/mdatagen
+
+note: "Allow a component to declare an empty configuration with a `config` block of `type: object` and no properties. The generated Go struct has no fields and the generated JSON schema rejects any key."
+
+issues: [14543]
+
+subtext:
+
+change_logs: [user]

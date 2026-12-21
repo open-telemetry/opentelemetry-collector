@@ -1,0 +1,11 @@
+type: receiver
+
+status:
+  class: receiver
+  stability:
+    beta: [logs]
+  distributions: [contrib]
+
+config:
+  description: The receiver has no configuration options.
+  type: object
