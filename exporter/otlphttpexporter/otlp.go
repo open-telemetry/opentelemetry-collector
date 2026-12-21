@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -176,12 +177,99 @@ func (e *baseExporter) pushProfiles(ctx context.Context, td pprofile.Profiles) e
 	return e.export(ctx, e.profilesURL, request, e.profilesPartialSuccessHandler)
 }
 
+const redactedURL = "[REDACTED]"
+
+var (
+	httpURLRe        = regexp.MustCompile(`(?i)https?://[^\s"<>]+`)
+	quotedFragmentRe = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
+)
+
+// redactURL keeps only scheme and host[:port]: path, query, userinfo and fragment
+// may hold secrets and must not reach logs or errors.
+func redactURL(u *url.URL) string {
+	if u == nil || u.Scheme == "" || u.Host == "" {
+		return redactedURL
+	}
+	return u.Scheme + "://" + u.Host
+}
+
+type redactedCauseError struct {
+	msg  string
+	orig error
+}
+
+func (e redactedCauseError) Error() string        { return e.msg }
+func (e redactedCauseError) Is(target error) bool { return errors.Is(e.orig, target) }
+
+func (e redactedCauseError) Timeout() bool {
+	t, ok := e.orig.(interface{ Timeout() bool })
+	return ok && t.Timeout()
+}
+
+func redactTransportCause(rawMsg string, reqURL *url.URL) (string, bool) {
+	if containsSensitiveURLPart(rawMsg, reqURL) {
+		return redactedURL, true
+	}
+	msg := httpURLRe.ReplaceAllStringFunc(rawMsg, func(match string) string {
+		trimmed := strings.TrimRight(match, ".,;:)'")
+		suffix := match[len(trimmed):]
+		u, err := url.Parse(trimmed)
+		if err != nil {
+			return redactedURL + suffix
+		}
+		return redactURL(u) + suffix
+	})
+	return msg, msg != rawMsg
+}
+
+func containsSensitiveURLPart(msg string, u *url.URL) bool {
+	for _, s := range []string{u.Path, u.RawPath, u.EscapedPath()} {
+		if s != "" && s != "/" && strings.Contains(msg, s) {
+			return true
+		}
+	}
+	if u.RawQuery != "" {
+		if strings.Contains(msg, u.RawQuery) {
+			return true
+		}
+		if decoded, err := url.QueryUnescape(u.RawQuery); err == nil && decoded != "" && strings.Contains(msg, decoded) {
+			return true
+		}
+		if decoded, err := url.PathUnescape(u.RawQuery); err == nil && decoded != "" && strings.Contains(msg, decoded) {
+			return true
+		}
+	}
+	for _, s := range []string{u.Fragment, u.EscapedFragment()} {
+		if s != "" && strings.Contains(msg, s) {
+			return true
+		}
+	}
+	if u.User != nil {
+		raw := u.User.String()
+		rawUser, rawPass, _ := strings.Cut(raw, ":")
+		pw, _ := u.User.Password()
+		for _, s := range []string{raw, rawUser, rawPass, u.User.Username(), pw} {
+			if s != "" && strings.Contains(msg, s) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (e *baseExporter) export(ctx context.Context, requestURL string, request []byte, partialSuccessHandler partialSuccessHandler) error {
-	e.logger.Debug("Preparing to make HTTP request", zap.String("url", requestURL))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, requestURL, bytes.NewReader(request))
 	if err != nil {
+		// The *url.Error carries the raw URL, and url.Parse may quote fragments of it in Err.
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			urlErr.URL = redactedURL
+			if urlErr.Err != nil {
+				urlErr.Err = errors.New(quotedFragmentRe.ReplaceAllString(urlErr.Err.Error(), redactedURL))
+			}
+		}
 		return consumererror.NewPermanent(err)
 	}
+	e.logger.Debug("Preparing to make HTTP request", zap.String("url", redactURL(req.URL)))
 
 	switch e.config.Encoding {
 	case EncodingJSON:
@@ -196,10 +284,22 @@ func (e *baseExporter) export(ctx context.Context, requestURL string, request []
 
 	resp, err := e.client.Do(req)
 	if err != nil {
+		var permanent bool
 		if urlErr, ok := errors.AsType[*url.Error](err); ok {
-			urlErr.URL = req.URL.String()
+			urlErr.URL = redactURL(req.URL)
+			if urlErr.Err != nil {
+				cause := urlErr.Err
+				if safeMsg, changed := redactTransportCause(cause.Error(), req.URL); changed {
+					permanent = consumererror.IsPermanent(cause)
+					urlErr.Err = redactedCauseError{msg: safeMsg, orig: cause}
+				}
+			}
 		}
-		return fmt.Errorf("failed to make an HTTP request: %w", err)
+		wrapped := fmt.Errorf("failed to make an HTTP request: %w", err)
+		if permanent {
+			return consumererror.NewPermanent(wrapped)
+		}
+		return wrapped
 	}
 
 	defer func() {
@@ -233,11 +333,10 @@ func (e *baseExporter) export(ctx context.Context, requestURL string, request []
 
 	// Report the URL the transport actually sent the request to. Middleware
 	// RoundTrippers may clone the request and rewrite its URL, leaving req with
-	// only the configured placeholder. Redact userinfo: the rewritten URL is not
-	// under the exporter's control and the error ends up in logs.
-	destURL := req.URL.Redacted()
+	// only the configured placeholder.
+	destURL := redactURL(req.URL)
 	if resp.Request != nil && resp.Request.URL != nil {
-		destURL = resp.Request.URL.Redacted()
+		destURL = redactURL(resp.Request.URL)
 	}
 
 	// Format the error message. Use the status if it is present in the response.

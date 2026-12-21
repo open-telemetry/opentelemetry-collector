@@ -32,7 +32,8 @@ func validUTF8ScopeSpansSlice(scopes []*ScopeSpans) bool {
 
 func validUTF8Span(span *Span) bool {
 	if !utf8.ValidString(span.TraceState) || !utf8.ValidString(span.Name) ||
-		!utf8.ValidString(span.Status.Message) || !validUTF8KeyValueSlice(span.Attributes) {
+		!utf8.ValidString(span.Status.Message) || !validUTF8KeyValueSlice(span.Attributes) ||
+		!utf8.ValidString(span.Type) {
 		return false
 	}
 	for _, e := range span.Events {

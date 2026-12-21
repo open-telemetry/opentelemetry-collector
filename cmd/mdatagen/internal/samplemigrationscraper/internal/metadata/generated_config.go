@@ -84,7 +84,7 @@ func (ms *SystemCPUUtilizationMetricConfig) Validate() error {
 		switch val {
 		case SystemCPUUtilizationMetricAttributeKeyCPU, SystemCPUUtilizationMetricAttributeKeyState:
 		default:
-			return fmt.Errorf("metric system.cpu.utilization doesn't have an attribute %v, valid attributes: [cpu, state]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "system.cpu.utilization", val, "cpu, state")
 		}
 	}
 
@@ -133,7 +133,7 @@ func (ms *SystemCPUUtilizationV1MetricConfig) Validate() error {
 		switch val {
 		case SystemCPUUtilizationV1MetricAttributeKeyCPULogicalNumber, SystemCPUUtilizationV1MetricAttributeKeyCPUMode:
 		default:
-			return fmt.Errorf("metric system.cpu.utilization@v1 doesn't have an attribute %v, valid attributes: [cpu.logical_number, cpu.mode]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "system.cpu.utilization@v1", val, "cpu.logical_number, cpu.mode")
 		}
 	}
 
