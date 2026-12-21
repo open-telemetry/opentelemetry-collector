@@ -407,7 +407,9 @@ func TestResolveNamedTypesIsStable(t *testing.T) {
 				raw, err := schema.ToYAML()
 				require.NoError(t, err)
 				got := string(raw)
-				require.NotContains(t, got, "$ref")
+				if mode == Component {
+					require.NotContains(t, got, "$ref")
+				}
 				if first == "" {
 					first = got
 				}
@@ -488,4 +490,48 @@ func TestParseRemainFieldError(t *testing.T) {
 	p := NewParser(&Config{})
 	_, err = p.parseType(&TypeInfo{spec: typeSpec, typeName: "Config", imports: map[string]string{}})
 	require.ErrorContains(t, err, "remain field")
+}
+
+// A squashed struct whose remain field is lifted into the enclosing object and
+// that has a field of its own type. Resolving it must terminate.
+func TestResolveRemainInSquashedSelfReferencingStruct(t *testing.T) {
+	cfg := test18Config(Component, "SelfRemainConfig")
+	schema, err := NewParser(cfg).Parse()
+	require.NoError(t, err)
+	schema, err = NewRefResolver(cfg).Resolve(schema)
+	require.NoError(t, err)
+
+	assert.Empty(t, schema.AllOf)
+	assert.ElementsMatch(t, []string{"name", "self"}, slices.Collect(maps.Keys(schema.Properties)))
+	values, ok := schema.AdditionalProperties.(*FieldSchemaElement)
+	require.True(t, ok)
+	assert.Equal(t, SchemaTypeInteger, values.ElementType)
+
+	self, ok := schema.Properties["self"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.Contains(t, self.Properties, "self")
+	// The nested occurrence is cut: there are no definitions in component mode.
+	assert.True(t, isAny(self.Properties["self"]), "got %T", self.Properties["self"])
+}
+
+// In package mode the definitions stay in the output, so a recursion through
+// a squashed struct refers to the definition instead of accepting any value.
+func TestResolveRecursionRefersToDefInPackageMode(t *testing.T) {
+	cfg := test18Config(Package, "")
+	schema, err := NewParser(cfg).Parse()
+	require.NoError(t, err)
+	schema, err = NewRefResolver(cfg).Resolve(schema)
+	require.NoError(t, err)
+
+	common, ok := schema.Defs["common"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.True(t, isRefTo(common.Properties["self"], "common"), "got %#v", common.Properties["self"])
+	// The reference keeps the annotations of the field.
+	assert.True(t, common.Properties["self"].(*RefSchemaElement).IsPointer)
+
+	config, ok := schema.Defs["self_remain_config"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	self, ok := config.Properties["self"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.True(t, isRefTo(self.Properties["self"], "common"), "got %#v", self.Properties["self"])
 }

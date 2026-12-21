@@ -31,3 +31,16 @@ type RemainConfig struct {
 type HeadersConfig struct {
 	Headers internal.Headers `mapstructure:",remain"`
 }
+
+// Common has a remain field and a field of its own type.
+type Common struct {
+	Extra map[string]int `mapstructure:",remain"`
+	Self  *Common        `mapstructure:"self"`
+}
+
+// SelfRemainConfig squashes a struct that has a remain field and refers to
+// itself.
+type SelfRemainConfig struct {
+	Common `mapstructure:",squash"`
+	Name   string `mapstructure:"name"`
+}

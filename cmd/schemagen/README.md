@@ -171,8 +171,10 @@ package) are dropped from the output with a log warning rather than aborting.
 An inlined schema cannot express recursion. When a type contains itself,
 directly or through a slice, a map or another struct, the nested occurrence is
 replaced by an element with no type, which accepts any value. This also applies
-to the `$defs` that stay in the output in `package` mode, and to named slice
-and map types such as `type Tree []Tree`.
+to named slice and map types such as `type Tree []Tree`. In `package` mode the
+`$defs` stay in the output, so when the type is one of them the nested
+occurrence is instead a `$ref` to its definition and the recursion is
+validated at every level.
 
 In `component` mode the `$defs` section is removed after resolution because all
 types have been inlined.
@@ -200,8 +202,10 @@ types have been inlined.
   one, `-r` merges it into the enclosing object, which takes the
   `additionalProperties`, so the properties of the enclosing struct stay valid.
 - A named type that has an `UnmarshalText([]byte) error` method (value or
-  pointer receiver) is emitted as `type: string`, whatever its underlying Go
-  type.
+  pointer receiver) is emitted as `type: string`. confmap calls `UnmarshalText`
+  only for a string value and decodes any other value into the underlying type,
+  so when that is a number or a boolean the type is emitted as an `anyOf` of
+  `type: string` and the schema of the underlying type.
 - Fields of type `interface{}` and inline interface types produce an element
   with no type, which accepts any value.
 - A named interface type that a field refers to is emitted as a definition

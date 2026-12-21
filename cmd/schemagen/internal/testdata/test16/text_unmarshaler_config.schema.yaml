@@ -1,17 +1,33 @@
 $defs:
+  id:
+    description: ID is parsed from text and is a struct.
+    type: string
   level:
     description: Level is parsed from text.
-    type: string
+    anyOf:
+      - type: string
+      - type: integer
+        x-customType: int32
   mode:
+    anyOf:
+      - type: string
+      - type: integer
+        x-customType: uint8
+  name:
+    description: Name is parsed from text and is a string.
     type: string
   plain:
     type: integer
     x-customType: int32
 type: object
 properties:
+  id:
+    $ref: id
   level:
     $ref: level
   mode:
     $ref: mode
+  name:
+    $ref: name
   plain:
     $ref: plain

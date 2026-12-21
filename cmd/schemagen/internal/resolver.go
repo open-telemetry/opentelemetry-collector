@@ -9,6 +9,7 @@ import (
 	"log"
 	"maps"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -53,6 +54,14 @@ type RefResolver struct {
 	// pending holds the copies taken from a definition while it was being
 	// resolved. They are completed when the definition is done.
 	pending map[defKey][]SchemaElement
+	// copies records every copy taken from a definition, so that a recursion
+	// can be written as a reference to the definition.
+	copies []defCopy
+}
+
+type defCopy struct {
+	key     defKey
+	element SchemaElement
 }
 
 type defKey struct {
@@ -83,60 +92,161 @@ func (r *RefResolver) Resolve(schema *Schema) (*Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	root := breakCycles(&resolved.ObjectSchemaElement, map[uintptr]bool{}).(*ObjectSchemaElement)
+	refs := r.recursionRefs(schema)
+	root := breakCycles(&resolved.ObjectSchemaElement, refs).(*ObjectSchemaElement)
 	resolved.ObjectSchemaElement = *root
 	// In package mode the definitions stay in the output, so they are cut too.
 	for name, def := range resolved.Defs {
-		resolved.Defs[name] = breakCycles(def, map[uintptr]bool{})
+		resolved.Defs[name] = breakCycles(def, refs)
 	}
 	return resolved, nil
 }
 
+// recursionRefs maps the elements of the definitions of schema, and the copies
+// taken from them, to the name of their definition. In package mode the
+// definitions stay in the output, so a recursion can be written as a reference
+// to its definition. In component mode the map is empty.
+func (r *RefResolver) recursionRefs(schema *Schema) map[uintptr]string {
+	refs := map[uintptr]string{}
+	if r.rootCfg.Mode != Package || len(schema.Defs) == 0 {
+		return refs
+	}
+	add := func(e SchemaElement, name string) {
+		if _, set := refs[elementID(e)]; !set {
+			refs[elementID(e)] = name
+		}
+		// The copies of an object definition share its properties.
+		if o, ok := e.(*ObjectSchemaElement); ok && o.Properties != nil {
+			if _, set := refs[propertiesID(o)]; !set {
+				refs[propertiesID(o)] = name
+			}
+		}
+	}
+	// The names are sorted so that, when definitions share their content, as
+	// with "type A B", the output does not depend on map iteration order.
+	for _, name := range slices.Sorted(maps.Keys(schema.Defs)) {
+		add(schema.Defs[name], name)
+	}
+	for _, c := range r.copies {
+		if _, kept := schema.Defs[c.key.name]; kept && c.key.schema == schema {
+			add(c.element, c.key.name)
+		}
+	}
+	return refs
+}
+
+func elementID(e SchemaElement) uintptr {
+	return reflect.ValueOf(e).Pointer()
+}
+
+func propertiesID(o *ObjectSchemaElement) uintptr {
+	return reflect.ValueOf(o.Properties).Pointer()
+}
+
 // breakCycles returns a copy of element in which a recursive type is cut at
-// the point where it would contain itself. Inlined schemas cannot express
-// recursion, so the nested occurrence accepts any value.
-func breakCycles(element SchemaElement, path map[uintptr]bool) SchemaElement {
+// the point where it would contain itself. When the type is a definition that
+// stays in the output, refs gives its name and the nested occurrence becomes a
+// reference to it. Otherwise inlined schemas cannot express recursion, so the
+// nested occurrence accepts any value.
+func breakCycles(element SchemaElement, refs map[uintptr]string) SchemaElement {
+	b := cycleBreaker{path: map[uintptr]bool{}, names: map[string]bool{}, refs: refs}
+	return b.walk(element)
+}
+
+type cycleBreaker struct {
+	// path holds the elements and property maps of the current path.
+	path map[uintptr]bool
+	// names holds the definitions that the current path is in.
+	names map[string]bool
+	refs  map[uintptr]string
+}
+
+// enter reports whether the element with the given ids is already on the
+// path, directly or as a copy of a definition that the path is in, and
+// otherwise adds it. It also returns the definition the element belongs to.
+func (b *cycleBreaker) enter(ids []uintptr) (string, bool) {
+	name := ""
+	for _, id := range ids {
+		if n, ok := b.refs[id]; ok {
+			name = n
+			break
+		}
+	}
+	if name != "" && b.names[name] {
+		return name, true
+	}
+	for _, id := range ids {
+		if b.path[id] {
+			return name, true
+		}
+	}
+	for _, id := range ids {
+		b.path[id] = true
+	}
+	return name, false
+}
+
+func (b *cycleBreaker) leave(ids []uintptr) {
+	for _, id := range ids {
+		delete(b.path, id)
+	}
+}
+
+// cut returns the element that replaces a nested occurrence: a reference that
+// keeps the annotations of the occurrence, or an element that accepts any value.
+func (b *cycleBreaker) cut(name string, base BaseSchemaElement) SchemaElement {
+	if name != "" {
+		return &RefSchemaElement{BaseSchemaElement: base, Ref: name}
+	}
+	return CreateSimpleField(SchemaTypeAny, base.Description)
+}
+
+func (b *cycleBreaker) walk(element SchemaElement) SchemaElement {
+	var ids []uintptr
+	var base BaseSchemaElement
 	switch e := element.(type) {
 	case *ArraySchemaElement:
-		self := reflect.ValueOf(e).Pointer()
-		if path[self] {
-			return CreateSimpleField(SchemaTypeAny, e.Description)
+		ids, base = []uintptr{elementID(e)}, e.BaseSchemaElement
+	case *ObjectSchemaElement:
+		ids, base = []uintptr{elementID(e)}, e.BaseSchemaElement
+		if e.Properties != nil {
+			ids = append(ids, propertiesID(e))
 		}
-		path[self] = true
-		defer delete(path, self)
+	default:
+		return element
+	}
+	name, found := b.enter(ids)
+	if found {
+		return b.cut(name, base)
+	}
+	defer b.leave(ids)
+	if name != "" {
+		b.names[name] = true
+		defer delete(b.names, name)
+	}
+
+	switch e := element.(type) {
+	case *ArraySchemaElement:
 		c := *e
 		if e.Items != nil {
-			c.Items = breakCycles(e.Items, path)
+			c.Items = b.walk(e.Items)
 		}
 		return &c
 	case *ObjectSchemaElement:
-		self := reflect.ValueOf(e).Pointer()
-		if path[self] {
-			return CreateSimpleField(SchemaTypeAny, e.Description)
-		}
-		path[self] = true
-		defer delete(path, self)
 		c := *e
-		var id uintptr
 		if e.Properties != nil {
-			id = reflect.ValueOf(e.Properties).Pointer()
-			if path[id] {
-				return CreateSimpleField(SchemaTypeAny, e.Description)
-			}
-			path[id] = true
-			defer delete(path, id)
 			c.Properties = make(map[string]SchemaElement, len(e.Properties))
-			for name, prop := range e.Properties {
-				c.Properties[name] = breakCycles(prop, path)
+			for key, prop := range e.Properties {
+				c.Properties[key] = b.walk(prop)
 			}
 		}
 		if e.AdditionalProperties != nil {
-			c.AdditionalProperties = breakCycles(e.AdditionalProperties, path)
+			c.AdditionalProperties = b.walk(e.AdditionalProperties)
 		}
 		if e.AllOf != nil {
 			c.AllOf = make([]SchemaElement, len(e.AllOf))
 			for i, a := range e.AllOf {
-				c.AllOf[i] = breakCycles(a, path)
+				c.AllOf[i] = b.walk(a)
 			}
 		}
 		return &c
@@ -215,7 +325,9 @@ func (r *RefResolver) copyDef(schema *Schema, defName string, cfg *Config, pkgNa
 	def := schema.Defs[defName]
 	key := defKey{schema: schema, name: defName}
 	if r.defStates[key] != defResolving {
-		return def.clone(), nil
+		c := def.clone()
+		r.copies = append(r.copies, defCopy{key: key, element: c})
+		return c, nil
 	}
 	// The definition names another type, which contains it, as in
 	// "type A B" where B has a field of type A. A copy of the reference
@@ -225,6 +337,7 @@ func (r *RefResolver) copyDef(schema *Schema, defName string, cfg *Config, pkgNa
 	}
 	c := def.clone()
 	r.pending[key] = append(r.pending[key], c)
+	r.copies = append(r.copies, defCopy{key: key, element: c})
 	return c, nil
 }
 
@@ -259,7 +372,6 @@ func (r *RefResolver) resolveObject(schema *Schema, object ObjectSchemaElement, 
 		kept = append(kept, e)
 	}
 	object.AllOf = kept
-	liftRemain(&object)
 
 	for propName, prop := range object.Properties {
 		e, err := r.resolveElement(schema, prop, cfg, pkgName)
@@ -290,6 +402,11 @@ func (r *RefResolver) resolveObject(schema *Schema, object ObjectSchemaElement, 
 			return nil, err
 		}
 	}
+
+	// The properties taken from allOf are already resolved, so this runs after
+	// the properties of the object are. Otherwise they would be resolved again,
+	// which does not end for a type that contains itself.
+	liftRemain(&object)
 
 	return &object, nil
 }

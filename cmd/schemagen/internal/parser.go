@@ -35,6 +35,8 @@ type TypeInfo struct {
 	imports   map[string]string
 	typeName  string
 	processed bool
+	// textType is set when the type implements encoding.TextUnmarshaler.
+	textType bool
 }
 
 func NewParser(cfg *Config) *Parser {
@@ -92,13 +94,12 @@ func (p *Parser) processPackages(set *token.FileSet, pkgs []*packages.Package) {
 				p.collectTypesAndImports(file, pkg.PkgPath, ast.NewCommentMap(set, file, file.Comments))...)
 		}
 	}
-	// A type that implements encoding.TextUnmarshaler is written as a string
-	// in a configuration file whatever its Go representation is, so it is
-	// stored as a string type. The method can be declared before the type or
-	// in another file, so this runs after all the types are collected.
+	// The method can be declared before the type or in another file, so the
+	// types that implement encoding.TextUnmarshaler are marked after all the
+	// types are collected.
 	for _, name := range textTypes {
 		if info, ok := p.types[name]; ok {
-			info.spec = &ast.TypeSpec{Name: info.spec.Name, Type: ast.NewIdent("string")}
+			info.textType = true
 		}
 	}
 }
@@ -138,7 +139,7 @@ func (p *Parser) collectTypesAndImports(file *ast.File, pkgPath string, cmap ast
 			}
 			if typeSpec.Name.IsExported() {
 				name := typeSpec.Name.Name
-				target[name] = &TypeInfo{typeSpec, comms, imports, name, false}
+				target[name] = &TypeInfo{spec: typeSpec, comms: comms, imports: imports, typeName: name}
 			}
 		}
 	}
@@ -278,6 +279,9 @@ func (p *Parser) parseType(typeInfo *TypeInfo) (SchemaElement, error) {
 	if err != nil {
 		return nil, err
 	}
+	if typeInfo.textType {
+		schemaElement = textTypeSchema(schemaElement)
+	}
 	if schemaElement != nil && len(typeInfo.comms) > 0 {
 		if desc, ok := ExtractDescriptionFromComment(typeInfo.comms[0]); ok {
 			schemaElement.setDescription(desc)
@@ -285,6 +289,22 @@ func (p *Parser) parseType(typeInfo *TypeInfo) (SchemaElement, error) {
 	}
 
 	return schemaElement, nil
+}
+
+// textTypeSchema returns the schema of a type that implements
+// encoding.TextUnmarshaler, whose underlying type has the schema underlying.
+// confmap calls UnmarshalText only for a string value. Any other value is
+// decoded into the underlying type, so when that is a number or a boolean,
+// both are accepted.
+func textTypeSchema(underlying SchemaElement) SchemaElement {
+	text := CreateSimpleField(SchemaTypeString, "")
+	field, ok := underlying.(*FieldSchemaElement)
+	if !ok || field.ElementType == SchemaTypeString || field.ElementType == SchemaTypeAny {
+		return text
+	}
+	element := CreateSimpleField(SchemaTypeAny, "")
+	element.AnyOf = []SchemaElement{text, field}
+	return element
 }
 
 func (p *Parser) parseExpr(expr ast.Expr) (SchemaElement, error) {

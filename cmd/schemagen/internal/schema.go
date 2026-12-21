@@ -56,6 +56,8 @@ type FieldSchemaElement struct {
 	ElementType       SchemaType `json:"type,omitempty" yaml:"type,omitempty"`
 	CustomElementType string     `json:"x-customType,omitempty" yaml:"x-customType,omitempty"`
 	Format            string     `json:"format,omitempty" yaml:"format,omitempty"`
+	// AnyOf lists the schemas of the values that are accepted.
+	AnyOf []SchemaElement `json:"anyOf,omitempty" yaml:"anyOf,omitempty"`
 }
 
 func (f *FieldSchemaElement) clone() SchemaElement {

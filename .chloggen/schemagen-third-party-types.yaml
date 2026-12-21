@@ -19,8 +19,8 @@ subtext: |
   - A field of type `interface{}` or of a named interface type accepts any value. Before, schemagen failed on the first and dropped the second. A named interface type is emitted as a definition only when a field refers to it.
   - A named map type such as `type Headers map[string]string` is kept as a definition.
   - A field tagged `mapstructure:",remain"` sets `additionalProperties` of its object and is no longer a property. In a squashed embedded struct it is moved to the enclosing object, and with `-r` a named map type of another package gives its value schema.
-  - A type with an `UnmarshalText([]byte) error` method is emitted as a string.
-  - With `-r`, a type that contains itself is cut at the nested occurrence, which accepts any value.
+  - A type with an `UnmarshalText([]byte) error` method is emitted as a string. When its underlying type is a number or a boolean, that type is accepted too.
+  - With `-r`, a type that contains itself is cut at the nested occurrence, which accepts any value. In `package` mode the nested occurrence refers to the definition instead.
   - With `-r`, a reference to a named slice or map type is always resolved. Before, it could stay in the output depending on map iteration order.
 
 # Optional: The change log or logs in which this entry should be rendered.

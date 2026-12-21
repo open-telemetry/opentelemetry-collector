@@ -494,27 +494,66 @@ func TestResolveBreaksCycleInPackageDefs(t *testing.T) {
 	_, err = got.ToYAML()
 	require.NoError(t, err)
 
+	// The definition stays in the output, so the nested occurrence refers to it.
 	resolved, ok := got.Defs["node"].(*ObjectSchemaElement)
 	require.True(t, ok)
 	assert.Contains(t, resolved.Properties, "name")
-	assert.True(t, isAny(resolved.Properties["child"]), "nested occurrence should be any, got %T", resolved.Properties["child"])
+	assert.True(t, isRefTo(resolved.Properties["child"], "node"), "nested occurrence should refer to node, got %#v", resolved.Properties["child"])
 	children, ok := resolved.Properties["children"].(*ArraySchemaElement)
 	require.True(t, ok)
-	assert.True(t, isAny(children.Items), "nested occurrence should be any, got %T", children.Items)
+	assert.True(t, isRefTo(children.Items, "node"), "nested occurrence should refer to node, got %#v", children.Items)
+}
+
+func isRefTo(e SchemaElement, name string) bool {
+	r, ok := e.(*RefSchemaElement)
+	return ok && r.Ref == name
+}
+
+// In package mode a recursion through another definition, a named slice or a
+// named map type is a reference to the definition that contains itself.
+func TestResolveRefersToRecursiveDefsInPackageMode(t *testing.T) {
+	root := CreateSchema()
+	a := CreateObjectField("")
+	a.AddProperty("b", CreateRefField("b", ""))
+	b := CreateObjectField("")
+	b.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	b.AddProperty("a", CreateRefField("a", ""))
+	root.Defs["a"] = a
+	root.Defs["b"] = b
+	root.Defs["tree"] = CreateArrayField(CreateRefField("tree", ""), "")
+	root.Defs["dict"] = CreateMapField(CreateRefField("dict", ""), "")
+
+	cfg := localCfg()
+	cfg.Mode = Package
+	got, err := resolverWithStub(cfg, nil).Resolve(root)
+	require.NoError(t, err)
+	_, err = got.ToYAML()
+	require.NoError(t, err)
+
+	// The first level is inlined, the recursion refers to the definition.
+	resolvedA := got.Defs["a"].(*ObjectSchemaElement)
+	resolvedB := resolvedA.Properties["b"].(*ObjectSchemaElement)
+	assert.Contains(t, resolvedB.Properties, "name")
+	assert.True(t, isRefTo(resolvedB.Properties["a"], "a"), "got %#v", resolvedB.Properties["a"])
+
+	tree := got.Defs["tree"].(*ArraySchemaElement)
+	assert.True(t, isRefTo(tree.Items, "tree"), "got %#v", tree.Items)
+	dict := got.Defs["dict"].(*ObjectSchemaElement)
+	assert.True(t, isRefTo(dict.AdditionalProperties, "dict"), "got %#v", dict.AdditionalProperties)
 }
 
 func TestBreakCyclesSelfReferencingElements(t *testing.T) {
 	// An array that is its own item.
 	arr := CreateArrayField(nil, "list")
 	arr.Items = arr
-	gotArr, ok := breakCycles(arr, map[uintptr]bool{}).(*ArraySchemaElement)
+	gotArr, ok := breakCycles(arr, nil).(*ArraySchemaElement)
 	require.True(t, ok)
 	assert.True(t, isAny(gotArr.Items), "nested occurrence should be any, got %T", gotArr.Items)
 
 	// An object with no properties that is its own value type.
 	obj := CreateMapField(nil, "dict")
 	obj.AdditionalProperties = obj
-	gotObj, ok := breakCycles(obj, map[uintptr]bool{}).(*ObjectSchemaElement)
+	gotObj, ok := breakCycles(obj, nil).(*ObjectSchemaElement)
 	require.True(t, ok)
 	assert.True(t, isAny(gotObj.AdditionalProperties), "nested occurrence should be any, got %T", gotObj.AdditionalProperties)
 }
