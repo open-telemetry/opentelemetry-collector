@@ -152,6 +152,7 @@ func TestRunContents(t *testing.T) {
 		wantFeatureGatesGenerated         bool
 		wantEntitiesGenerated             bool
 		wantEntityMetricsGenerated        bool
+		wantEntityLogsGenerated           bool
 		wantConfigSchemaGenerated         bool
 		wantMetricsSchemaYamlGenerated    bool
 		wantConfigDocGenerated            bool
@@ -331,6 +332,39 @@ func TestRunContents(t *testing.T) {
 			wantComponentTestGenerated: true,
 			wantEntitiesGenerated:      true,
 			wantEntityMetricsGenerated: true,
+		},
+		{
+			yml:                        "entity_events_no_logs_valid.yaml",
+			wantConfigGenerated:        true,
+			wantEventsGenerated:        true,
+			wantStatusGenerated:        true,
+			wantReadmeGenerated:        true,
+			wantComponentTestGenerated: true,
+		},
+		{
+			yml:                        "entity_metrics_logs_no_events_valid.yaml",
+			wantConfigGenerated:        true,
+			wantMetricsGenerated:       true,
+			wantLogsGenerated:          true,
+			wantStatusGenerated:        true,
+			wantReadmeGenerated:        true,
+			wantComponentTestGenerated: true,
+			wantEntitiesGenerated:      true,
+			wantEntityMetricsGenerated: true,
+		},
+		{
+			yml:                        "entity_metrics_events_logs_valid.yaml",
+			wantConfigGenerated:        true,
+			wantMetricsGenerated:       true,
+			wantEventsGenerated:        true,
+			wantLogsGenerated:          true,
+			wantLogsBuilderGenerated:   true,
+			wantStatusGenerated:        true,
+			wantReadmeGenerated:        true,
+			wantComponentTestGenerated: true,
+			wantEntitiesGenerated:      true,
+			wantEntityMetricsGenerated: true,
+			wantEntityLogsGenerated:    true,
 		},
 		{
 			yml:                        "feature_gates.yaml",
@@ -534,6 +568,14 @@ foo
 			} else {
 				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_metrics.go"))
 				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_metrics_test.go"))
+			}
+
+			if tt.wantEntityLogsGenerated {
+				require.FileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_logs.go"))
+				require.FileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_logs_test.go"))
+			} else {
+				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_logs.go"))
+				require.NoFileExists(t, filepath.Join(tmpdir, generatedPackageDir, "generated_entity_logs_test.go"))
 			}
 
 			if tt.wantFeatureGatesGenerated {
@@ -892,6 +934,41 @@ func TestInjectInternalMetadataDefs(t *testing.T) {
 		events := src.ExportedConfigs["events_config"]
 		require.Contains(t, events.Properties, "sample.event")
 		require.Equal(t, true, events.Properties["sample.event"].Properties["enabled"].Default)
+	})
+
+	t.Run("injects entities config into builder configs", func(t *testing.T) {
+		mdDir := newTestModuleDir(t)
+		disabled := false
+		src := &cfggen.ConfigsMetadata{}
+		md := Metadata{
+			Type: "sample",
+			Entities: []Entity{
+				{Type: "host"},
+				{Type: "process", EnabledPtr: &disabled},
+			},
+			Metrics: map[MetricName]Metric{
+				"host.cpu.time": {
+					Signal: Signal{Enabled: true, Entity: "host"},
+				},
+			},
+			Events: map[EventName]Event{
+				"process.start": {
+					Signal: Signal{Enabled: true, Entity: "process"},
+				},
+			},
+		}
+
+		err := injectInternalMetadataDefs(md, mdDir, src)
+		require.NoError(t, err)
+
+		require.Contains(t, src.ExportedConfigs, "entities_config")
+		entities := src.ExportedConfigs["entities_config"]
+		require.True(t, entities.InternalOnly)
+		require.Equal(t, true, entities.Properties["host"].Properties["enabled"].Default)
+		require.Equal(t, false, entities.Properties["process"].Properties["enabled"].Default)
+
+		require.Equal(t, "entities_config", src.ExportedConfigs["metrics_builder_config"].Properties["entities"].Ref)
+		require.Equal(t, "entities_config", src.ExportedConfigs["logs_builder_config"].Properties["entities"].Ref)
 	})
 
 	t.Run("returns root package error", func(t *testing.T) {

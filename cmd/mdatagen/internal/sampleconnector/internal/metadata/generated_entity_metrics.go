@@ -58,7 +58,7 @@ func (eb *TestEntityMetricsBuilder) RecordReaggregateMetricDataPoint(ts pcommon.
 func (eb *TestEntityMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
 	cfg := eb.mb.config
-	eb.entity.copyToResource(cfg, res)
+	eb.entity.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
 }

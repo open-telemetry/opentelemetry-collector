@@ -134,9 +134,10 @@ func TestLogsBuilder(t *testing.T) {
 
 			defaultEventsCount := 0
 			allEventsCount := 0
+			ebK8sNode := lb.ForK8sNode(NewK8sNodeEntity("k8s.node.uid-val"))
 			defaultEventsCount++
 			allEventsCount++
-			lb.RecordK8sNodeConditionChangedEvent(ctx, timestamp, AttributeConditionReady)
+			ebK8sNode.RecordK8sNodeConditionChangedEvent(ctx, timestamp, AttributeConditionReady)
 
 			rb := lb.NewResourceBuilder()
 			rb.SetK8sNamespaceName("k8s.namespace.name-val")
