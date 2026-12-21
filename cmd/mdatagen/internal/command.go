@@ -544,8 +544,9 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"schemaRef": func(ref string) string {
 			return cfggen.LocalizeRef(ref, importRootPath)
 		},
-		"inc":       func(i int) int { return i + 1 },
-		"distroURL": distroURL,
+		"inc":              func(i int) int { return i + 1 },
+		"distroURL":        distroURL,
+		"subcomponentType": subcomponentType,
 		"isExporter": func() bool {
 			return md.Status.Class == "exporter"
 		},
@@ -918,4 +919,11 @@ func isConfigOnly(md Metadata) bool {
 		len(md.FeatureGates) > 0 ||
 		len(md.Telemetry.Metrics) > 0
 	return hasConfig && !hasOtherMetadata
+}
+
+func subcomponentType(t string) string {
+	if i := strings.LastIndex(t, "/"); i >= 0 {
+		return t[i+1:]
+	}
+	return t
 }

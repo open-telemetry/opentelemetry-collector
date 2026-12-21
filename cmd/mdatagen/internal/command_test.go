@@ -2102,7 +2102,7 @@ var ScopeName = "example.com/subcomponent"
 package metadata
 
 const (
-	TypeStr = "parent/subcomponent"
+	TypeStr = "subcomponent"
 )
 
 var ScopeName = "example.com/subcomponent"
@@ -2122,8 +2122,8 @@ var ScopeName = "example.com/subcomponent"
 package metadata
 
 const (
-	TypeStr           = "parent/subcomponent"
-	DeprecatedTypeStr = "parent/old_subcomponent"
+	TypeStr           = "subcomponent"
+	DeprecatedTypeStr = "old_subcomponent"
 )
 
 var ScopeName = ""
@@ -2177,12 +2177,13 @@ parent: parent
 scope_name: example.com/subcomponent
 `,
 			wantContains: []string{
-				`TypeStr = "parent/subcomponent"`,
+				`TypeStr = "subcomponent"`,
 				`var ScopeName = "example.com/subcomponent"`,
 			},
 			wantNotContains: []string{
 				`"go.opentelemetry.io/collector/component"`,
 				"component.MustNewType",
+				`TypeStr = "parent/subcomponent"`,
 			},
 		},
 		{
@@ -2199,7 +2200,7 @@ feature_gates:
     reference_url: https://github.com/open-telemetry/opentelemetry-collector/issues/12345
 `,
 			wantContains: []string{
-				`TypeStr = "parent/subcomponent"`,
+				`TypeStr = "subcomponent"`,
 				`var ScopeName = "go.opentelemetry.io/collector/shortname"`,
 			},
 			wantFeatureGates: true,

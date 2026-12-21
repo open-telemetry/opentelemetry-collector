@@ -98,9 +98,9 @@ func NewDefaultSendingQueueConfig() configoptional.Optional[exporterhelper.Queue
 {{ else }}
 
 const (
-	TypeStr = {{ quote .Type }}
+	TypeStr = {{ subcomponentType .Type | quote }}
 {{- if .DeprecatedType }}
-	DeprecatedTypeStr = {{ quote .DeprecatedType }}
+	DeprecatedTypeStr = {{ subcomponentType .DeprecatedType | quote }}
 {{- end }}
 )
 
