@@ -299,7 +299,7 @@ func (srv *Service) Update(ctx context.Context,
 	newExporterConfigs map[component.ID]component.Config,
 	exporterFactories map[component.Type]exporter.Factory,
 	pipelineConfigs pipelines.Config,
-	snapshot extensioncapabilities.ConfigSnapshot,
+	configSnapshot extensioncapabilities.ConfigSnapshot,
 ) (bool, error) {
 	srv.telemetrySettings.Logger.Info("Performing partial reload")
 	srv.graphSettings.PipelineConfigs = pipelineConfigs
@@ -318,7 +318,7 @@ func (srv *Service) Update(ctx context.Context,
 		return applied, err
 	}
 
-	srv.configSnapshot = snapshot
+	srv.configSnapshot = configSnapshot
 	if err := srv.host.ServiceExtensions.NotifyConfigSnapshot(ctx, srv.configSnapshot); err != nil {
 		srv.Logger().Warn("Failed to notify extensions of the configuration snapshot", zap.Error(err))
 	}

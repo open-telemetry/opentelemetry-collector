@@ -224,7 +224,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 		fingerprint = &fp
 	}
 
-	snapshot, err := col.buildConfigSnapshot(cfg)
+	configSnapshot, err := col.buildConfigSnapshot(cfg)
 	if err != nil {
 		return err
 	}
@@ -242,7 +242,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 
 	col.service, err = service.New(ctx, service.Settings{
 		BuildInfo:      col.set.BuildInfo,
-		ConfigSnapshot: snapshot,
+		ConfigSnapshot: configSnapshot,
 
 		ReceiversConfigs:    cfg.Receivers,
 		ReceiversFactories:  factories.Receivers,
