@@ -150,7 +150,7 @@ func run(ymlPath string) error {
 
 	codeDir := filepath.Join(ymlDir, "internal", md.GeneratedPackageName)
 	toGenerate := map[string]string{}
-	if (md.Status == nil && !isConfigOnly(md)) || (md.Status != nil && !slices.Contains(nonComponents, md.Status.Class)) {
+	if (md.Status == nil && !isConfigOnly(md)) || isComponent(md.Status) {
 		toGenerate[filepath.Join(tmplDir, "status.go.tmpl")] = filepath.Join(codeDir, "generated_status.go")
 	}
 	if md.Status != nil {
