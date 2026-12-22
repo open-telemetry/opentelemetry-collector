@@ -17,15 +17,29 @@ import (
 )
 
 func main() {
+	runMain(run, os.Exit)
+}
+
+func runMain(runFn func(otelcol.CollectorSettings) error, exitFn func(int)) {
+	set := newDefaultCollectorSettings()
+	if err := runFn(set); err != nil {
+		// The error message is logged by cobra, so we intentionally
+		// avoid logging it again here to prevent duplicate output.
+		exitFn(1)
+	}
+}
+
+func newDefaultCollectorSettings() otelcol.CollectorSettings {
 	info := component.BuildInfo{
 		Command:     "otelcorecol",
 		Description: "Local OpenTelemetry Collector binary, testing only.",
-		Version:     "0.164.0-dev",
+		Version:     "0.167.0-dev",
 	}
 
-	set := otelcol.CollectorSettings{
-		BuildInfo: info,
-		Factories: components,
+	return otelcol.CollectorSettings{
+		BuildInfo:    info,
+		Factories:    components,
+		ConfigSchema: embeddedConfigSchema,
 		ConfigProviderSettings: otelcol.ConfigProviderSettings{
 			ResolverSettings: confmap.ResolverSettings{
 				ProviderFactories: []confmap.ProviderFactory{
@@ -38,19 +52,13 @@ func main() {
 			},
 		},
 		ProviderModules: map[string]string{
-			envprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():   "go.opentelemetry.io/collector/confmap/provider/envprovider v1.70.0",
-			fileprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():  "go.opentelemetry.io/collector/confmap/provider/fileprovider v1.70.0",
-			httpprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():  "go.opentelemetry.io/collector/confmap/provider/httpprovider v1.70.0",
-			httpsprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme(): "go.opentelemetry.io/collector/confmap/provider/httpsprovider v1.70.0",
-			yamlprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():  "go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.70.0",
+			envprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():   "go.opentelemetry.io/collector/confmap/provider/envprovider v1.73.0",
+			fileprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():  "go.opentelemetry.io/collector/confmap/provider/fileprovider v1.73.0",
+			httpprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():  "go.opentelemetry.io/collector/confmap/provider/httpprovider v1.73.0",
+			httpsprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme(): "go.opentelemetry.io/collector/confmap/provider/httpsprovider v1.73.0",
+			yamlprovider.NewFactory().Create(confmap.ProviderSettings{}).Scheme():  "go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.73.0",
 		},
 		ConverterModules: []string{},
-	}
-
-	if err := run(set); err != nil {
-		// The error message is logged by cobra, so we intentionally
-		// avoid logging it again here to prevent duplicate output.
-		os.Exit(1)
 	}
 }
 

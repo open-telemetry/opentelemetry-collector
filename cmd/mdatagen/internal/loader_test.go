@@ -66,7 +66,8 @@ func TestLoadMetadata(t *testing.T) {
 						},
 					},
 					Codeowners: &Codeowners{
-						Active: []string{"dmitryax"},
+						Active:   []string{"braydonk", "dmathieu", "osullivandonal"},
+						Emeritus: []string{"dmitryax"},
 					},
 					Warnings:             []string{"Any additional information that should be brought to the consumer's attention"},
 					UnsupportedPlatforms: []string{"freebsd", "illumos"},
@@ -280,6 +281,22 @@ func TestLoadMetadata(t *testing.T) {
 							ValueType: pcommon.ValueTypeBool,
 						},
 						FullName:         "boolean_attr2",
+						RequirementLevel: AttributeRequirementLevelRecommended,
+					},
+					"bytes_attr": {
+						Description: "Attribute with a byte slice value.",
+						Type: ValueType{
+							ValueType: pcommon.ValueTypeBytes,
+						},
+						FullName:         "bytes_attr",
+						RequirementLevel: AttributeRequirementLevelRecommended,
+					},
+					"double_attr": {
+						Description: "Attribute with a double value.",
+						Type: ValueType{
+							ValueType: pcommon.ValueTypeDouble,
+						},
+						FullName:         "double_attr",
 						RequirementLevel: AttributeRequirementLevelRecommended,
 					},
 					"slice_attr": {
@@ -504,7 +521,7 @@ func TestLoadMetadata(t *testing.T) {
 							Warnings: Warnings{
 								IfEnabledNotSet: "This event will be disabled by default soon.",
 							},
-							Attributes: []AttributeName{"string_attr", "overridden_int_attr", "enum_attr", "slice_attr", "map_attr", "conditional_int_attr", "conditional_string_attr", "opt_in_bool_attr"},
+							Attributes: []AttributeName{"string_attr", "overridden_int_attr", "enum_attr", "slice_attr", "map_attr", "bytes_attr", "double_attr", "conditional_int_attr", "conditional_string_attr", "opt_in_bool_attr"},
 						},
 					},
 					"default.event.to_be_renamed": {
@@ -741,7 +758,7 @@ func TestLoadMetadata(t *testing.T) {
 		{
 			name:    "testdata/no_metric_stability.yaml",
 			want:    Metadata{},
-			wantErr: "metric \"default.metric\": missing required field: `stability.level`",
+			wantErr: "metric \"default.metric\": missing required field: `stability`",
 		},
 		{
 			name:    "testdata/undeprecated_with_deprecation.yaml",

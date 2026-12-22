@@ -15,23 +15,30 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	spb "google.golang.org/genproto/googleapis/rpc/status"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/anypb"
 
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/configopaque"
+	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exportertest"
 	"go.opentelemetry.io/collector/exporter/otlphttpexporter/internal/metadata"
+	"go.opentelemetry.io/collector/internal/statusutil"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/pdata/plog/plogotlp"
 	"go.opentelemetry.io/collector/pdata/pmetric"
@@ -90,7 +97,7 @@ func provideProfilesResponseSerializer() responseSerializer {
 
 func TestErrorResponses(t *testing.T) {
 	errMsgPrefix := func(srv *httptest.Server) string {
-		return fmt.Sprintf("error exporting items, request to %s/v1/traces responded with HTTP Status Code ", srv.URL)
+		return fmt.Sprintf("error exporting items, request to %s responded with HTTP Status Code ", srv.URL)
 	}
 
 	tests := []struct {
@@ -232,7 +239,7 @@ func TestErrorResponses(t *testing.T) {
 		{
 			name:           "Bad response payload",
 			responseStatus: http.StatusServiceUnavailable,
-			responseBody:   status.New(codes.InvalidArgument, strings.Repeat("a", maxHTTPResponseReadBytes+1)),
+			responseBody:   status.New(codes.InvalidArgument, strings.Repeat("a", defaultMaxResponseBodySize+1)),
 			checkErr: func(t *testing.T, err error, srv *httptest.Server) {
 				require.EqualError(t, err, status.New(codes.Unavailable, errMsgPrefix(srv)+"503").String())
 			},
@@ -258,6 +265,9 @@ func TestErrorResponses(t *testing.T) {
 			cfg := &Config{
 				Encoding:       EncodingProto,
 				TracesEndpoint: srv.URL + "/v1/traces",
+				ClientConfig: confighttp.ClientConfig{ResponseBody: configoptional.Some(confighttp.ResponseBody{
+					MaxSize: defaultMaxResponseBodySize,
+				})},
 				// Create without QueueConfig and RetryConfig so that ConsumeTraces
 				// returns the errors that we want to check immediately.
 			}
@@ -1197,6 +1207,52 @@ func (t *mockTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return t.roundTripFunc(req)
 }
 
+func TestSwitchingProtocolsResponseDoesNotBlock(t *testing.T) {
+	// A 101 response turns resp.Body into the raw connection, which the client
+	// timeout does not cover. The server answers 101 and then holds the
+	// connection open without sending anything else.
+	release := make(chan struct{})
+	srv := createBackend("/v1/logs", func(writer http.ResponseWriter, _ *http.Request) {
+		conn, _, err := http.NewResponseController(writer).Hijack()
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer conn.Close()
+		_, err = conn.Write([]byte("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n"))
+		assert.NoError(t, err)
+		<-release
+	})
+	defer srv.Close()
+	defer close(release)
+
+	cfg := &Config{
+		Encoding:     EncodingProto,
+		LogsEndpoint: srv.URL + "/v1/logs",
+		ClientConfig: confighttp.ClientConfig{Timeout: 100 * time.Millisecond},
+		// Create without QueueConfig and RetryConfig so that ConsumeLogs
+		// returns the error that we want to check immediately.
+	}
+	exp, err := createLogs(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+	require.NoError(t, err)
+
+	// start the exporter
+	err = exp.Start(context.Background(), componenttest.NewNopHost())
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, exp.Shutdown(context.Background()))
+	})
+
+	done := make(chan error, 1)
+	go func() { done <- exp.ConsumeLogs(context.Background(), plog.NewLogs()) }()
+	select {
+	case err = <-done:
+		require.ErrorContains(t, err, "responded with HTTP Status Code 101")
+		assert.True(t, consumererror.IsPermanent(err))
+	case <-time.After(5 * time.Second):
+		t.Fatal("export still blocked long after the client timeout expired")
+	}
+}
+
 func TestExport_ErrorShowsModifiedURL(t *testing.T) {
 	originalURL := "http://localhost:4318/v1/logs"
 	modifiedURL := "https://actual-destination.example.com/v1/logs"
@@ -1225,8 +1281,9 @@ func TestExport_ErrorShowsModifiedURL(t *testing.T) {
 	err := exp.export(context.Background(), originalURL, []byte("test data"), nil)
 
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), modifiedURL, "Error message should contain the modified destination URL")
-	assert.NotContains(t, err.Error(), originalURL, "Error message should NOT contain the original placeholder URL")
+	assert.Contains(t, err.Error(), "https://actual-destination.example.com", "Error message should contain the modified destination host")
+	assert.NotContains(t, err.Error(), "/v1/logs", "Error message should not contain the path")
+	assert.NotContains(t, err.Error(), "localhost", "Error message should NOT contain the original placeholder URL")
 }
 
 func TestPartialSuccess_responseBodyTooLarge(t *testing.T) {
@@ -1246,8 +1303,16 @@ func TestPartialSuccess_responseBodyTooLarge(t *testing.T) {
 	cfg := &Config{
 		Encoding:        EncodingProto,
 		MetricsEndpoint: srv.URL + "/v1/metrics",
+		ClientConfig: confighttp.ClientConfig{ResponseBody: configoptional.Some(confighttp.ResponseBody{
+			MaxSize: defaultMaxResponseBodySize,
+		})},
 	}
-	exp, err := createMetrics(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+	set := exportertest.NewNopSettings(metadata.Type)
+
+	logger, observed := observer.New(zap.DebugLevel)
+	set.Logger = zap.New(logger)
+
+	exp, err := createMetrics(context.Background(), set, cfg)
 	require.NoError(t, err)
 	err = exp.Start(context.Background(), componenttest.NewNopHost())
 	require.NoError(t, err)
@@ -1255,10 +1320,49 @@ func TestPartialSuccess_responseBodyTooLarge(t *testing.T) {
 		require.NoError(t, exp.Shutdown(context.Background()))
 	}()
 
+	// The server accepted the data (200), so the export must succeed even
+	// though the response body is too large to parse for partial-success
+	// details.  A warning is logged instead of returning an error.
 	err = exp.ConsumeMetrics(context.Background(), pmetric.NewMetrics())
-	require.Error(t, err)
-	assert.True(t, consumererror.IsPermanent(err))
-	assert.Contains(t, err.Error(), "error parsing protobuf response:")
+	require.NoError(t, err)
+
+	warnLogs := observed.FilterLevelExact(zap.WarnLevel).All()
+	require.Len(t, warnLogs, 1)
+	assert.Contains(t, warnLogs[0].Message, "partial-success details")
+}
+
+// TestExport_2xxBodyReadError verifies that a body-read failure on a 2xx
+// response (e.g. HTTP/2 GOAWAY after headers) is treated as a successful
+// export with a warning, not as a permanent error.  It uses a mockTransport
+// returning a response whose Body.Read always fails, which exercises the
+// readResponseBody error path — the exact path hit in #16389.
+func TestExport_2xxBodyReadError(t *testing.T) {
+	readErr := errors.New("http2: server sent GOAWAY and closed the connection")
+	transport := &mockTransport{
+		roundTripFunc: func(_ *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode:    http.StatusOK,
+				Header:        http.Header{"Content-Type": []string{protobufContentType}},
+				ContentLength: 100,
+				Body:          io.NopCloser(iotest.ErrReader(readErr)),
+			}, nil
+		},
+	}
+
+	logger, observed := observer.New(zap.DebugLevel)
+	exp := &baseExporter{
+		client: &http.Client{Transport: transport},
+		logger: zap.New(logger),
+		config: &Config{Encoding: EncodingProto},
+	}
+
+	err := exp.export(context.Background(), "http://localhost:4318/v1/logs", nil, exp.logsPartialSuccessHandler)
+	require.NoError(t, err)
+
+	warnLogs := observed.FilterLevelExact(zap.WarnLevel).All()
+	require.Len(t, warnLogs, 1)
+	assert.Contains(t, warnLogs[0].Message, "partial-success details")
+	assert.Contains(t, warnLogs[0].ContextMap()["error"], readErr.Error())
 }
 
 func TestExport_StatusErrorShowsResolvedURL(t *testing.T) {
@@ -1291,24 +1395,24 @@ func TestExport_StatusErrorShowsResolvedURL(t *testing.T) {
 		{
 			name:         "rewritten URL taken from the response request",
 			respRequest:  cloneWithURL("https://actual-destination.example.com/v1/logs"),
-			wantContains: "https://actual-destination.example.com/v1/logs",
-			wantAbsent:   []string{configuredURL},
+			wantContains: "https://actual-destination.example.com",
+			wantAbsent:   []string{"/v1/logs", configuredURL},
 		},
 		{
 			name:         "userinfo in the rewritten URL is redacted",
 			respRequest:  cloneWithURL(withUserinfo.String()),
-			wantContains: withUserinfo.Redacted(),
-			wantAbsent:   []string{"secret", configuredURL},
+			wantContains: "https://actual-destination.example.com",
+			wantAbsent:   []string{"user", "secret", "/v1/logs", configuredURL},
 		},
 		{
 			name:         "response without request falls back to the configured URL",
 			respRequest:  func(*http.Request) *http.Request { return nil },
-			wantContains: configuredURL,
+			wantContains: "http://endpoint.invalid",
 		},
 		{
 			name:         "response request without URL falls back to the configured URL",
 			respRequest:  func(*http.Request) *http.Request { return &http.Request{} },
-			wantContains: configuredURL,
+			wantContains: "http://endpoint.invalid",
 		},
 	}
 
@@ -1340,6 +1444,394 @@ func TestExport_StatusErrorShowsResolvedURL(t *testing.T) {
 			assert.Contains(t, err.Error(), tt.wantContains)
 			for _, absent := range tt.wantAbsent {
 				assert.NotContains(t, err.Error(), absent)
+			}
+		})
+	}
+}
+
+func TestExport_RedactsURL(t *testing.T) {
+	withSecrets := &url.URL{Scheme: "https", Host: "ingest.example.com:4318", Path: "/path-secret/v1/logs", RawQuery: "api_key=query-secret", Fragment: "frag-secret", User: url.UserPassword("alice", "pw-secret")}
+	tests := []struct {
+		name   string
+		url    string
+		want   string
+		status bool
+	}{
+		{"transport", withSecrets.String(), "https://ingest.example.com:4318", false},
+		{"status", withSecrets.String(), "https://ingest.example.com:4318", true},
+		{"ipv6", "http://[::1]:4318/v1/traces", "http://[::1]:4318", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			core, observed := observer.New(zap.DebugLevel)
+			exp := &baseExporter{
+				client: &http.Client{Transport: &mockTransport{roundTripFunc: func(*http.Request) (*http.Response, error) {
+					if tt.status {
+						return &http.Response{StatusCode: http.StatusNotFound, Header: make(http.Header), Body: http.NoBody}, nil
+					}
+					return nil, errors.New("boom")
+				}}},
+				logger: zap.New(core), config: &Config{Encoding: EncodingProto},
+			}
+			err := exp.export(context.Background(), tt.url, []byte("x"), nil)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tt.want)
+			require.Equal(t, 1, observed.Len())
+			assert.Equal(t, tt.want, observed.All()[0].ContextMap()["url"])
+			for _, secret := range []string{"alice", "pw-secret", "query-secret", "path-secret", "frag-secret", "/v1/"} {
+				assert.NotContains(t, err.Error(), secret)
+			}
+		})
+	}
+}
+
+func TestRedactURL(t *testing.T) {
+	assert.Equal(t, "[REDACTED]", redactURL(nil))
+	assert.Equal(t, "[REDACTED]", redactURL(&url.URL{Path: "/v1/logs"}))
+	assert.Equal(t, "[REDACTED]", redactURL(&url.URL{Scheme: "localhost", Opaque: "4318/v1/traces"}))
+}
+
+type testSecretError struct {
+	msg string
+}
+
+func (e *testSecretError) Error() string { return e.msg }
+
+type testTimeoutError struct {
+	msg string
+}
+
+func (e *testTimeoutError) Error() string { return e.msg }
+func (e *testTimeoutError) Timeout() bool { return true }
+
+func TestExport_RedactsWrappedTransportAndParseErrors(t *testing.T) {
+	// Built with fmt.Sprintf so gosec does not flag a credential in a URL literal.
+	targetURL := fmt.Sprintf("https://%s:%s@ingest.example.com:4318/path%%20secret/v1/logs?api_key=query%%20secret#frag-secret", "alice-secret", "pw-secret")
+	secrets := []string{
+		"alice-secret", "pw-secret",
+		"path%20secret", "path secret", "path-secret",
+		"query%20secret", "query secret",
+		"frag-secret", "/v1/logs",
+		"redir-user", "redir-pw", "redir-secret", "redir-tok",
+		"oauth-user", "oauth-secret", "/oauth/token", "tok-secret",
+	}
+
+	newExp := func(fn func(*http.Request) (*http.Response, error)) *baseExporter {
+		return &baseExporter{
+			client: &http.Client{Transport: &mockTransport{roundTripFunc: fn}},
+			logger: zap.NewNop(),
+			config: &Config{Encoding: EncodingProto},
+		}
+	}
+
+	assertNoSecrets := func(t *testing.T, err error) {
+		t.Helper()
+		for _, s := range secrets {
+			assert.NotContains(t, err.Error(), s)
+		}
+	}
+
+	t.Run("custom RoundTripper error with full URL", func(t *testing.T) {
+		exp := newExp(func(req *http.Request) (*http.Response, error) {
+			return nil, &testSecretError{msg: "dial failed for " + req.URL.String()}
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+		assertNoSecrets(t, err)
+		var se *testSecretError
+		assert.NotErrorAs(t, err, &se)
+	})
+
+	t.Run("custom RoundTripper error with path or query only", func(t *testing.T) {
+		cases := []struct {
+			name string
+			msg  func(*url.URL) string
+		}{
+			{"raw path", func(u *url.URL) string { return "rejected " + u.EscapedPath() }},
+			{"decoded path", func(u *url.URL) string { return "rejected " + u.Path }},
+			{"raw query", func(u *url.URL) string { return "bad query " + u.RawQuery }},
+			{"decoded query", func(*url.URL) string { return "bad query api_key=query secret" }},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				exp := newExp(func(req *http.Request) (*http.Response, error) {
+					return nil, &testSecretError{msg: tc.msg(req.URL)}
+				})
+				err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+				assert.Contains(t, err.Error(), "[REDACTED]")
+				assertNoSecrets(t, err)
+				var se *testSecretError
+				assert.NotErrorAs(t, err, &se)
+			})
+		}
+	})
+
+	t.Run("decoded URL leaks in cause", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			url    string
+			errMsg string
+			secret string
+		}{
+			{
+				name:   "space in path",
+				url:    "https://ingest.example.com:4318/path%20b1secret/v1/logs",
+				errMsg: "dial failed for https://ingest.example.com:4318/path b1secret/v1/logs",
+				secret: "b1secret",
+			},
+			{
+				name:   "quote in path",
+				url:    "https://ingest.example.com:4318/path%22b1secret/v1/logs",
+				errMsg: `dial failed for https://ingest.example.com:4318/path"b1secret/v1/logs`,
+				secret: "b1secret",
+			},
+			{
+				name:   "space in query value",
+				url:    "https://ingest.example.com:4318/v1/logs?api_key=ab%20b1secret",
+				errMsg: "dial failed for https://ingest.example.com:4318/v1/logs?api_key=ab b1secret",
+				secret: "b1secret",
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				exp := newExp(func(*http.Request) (*http.Response, error) {
+					return nil, &testSecretError{msg: tc.errMsg}
+				})
+				err := exp.export(context.Background(), tc.url, []byte("x"), nil)
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+				assert.Contains(t, err.Error(), "[REDACTED]")
+				assert.NotContains(t, err.Error(), tc.secret)
+				assert.NotContains(t, err.Error(), "/v1/logs")
+				var se *testSecretError
+				assert.NotErrorAs(t, err, &se)
+			})
+		}
+	})
+
+	t.Run("OAuth2 token endpoint error", func(t *testing.T) {
+		tokenEndpoint := (&url.URL{Scheme: "HTTPS", Host: "auth.example.com", Path: "/token", RawQuery: "scope=demo'MARK"}).String()
+		tokenClient := &http.Client{Transport: &mockTransport{roundTripFunc: func(*http.Request) (*http.Response, error) {
+			return nil, errors.New("connection refused")
+		}}}
+		exp := newExp(func(*http.Request) (*http.Response, error) {
+			_, err := tokenClient.Get(tokenEndpoint)
+			return nil, fmt.Errorf("failed to get security token from token endpoint %q: %w", tokenEndpoint, err)
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://auth.example.com")
+		assert.Contains(t, err.Error(), "connection refused")
+		assert.NotContains(t, err.Error(), "MARK")
+		assertNoSecrets(t, err)
+	})
+
+	t.Run("bad redirect Location", func(t *testing.T) {
+		badLoc := fmt.Sprintf("https://%s:%s@redirect.example.com/redir-secret?tok=redir-tok\x00", "redir-user", "redir-pw")
+		exp := newExp(func(*http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusFound,
+				Header:     http.Header{"Location": []string{badLoc}},
+				Body:       http.NoBody,
+			}, nil
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://redirect.example.com")
+		assert.Contains(t, err.Error(), "failed to parse Location header")
+		assertNoSecrets(t, err)
+	})
+
+	t.Run("too many redirects", func(t *testing.T) {
+		redirLoc := fmt.Sprintf("https://%s:%s@redirect.example.com/redir-secret?tok=redir-tok", "alice-secret", "pw-secret")
+		exp := newExp(func(*http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusFound,
+				Header:     http.Header{"Location": []string{redirLoc}},
+				Body:       http.NoBody,
+			}, nil
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+		assert.Contains(t, err.Error(), "stopped after 10 redirects")
+		assertNoSecrets(t, err)
+	})
+
+	t.Run("password split by bad port in parse error", func(t *testing.T) {
+		badURL := fmt.Sprintf("https://%s:%s/rest@ingest.example.com/v1/logs", "alice-secret", "pw-secret")
+		exp := newExp(func(*http.Request) (*http.Response, error) {
+			t.Fatal("transport should not be called")
+			return nil, nil
+		})
+		err := exp.export(context.Background(), badURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "[REDACTED]")
+		assert.Contains(t, err.Error(), "invalid port")
+		assert.NotContains(t, err.Error(), "ingest.example.com")
+		assertNoSecrets(t, err)
+		assert.True(t, consumererror.IsPermanent(err))
+		var ue *url.Error
+		require.ErrorAs(t, err, &ue)
+		assert.NoError(t, errors.Unwrap(ue.Err))
+	})
+
+	t.Run("secret-free cause left untouched", func(t *testing.T) {
+		rawCause := &testSecretError{msg: "dial tcp: connection refused"}
+		exp := newExp(func(*http.Request) (*http.Response, error) {
+			return nil, rawCause
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+		assert.Contains(t, err.Error(), "dial tcp: connection refused")
+		assertNoSecrets(t, err)
+		var se *testSecretError
+		require.ErrorAs(t, err, &se)
+		assert.Same(t, rawCause, se)
+	})
+
+	t.Run("Canceled and DeadlineExceeded through c and d", func(t *testing.T) {
+		sentinels := []struct {
+			name    string
+			err     error
+			timeout bool
+		}{
+			{"Canceled", context.Canceled, false},
+			{"DeadlineExceeded", context.DeadlineExceeded, true},
+		}
+		for _, s := range sentinels {
+			for _, wrapURL := range []bool{false, true} {
+				mode := "c"
+				if wrapURL {
+					mode = "d"
+				}
+				t.Run(s.name+"/"+mode, func(t *testing.T) {
+					exp := newExp(func(req *http.Request) (*http.Response, error) {
+						if wrapURL {
+							return nil, fmt.Errorf("request to %s failed: %w", req.URL.String(), s.err)
+						}
+						return nil, s.err
+					})
+					err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+					require.Error(t, err)
+					assertNoSecrets(t, err)
+					require.ErrorIs(t, err, s.err)
+					var ue *url.Error
+					require.ErrorAs(t, err, &ue)
+					// url.Error.Timeout type-asserts Err directly, so %w-wrapped DeadlineExceeded is false on main.
+					assert.Equal(t, s.timeout && !wrapURL, ue.Timeout())
+				})
+			}
+		}
+	})
+
+	t.Run("permanent stays permanent through d", func(t *testing.T) {
+		exp := newExp(func(req *http.Request) (*http.Response, error) {
+			return nil, consumererror.NewPermanent(&testSecretError{msg: "rejected " + req.URL.String()})
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+		assertNoSecrets(t, err)
+		assert.True(t, consumererror.IsPermanent(err))
+		var se *testSecretError
+		assert.NotErrorAs(t, err, &se)
+	})
+
+	t.Run("timeout cause preserves Timeout through d", func(t *testing.T) {
+		exp := newExp(func(req *http.Request) (*http.Response, error) {
+			return nil, &testTimeoutError{msg: "timed out calling " + req.URL.String()}
+		})
+		err := exp.export(context.Background(), targetURL, []byte("x"), nil)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "https://ingest.example.com:4318")
+		assertNoSecrets(t, err)
+		var ue *url.Error
+		require.ErrorAs(t, err, &ue)
+		assert.True(t, ue.Timeout())
+		var te *testTimeoutError
+		assert.NotErrorAs(t, err, &te)
+	})
+}
+
+func TestFormatStatusDetails(t *testing.T) {
+	errorInfo, err := anypb.New(&errdetails.ErrorInfo{Reason: "my reason", Metadata: map[string]string{"k": "v"}})
+	require.NoError(t, err)
+	retryInfo, err := anypb.New(&errdetails.RetryInfo{})
+	require.NoError(t, err)
+
+	t.Run("same as %v for ordinary details", func(t *testing.T) {
+		details := []*anypb.Any{errorInfo, retryInfo}
+		assert.Equal(t, fmt.Sprintf("%v", details), formatStatusDetails(details))
+		assert.Equal(t, "[]", formatStatusDetails(nil))
+	})
+
+	t.Run("nested Any is cut at the depth limit", func(t *testing.T) {
+		detail := errorInfo
+		for range 100 {
+			value, err := proto.Marshal(detail)
+			require.NoError(t, err)
+			detail = &anypb.Any{TypeUrl: "type.googleapis.com/google.rpc.Status", Value: value}
+		}
+		formatted := formatStatusDetails([]*anypb.Any{detail})
+		assert.LessOrEqual(t, strings.Count(formatted, "[type.googleapis.com/google.rpc.Status]"), statusutil.MaxDetailDepth)
+		assert.NotContains(t, formatted, `reason:"my reason"`)
+	})
+
+	t.Run("unknown fields omitted", func(t *testing.T) {
+		detail := &anypb.Any{}
+		var unknown []byte
+		for range 100 {
+			unknown = protowire.AppendTag(unknown, 5, protowire.StartGroupType)
+		}
+		for range 100 {
+			unknown = protowire.AppendTag(unknown, 5, protowire.EndGroupType)
+		}
+		detail.ProtoReflect().SetUnknown(unknown)
+		assert.Equal(t, "[]", formatStatusDetails([]*anypb.Any{detail}))
+	})
+}
+
+func BenchmarkFormatStatusDetails(b *testing.B) {
+	retryInfo, err := anypb.New(&errdetails.RetryInfo{RetryDelay: nil})
+	require.NoError(b, err)
+	errorInfo, err := anypb.New(&errdetails.ErrorInfo{Reason: "my reason", Domain: "example.com", Metadata: map[string]string{"k": "v"}})
+	require.NoError(b, err)
+	nested := func(levels int) *anypb.Any {
+		n := &spb.Status{Code: int32(codes.InvalidArgument), Message: "innermost"}
+		for range levels {
+			a, err := anypb.New(n)
+			require.NoError(b, err)
+			n = &spb.Status{Code: int32(codes.InvalidArgument), Details: []*anypb.Any{a}}
+		}
+		a, err := anypb.New(n)
+		require.NoError(b, err)
+		return a
+	}
+	cases := []struct {
+		name    string
+		details []*anypb.Any
+	}{
+		{"ordinary", []*anypb.Any{errorInfo, retryInfo}},
+		{"nested_3", []*anypb.Any{nested(3), retryInfo}},
+		// The deepest nesting that fits in the 64 KiB the exporter reads from a response.
+		{"nested_max", []*anypb.Any{nested(2600), retryInfo}},
+	}
+	for _, tt := range cases {
+		b.Run("old_%v/"+tt.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = fmt.Sprintf("%v", tt.details)
+			}
+		})
+		b.Run("new/"+tt.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = formatStatusDetails(tt.details)
 			}
 		})
 	}

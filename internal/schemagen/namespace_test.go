@@ -117,7 +117,7 @@ func TestNewRef(t *testing.T) {
 		},
 		{
 			name:    "external ref without schema ID",
-			refPath: "go.opentelemetry.io/collector",
+			refPath: "go.opentelemetry.io/collector/",
 			expected: &Ref{
 				namespace:  "go.opentelemetry.io/collector",
 				schemaID:   "",
@@ -388,6 +388,11 @@ func TestNamespaceOf_NoSlash(t *testing.T) {
 	require.Empty(t, result)
 }
 
+func TestNamespaceOf_SimilarButUnsupportedNamespace(t *testing.T) {
+	result := namespaceOf("go.opentelemetry.io/collector-extra/pkg")
+	require.NotEqual(t, "go.opentelemetry.io/collector", result)
+}
+
 func TestLocalizeRef(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -397,15 +402,15 @@ func TestLocalizeRef(t *testing.T) {
 	}{
 		{
 			name:           "same root collector ref becomes local absolute",
-			refPath:        "go.opentelemetry.io/collector/filter.config",
+			refPath:        "go.opentelemetry.io/collector/strmatch.config",
 			importRootPath: "go.opentelemetry.io/collector",
-			expected:       "/filter.config",
+			expected:       "/strmatch.config",
 		},
 		{
 			name:           "different root ref stays external",
-			refPath:        "go.opentelemetry.io/collector/filter.config",
+			refPath:        "go.opentelemetry.io/collector/strmatch.config",
 			importRootPath: "github.com/open-telemetry/opentelemetry-collector-contrib",
-			expected:       "go.opentelemetry.io/collector/filter.config",
+			expected:       "go.opentelemetry.io/collector/strmatch.config",
 		},
 	}
 

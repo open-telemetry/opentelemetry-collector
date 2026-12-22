@@ -77,7 +77,7 @@ func newDefaultTargetsItem() TargetsItem {
 	endpoint.Transport = "ip4"
 	return TargetsItem{
 		Endpoint:       configoptional.Default(endpoint),
-		Interval:       configoptional.Some(10 * time.Second),
+		Interval:       configoptional.Some[time.Duration](10 * time.Second),
 		Labels:         map[string]string{"option1": "value1", "option2": "value2"},
 		RetryCount:     3,
 		TimeoutSeconds: 5,
@@ -102,7 +102,11 @@ type Config struct {
 	Targets *[]TargetsItem `mapstructure:"targets"`
 
 	// LogLevel logging level for the scraper.
+	// Controls the verbosity of logs emitted during scraping (debug | info).
 	LogLevel string `mapstructure:"log_level"`
+
+	// EventTypes event types the scraper subscribes to.
+	EventTypes []string `mapstructure:"event_types"`
 
 	// Protocol protocol used when connecting to scrape targets, reused from samplepkg.
 	Protocol samplepkg.Protocol `mapstructure:"protocol"`
@@ -147,6 +151,13 @@ func (c *Config) Validate() error {
 		err = errors.Join(err, errors.New("log_level must be one of [debug, info, warn, error]"))
 	}
 
+	for _, item := range c.EventTypes {
+		if !slices.Contains([]string{"platform", "function", "extension"}, item) {
+			err = errors.Join(err, errors.New("event_types items must be one of [platform, function, extension]"))
+			break
+		}
+	}
+
 	return err
 }
 
@@ -157,6 +168,7 @@ func createDefaultConfig() component.Config {
 		JobName:              "test_job",
 		Targets:              &[]TargetsItem{newDefaultTargetsItem()},
 		LogLevel:             "info",
+		EventTypes:           []string{"platform", "function", "extension"},
 		Protocol:             samplepkg.NewDefaultProtocol(),
 	}
 }

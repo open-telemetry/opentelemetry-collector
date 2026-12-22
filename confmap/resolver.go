@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
@@ -16,9 +17,13 @@ import (
 	"go.opentelemetry.io/collector/confmap/internal"
 )
 
+var schemeRegexp = regexp.MustCompile("^" + schemePattern + "$")
+
 // follows drive-letter specification:
 // https://datatracker.ietf.org/doc/html/draft-kerwin-file-scheme-07.html#section-2.2
-var driverLetterRegexp = regexp.MustCompile("^[A-z]:")
+func hasWindowsDrivePrefix(s string) bool {
+	return len(s) >= 2 && s[1] == ':' && (('A' <= s[0] && s[0] <= 'Z') || ('a' <= s[0] && s[0] <= 'z'))
+}
 
 // Resolver resolves a configuration as a Conf.
 type Resolver struct {
@@ -27,8 +32,12 @@ type Resolver struct {
 	defaultScheme string
 	converters    []Converter
 
-	closers []CloseFunc
-	watcher chan error
+	closers       []CloseFunc
+	watcher       chan error
+	watcherDone   chan struct{}
+	closeOnce     sync.Once
+	watcherMu     sync.RWMutex
+	watcherClosed bool
 
 	// unexpandedConfMap holds the merged configuration captured during the most
 	// recent Resolve call before provider/env-var references were expanded.
@@ -107,7 +116,7 @@ func NewResolver(set ResolverSettings) (*Resolver, error) {
 		provider := factory.Create(set.ProviderSettings)
 		scheme := provider.Scheme()
 		// Check that the scheme follows the pattern.
-		if !regexp.MustCompile(schemePattern).MatchString(scheme) {
+		if !schemeRegexp.MatchString(scheme) {
 			return nil, fmt.Errorf("invalid 'confmap.Provider' scheme %q", scheme)
 		}
 		// Check that the scheme is unique.
@@ -135,14 +144,14 @@ func NewResolver(set ResolverSettings) (*Resolver, error) {
 	for i, uri := range set.URIs {
 		// For backwards compatibility:
 		// - empty url scheme means "file".
-		// - "^[A-z]:" also means "file"
-		if driverLetterRegexp.MatchString(uri) || !strings.Contains(uri, ":") {
+		// - Windows drive letters (e.g. "C:") also mean "file"
+		if hasWindowsDrivePrefix(uri) || !strings.Contains(uri, ":") {
 			uris[i] = location{scheme: "file", opaqueValue: uri}
 			continue
 		}
 		lURI, err := newLocation(uri)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %q", err, uri)
 		}
 		if _, ok := providers[lURI.scheme]; !ok {
 			return nil, fmt.Errorf("unsupported scheme on URI %q", uri)
@@ -156,6 +165,7 @@ func NewResolver(set ResolverSettings) (*Resolver, error) {
 		defaultScheme: set.DefaultScheme,
 		converters:    converters,
 		watcher:       make(chan error, 1),
+		watcherDone:   make(chan struct{}),
 	}, nil
 }
 
@@ -264,19 +274,36 @@ func (mr *Resolver) Watch() <-chan error {
 //
 // Should never be called concurrently with itself or Get.
 func (mr *Resolver) Shutdown(ctx context.Context) error {
+	mr.closeOnce.Do(func() {
+		close(mr.watcherDone)
+	})
+
 	var errs error
 	errs = multierr.Append(errs, mr.closeIfNeeded(ctx))
 	for _, p := range mr.providers {
 		errs = multierr.Append(errs, p.Shutdown(ctx))
 	}
 
-	close(mr.watcher)
+	mr.watcherMu.Lock()
+	if !mr.watcherClosed {
+		mr.watcherClosed = true
+		close(mr.watcher)
+	}
+	mr.watcherMu.Unlock()
 
 	return errs
 }
 
 func (mr *Resolver) onChange(event *ChangeEvent) {
-	mr.watcher <- event.Error
+	mr.watcherMu.RLock()
+	defer mr.watcherMu.RUnlock()
+	if mr.watcherClosed {
+		return
+	}
+	select {
+	case mr.watcher <- event.Error:
+	case <-mr.watcherDone:
+	}
 }
 
 func (mr *Resolver) closeIfNeeded(ctx context.Context) error {
@@ -291,7 +318,8 @@ func (mr *Resolver) closeIfNeeded(ctx context.Context) error {
 func (mr *Resolver) retrieveValue(ctx context.Context, uri location) (*Retrieved, error) {
 	p, ok := mr.providers[uri.scheme]
 	if !ok {
-		return nil, fmt.Errorf("scheme %q is not supported for uri %q", uri.scheme, uri.asString())
+		// The opaque value may hold data returned by a nested provider, see expandURI.
+		return nil, fmt.Errorf("scheme %q is not supported", uri.scheme)
 	}
 	return p.Retrieve(ctx, uri.asString(), mr.onChange)
 }

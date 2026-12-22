@@ -7,7 +7,7 @@ all_set:
   metrics:
     {{- range $name, $metric := .Metrics }}
     {{- $metricReag := hasAggregatableAttributes $metric.Attributes }}
-    {{ $name }}:
+    {{ metricConfigKey $name }}:
       enabled: true
       {{- if $metricReag }}
       attributes: [{{- range $index, $element := $metric.Attributes -}}{{ if $index }},{{ end }}"{{ (attributeInfo $element).Name }}"{{ end -}}]
@@ -18,6 +18,13 @@ all_set:
   events:
     {{- range $name, $_ := .Events }}
     {{ $name }}:
+      enabled: true
+    {{- end }}
+  {{- end }}
+  {{- if .Entities }}
+  entities:
+    {{- range $e := .Entities }}
+    {{ $e.Type }}:
       enabled: true
     {{- end }}
   {{- end }}
@@ -34,7 +41,7 @@ reaggregate_set:
   metrics:
     {{- range $name, $metric := .Metrics }}
     {{- $metricReag := hasAggregatableAttributes $metric.Attributes }}
-    {{ $name }}:
+    {{ metricConfigKey $name }}:
       enabled: true
       {{- if $metricReag }}
       attributes: [{{- range $index, $attr := requiredAttributes $metric.Attributes -}}{{ if $index }},{{ end }}"{{ $attr }}"{{- end -}}]
@@ -61,7 +68,7 @@ none_set:
   metrics:
     {{- range $name, $metric := .Metrics }}
     {{- $metricReag := hasAggregatableAttributes $metric.Attributes }}
-    {{ $name }}:
+    {{ metricConfigKey $name }}:
       enabled: false
       {{- if $metricReag }}
       attributes: [{{- range $index, $element := $metric.Attributes -}}{{ if $index }},{{ end }}"{{ (attributeInfo $element).Name }}"{{ end -}}]
@@ -72,6 +79,13 @@ none_set:
   events:
     {{- range $name, $_ := .Events }}
     {{ $name }}:
+      enabled: false
+    {{- end }}
+  {{- end }}
+  {{- if .Entities }}
+  entities:
+    {{- range $e := .Entities }}
+    {{ $e.Type }}:
       enabled: false
     {{- end }}
   {{- end }}

@@ -5,6 +5,8 @@ description: This package is used for testing purposes to check the output of md
 status:
   disable_codecov_badge: true
   class: pkg
+  codeowners:
+    active: [braydonk, dmathieu, osullivandonal]
 
 exported_configs:
   protocol:
@@ -20,7 +22,9 @@ exported_configs:
     default: http
   port_number:
     type: int
-    description: A port number to connect to.
+    description: |
+      A port number to connect to.
+      Must be between 1 and 65535.
     minimum: 1
     maximum: 65535
   sample_config:

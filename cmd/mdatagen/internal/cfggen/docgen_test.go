@@ -201,17 +201,119 @@ func TestCfgDocDefault(t *testing.T) {
 func TestCfgRootSection(t *testing.T) {
 	t.Parallel()
 	cfg := &ConfigMetadata{Type: "object"}
-	sec := CfgRootSection(cfg)
+	exported := map[string]*ConfigMetadata{"inner": {Type: "object"}}
+	sec := CfgRootSection(&ConfigsMetadata{Config: cfg, ExportedConfigs: exported})
 	assert.Equal(t, cfg, sec.Schema)
+	assert.Equal(t, exported, sec.Exported)
 	assert.Empty(t, sec.Anchor)
 	assert.Empty(t, sec.Title)
 }
 
-func TestCfgSubSection(t *testing.T) {
+func TestDocSection_Sub(t *testing.T) {
 	t.Parallel()
 	cfg := &ConfigMetadata{Type: "object"}
-	sec := CfgSubSection(cfg, "tls", "tls")
+	exported := map[string]*ConfigMetadata{"inner": {Type: "object"}}
+	root := DocSection{Exported: exported}
+	sec := root.Sub(cfg, "tls")
 	assert.Equal(t, cfg, sec.Schema)
+	assert.Equal(t, exported, sec.Exported)
 	assert.Equal(t, "tls", sec.Anchor)
 	assert.Equal(t, "tls", sec.Title)
+
+	nested := DocSection{Anchor: "exported_configs.outer", Title: "outer"}.Sub(cfg, "tls")
+	assert.Equal(t, "exported_configs.outer.tls", nested.Anchor)
+	assert.Equal(t, "outer.tls", nested.Title)
+}
+
+func TestCfgExportedSections(t *testing.T) {
+	t.Parallel()
+	objectWithProp := func() *ConfigMetadata {
+		return &ConfigMetadata{
+			Type: "object",
+			Properties: map[string]*ConfigMetadata{
+				"host": {Type: "string"},
+			},
+		}
+	}
+	internal := objectWithProp()
+	internal.InternalOnly = true
+
+	md := &ConfigsMetadata{
+		ExportedConfigs: map[string]*ConfigMetadata{
+			"zeta":     objectWithProp(),
+			"alpha":    objectWithProp(),
+			"scalar":   {Type: "string"},
+			"internal": internal,
+			"nil_def":  nil,
+		},
+	}
+
+	sections := CfgExportedSections(md)
+	require.Len(t, sections, 3, "internal and nil definitions must be skipped")
+	// sorted by name for stable README output
+	assert.Equal(t, "exported_configs.alpha", sections[0].Anchor)
+	assert.Equal(t, "alpha", sections[0].Title)
+	assert.False(t, sections[0].Scalar)
+	assert.Equal(t, "exported_configs.scalar", sections[1].Anchor)
+	assert.True(t, sections[1].Scalar, "scalar aliases must be flagged for scalar rendering")
+	assert.Equal(t, "exported_configs.zeta", sections[2].Anchor)
+	assert.False(t, sections[2].Scalar)
+	assert.NotNil(t, sections[0].Schema)
+}
+
+func TestCfgExportedSections_NilAndEmpty(t *testing.T) {
+	t.Parallel()
+	assert.Nil(t, CfgExportedSections(nil))
+	assert.Nil(t, CfgExportedSections(&ConfigsMetadata{}))
+}
+
+func TestCfgExportedRef(t *testing.T) {
+	t.Parallel()
+	obj := func(ref string, internal bool) *ConfigMetadata {
+		return &ConfigMetadata{
+			Type:         "object",
+			Ref:          ref,
+			InternalOnly: internal,
+			Properties:   map[string]*ConfigMetadata{"host": {Type: "string"}},
+		}
+	}
+	sec := DocSection{Exported: map[string]*ConfigMetadata{
+		"inner":    obj("", false),
+		"internal": obj("", true),
+	}}
+	assert.Equal(t, "inner", CfgExportedRef(sec, obj("inner", false)))
+	assert.Empty(t, CfgExportedRef(sec, nil))
+	assert.Empty(t, CfgExportedRef(sec, obj("", false)), "no $ref")
+	assert.Empty(t, CfgExportedRef(sec, obj("inner", true)), "internal-only definitions have no section")
+	assert.Empty(t, CfgExportedRef(sec, obj("internal", false)), "internal-only definition has no section")
+	assert.Empty(t, CfgExportedRef(sec, obj("auth_config", false)), "defined only in an external schema")
+	assert.Empty(t, CfgExportedRef(DocSection{}, obj("inner", false)), "no exported definitions")
+	assert.Empty(t, CfgExportedRef(sec, obj("../samplepkg.sample_config", false)), "local ref")
+	assert.Empty(t, CfgExportedRef(sec, obj("go.opentelemetry.io/collector/config/confignet.addr_config", false)), "external ref")
+	assert.Empty(t, CfgExportedRef(sec, &ConfigMetadata{Type: "string", Ref: "inner"}), "scalar")
+}
+
+func TestCfgDocCell(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name   string
+		in     string
+		expect string
+	}{
+		{"empty", "", ""},
+		{"whitespace only", "  \n\t\n", ""},
+		{"single line unchanged", "request timeout", "request timeout"},
+		{"multi-line block scalar", "Sets the limit.\nIt has effect only for streaming RPCs.\n", "Sets the limit. It has effect only for streaming RPCs."},
+		{"windows line endings", "a\r\nb", "a b"},
+		{"trailing spaces before newline", "line one \nline two \n", "line one line two"},
+		{"tabs and repeated spaces", "a\t\tb   c", "a b c"},
+		{"pipe is escaped", "one | two", `one \| two`},
+		{"multi-line with pipe", "a|b\nc", `a\|b c`},
+		{"pre-escaped pipe", `a\|b`, `a\\|b`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expect, CfgDocCell(tc.in))
+		})
+	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/pdata/internal/otlp"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 )
 
@@ -592,22 +593,22 @@ func TestProfilesMergeTo(t *testing.T) {
 // into a single table is the only invalid reference during a merge.
 func newConformantProfiles() Profiles {
 	p := NewProfiles()
-	d := p.Dictionary()
-	d.StringTable().Append("")
-	d.AttributeTable().AppendEmpty()
-	d.StackTable().AppendEmpty()
-	d.LocationTable().AppendEmpty()
-	d.FunctionTable().AppendEmpty()
-	d.MappingTable().AppendEmpty()
-	d.LinkTable().AppendEmpty()
+	otlp.EnsureProfilesDictionaryZeroEntries(&p.getOrig().Dictionary)
 	return p
 }
 
 // TestProfilesMergeTo_OnlyReferencedEntries checks that MergeTo only copies the
 // dictionary entries referenced by the merged profiles, so the destination
 // carries no unreferenced (orphan) entries, and that the source dictionary is
-// left untouched.
+// left untouched. It runs against a destination that already has the zero value
+// entries and an empty one.
 func TestProfilesMergeTo_OnlyReferencedEntries(t *testing.T) {
+	t.Run("seeded", func(t *testing.T) { testMergeOnlyReferencedEntries(t, newConformantProfiles()) })
+	t.Run("empty", func(t *testing.T) { testMergeOnlyReferencedEntries(t, NewProfiles()) })
+}
+
+func testMergeOnlyReferencedEntries(t *testing.T, dest Profiles) {
+	t.Helper()
 	src := newConformantProfiles()
 	d := src.Dictionary()
 
@@ -650,7 +651,6 @@ func TestProfilesMergeTo_OnlyReferencedEntries(t *testing.T) {
 	before := NewProfilesDictionary()
 	d.CopyTo(before)
 
-	dest := newConformantProfiles()
 	require.NoError(t, src.MergeTo(dest))
 
 	assert.Equal(t, before.orig, src.Dictionary().orig, "source dictionary must not be modified")
@@ -678,8 +678,9 @@ func TestProfilesMergeTo_OnlyReferencedEntries(t *testing.T) {
 
 // TestProfilesMergeTo_SwitchDictionaryErrors exercises each error-propagation
 // path in the switchDictionary chain by injecting a single out-of-range index
-// into an otherwise spec-conformant source. Every case asserts the wrapped
-// error surfaces and that the destination is left untouched.
+// into an otherwise spec-conformant source. Every case runs against a
+// destination that already has the zero value entries and an empty one, and
+// asserts the wrapped error surfaces and no resource profiles are moved.
 func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
@@ -797,16 +798,25 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 		},
 	} {
 		for _, badIdx := range []int32{99, -1} {
-			t.Run(fmt.Sprintf("%s/%d", tt.name, badIdx), func(t *testing.T) {
-				src := newConformantProfiles()
-				tt.mutate(src, badIdx)
-				dest := newConformantProfiles()
+			for _, d := range []struct {
+				name string
+				dest Profiles
+			}{
+				{"seeded", newConformantProfiles()},
+				{"empty", NewProfiles()},
+			} {
+				t.Run(fmt.Sprintf("%s/%d/%s", tt.name, badIdx, d.name), func(t *testing.T) {
+					src := newConformantProfiles()
+					tt.mutate(src, badIdx)
 
-				err := src.MergeTo(dest)
-				require.ErrorContains(t, err, tt.wantErr)
-				assert.Equal(t, 0, dest.ResourceProfiles().Len(),
-					"destination must be left untouched on error")
-			})
+					err := src.MergeTo(d.dest)
+					require.ErrorContains(t, err, tt.wantErr)
+					assert.Equal(t, 0, d.dest.ResourceProfiles().Len(),
+						"no resource profiles must be moved on error")
+					assert.Empty(t, d.dest.Dictionary().StringTable().At(0),
+						"the destination dictionary must start with its zero value entry")
+				})
+			}
 		}
 	}
 }
@@ -1035,6 +1045,13 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 	d.StringTable().Append(prefix + "-attr-key")
 	attrValStr := "dict-attr-" + prefix
 
+	// index 0 of every table is the zero entry required by spec.
+	d.FunctionTable().AppendEmpty()
+	d.MappingTable().AppendEmpty()
+	d.LocationTable().AppendEmpty()
+	d.StackTable().AppendEmpty()
+	d.AttributeTable().AppendEmpty()
+
 	fn := d.FunctionTable().AppendEmpty()
 	fn.SetNameStrindex(int32(r.IntN(nStrings)))
 
@@ -1043,8 +1060,8 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 
 	loc := d.LocationTable().AppendEmpty()
 	ln := loc.Lines().AppendEmpty()
-	ln.SetFunctionIndex(0)
-	loc.SetMappingIndex(0)
+	ln.SetFunctionIndex(1)
+	loc.SetMappingIndex(1)
 
 	// index 0: empty sentinel (required by spec; switchDictionary skips index 0)
 	d.LinkTable().AppendEmpty()
@@ -1055,7 +1072,7 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 	lnk.SetSpanID(pcommon.SpanID([8]byte{1, 2, 3, 4, 5, 6, 7, 8}))
 
 	stk := d.StackTable().AppendEmpty()
-	stk.LocationIndices().Append(0)
+	stk.LocationIndices().Append(1)
 
 	// Dictionary-level attribute: key is attrKeyIdx, value is attrValStr.
 	kv := d.AttributeTable().AppendEmpty()
@@ -1079,7 +1096,7 @@ func newRandomProfiles(r *rand.Rand, prefix string, nStrings int) Profiles {
 	prof := sp.Profiles().AppendEmpty()
 	prof.SetProfileID(ProfileID(pid))
 	s := prof.Samples().AppendEmpty()
-	s.SetStackIndex(0)
+	s.SetStackIndex(1)
 	s.SetLinkIndex(1)
 	s.AttributeIndices().Append(attrIdx)
 	return p
@@ -1148,4 +1165,129 @@ func assertNoDuplicateDictEntries(t *testing.T, d ProfilesDictionary) {
 // references are visited by MergeTo.
 func newReferencingProfile(p Profiles) Profile {
 	return p.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
+}
+
+func TestMergeTo_IntoEmptyProfilesKeepsZeroEntries(t *testing.T) {
+	r := rand.New(rand.NewPCG(7, 0))
+	src := newRandomProfiles(r, "src", 6)
+	origSrcAttrs := collectResourceAttrs(src)
+
+	dst := NewProfiles()
+	require.NoError(t, src.MergeTo(dst))
+
+	// A merged profiles holds the zero entry of every table, so that unset
+	// indices keep meaning "not set".
+	dict := dst.Dictionary()
+	assert.Empty(t, dict.StringTable().At(0))
+	assert.Positive(t, dict.MappingTable().Len())
+	assert.Positive(t, dict.LocationTable().Len())
+	assert.Positive(t, dict.FunctionTable().Len())
+	assert.Positive(t, dict.LinkTable().Len())
+	assert.Positive(t, dict.AttributeTable().Len())
+	assert.Positive(t, dict.StackTable().Len())
+	assertSampleDictAttr(t, dst, "src-attr-key", "dict-attr-src")
+
+	// The merged result is accepted when it is sent and received.
+	buf, err := (&ProtoMarshaler{}).MarshalProfiles(dst)
+	require.NoError(t, err)
+	got, err := (&ProtoUnmarshaler{}).UnmarshalProfiles(buf)
+	require.NoError(t, err)
+	assert.Equal(t, origSrcAttrs, collectResourceAttrs(got))
+	assertSampleDictAttr(t, got, "src-attr-key", "dict-attr-src")
+}
+
+// TestProfilesMergeTo_EmptyDestination checks that several merges into a
+// Profiles from NewProfiles keep every reference resolvable and add no
+// duplicate entries.
+// See https://github.com/open-telemetry/opentelemetry-collector/issues/15661.
+func TestProfilesMergeTo_EmptyDestination(t *testing.T) {
+	dest := NewProfiles()
+	require.NoError(t, newChainProfiles("a-").MergeTo(dest))
+	require.NoError(t, newChainProfiles("b-").MergeTo(dest))
+	require.NoError(t, newChainProfiles("a-").MergeTo(dest))
+
+	d := dest.Dictionary()
+	assert.Empty(t, d.StringTable().At(0))
+	assert.Equal(t, NewKeyValueAndUnit(), d.AttributeTable().At(0))
+	assert.Equal(t, NewStack(), d.StackTable().At(0))
+	assert.Equal(t, NewLocation(), d.LocationTable().At(0))
+	assert.Equal(t, NewFunction(), d.FunctionTable().At(0))
+	assert.Equal(t, NewMapping(), d.MappingTable().At(0))
+	assert.Equal(t, NewLink(), d.LinkTable().At(0))
+
+	for i, prefix := range []string{"a-", "b-", "a-"} {
+		got := dest.ResourceProfiles().At(i).ScopeProfiles().At(0).Profiles().At(0)
+		assertChain(t, d, got, prefix)
+	}
+	assertNoDuplicateDictEntries(t, d)
+	// The zero value entry plus one entry per distinct chain; the link is shared.
+	assert.Equal(t, 3, d.StackTable().Len())
+	assert.Equal(t, 2, d.LinkTable().Len())
+}
+
+// newChainProfiles returns a Profiles with the zero value entries and one
+// profile referencing a full dictionary chain (sample to stack to location to
+// mapping and function, a sample link and a profile attribute), each with its
+// own strings, so every table has an entry at an index other than 0.
+func newChainProfiles(prefix string) Profiles {
+	p := newConformantProfiles()
+	d := p.Dictionary()
+	str := func(v string) int32 {
+		d.StringTable().Append(prefix + v)
+		return int32(d.StringTable().Len() - 1)
+	}
+	fnIdx := int32(d.FunctionTable().Len())
+	d.FunctionTable().AppendEmpty().SetNameStrindex(str("function"))
+	maIdx := int32(d.MappingTable().Len())
+	d.MappingTable().AppendEmpty().SetFilenameStrindex(str("file"))
+	locIdx := int32(d.LocationTable().Len())
+	loc := d.LocationTable().AppendEmpty()
+	loc.SetMappingIndex(maIdx)
+	loc.Lines().AppendEmpty().SetFunctionIndex(fnIdx)
+	stIdx := int32(d.StackTable().Len())
+	d.StackTable().AppendEmpty().LocationIndices().Append(locIdx)
+	attrIdx := int32(d.AttributeTable().Len())
+	attr := d.AttributeTable().AppendEmpty()
+	attr.SetKeyStrindex(str("key"))
+	attr.Value().SetStr(prefix + "value")
+	lnkIdx := int32(d.LinkTable().Len())
+	lnk := d.LinkTable().AppendEmpty()
+	lnk.SetTraceID(pcommon.TraceID([16]byte{1, 2, 3}))
+	lnk.SetSpanID(pcommon.SpanID([8]byte{4, 5, 6}))
+
+	prof := p.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
+	prof.AttributeIndices().Append(attrIdx)
+	sample := prof.Samples().AppendEmpty()
+	sample.SetStackIndex(stIdx)
+	sample.SetLinkIndex(lnkIdx)
+	sample.Values().Append(1)
+	return p
+}
+
+// assertChain asserts that got, resolved against d, carries the chain built by
+// newChainProfiles(prefix).
+func assertChain(t *testing.T, d ProfilesDictionary, got Profile, prefix string) {
+	t.Helper()
+	require.Equal(t, 1, got.AttributeIndices().Len())
+	attrIdx := got.AttributeIndices().At(0)
+	require.NotZero(t, attrIdx)
+	gotAttr := d.AttributeTable().At(int(attrIdx))
+	assert.Equal(t, prefix+"key", d.StringTable().At(int(gotAttr.KeyStrindex())))
+	assert.Equal(t, prefix+"value", gotAttr.Value().Str())
+
+	s := got.Samples().At(0)
+	require.NotZero(t, s.StackIndex(), "stack reference must survive the merge")
+	require.NotZero(t, s.LinkIndex(), "link reference must survive the merge")
+	assert.Equal(t, pcommon.TraceID([16]byte{1, 2, 3}), d.LinkTable().At(int(s.LinkIndex())).TraceID())
+
+	st := d.StackTable().At(int(s.StackIndex()))
+	require.Equal(t, 1, st.LocationIndices().Len())
+	locIdx := st.LocationIndices().At(0)
+	require.NotZero(t, locIdx)
+	loc := d.LocationTable().At(int(locIdx))
+	require.NotZero(t, loc.MappingIndex())
+	assert.Equal(t, prefix+"file", d.StringTable().At(int(d.MappingTable().At(int(loc.MappingIndex())).FilenameStrindex())))
+	fnIdx := loc.Lines().At(0).FunctionIndex()
+	require.NotZero(t, fnIdx)
+	assert.Equal(t, prefix+"function", d.StringTable().At(int(d.FunctionTable().At(int(fnIdx)).NameStrindex())))
 }

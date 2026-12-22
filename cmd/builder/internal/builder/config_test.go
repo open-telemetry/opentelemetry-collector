@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest"
+	"golang.org/x/mod/modfile"
 
 	"go.opentelemetry.io/collector/cmd/builder/internal/config"
 )
@@ -342,6 +343,40 @@ func TestNewBuiltinConfig(t *testing.T) {
 	assert.NotEmpty(t, cfg.Processors)
 }
 
+func TestDefaultComponentVersions(t *testing.T) {
+	k := koanf.New(".")
+	require.NoError(t, k.Load(config.DefaultProvider(), yaml.Parser()))
+
+	var cfg Config
+	unmarshalConf := koanf.UnmarshalConf{Tag: "mapstructure"}
+	require.NoError(t, k.UnmarshalWithConf("", &cfg, unmarshalConf))
+
+	versions := koanf.New(".")
+	require.NoError(t, versions.Load(file.Provider("../../../../versions.yaml"), yaml.Parser()))
+
+	var moduleSets map[string]struct {
+		Version string   `mapstructure:"version"`
+		Modules []string `mapstructure:"modules"`
+	}
+	require.NoError(t, versions.UnmarshalWithConf("module-sets", &moduleSets, unmarshalConf))
+
+	expectedVersions := make(map[string]string)
+	for _, set := range moduleSets {
+		for _, path := range set.Modules {
+			expectedVersions[path] = set.Version
+		}
+	}
+
+	for _, component := range cfg.allComponents() {
+		fields := strings.Fields(component.GoMod)
+		require.Lenf(t, fields, 2, "expected module path and version in default.yaml gomod %q", component.GoMod)
+		path, version := fields[0], fields[1]
+		expected, ok := expectedVersions[path]
+		require.Truef(t, ok, "module %s from default.yaml is missing from versions.yaml", path)
+		assert.Equalf(t, expected, version, "default.yaml version for %s", path)
+	}
+}
+
 func TestSkipGoValidation(t *testing.T) {
 	cfg := Config{
 		Distribution: Distribution{
@@ -485,6 +520,21 @@ func TestValidateResourceDetectors(t *testing.T) {
 	}
 }
 
+func TestValidateDistName(t *testing.T) {
+	for _, name := range []string{"otelcol-custom", "otelcol.exe", ""} {
+		t.Run("valid "+name, func(t *testing.T) {
+			cfg := Config{Logger: zap.NewNop(), Distribution: Distribution{Name: name}}
+			assert.NoError(t, cfg.Validate())
+		})
+	}
+	for _, name := range []string{".", "..", "../otelcol", "bin/otelcol", "/tmp/otelcol", `..\otelcol`, `C:\otelcol.exe`} {
+		t.Run("invalid "+name, func(t *testing.T) {
+			cfg := Config{Logger: zap.NewNop(), Distribution: Distribution{Name: name}}
+			assert.ErrorIs(t, cfg.Validate(), errInvalidDistName)
+		})
+	}
+}
+
 func TestResourceDetectorsUnmarshal(t *testing.T) {
 	cfgFile := filepath.Join(t.TempDir(), "builder-config.yaml")
 	require.NoError(t, os.WriteFile(cfgFile, []byte(`
@@ -552,6 +602,56 @@ func TestParseModulesDefaultRelativePath(t *testing.T) {
 	assert.Equal(t, "../templates", cfg.Extensions[0].Path)
 }
 
+func TestParseModulesRelativePathBelowOutputPath(t *testing.T) {
+	cfg := Config{
+		Distribution: Distribution{
+			OutputPath: ".",
+		},
+		Extensions: []Module{{
+			GoMod: "some-module",
+			Path:  "templates",
+		}},
+		Receivers: []Module{{
+			GoMod: "some-other-module",
+			Path:  ".",
+		}},
+	}
+
+	err := cfg.ParseModules()
+	require.NoError(t, err)
+
+	// A replacement that does not start with "./" or "../" is a module path in go.mod.
+	assert.Equal(t, "./templates", cfg.Extensions[0].Path)
+	assert.Equal(t, ".", cfg.Receivers[0].Path)
+}
+
+func TestParseModulesPathStatError(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		path string
+	}{
+		{
+			name: "below a file",
+			path: "./config.go/module",
+		},
+		{
+			name: "name too long",
+			path: "./example.com v1.0.0" + strings.Repeat(" ", 8192),
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := Config{
+				Extensions: []Module{{
+					GoMod: "some-module",
+					Path:  tt.path,
+				}},
+			}
+
+			require.Error(t, cfg.ParseModules())
+		})
+	}
+}
+
 func TestParseModulesAbsoluteReplacePathsFlag(t *testing.T) {
 	cfg := Config{
 		Distribution: Distribution{
@@ -571,6 +671,109 @@ func TestParseModulesAbsoluteReplacePathsFlag(t *testing.T) {
 	require.NoError(t, err)
 	expectedPath := filepath.ToSlash(filepath.Join(cwd, "templates"))
 	assert.Equal(t, expectedPath, cfg.Extensions[0].Path)
+}
+
+func TestParseModulesRelativeReplacePath(t *testing.T) {
+	parentDir := t.TempDir()
+	outputDir := filepath.Join(parentDir, "out")
+	subDir := filepath.Join(outputDir, "receiver", "telemetryapireceiver")
+	hiddenSubDir := filepath.Join(outputDir, ".local", "myreceiver")
+	siblingDir := filepath.Join(parentDir, "sibling")
+
+	for _, dir := range []string{outputDir, subDir, hiddenSubDir, siblingDir} {
+		require.NoError(t, os.MkdirAll(dir, 0o750))
+	}
+
+	tests := []struct {
+		name        string
+		useAbsolute bool
+		modPath     string
+		wantPath    string
+	}{
+		{
+			name:     "subdirectory inside output_path",
+			modPath:  subDir,
+			wantPath: "./receiver/telemetryapireceiver",
+		},
+		{
+			name:     "hidden subdirectory inside output_path",
+			modPath:  hiddenSubDir,
+			wantPath: "./.local/myreceiver",
+		},
+		{
+			name:     "same directory as output_path",
+			modPath:  outputDir,
+			wantPath: ".",
+		},
+		{
+			name:     "parent directory of output_path",
+			modPath:  parentDir,
+			wantPath: "..",
+		},
+		{
+			name:     "sibling directory outside output_path",
+			modPath:  siblingDir,
+			wantPath: "../sibling",
+		},
+		{
+			name:        "absolute replace path enabled",
+			useAbsolute: true,
+			modPath:     subDir,
+			wantPath:    filepath.ToSlash(subDir),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := Config{
+				Distribution: Distribution{
+					OutputPath:              outputDir,
+					UseAbsoluteReplacePaths: tt.useAbsolute,
+				},
+				Receivers: []Module{{
+					GoMod: "github.com/example/collector/receiver/test v0.98.0",
+					Path:  tt.modPath,
+				}},
+			}
+
+			require.NoError(t, cfg.ParseModules())
+			assert.Equal(t, tt.wantPath, cfg.Receivers[0].Path)
+		})
+	}
+}
+
+func TestGenerateGoModLocalSubdirectoryReplace(t *testing.T) {
+	cfg := newTestConfig(t)
+	outputDir := t.TempDir()
+	localModDir := filepath.Join(outputDir, "receiver", "telemetryapireceiver")
+	require.NoError(t, os.MkdirAll(localModDir, 0o750))
+
+	cfg.Distribution.OutputPath = outputDir
+	cfg.Receivers = []Module{{
+		GoMod: "github.com/example/collector/receiver/telemetryapireceiver v0.98.0",
+		Path:  localModDir,
+	}}
+
+	require.NoError(t, cfg.Validate())
+	require.NoError(t, cfg.ParseModules())
+	require.NoError(t, Generate(cfg))
+
+	goModPath := filepath.Join(outputDir, "go.mod")
+	content, err := os.ReadFile(filepath.Clean(goModPath))
+	require.NoError(t, err)
+
+	mf, err := modfile.Parse(goModPath, content, nil)
+	require.NoError(t, err)
+
+	var found bool
+	for _, r := range mf.Replace {
+		if r.Old.Path == "github.com/example/collector/receiver/telemetryapireceiver" {
+			found = true
+			assert.Equal(t, "./receiver/telemetryapireceiver", r.New.Path)
+			assert.True(t, modfile.IsDirectoryPath(r.New.Path))
+		}
+	}
+	assert.True(t, found, "expected replace directive for local receiver module")
 }
 
 func TestIsEmpty(t *testing.T) {
@@ -761,4 +964,34 @@ func TestMarshalYAML(t *testing.T) {
 	assert.NotContains(t, m, "excludes")
 	assert.NotContains(t, m, "conf_resolver")
 	assert.NotContains(t, m, "telemetry")
+}
+
+func TestValidateRejectsInjection(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		mutate func(*Config)
+		err    error
+	}{
+		{"module name", func(c *Config) {
+			c.Receivers = []Module{{GoMod: "example.com/r v1.0.0", Name: "r\nfunc init() {}\nvar x"}}
+		}, errInvalidName},
+		{"module import", func(c *Config) { c.Receivers = []Module{{GoMod: "example.com/r v1.0.0", Import: `example.com/r"`}} }, errInvalidImport},
+		{"gomod path", func(c *Config) { c.Exporters = []Module{{GoMod: `example.com/r" v1.0.0`}} }, errInvalidGoMod},
+		{"gomod extra directive", func(c *Config) { c.Exporters = []Module{{GoMod: "example.com/r v1.0.0\ngodebug tlssha1=1"}} }, errInvalidGoMod},
+		{"gomod version quote", func(c *Config) { c.Exporters = []Module{{GoMod: `example.com/r v1.0.0"`}} }, errInvalidGoMod},
+		{"module path newline", func(c *Config) {
+			c.Exporters = []Module{{GoMod: "example.com/r v1.0.0", Path: "/a\ngodebug tlssha1=1"}}
+		}, errMultiLineValue},
+		{"telemetry name", func(c *Config) { c.Telemetry = Module{GoMod: "example.com/t v1.0.0", Name: "t\nvar x"} }, errInvalidName},
+		{"dist name newline", func(c *Config) { c.Distribution.Name = "otelcol\n//go:debug tlssha1=1" }, errInvalidDistName},
+		{"dist module newline", func(c *Config) { c.Distribution.Module = "example.com/dist\ngodebug tlssha1=1" }, errInvalidDistModule},
+		{"replaces newline", func(c *Config) { c.Replaces = []string{"a => b\ngodebug tlssha1=1"} }, errMultiLineValue},
+		{"excludes newline", func(c *Config) { c.Excludes = []string{"a v1.0.0\ngodebug tlssha1=1"} }, errMultiLineValue},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := newTestConfig(t)
+			tt.mutate(cfg)
+			require.ErrorIs(t, cfg.Validate(), tt.err)
+		})
+	}
 }

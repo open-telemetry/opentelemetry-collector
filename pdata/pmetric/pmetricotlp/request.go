@@ -74,6 +74,26 @@ func (ms ExportRequest) UnmarshalJSON(data []byte) error {
 	return iter.Error()
 }
 
+// ValidateUTF8 returns false when any string in the request contains invalid UTF-8.
+func (ms ExportRequest) ValidateUTF8() bool {
+	return internal.ValidateUTF8ExportMetricsServiceRequest(ms.orig)
+}
+
+// RejectInvalidUTF8 removes data points containing invalid UTF-8 and returns the number removed.
+func (ms ExportRequest) RejectInvalidUTF8() int {
+	ms.state.AssertMutable()
+	return internal.RejectInvalidUTF8ExportMetricsServiceRequest(ms.orig)
+}
+
 func (ms ExportRequest) Metrics() pmetric.Metrics {
 	return pmetric.Metrics(internal.NewMetricsWrapper(ms.orig, ms.state))
+}
+
+// SanitizeUTF8 replaces every run of invalid UTF-8 bytes in the string fields of the request with the
+// Unicode replacement character U+FFFD, so the request only contains valid UTF-8 strings afterwards.
+// Attribute keys and values, nested map and slice values, names, descriptions and other string fields
+// are all covered. Bytes values and binary identifiers (exemplar trace and span IDs) are not modified.
+func (ms ExportRequest) SanitizeUTF8() {
+	ms.state.AssertMutable()
+	internal.SanitizeUTF8ExportMetricsServiceRequest(ms.orig)
 }

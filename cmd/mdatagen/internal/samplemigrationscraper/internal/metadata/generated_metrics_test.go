@@ -60,30 +60,30 @@ func TestMetricsBuilder(t *testing.T) {
 			observedZapCore, observedLogs := observer.New(zap.WarnLevel)
 			settings := scrapertest.NewNopSettings(scrapertest.NopType)
 			settings.Logger = zap.New(observedZapCore)
-			if tt.name == "all_set" {
-				require.NoError(t, featuregate.GlobalRegistry().Set(
-					"scraper.samplemigration.EmitV1SystemConventions", true))
-				t.Cleanup(func() {
-					featuregate.GlobalRegistry().Set("scraper.samplemigration.EmitV1SystemConventions", false)
-				})
-				require.NoError(t, featuregate.GlobalRegistry().Set(
-					"scraper.samplemigration.EmitV1SystemConventions", true))
-				t.Cleanup(func() {
-					featuregate.GlobalRegistry().Set("scraper.samplemigration.EmitV1SystemConventions", false)
-				})
-			}
+			// Pin migration gates so the warning and metric counts are deterministic. When a gate's
+			// stage forbids the requested state (e.g. once promoted to stable), only the gate-dependent
+			// assertions below are skipped; the rest of the test still runs.
+			migrationGatesPinned := true
+			migrationGatesPinned = setFeatureGateForTest(t, ScraperSamplemigrationDontEmitV0SystemConventionsFeatureGate, false) && migrationGatesPinned
+			migrationGatesPinned = setFeatureGateForTest(t, ScraperSamplemigrationEmitV1SystemConventionsFeatureGate, tt.name == "all_set") && migrationGatesPinned
 			mb := NewMetricsBuilder(loadMetricsBuilderConfig(t, tt.name), settings, WithStartTime(start))
 			aggMap := make(map[string]string) // contains the aggregation strategies for each metric name
 			aggMap["system.cpu.utilization"] = mb.metricSystemCPUUtilization.config.AggregationStrategy
 			aggMap["system.cpu.utilization@v1"] = mb.metricSystemCPUUtilizationV1.config.AggregationStrategy
 
 			expectedWarnings := 0
+			if tt.metricsSet == testDataSetAll || tt.metricsSet == testDataSetNone {
+				assert.Equal(t, "[WARNING] `system.memory.limit.utilization` should not be configured: This metric is in development.", observedLogs.All()[expectedWarnings].Message)
+				expectedWarnings++
+			}
 			if tt.name == "all_set" {
 				expectedWarnings++ // type differs
 				expectedWarnings++ // attributes differ
 			}
-			if tt.metricsSet != testDataSetReag {
-				assert.Equal(t, expectedWarnings, observedLogs.Len())
+			if migrationGatesPinned {
+				if tt.metricsSet != testDataSetReag {
+					assert.Equal(t, expectedWarnings, observedLogs.Len())
+				}
 			}
 
 			defaultMetricsCount := 0
@@ -100,6 +100,12 @@ func TestMetricsBuilder(t *testing.T) {
 				defaultMetricsCount++
 				allMetricsCount++
 				mb.RecordSystemCPUUtilizationDataPoint(ts, 1, "cpu-val", AttributeStateIdle, 18, AttributeCPUModeSystem)
+			}
+			if tt.name != "all_set" {
+
+				allMetricsCount++
+				mb.RecordSystemMemoryLimitUtilizationDataPoint(ts, 1)
+				mb.RecordSystemMemoryLimitUtilizationV1DataPoint(ts, 1)
 			}
 
 			res := pcommon.NewResource()
@@ -125,10 +131,10 @@ func TestMetricsBuilder(t *testing.T) {
 					allMetricsList = append(allMetricsList, ms.At(mi))
 				}
 			}
-			if tt.metricsSet == testDataSetDefault {
+			if tt.metricsSet == testDataSetDefault && migrationGatesPinned {
 				assert.Equal(t, defaultMetricsCount, totalMetricsCount)
 			}
-			if tt.metricsSet == testDataSetAll {
+			if tt.metricsSet == testDataSetAll && migrationGatesPinned {
 				assert.Equal(t, allMetricsCount, totalMetricsCount)
 			}
 			validatedMetrics := make(map[string]bool)
@@ -186,14 +192,13 @@ func TestVersionedMetrics(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				require.NoError(t, featuregate.GlobalRegistry().Set(
-					"scraper.samplemigration.DontEmitV0SystemConventions", tt.disableOld))
-				require.NoError(t, featuregate.GlobalRegistry().Set(
-					"scraper.samplemigration.EmitV1SystemConventions", tt.enableNew))
-				t.Cleanup(func() {
-					featuregate.GlobalRegistry().Set("scraper.samplemigration.DontEmitV0SystemConventions", false)
-					featuregate.GlobalRegistry().Set("scraper.samplemigration.EmitV1SystemConventions", false)
-				})
+				// This subtest only makes sense for the specific gate combination it describes, so skip
+				// it when a gate's stage forbids that combination (e.g. a stable gate cannot be disabled).
+				disableOldSet := setFeatureGateForTest(t, ScraperSamplemigrationDontEmitV0SystemConventionsFeatureGate, tt.disableOld)
+				enableNewSet := setFeatureGateForTest(t, ScraperSamplemigrationEmitV1SystemConventionsFeatureGate, tt.enableNew)
+				if !disableOldSet || !enableNewSet {
+					t.Skip("feature gate stage does not allow this gate combination")
+				}
 
 				start := pcommon.Timestamp(1_000_000_000)
 				ts := pcommon.Timestamp(1_000_001_000)
@@ -274,14 +279,13 @@ func TestVersionedMetrics(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				require.NoError(t, featuregate.GlobalRegistry().Set(
-					"scraper.samplemigration.DontEmitV0SystemConventions", tt.disableOld))
-				require.NoError(t, featuregate.GlobalRegistry().Set(
-					"scraper.samplemigration.EmitV1SystemConventions", tt.enableNew))
-				t.Cleanup(func() {
-					featuregate.GlobalRegistry().Set("scraper.samplemigration.DontEmitV0SystemConventions", false)
-					featuregate.GlobalRegistry().Set("scraper.samplemigration.EmitV1SystemConventions", false)
-				})
+				// This subtest only makes sense for the specific gate combination it describes, so skip
+				// it when a gate's stage forbids that combination (e.g. a stable gate cannot be disabled).
+				disableOldSet := setFeatureGateForTest(t, ScraperSamplemigrationDontEmitV0SystemConventionsFeatureGate, tt.disableOld)
+				enableNewSet := setFeatureGateForTest(t, ScraperSamplemigrationEmitV1SystemConventionsFeatureGate, tt.enableNew)
+				if !disableOldSet || !enableNewSet {
+					t.Skip("feature gate stage does not allow this gate combination")
+				}
 
 				start := pcommon.Timestamp(1_000_000_000)
 				ts := pcommon.Timestamp(1_000_001_000)
@@ -326,4 +330,109 @@ func TestVersionedMetrics(t *testing.T) {
 			})
 		}
 	})
+	t.Run("system.memory.limit_utilization", func(t *testing.T) {
+		tests := []struct {
+			name               string
+			disableOld         bool
+			enableNew          bool
+			expectLegacyMetric bool
+			expectNewMetric    bool
+		}{
+			{
+				name:               "legacy_only",
+				disableOld:         false,
+				enableNew:          false,
+				expectLegacyMetric: true,
+				expectNewMetric:    false,
+			},
+			{
+				name:               "dual_emission",
+				disableOld:         false,
+				enableNew:          true,
+				expectLegacyMetric: true,
+				expectNewMetric:    true,
+			},
+
+			{
+				name:               "new_only",
+				disableOld:         true,
+				enableNew:          true,
+				expectLegacyMetric: false,
+				expectNewMetric:    true,
+			},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				// This subtest only makes sense for the specific gate combination it describes, so skip
+				// it when a gate's stage forbids that combination (e.g. a stable gate cannot be disabled).
+				disableOldSet := setFeatureGateForTest(t, ScraperSamplemigrationDontEmitV0SystemConventionsFeatureGate, tt.disableOld)
+				enableNewSet := setFeatureGateForTest(t, ScraperSamplemigrationEmitV1SystemConventionsFeatureGate, tt.enableNew)
+				if !disableOldSet || !enableNewSet {
+					t.Skip("feature gate stage does not allow this gate combination")
+				}
+
+				start := pcommon.Timestamp(1_000_000_000)
+				ts := pcommon.Timestamp(1_000_001_000)
+				observedZapCore, observedLogs := observer.New(zap.WarnLevel)
+				settings := scrapertest.NewNopSettings(scrapertest.NopType)
+				settings.Logger = zap.New(observedZapCore)
+				mb := NewMetricsBuilder(loadMetricsBuilderConfig(t, "all_set"), settings, WithStartTime(start))
+
+				mb.RecordSystemMemoryLimitUtilizationDataPoint(ts, 1)
+				mb.RecordSystemMemoryLimitUtilizationV1DataPoint(ts, 1)
+
+				metrics := mb.Emit(WithResource(pcommon.NewResource()))
+
+				// Count metrics by name and type
+				var legacyFound, newFound bool
+				for ri := 0; ri < metrics.ResourceMetrics().Len(); ri++ {
+					ms := metrics.ResourceMetrics().At(ri).ScopeMetrics().At(0).Metrics()
+					for mi := 0; mi < ms.Len(); mi++ {
+						m := ms.At(mi)
+						// Different emitted names - distinguish by name
+						if m.Name() == "system.memory.limit_utilization" {
+							legacyFound = true
+						}
+						if m.Name() == "system.memory.limit.utilization" {
+							newFound = true
+						}
+					}
+				}
+				assert.Equal(t, tt.expectLegacyMetric, legacyFound)
+				assert.Equal(t, tt.expectNewMetric, newFound)
+				// For metrics with different emitted names, no collision warning should be logged
+				// This guards against the regression where same name collision logic was
+				// incorrectly applied to renamed metrics.
+				if tt.enableNew {
+					for _, log := range observedLogs.All() {
+						if strings.Contains(log.Message, "system.memory.limit_utilization") {
+							assert.NotContains(t, log.Message, "same emitted name",
+								"should not log same name collision warning for metrics with different names")
+						}
+					}
+				}
+			})
+		}
+	})
+}
+
+// setFeatureGateForTest sets the gate for the duration of the test and restores its previous state afterwards.
+// It reports whether the gate reached the requested state. A gate whose stage forbids the requested state
+// (e.g. a stable gate cannot be disabled) is left at its registered default and false is returned, so the
+// caller can decide whether its gate-dependent expectations still apply.
+func setFeatureGateForTest(t *testing.T, gate *featuregate.Gate, enabled bool) bool {
+	t.Helper()
+	if gate.IsEnabled() == enabled {
+		return true
+	}
+	if stage := gate.Stage(); stage == featuregate.StageStable || stage == featuregate.StageDeprecated {
+		return false
+	}
+	prev := gate.IsEnabled()
+	require.NoError(t, featuregate.GlobalRegistry().Set(gate.ID(), enabled))
+	t.Cleanup(func() {
+		require.NoError(t, featuregate.GlobalRegistry().Set(gate.ID(), prev))
+	})
+	return true
 }
