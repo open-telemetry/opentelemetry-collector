@@ -13,18 +13,6 @@ func (ms KeyValueAndUnit) Equal(val KeyValueAndUnit) bool {
 		ms.Value().Equal(val.Value())
 }
 
-// switchDictionary updates the KeyValueAndUnit, switching its indices from one
-// dictionary to another.
-func (ms KeyValueAndUnit) switchDictionary(src, dst ProfilesDictionary, mi *mergeIndex) error {
-	key, unit, err := ms.translateStrings(src, dst, mi)
-	if err != nil {
-		return err
-	}
-	ms.SetKeyStrindex(key)
-	ms.SetUnitStrindex(unit)
-	return nil
-}
-
 // translateStrings returns the destination key and unit string indices of the
 // KeyValueAndUnit, adding the strings to dst as needed, without modifying it.
 func (ms KeyValueAndUnit) translateStrings(src, dst ProfilesDictionary, mi *mergeIndex) (key, unit int32, err error) {

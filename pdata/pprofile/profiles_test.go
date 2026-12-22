@@ -205,6 +205,38 @@ func TestProfilesSwitchDictionary(t *testing.T) {
 	}
 }
 
+// MergeTo rejects invalid indices before these errors can happen.
+func TestProfilesSwitchDictionary_Errors(t *testing.T) {
+	const prefix = "error switching dictionary for resource profile 0: error switching dictionary for scope profile 0: error switching dictionary for profile 0: "
+	for _, tt := range []struct {
+		name    string
+		mutate  func(Profile)
+		wantErr string
+	}{
+		{
+			name:    "sample",
+			mutate:  func(p Profile) { p.Samples().AppendEmpty().SetStackIndex(99) },
+			wantErr: prefix + "error switching dictionary for sample 0: invalid stack index 99",
+		},
+		{
+			name:    "period type",
+			mutate:  func(p Profile) { p.PeriodType().SetTypeStrindex(99) },
+			wantErr: prefix + "error switching dictionary for period type: invalid type index 99",
+		},
+		{
+			name:    "sample type",
+			mutate:  func(p Profile) { p.SampleType().SetTypeStrindex(99) },
+			wantErr: prefix + "error switching dictionary for sample type: invalid type index 99",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p := NewProfiles()
+			tt.mutate(newReferencingProfile(p))
+			require.EqualError(t, p.switchDictionary(p.Dictionary(), NewProfilesDictionary()), tt.wantErr)
+		})
+	}
+}
+
 func BenchmarkProfilesSwitchDictionary(b *testing.B) {
 	testutil.SkipMemoryBench(b)
 

@@ -676,11 +676,8 @@ func testMergeOnlyReferencedEntries(t *testing.T, dest Profiles) {
 	assertConformant(t, dd, got)
 }
 
-// TestProfilesMergeTo_SwitchDictionaryErrors exercises each error-propagation
-// path in the switchDictionary chain by injecting a single out-of-range index
-// into an otherwise spec-conformant source. Every case runs against a
-// destination that already has the zero value entries and an empty one, and
-// asserts the wrapped error surfaces and no resource profiles are moved.
+// TestProfilesMergeTo_SwitchDictionaryErrors checks that MergeTo rejects a
+// single out-of-range index and moves no resource profiles.
 func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
@@ -692,42 +689,42 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().AttributeTable().AppendEmpty().SetKeyStrindex(badIdx)
 			},
-			wantErr: "invalid key index",
+			wantErr: "attribute table 1: string index",
 		},
 		{
 			name: "dictionary function name index",
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().FunctionTable().AppendEmpty().SetNameStrindex(badIdx)
 			},
-			wantErr: "invalid name index",
+			wantErr: "function table 1: string index",
 		},
 		{
 			name: "dictionary mapping filename index",
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().MappingTable().AppendEmpty().SetFilenameStrindex(badIdx)
 			},
-			wantErr: "invalid filename index",
+			wantErr: "mapping table 1: string index",
 		},
 		{
 			name: "dictionary mapping attribute index",
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().MappingTable().AppendEmpty().AttributeIndices().Append(badIdx)
 			},
-			wantErr: "invalid attribute index",
+			wantErr: "mapping table 1: attribute index",
 		},
 		{
 			name: "dictionary location attribute index",
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().LocationTable().AppendEmpty().AttributeIndices().Append(badIdx)
 			},
-			wantErr: "invalid attribute index",
+			wantErr: "location table 1: attribute index",
 		},
 		{
 			name: "dictionary stack location index",
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().StackTable().AppendEmpty().LocationIndices().Append(badIdx)
 			},
-			wantErr: "invalid location index",
+			wantErr: "stack table 1: location index",
 		},
 		{
 			name: "dictionary location line function index",
@@ -735,7 +732,7 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 				loc := p.Dictionary().LocationTable().AppendEmpty()
 				loc.Lines().AppendEmpty().SetFunctionIndex(badIdx)
 			},
-			wantErr: "invalid function index",
+			wantErr: "location table 1: line 0: function index",
 		},
 		{
 			name: "sample attribute index",
@@ -746,7 +743,7 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 					Samples().AppendEmpty()
 				s.AttributeIndices().Append(badIdx)
 			},
-			wantErr: "invalid attribute index",
+			wantErr: "sample 0: attribute index",
 		},
 		{
 			name: "profile period type index",
@@ -756,7 +753,7 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 					Profiles().AppendEmpty()
 				prof.PeriodType().SetTypeStrindex(badIdx)
 			},
-			wantErr: "error switching dictionary for period type",
+			wantErr: "period type: string index",
 		},
 		{
 			name: "profile sample type index",
@@ -766,35 +763,35 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 					Profiles().AppendEmpty()
 				prof.SampleType().SetTypeStrindex(badIdx)
 			},
-			wantErr: "error switching dictionary for sample type",
+			wantErr: "sample type: string index",
 		},
 		{
 			name: "dictionary location mapping index",
 			mutate: func(p Profiles, badIdx int32) {
 				p.Dictionary().LocationTable().AppendEmpty().SetMappingIndex(badIdx)
 			},
-			wantErr: "invalid mapping index",
+			wantErr: "location table 1: mapping index",
 		},
 		{
 			name: "sample stack index",
 			mutate: func(p Profiles, badIdx int32) {
 				newReferencingProfile(p).Samples().AppendEmpty().SetStackIndex(badIdx)
 			},
-			wantErr: "invalid stack index",
+			wantErr: "sample 0: stack index",
 		},
 		{
 			name: "sample link index",
 			mutate: func(p Profiles, badIdx int32) {
 				newReferencingProfile(p).Samples().AppendEmpty().SetLinkIndex(badIdx)
 			},
-			wantErr: "invalid link index",
+			wantErr: "sample 0: link index",
 		},
 		{
 			name: "profile sample type unit index",
 			mutate: func(p Profiles, badIdx int32) {
 				newReferencingProfile(p).SampleType().SetUnitStrindex(badIdx)
 			},
-			wantErr: "invalid unit index",
+			wantErr: "sample type: string index",
 		},
 	} {
 		for _, badIdx := range []int32{99, -1} {
@@ -819,6 +816,21 @@ func TestProfilesMergeTo_SwitchDictionaryErrors(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Callers such as exporterhelper fall back to the source when MergeTo fails.
+func TestProfilesMergeTo_InvalidIndexLeavesSourceUntouched(t *testing.T) {
+	src := newConformantProfiles()
+	src.Dictionary().StringTable().Append("unused", "cpu")
+	newReferencingProfile(src).SampleType().SetTypeStrindex(int32(src.Dictionary().StringTable().Len() - 1))
+	newReferencingProfile(src).Samples().AppendEmpty().SetStackIndex(99)
+
+	before := NewProfiles()
+	src.CopyTo(before)
+
+	require.Error(t, src.MergeTo(NewProfiles()))
+	assert.Equal(t, before.getOrig(), src.getOrig())
+	assert.False(t, src.IsReadOnly())
 }
 
 func TestProfilesMergeToSelf(t *testing.T) {

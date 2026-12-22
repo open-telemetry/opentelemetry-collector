@@ -20,15 +20,20 @@ import (
 // 0 ("not set") index untouched. A request violating either rule would make
 // its indices resolve to another request's entries once it is merged with it.
 func validateProfilesIndices(request *internal.ExportProfilesServiceRequest) error {
-	dict := &request.Dictionary
-	lens, err := validateDictionaryZeroEntries(dict)
-	if err != nil {
+	if err := validateDictionaryZeroEntries(&request.Dictionary); err != nil {
 		return fmt.Errorf("dictionary: %w", err)
 	}
+	return ValidateProfilesReferences(&request.Dictionary, request.ResourceProfiles)
+}
+
+// ValidateProfilesReferences checks that every index points to an element of
+// the table it references. The zero entries may be missing.
+func ValidateProfilesReferences(dict *internal.ProfilesDictionary, resources []*internal.ResourceProfiles) error {
+	lens := newTableLens(dict)
 	if err := validateDictionaryIndices(dict, lens); err != nil {
 		return fmt.Errorf("dictionary: %w", err)
 	}
-	for resourceIndex, resourceProfiles := range request.ResourceProfiles {
+	for resourceIndex, resourceProfiles := range resources {
 		for scopeIndex, scopeProfiles := range resourceProfiles.ScopeProfiles {
 			for profileIndex, profile := range scopeProfiles.Profiles {
 				if err := validateProfileIndices(lens, profile); err != nil {
@@ -40,16 +45,28 @@ func validateProfilesIndices(request *internal.ExportProfilesServiceRequest) err
 	return nil
 }
 
-// tableLens holds the lengths of the dictionary tables. It is only returned
-// by validateDictionaryZeroEntries, so every length is at least 1 and index 0
-// ("not set") is in range for every table.
+// tableLens holds the number of valid indices of each dictionary table.
 type tableLens struct {
 	mapping, location, function, link, str, attribute, stack int
 }
 
+// newTableLens accepts index 0 ("not set") for empty tables, except attributes
+// and locations: they are only referenced from lists, where 0 is a reference.
+func newTableLens(dict *internal.ProfilesDictionary) tableLens {
+	return tableLens{
+		mapping:   max(1, len(dict.MappingTable)),
+		location:  len(dict.LocationTable),
+		function:  max(1, len(dict.FunctionTable)),
+		link:      max(1, len(dict.LinkTable)),
+		str:       max(1, len(dict.StringTable)),
+		attribute: len(dict.AttributeTable),
+		stack:     max(1, len(dict.StackTable)),
+	}
+}
+
 // validateDictionaryZeroEntries checks that every table is present and holds
-// the zero value of its element type at index 0, and returns the table lengths.
-func validateDictionaryZeroEntries(dict *internal.ProfilesDictionary) (tableLens, error) {
+// the zero value of its element type at index 0.
+func validateDictionaryZeroEntries(dict *internal.ProfilesDictionary) error {
 	for _, err := range []error{
 		validateZeroEntry("mapping_table", dict.MappingTable, isZeroMapping),
 		validateZeroEntry("location_table", dict.LocationTable, isZeroLocation),
@@ -60,18 +77,10 @@ func validateDictionaryZeroEntries(dict *internal.ProfilesDictionary) (tableLens
 		validateZeroEntry("stack_table", dict.StackTable, isZeroStack),
 	} {
 		if err != nil {
-			return tableLens{}, err
+			return err
 		}
 	}
-	return tableLens{
-		mapping:   len(dict.MappingTable),
-		location:  len(dict.LocationTable),
-		function:  len(dict.FunctionTable),
-		link:      len(dict.LinkTable),
-		str:       len(dict.StringTable),
-		attribute: len(dict.AttributeTable),
-		stack:     len(dict.StackTable),
-	}, nil
+	return nil
 }
 
 func validateZeroEntry[T any](name string, table []T, isZero func(T) bool) error {
@@ -112,7 +121,6 @@ func isZeroStack(s *internal.Stack) bool {
 }
 
 // validateDictionaryIndices checks the indices held by dictionary entries.
-// The zero entries were already validated and hold no index besides 0.
 func validateDictionaryIndices(dict *internal.ProfilesDictionary, lens tableLens) error {
 	for i, attr := range dict.AttributeTable {
 		if err := validateIndex(lens.str, attr.KeyStrindex, attr.UnitStrindex); err != nil {
@@ -178,9 +186,7 @@ func validateProfileIndices(lens tableLens, profile *internal.Profile) error {
 }
 
 // validateIndex checks that every index names an element of a table of
-// length tableLen. Singular and repeated index fields share the same rule:
-// since every table holds its zero value at index 0, a 0 ("not set") index is
-// always in range. A negative index wraps to a large uint32, so a single
+// length tableLen. A negative index wraps to a large uint32, so a single
 // comparison covers both bounds. tableLen cannot exceed the int32 index range
 // of a decoded table.
 func validateIndex(tableLen int, indices ...int32) error {

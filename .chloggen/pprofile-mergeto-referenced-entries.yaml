@@ -17,6 +17,7 @@ issues: [16265]
 # Use pipe (|) for multiline entries.
 subtext: |
   Negative dictionary indices are now rejected with an error instead of being copied through.
+  Invalid indices are now rejected before the source is modified, with the same error messages as when profiles are received.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]' or '[user, api]'

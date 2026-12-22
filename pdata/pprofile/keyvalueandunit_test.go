@@ -62,7 +62,7 @@ func TestKeyValueAndUnitEqual(t *testing.T) {
 	}
 }
 
-func TestKeyValueAndUnitSwitchDictionary(t *testing.T) {
+func TestKeyValueAndUnitTranslateStrings(t *testing.T) {
 	for _, tt := range []struct {
 		name            string
 		keyValueAndUnit KeyValueAndUnit
@@ -232,10 +232,12 @@ func TestKeyValueAndUnitSwitchDictionary(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			kvu := tt.keyValueAndUnit
 			dst := tt.dst
-			err := kvu.switchDictionary(tt.src, dst, newMergeIndex(dst))
+			key, unit, err := kvu.translateStrings(tt.src, dst, newMergeIndex(dst))
 
 			if tt.wantErr == nil {
 				require.NoError(t, err)
+				kvu.SetKeyStrindex(key)
+				kvu.SetUnitStrindex(unit)
 			} else {
 				require.Equal(t, tt.wantErr, err)
 			}
@@ -246,7 +248,7 @@ func TestKeyValueAndUnitSwitchDictionary(t *testing.T) {
 	}
 }
 
-func BenchmarkKeyValueAndUnitSwitchDictionary(b *testing.B) {
+func BenchmarkKeyValueAndUnitTranslateStrings(b *testing.B) {
 	testutil.SkipMemoryBench(b)
 
 	kvu := NewKeyValueAndUnit()
@@ -263,7 +265,7 @@ func BenchmarkKeyValueAndUnitSwitchDictionary(b *testing.B) {
 		mi := newMergeIndex(dst)
 		b.StartTimer()
 
-		_ = kvu.switchDictionary(src, dst, mi)
+		_, _, _ = kvu.translateStrings(src, dst, mi)
 	}
 }
 
