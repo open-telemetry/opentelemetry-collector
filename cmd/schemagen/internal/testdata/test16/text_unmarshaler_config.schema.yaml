@@ -19,6 +19,11 @@ $defs:
   plain:
     type: integer
     x-customType: int32
+  timeout:
+    description: Timeout is parsed from text and is a duration.
+    type: string
+    x-customType: time.Duration
+    format: duration
 type: object
 properties:
   id:
@@ -31,3 +36,5 @@ properties:
     $ref: name
   plain:
     $ref: plain
+  timeout:
+    $ref: timeout

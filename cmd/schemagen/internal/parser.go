@@ -295,11 +295,15 @@ func (p *Parser) parseType(typeInfo *TypeInfo) (SchemaElement, error) {
 // encoding.TextUnmarshaler, whose underlying type has the schema underlying.
 // confmap calls UnmarshalText only for a string value. Any other value is
 // decoded into the underlying type, so when that is a number or a boolean,
-// both are accepted.
+// both are accepted. When the underlying type already is a string, its schema
+// is kept, so that annotations such as x-customType and format are not lost.
 func textTypeSchema(underlying SchemaElement) SchemaElement {
-	text := CreateSimpleField(SchemaTypeString, "")
 	field, ok := underlying.(*FieldSchemaElement)
-	if !ok || field.ElementType == SchemaTypeString || field.ElementType == SchemaTypeAny {
+	if ok && field.ElementType == SchemaTypeString {
+		return field
+	}
+	text := CreateSimpleField(SchemaTypeString, "")
+	if !ok || field.ElementType == SchemaTypeAny {
 		return text
 	}
 	element := CreateSimpleField(SchemaTypeAny, "")
