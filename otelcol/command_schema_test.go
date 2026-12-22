@@ -11,9 +11,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/featuregate"
+	"go.opentelemetry.io/collector/otelcol/internal/metadata"
 )
 
+func setPrintSchemaGate(t *testing.T, enabled bool) {
+	gateID := metadata.PkgOtelcolPrintSchemaFeatureGate.ID()
+	require.NoError(t, featuregate.GlobalRegistry().Set(gateID, enabled))
+	t.Cleanup(func() {
+		require.NoError(t, featuregate.GlobalRegistry().Set(gateID, false))
+	})
+}
+
 func TestPrintSchemaCommand(t *testing.T) {
+	setPrintSchemaGate(t, true)
+
 	tests := []struct {
 		name      string
 		schema    []byte
@@ -59,4 +71,40 @@ func TestPrintSchemaCommand(t *testing.T) {
 			assert.Equal(t, tt.wantOut, stdout.String())
 		})
 	}
+}
+
+func TestPrintSchemaCommandFeatureGate(t *testing.T) {
+	schema := []byte(`{"type":"object"}`)
+
+	t.Run("disabled", func(t *testing.T) {
+		setPrintSchemaGate(t, false)
+		cmd := NewCommand(CollectorSettings{
+			BuildInfo:    component.NewDefaultBuildInfo(),
+			Factories:    nopFactories,
+			ConfigSchema: schema,
+		})
+		cmd.SetArgs([]string{"print-schema"})
+		var stdout bytes.Buffer
+		cmd.SetOut(&stdout)
+
+		err := cmd.Execute()
+		require.ErrorContains(t, err, "--feature-gates=pkg.otelcol.printSchema")
+		assert.Empty(t, stdout.String())
+	})
+
+	t.Run("enabled with flag", func(t *testing.T) {
+		// Reset the gate after the flag enables it.
+		setPrintSchemaGate(t, false)
+		cmd := NewCommand(CollectorSettings{
+			BuildInfo:    component.NewDefaultBuildInfo(),
+			Factories:    nopFactories,
+			ConfigSchema: schema,
+		})
+		cmd.SetArgs([]string{"print-schema", "--feature-gates=pkg.otelcol.printSchema"})
+		var stdout bytes.Buffer
+		cmd.SetOut(&stdout)
+
+		require.NoError(t, cmd.Execute())
+		assert.JSONEq(t, `{"type":"object"}`, stdout.String())
+	})
 }
