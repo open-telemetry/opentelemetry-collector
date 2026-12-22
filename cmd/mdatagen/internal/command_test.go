@@ -2864,22 +2864,14 @@ func TestQuote(t *testing.T) {
 	}
 }
 
-// TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers tests that markers containing
-// regex metacharacters (e.g., '.' in statusStart/statusEnd) are handled correctly
-// without being interpreted as regex (regression test for issue #16708).
 func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
 	tests := []struct {
 		name         string
 		startMarker  string
 		endMarker    string
+		decoyPrefix  string
 		wantInOutput string
 	}{
-		{
-			name:         "dot in markers",
-			startMarker:  "<!-- status.start -->",
-			endMarker:    "<!-- status.end -->",
-			wantInOutput: "status content",
-		},
 		{
 			name:         "brackets in markers",
 			startMarker:  "<!-- [status] -->",
@@ -2892,6 +2884,13 @@ func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
 			endMarker:    "<!-- -status- -->",
 			wantInOutput: "status content",
 		},
+		{
+			name:         "dot does not match other characters in markers",
+			startMarker:  "<!-- status.start -->",
+			endMarker:    "<!-- status.end -->",
+			decoyPrefix:  "<!-- statusXstart -->\nwrong block\n<!-- statusYend -->\n",
+			wantInOutput: "status content",
+		},
 	}
 
 	for _, tt := range tests {
@@ -2899,8 +2898,7 @@ func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
 			tmpdir := t.TempDir()
 
 			readmeFile := filepath.Join(tmpdir, "README.md")
-			// Use custom markers in the README content
-			readmeContent := tt.startMarker + "\nstale status\n" + tt.endMarker + "\n\nComponent documentation\n"
+			readmeContent := tt.decoyPrefix + tt.startMarker + "\nstale status\n" + tt.endMarker + "\n\nComponent documentation\n"
 			require.NoError(t, os.WriteFile(readmeFile, []byte(readmeContent), 0o600))
 
 			md := Metadata{
@@ -2917,13 +2915,20 @@ func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
 				},
 			}
 
-			// Pass the custom markers  to the function
 			err := inlineReplaceWithFns("templates/readme.md.tmpl", readmeFile, md, tt.startMarker, tt.endMarker, "metadata", "go.opentelemetry.io/collector", nil, true)
 			require.NoError(t, err)
 
 			got, err := os.ReadFile(filepath.Clean(readmeFile))
 			require.NoError(t, err)
-			assert.Contains(t, string(got), tt.wantInOutput)
+			gotStr := string(got)
+			assert.Contains(t, gotStr, tt.wantInOutput)
+			assert.NotContains(t, gotStr, "stale status")
+			assert.Equal(t, 1, strings.Count(gotStr, "Component documentation"))
+			assert.NotContains(t, gotStr, tt.startMarker)
+			assert.NotContains(t, gotStr, tt.endMarker)
+			if tt.decoyPrefix != "" {
+				assert.Contains(t, gotStr, tt.decoyPrefix)
+			}
 		})
 	}
 }
@@ -2985,9 +2990,10 @@ func TestInlineReplaceWithFns_DollarSequencesInReplacement(t *testing.T) {
 
 			got, err := os.ReadFile(filepath.Clean(readmeFile))
 			require.NoError(t, err)
-			assert.Contains(t, string(got), tt.wantInOutput)
+			gotStr := string(got)
+			assert.Contains(t, gotStr, tt.wantInOutput)
+			assert.NotContains(t, gotStr, "stale status")
+			assert.Equal(t, 1, strings.Count(gotStr, "Component documentation"))
 		})
 	}
 }
-
-// TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers tests that the existing

@@ -629,39 +629,21 @@ func inlineReplaceWithFns(tmplFile, outputFile string, md Metadata, start, end, 
 		return err
 	}
 
-	// Use byte-index based approach instead of regex to avoid:
-	// 1. Unescaped regex metacharacters in start/end markers
-	// 2. ReplaceAllString interpreting $ as regex capture group references
 	startBytes := []byte(start)
 	endBytes := []byte(end)
 
 	startIdx := bytes.Index(readmeContents, startBytes)
-	if startIdx == -1 {
-		if !required {
-			return nil
-		}
-		hasEnd := bytes.Contains(readmeContents, endBytes)
-		switch {
-		case !hasEnd:
-			return fmt.Errorf("cannot update %s: README has no %q / %q pair; add both markers with the start marker first", outputFile, start, end)
-		default:
-			return fmt.Errorf("cannot update %s: README is missing the start marker %q", outputFile, start)
-		}
-	}
-
 	endIdx := bytes.LastIndex(readmeContents, endBytes)
 	if startIdx == -1 || endIdx < startIdx+len(start) {
 		if !required {
 			return nil
 		}
-		hasStart := startIdx != -1
-		hasEnd := endIdx != -1
 		switch {
-		case !hasStart && !hasEnd:
+		case startIdx == -1 && endIdx == -1:
 			return fmt.Errorf("cannot update %s: README has no %q / %q pair; add both markers with the start marker first", outputFile, start, end)
-		case !hasStart:
+		case startIdx == -1:
 			return fmt.Errorf("cannot update %s: README is missing the start marker %q", outputFile, start)
-		case !hasEnd:
+		case endIdx == -1:
 			return fmt.Errorf("cannot update %s: README is missing the end marker %q", outputFile, end)
 		default:
 			return fmt.Errorf("cannot update %s: %q must appear before %q", outputFile, start, end)
