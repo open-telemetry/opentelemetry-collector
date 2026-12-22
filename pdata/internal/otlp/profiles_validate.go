@@ -121,6 +121,7 @@ func isZeroStack(s *internal.Stack) bool {
 }
 
 // validateDictionaryIndices checks the indices held by dictionary entries.
+// The zero entries were already validated and hold no index besides 0.
 func validateDictionaryIndices(dict *internal.ProfilesDictionary, lens tableLens) error {
 	for i, attr := range dict.AttributeTable {
 		if err := validateIndex(lens.str, attr.KeyStrindex, attr.UnitStrindex); err != nil {
@@ -186,7 +187,9 @@ func validateProfileIndices(lens tableLens, profile *internal.Profile) error {
 }
 
 // validateIndex checks that every index names an element of a table of
-// length tableLen. A negative index wraps to a large uint32, so a single
+// length tableLen. Singular and repeated index fields share the same rule:
+// since every table holds its zero value at index 0, a 0 ("not set") index is
+// always in range. A negative index wraps to a large uint32, so a single
 // comparison covers both bounds. tableLen cannot exceed the int32 index range
 // of a decoded table.
 func validateIndex(tableLen int, indices ...int32) error {
