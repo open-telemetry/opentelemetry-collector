@@ -371,7 +371,7 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 	}
 
 	col.service.Logger().Info("Config updated, performing partial reload")
-	snapshot, err := col.buildConfigSnapshot(newCfg)
+	configSnapshot, err := col.buildConfigSnapshot(newCfg)
 	if err != nil {
 		return true, err
 	}
@@ -387,6 +387,7 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 		newCfg.Exporters,
 		factories.Exporters,
 		newCfg.Service.Pipelines,
+		configSnapshot,
 	)
 	if err != nil {
 		return true, fmt.Errorf("partial reload failed: %w", err)
@@ -394,10 +395,6 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 	if !applied {
 		// No change was made.
 		return false, nil
-	}
-
-	if err := col.service.NotifyConfigSnapshot(ctx, snapshot); err != nil {
-		return true, fmt.Errorf("failed to notify extensions of the configuration snapshot: %w", err)
 	}
 
 	col.currentFingerprint = &newFingerprint

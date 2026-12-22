@@ -587,7 +587,7 @@ func TestCollectorPartialReloadConfigSnapshot(t *testing.T) {
 			wantStartsAtNotify: 2,
 		},
 		{
-			name:               "snapshot_notification_failure_reloads_fully",
+			name:               "snapshot_notification_failure_keeps_partial_reload",
 			changeReceiver:     true,
 			failWatcher:        true,
 			wantStartsAtNotify: 2,
@@ -609,6 +609,11 @@ func TestCollectorPartialReloadConfigSnapshot(t *testing.T) {
 			factories := countingExporterFactories(t, &procCreates, &expCreates)
 			flakyFactories := flakyStartFactories(t, &startCalls, failOnCall)
 			factories.Receivers = flakyFactories.Receivers
+			observerCore, observedLogs := observer.New(zapcore.WarnLevel)
+			factories.Telemetry = telemetry.NewFactory(
+				func() component.Config { return fakeTelemetryConfig{} },
+				telemetrytest.WithLogger(zap.New(observerCore), nil),
+			)
 
 			type notification struct {
 				watcher  *snapshotWatcher
@@ -692,6 +697,7 @@ func TestCollectorPartialReloadConfigSnapshot(t *testing.T) {
 				}
 			})
 			require.Len(t, notifications, 1)
+			originalService, originalFingerprint := col.service, col.currentFingerprint
 
 			reloading = true
 			err = col.reloadConfiguration(ctx)
@@ -703,17 +709,14 @@ func TestCollectorPartialReloadConfigSnapshot(t *testing.T) {
 				return
 			}
 			require.NoError(t, err)
+			require.Len(t, notifications, 2)
 			if tt.failWatcher {
-				// The original watcher gets the startup snapshot and rejects the
-				// update. Full reload then sends the snapshot to a new watcher.
-				require.Len(t, notifications, 3)
-				assert.Same(t, notifications[0].watcher, notifications[1].watcher)
-				assert.EqualValues(t, 2, notifications[1].starts)
-			} else {
-				require.Len(t, notifications, 2)
+				assert.Same(t, originalService, col.service)
+				assert.NotEqual(t, originalFingerprint, col.currentFingerprint)
+				assert.Equal(t, 1, observedLogs.FilterMessage("Failed to notify extensions of the configuration snapshot").Len())
 			}
-			last := notifications[len(notifications)-1]
-			if tt.failReceiverStart || tt.failWatcher {
+			last := notifications[1]
+			if tt.failReceiverStart {
 				assert.NotSame(t, notifications[0].watcher, last.watcher)
 			} else {
 				assert.Same(t, notifications[0].watcher, last.watcher)

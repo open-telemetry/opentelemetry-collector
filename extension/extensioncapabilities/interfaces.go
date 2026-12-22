@@ -89,10 +89,11 @@ func cloneConf(conf *confmap.Conf) *confmap.Conf {
 // extension that wishes to be notified of the Collector's configuration.
 type ConfigSnapshotWatcher interface {
 	// NotifyConfigSnapshot notifies the extension of the Collector's current
-	// configuration. Extensions that implement this interface must be ready that
-	// NotifyConfigSnapshot may be called after Component.Start() and again after
-	// the pipeline graph applies a partial reload. The provided ConfigSnapshot
-	// returns configuration instances owned by the extension.
+	// configuration. Extensions that implement this interface must be prepared
+	// for NotifyConfigSnapshot to be called after Component.Start() and again
+	// after the pipeline graph applies a partial reload. Implementations must
+	// synchronize access to shared state. The provided ConfigSnapshot returns
+	// configuration instances owned by the extension.
 	NotifyConfigSnapshot(ctx context.Context, configSnapshot ConfigSnapshot) error
 }
 

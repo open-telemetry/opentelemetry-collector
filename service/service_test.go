@@ -920,7 +920,7 @@ func TestServiceUpdate(t *testing.T) {
 	procCfgs, procFactories := builders.NewNopProcessorConfigsAndFactories()
 	rcvrCfgs, rcvrFactories := builders.NewNopReceiverConfigsAndFactories()
 	expCfgs, expFactories := builders.NewNopExporterConfigsAndFactories()
-	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, nil, expCfgs, expFactories, cfg.Pipelines)
+	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, nil, expCfgs, expFactories, cfg.Pipelines, nil)
 	require.NoError(t, err)
 	assert.True(t, applied)
 
@@ -933,13 +933,15 @@ func TestServiceUpdate(t *testing.T) {
 		}
 		return ids
 	}
+	snapshot := extensioncapabilities.NewConfigSnapshot(confmap.New(), nil)
 	applied, err = srv.Update(ctx,
 		changed(rcvrCfgs), rcvrCfgs, rcvrFactories,
 		changed(procCfgs), procCfgs, procFactories,
 		changed(expCfgs), expCfgs, expFactories,
-		cfg.Pipelines)
+		cfg.Pipelines, snapshot)
 	require.NoError(t, err)
 	assert.True(t, applied)
+	assert.Equal(t, snapshot, srv.configSnapshot)
 }
 
 // exportersExtension gets the exporters from the host when it starts.
@@ -986,13 +988,15 @@ func TestServiceUpdateExporterAfterAnExtensionGotTheExporters(t *testing.T) {
 	expCfgs, expFactories := builders.NewNopExporterConfigsAndFactories()
 	changedExporters := map[component.ID]bool{component.NewID(nopType): true}
 
-	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, changedExporters, expCfgs, expFactories, cfg.Pipelines)
+	snapshot := extensioncapabilities.NewConfigSnapshot(confmap.New(), nil)
+	applied, err := srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, nil, procCfgs, procFactories, changedExporters, expCfgs, expFactories, cfg.Pipelines, snapshot)
 	require.NoError(t, err)
 	assert.False(t, applied, "the exporter would be replaced under the extension")
+	assert.Nil(t, srv.configSnapshot)
 
 	// Receivers and processors can still be reloaded.
 	changedProcessors := map[component.ID]bool{component.NewID(nopType): true}
-	applied, err = srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, changedProcessors, procCfgs, procFactories, nil, expCfgs, expFactories, cfg.Pipelines)
+	applied, err = srv.Update(ctx, nil, rcvrCfgs, rcvrFactories, changedProcessors, procCfgs, procFactories, nil, expCfgs, expFactories, cfg.Pipelines, nil)
 	require.NoError(t, err)
 	assert.True(t, applied)
 }
