@@ -212,6 +212,11 @@ type ServerConfig struct {
 	// IncludeMetadata propagates the incoming connection's metadata to downstream consumers.
 	IncludeMetadata bool `mapstructure:"include_metadata,omitempty"`
 
+	// ConnectionTimeout sets the maximum time a new connection has to complete its TLS and HTTP/2 handshakes.
+	// A connection that is still handshaking delays a shutdown until the handshake completes
+	// or times out. When set to 0, the gRPC library default (120s) applies.
+	ConnectionTimeout time.Duration `mapstructure:"connection_timeout,omitempty"`
+
 	// Keepalive anchor for all the settings related to keepalive.
 	Keepalive configoptional.Optional[KeepaliveServerConfig] `mapstructure:"keepalive,omitempty"`
 
@@ -258,6 +263,10 @@ type ServerConfig struct {
 // Called by confmap on config resolution. Don't call it explicitly to avoid duplicate errors.
 func (c *ServerConfig) Validate() error {
 	var err error
+
+	if c.ConnectionTimeout < 0 {
+		err = errors.Join(err, errors.New("connection_timeout value must be greater than or equal to 0"))
+	}
 
 	if inner_err := validateListenerMiddleware(c.ListenerMiddleware); inner_err != nil {
 		err = errors.Join(err, inner_err)
