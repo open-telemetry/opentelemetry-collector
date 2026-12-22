@@ -37,6 +37,7 @@ import (
 	"go.opentelemetry.io/collector/config/configgrpc/internal/grpccompression/zstd"
 	"go.opentelemetry.io/collector/config/configmiddleware"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionmiddleware"
@@ -515,7 +516,7 @@ func (sc *ServerConfig) getGrpcServerOptions(
 	var opts []grpc.ServerOption
 
 	if sc.TLS.HasValue() {
-		tlsCfg, err := sc.TLS.Get().LoadTLSConfig(ctx)
+		tlsCfg, err := sc.TLS.Get().LoadTLSConfigWithOptions(ctx, configtls.WithTelemetrySettings(&settings))
 		if err != nil {
 			return nil, err
 		}

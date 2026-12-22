@@ -18,7 +18,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/featuregate"
@@ -339,7 +343,9 @@ func TestLoadTLSServerConfigReload(t *testing.T) {
 		ReloadClientCAFile: true,
 	}
 
-	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	observedCore, observedLogs := observer.New(zapcore.ErrorLevel)
+	settings := component.TelemetrySettings{Logger: zap.New(observedCore)}
+	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(&settings))
 	require.NoError(t, err)
 	assert.NotNil(t, tlsCfg)
 
@@ -353,6 +359,7 @@ func TestLoadTLSServerConfigReload(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEqual(t, firstClient.ClientCAs, secondClient.ClientCAs)
 	}, 5*time.Second, 10*time.Millisecond)
+	assert.Zero(t, observedLogs.Len())
 }
 
 func TestLoadTLSServerConfigFailingReload(t *testing.T) {
@@ -365,7 +372,9 @@ func TestLoadTLSServerConfigFailingReload(t *testing.T) {
 		ReloadClientCAFile: true,
 	}
 
-	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	observedCore, observedLogs := observer.New(zapcore.ErrorLevel)
+	settings := component.TelemetrySettings{Logger: zap.New(observedCore)}
+	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(&settings))
 	require.NoError(t, err)
 	assert.NotNil(t, tlsCfg)
 
@@ -376,13 +385,22 @@ func TestLoadTLSServerConfigFailingReload(t *testing.T) {
 
 	assert.Eventually(t, func() bool {
 		_, loadError := tlsCfg.GetConfigForClient(nil)
-		return loadError == nil
+		return loadError == nil && observedLogs.Len() == 1
 	}, 5*time.Second, 10*time.Millisecond)
 
 	secondClient, err := tlsCfg.GetConfigForClient(nil)
 	require.NoError(t, err)
 
 	assert.Equal(t, firstClient.ClientCAs, secondClient.ClientCAs)
+	assert.Equal(t, tmpCaPath, observedLogs.All()[0].ContextMap()["client_ca_file"])
+	assert.Equal(t, "Failed to reload client CA file", observedLogs.All()[0].Message)
+
+	// The same failed file should not be reported again on later handshakes.
+	time.Sleep(defaultClientCAsReloadInterval + 10*time.Millisecond)
+	thirdClient, err := tlsCfg.GetConfigForClient(nil)
+	require.NoError(t, err)
+	assert.Equal(t, firstClient.ClientCAs, thirdClient.ClientCAs)
+	assert.Equal(t, 1, observedLogs.Len())
 }
 
 func TestLoadTLSServerConfigFailingInitialLoad(t *testing.T) {
@@ -395,9 +413,12 @@ func TestLoadTLSServerConfigFailingInitialLoad(t *testing.T) {
 		ReloadClientCAFile: true,
 	}
 
-	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	observedCore, observedLogs := observer.New(zapcore.ErrorLevel)
+	settings := component.TelemetrySettings{Logger: zap.New(observedCore)}
+	tlsCfg, err := tlsSetting.LoadTLSConfigWithOptions(context.Background(), WithTelemetrySettings(&settings))
 	require.Error(t, err)
 	assert.Nil(t, tlsCfg)
+	assert.Zero(t, observedLogs.Len())
 }
 
 func TestLoadTLSServerConfigWrongPath(t *testing.T) {
