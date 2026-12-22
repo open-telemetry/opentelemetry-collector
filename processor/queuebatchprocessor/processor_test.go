@@ -31,7 +31,7 @@ import (
 func testSettings(tt *componenttest.Telemetry) (processor.Settings, *Config) {
 	set := processortest.NewNopSettings(metadata.Type)
 	set.TelemetrySettings = tt.NewTelemetrySettings()
-	cfg := createDefaultConfig().(*Config)
+	cfg := NewFactory().CreateDefaultConfig().(*Config)
 	cfg.Batch.Get().MinSize = 1
 	return set, cfg
 }
@@ -74,15 +74,18 @@ func generateProfiles(numSamples int) pprofile.Profiles {
 	return pd
 }
 
-func TestCreateDefaultConfig(t *testing.T) {
-	cfg, ok := createDefaultConfig().(*Config)
+func TestCreateDefaultConfigDefaults(t *testing.T) {
+	cfg, ok := NewFactory().CreateDefaultConfig().(*Config)
 	require.True(t, ok)
 	require.False(t, cfg.WaitForResult)
+	require.Equal(t, exporterhelper.RequestSizerTypeRequests, cfg.Sizer)
 	require.True(t, cfg.BlockOnOverflow)
 	require.Equal(t, 1, cfg.NumConsumers)
 	require.Equal(t, int64(10), cfg.QueueSize)
 	require.True(t, cfg.Batch.HasValue(), "batching should be enabled by default")
-	require.Positive(t, cfg.Batch.Get().MinSize)
+	require.Equal(t, exporterhelper.RequestSizerTypeItems, cfg.Batch.Get().Sizer)
+	require.Equal(t, int64(8192), cfg.Batch.Get().MinSize)
+	require.Equal(t, 200*time.Millisecond, cfg.Batch.Get().FlushTimeout)
 	require.NoError(t, componenttest.CheckConfigStruct(cfg))
 }
 
@@ -161,7 +164,7 @@ func TestBatchingAccumulatesAcrossRequests(t *testing.T) {
 
 	set := processortest.NewNopSettings(metadata.Type)
 	set.TelemetrySettings = tt.NewTelemetrySettings()
-	cfg := createDefaultConfig().(*Config)
+	cfg := NewFactory().CreateDefaultConfig().(*Config)
 	// A large min_size and flush_timeout keep the inputs accumulating rather
 	// than flushing on their own. The batch sizer (items) differs from the
 	// queue sizer (requests), so min_size is not bounded by queue_size.
@@ -236,7 +239,7 @@ var capabilityCases = []struct {
 }
 
 func capabilityConfig(batchEnabled, storage bool) *Config {
-	cfg := createDefaultConfig().(*Config)
+	cfg := NewFactory().CreateDefaultConfig().(*Config)
 	if !batchEnabled {
 		cfg.Batch = configoptional.None[exporterhelper.BatchConfig]()
 	}

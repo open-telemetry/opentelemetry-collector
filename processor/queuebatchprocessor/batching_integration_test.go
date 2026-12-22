@@ -33,7 +33,7 @@ func newRightSizedTracesPipeline(tb testing.TB, cfg Config, stages int, push con
 		BuildInfo:         component.NewDefaultBuildInfo(),
 	}
 	exp, err := exporterhelper.NewTraces(ctx, set, &cfg, push,
-		exporterhelper.WithQueue(configoptional.Some(cfg)),
+		exporterhelper.WithQueue(configoptional.Some(cfg.QueueBatchConfig)),
 		exporterhelper.WithTimeout(exporterhelper.TimeoutConfig{Timeout: 0}))
 	require.NoError(tb, err)
 	require.NoError(tb, exp.Start(ctx, host))
@@ -61,7 +61,7 @@ func TestRightSizedBatchingStages(t *testing.T) {
 		for _, bounded := range []bool{false, true} {
 			for _, waitForResult := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/max_size=%t/wait_for_result=%t", sizer, bounded, waitForResult), func(t *testing.T) {
-					cfg := *createDefaultConfig().(*Config)
+					cfg := *NewFactory().CreateDefaultConfig().(*Config)
 					cfg.WaitForResult = waitForResult
 					cfg.Batch.Get().FlushTimeout = time.Hour
 					cfg.Batch.Get().Sizer = sizer
@@ -120,7 +120,7 @@ func BenchmarkRightSizedBatchingStages(b *testing.B) {
 		for _, mode := range []string{"queue_only", "min_size", "min_and_max_size"} {
 			for _, count := range []int{64, 8192} {
 				b.Run(fmt.Sprintf("%s/stages=%d/items=%d", mode, stages, count), func(b *testing.B) {
-					cfg := *createDefaultConfig().(*Config)
+					cfg := *NewFactory().CreateDefaultConfig().(*Config)
 					cfg.WaitForResult = true
 					if mode == "queue_only" {
 						cfg.Batch = configoptional.None[exporterhelper.BatchConfig]()

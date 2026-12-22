@@ -39,7 +39,7 @@ func queueOptions(cfg *Config, next consumer.Capabilities, set processor.Setting
 		mutates = next.MutatesData
 	}
 	return []exporterhelper.Option{
-		exporterhelper.WithQueue(configoptional.Some(*cfg)),
+		exporterhelper.WithQueue(configoptional.Some(cfg.QueueBatchConfig)),
 		exporterhelper.WithTimeout(exporterhelper.TimeoutConfig{Timeout: 0}),
 		exporterhelper.WithCapabilities(consumer.Capabilities{MutatesData: mutates}),
 		exporterhelper.WithTracer(
