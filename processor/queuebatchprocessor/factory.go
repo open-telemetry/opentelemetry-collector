@@ -11,7 +11,6 @@ import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
-	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/queuebatchprocessor/internal/metadata"
 	"go.opentelemetry.io/collector/processor/xprocessor"
@@ -21,7 +20,7 @@ import (
 func NewFactory() processor.Factory {
 	return xprocessor.NewFactory(
 		metadata.Type,
-		createDefaultConfig,
+		createDefaultProcessorConfig,
 		xprocessor.WithTraces(createTraces, metadata.TracesStability),
 		xprocessor.WithMetrics(createMetrics, metadata.MetricsStability),
 		xprocessor.WithLogs(createLogs, metadata.LogsStability),
@@ -29,20 +28,10 @@ func NewFactory() processor.Factory {
 	)
 }
 
-// createDefaultConfig returns the default configuration, modified
-// from exporterhelper.NewDefaultQueueConfig() to enable backpressure,
-// limit concurrency to 1, w/ queue-size 10.
-func createDefaultConfig() component.Config {
-	cfg := exporterhelper.NewDefaultQueueConfig()
-
-	// These are all different from exporterhelper.
-	cfg.BlockOnOverflow = true
-	cfg.NumConsumers = 1
-	cfg.QueueSize = 10
-
-	// Enable batching with default settings.
+func createDefaultProcessorConfig() component.Config {
+	cfg := createDefaultConfig().(*Config)
 	_ = cfg.Batch.GetOrInsertDefault()
-	return &cfg
+	return cfg
 }
 
 func createTraces(ctx context.Context, set processor.Settings, cfg component.Config, next consumer.Traces) (processor.Traces, error) {
