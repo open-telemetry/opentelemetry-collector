@@ -61,6 +61,8 @@ func fuzzMetrics(numIDs, numCons, numMetrics int) func(*testing.T) {
 
 		r := NewMetricsRouter(allConsMap)
 		md := testdata.GenerateMetrics(1)
+		want, err := (&pmetric.ProtoMarshaler{}).MarshalMetrics(md)
+		require.NoError(t, err)
 
 		// Keep track of how many logs each consumer should receive.
 		// This will be validated after every call to RouteMetrics.
@@ -98,7 +100,9 @@ func fuzzMetrics(numIDs, numCons, numMetrics int) func(*testing.T) {
 				}
 				assert.Len(t, metrics, expected[id])
 				for n := 0; n < len(metrics); n++ {
-					assert.Equal(t, md, metrics[n])
+					got, marshalErr := (&pmetric.ProtoMarshaler{}).MarshalMetrics(metrics[n])
+					require.NoError(t, marshalErr)
+					assert.Equal(t, want, got)
 				}
 			}
 		}

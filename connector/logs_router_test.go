@@ -61,6 +61,8 @@ func fuzzLogs(numIDs, numCons, numLogs int) func(*testing.T) {
 
 		r := NewLogsRouter(allConsMap)
 		ld := testdata.GenerateLogs(1)
+		want, err := (&plog.ProtoMarshaler{}).MarshalLogs(ld)
+		require.NoError(t, err)
 
 		// Keep track of how many logs each consumer should receive.
 		// This will be validated after every call to RouteLogs.
@@ -98,7 +100,9 @@ func fuzzLogs(numIDs, numCons, numLogs int) func(*testing.T) {
 				}
 				assert.Len(t, logs, expected[id])
 				for n := 0; n < len(logs); n++ {
-					assert.Equal(t, ld, logs[n])
+					got, marshalErr := (&plog.ProtoMarshaler{}).MarshalLogs(logs[n])
+					require.NoError(t, marshalErr)
+					assert.Equal(t, want, got)
 				}
 			}
 		}

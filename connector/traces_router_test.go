@@ -61,6 +61,8 @@ func fuzzTraces(numIDs, numCons, numTraces int) func(*testing.T) {
 
 		r := NewTracesRouter(allConsMap)
 		td := testdata.GenerateTraces(1)
+		want, err := (&ptrace.ProtoMarshaler{}).MarshalTraces(td)
+		require.NoError(t, err)
 
 		// Keep track of how many logs each consumer should receive.
 		// This will be validated after every call to RouteTraces.
@@ -98,7 +100,9 @@ func fuzzTraces(numIDs, numCons, numTraces int) func(*testing.T) {
 				}
 				assert.Len(t, traces, expected[id])
 				for n := 0; n < len(traces); n++ {
-					assert.Equal(t, td, traces[n])
+					got, marshalErr := (&ptrace.ProtoMarshaler{}).MarshalTraces(traces[n])
+					require.NoError(t, marshalErr)
+					assert.Equal(t, want, got)
 				}
 			}
 		}
