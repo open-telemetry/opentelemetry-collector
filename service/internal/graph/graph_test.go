@@ -16,6 +16,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"gonum.org/v1/gonum/graph/simple"
 
 	"go.opentelemetry.io/collector/component"
@@ -24,9 +26,11 @@ import (
 	"go.opentelemetry.io/collector/connector"
 	"go.opentelemetry.io/collector/connector/connectortest"
 	"go.opentelemetry.io/collector/consumer"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
 	"go.opentelemetry.io/collector/exporter"
 	"go.opentelemetry.io/collector/exporter/exportertest"
+	"go.opentelemetry.io/collector/internal/testutil"
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/pdata/testdata"
@@ -39,10 +43,53 @@ import (
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	"go.opentelemetry.io/collector/service/internal/builders"
+	"go.opentelemetry.io/collector/service/internal/metadata"
 	"go.opentelemetry.io/collector/service/internal/status"
 	"go.opentelemetry.io/collector/service/internal/testcomponents"
 	"go.opentelemetry.io/collector/service/pipelines"
 )
+
+func TestPipelinePanicRecovery(t *testing.T) {
+	id := pipeline.NewIDWithName(pipeline.SignalTraces, "test")
+	entry := newCapabilitiesNode(id)
+	fanout := newFanOutNode(id)
+	next, err := consumer.NewTraces(func(_ context.Context, td ptrace.Traces) error {
+		if td.SpanCount() == 0 {
+			panic("sensitive data")
+		}
+		return nil
+	})
+	require.NoError(t, err)
+	fanout.baseConsumer = next
+	core, logs := observer.New(zap.ErrorLevel)
+	g := &Graph{
+		componentGraph: simple.NewDirectedGraph(),
+		pipelines:      map[pipeline.ID]*pipelineNodes{id: {capabilitiesNode: entry, fanOutNode: fanout}},
+		telemetry:      component.TelemetrySettings{Logger: zap.New(core)},
+	}
+	g.createEdges()
+
+	gate := metadata.ServicePanicRecoveryFeatureGate.ID()
+	testutil.SetFeatureGate(t, gate, false)
+	g.buildCapabilitiesNode(entry)
+	require.PanicsWithValue(t, "sensitive data", func() {
+		_ = entry.ConsumeTraces(t.Context(), ptrace.NewTraces())
+	})
+
+	testutil.SetFeatureGate(t, gate, true)
+	g.buildCapabilitiesNode(entry)
+	err = entry.ConsumeTraces(t.Context(), ptrace.NewTraces())
+	require.Error(t, err)
+	assert.True(t, consumererror.IsPermanent(err))
+	assert.NotContains(t, err.Error(), "sensitive data")
+	require.NoError(t, entry.ConsumeTraces(t.Context(), testdata.GenerateTraces(1)))
+
+	entries := logs.All()
+	require.Len(t, entries, 1)
+	assert.Equal(t, id.String(), entries[0].ContextMap()["pipeline"])
+	assert.Equal(t, "string", entries[0].ContextMap()["panic_type"])
+	assert.NotEmpty(t, entries[0].Stack)
+}
 
 func TestConnectorPipelinesGraph(t *testing.T) {
 	t.Run("with_internal_telemetry", func(t *testing.T) {
