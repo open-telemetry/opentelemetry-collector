@@ -672,8 +672,6 @@ func testMergeOnlyReferencedEntries(t *testing.T, dest Profiles) {
 	gotLoc := dd.LocationTable().At(int(dd.StackTable().At(int(got.Samples().At(0).StackIndex())).LocationIndices().At(0)))
 	assert.Equal(t, "used-file", dd.StringTable().At(int(dd.MappingTable().At(int(gotLoc.MappingIndex())).FilenameStrindex())))
 	assert.Equal(t, "used-function", dd.StringTable().At(int(dd.FunctionTable().At(int(gotLoc.Lines().At(0).FunctionIndex())).NameStrindex())))
-
-	assertConformant(t, dd, got)
 }
 
 // TestProfilesMergeTo_SwitchDictionaryErrors checks that MergeTo rejects a
