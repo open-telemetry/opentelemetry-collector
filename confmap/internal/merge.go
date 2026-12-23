@@ -46,8 +46,8 @@ func mergeAppend(src, dest map[string]any) error {
 		srcVal := reflect.ValueOf(sVal)
 		destVal := reflect.ValueOf(dVal)
 
-		// Only merge if the value is a slice or array; let maps.Merge handle other types
-		if srcVal.Kind() == reflect.Slice || srcVal.Kind() == reflect.Array {
+		// Only merge if both values are slices or arrays; let maps.Merge handle other types
+		if isListKind(srcVal) && isListKind(destVal) {
 			srcFlat[sKey] = mergeSlice(srcVal, destVal)
 		}
 	}
@@ -57,6 +57,11 @@ func mergeAppend(src, dest map[string]any) error {
 	maps.Merge(mergedSrc, dest)
 
 	return nil
+}
+
+// isListKind reports whether v holds a slice or an array.
+func isListKind(v reflect.Value) bool {
+	return v.Kind() == reflect.Slice || v.Kind() == reflect.Array
 }
 
 // isMatch checks if a key matches any glob in the list
