@@ -235,9 +235,18 @@ Use Go type names directly in the `type` field:
 
 | Type | Go type | JSON Schema type | Notes |
 |------|---------|-----------------|-------|
-| `object` | struct | `object` | Requires `properties:` |
+| `object` | struct | `object` | Requires `properties:`, unless the component has no options (see below) |
 | `slice` | `[]T` | `array` | Requires `values:` for the element type |
 | `map` | `map[string]T` | `object` | Requires `values:` for the value type |
+
+A component with no configuration options declares an explicit empty object.
+The generated Go `Config` struct has no fields and the JSON schema rejects any key:
+
+```yaml
+config:
+  description: The forward connector has no configuration options.
+  type: object
+```
 
 Example using container types:
 

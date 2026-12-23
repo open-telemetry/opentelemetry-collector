@@ -396,10 +396,11 @@ func (md *ConfigMetadata) Validate() error {
 		errs = errors.Join(errs, fmt.Errorf("go_struct.optional_mode must be %q or %q, got %q", OptionalModeSome, OptionalModeDefault, md.GoStruct.OptionalMode))
 	}
 
-	if md.Type == "" || md.Type == ObjectType {
-		if len(md.Properties) == 0 && md.Ref == "" {
-			errs = errors.Join(errs, errors.New("config must specify at least one property"))
-		}
+	// An object without properties is valid only when "type: object" is written
+	// explicitly. That is how a component declares an empty configuration. A
+	// config with no type, no properties and no $ref is most likely a mistake.
+	if md.Type == "" && len(md.Properties) == 0 && md.Ref == "" {
+		errs = errors.Join(errs, errors.New("config must specify a type, at least one property or a $ref"))
 	}
 	if len(md.Enum) > 0 && (md.Type == ObjectType || md.Type == "array" || md.Type == SliceType || md.Type == MapType) {
 		errs = errors.Join(errs, fmt.Errorf("enum is not supported for type %q", md.Type))

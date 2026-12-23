@@ -86,6 +86,12 @@ func convertMetadataToJSONSchema(md *ConfigMetadata, jsonSchema *JSONSchema) *JS
 	if md.Type != "" {
 		jsonSchema.Type = typesMapping[md.Type]
 	}
+	// An explicit empty object accepts no keys. The collector unmarshals
+	// component configs with unused keys treated as errors, so this matches
+	// runtime behavior.
+	if md.Type == ObjectType && !md.Embed && len(md.Properties) == 0 && md.Ref == "" {
+		jsonSchema.AdditionalProperties = &JSONSchema{Not: &JSONSchema{}}
+	}
 	jsonSchema.Description = md.Description
 	if md.Default != nil {
 		if raw, err := json.Marshal(md.Default); err == nil {

@@ -90,6 +90,16 @@ nonempty values, and required pointers for nil values. It does not generate a pr
 non-pointer numeric or boolean fields; use a suitable constraint or custom validator if those
 fields need runtime validation.
 
+A component with no configuration options, such as the forward connector or the nop
+receiver, declares an explicit empty object with no `properties`. The generated `Config`
+struct has no fields and the JSON Schema rejects any key:
+
+```yaml
+config:
+  description: The forward connector has no configuration options.
+  type: object
+```
+
 ## Type reference
 
 ### Primitive types
