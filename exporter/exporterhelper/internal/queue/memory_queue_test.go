@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"go.opentelemetry.io/collector/component/componenttest"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 )
 
@@ -107,7 +108,9 @@ func TestMemoryQueueRejectOverCapacityElements(t *testing.T) {
 	set.BlockOnOverflow = true
 	q := newMemoryQueue[intRequest](set)
 	require.NoError(t, q.Start(context.Background(), componenttest.NewNopHost()))
-	require.ErrorIs(t, q.Offer(context.Background(), 8), errSizeTooLarge)
+	err := q.Offer(context.Background(), 8)
+	require.ErrorIs(t, err, errSizeTooLarge)
+	assert.True(t, consumererror.IsPermanent(err))
 	require.NoError(t, q.Shutdown(context.Background()))
 }
 
@@ -126,7 +129,9 @@ func TestMemoryQueueOverflow(t *testing.T) {
 	q := newMemoryQueue[intRequest](set)
 	require.NoError(t, q.Start(context.Background(), componenttest.NewNopHost()))
 	require.NoError(t, q.Offer(context.Background(), 1))
-	require.ErrorIs(t, q.Offer(context.Background(), 1), ErrQueueIsFull)
+	err := q.Offer(context.Background(), 1)
+	require.ErrorIs(t, err, ErrQueueIsFull)
+	assert.False(t, consumererror.IsPermanent(err))
 	require.NoError(t, q.Shutdown(context.Background()))
 }
 
