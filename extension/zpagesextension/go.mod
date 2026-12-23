@@ -17,7 +17,7 @@ require (
 	go.opentelemetry.io/collector/extension/extensiontest v0.167.0
 	go.opentelemetry.io/collector/featuregate v1.73.0
 	go.opentelemetry.io/collector/internal/testutil v0.167.0
-	go.opentelemetry.io/contrib/zpages v0.72.0
+	go.opentelemetry.io/contrib/zpages v0.73.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
 	go.uber.org/goleak v1.3.0
@@ -32,7 +32,7 @@ require (
 	github.com/foxboron/go-tpm-keyfiles v0.0.0-20260902202739-8c9c2d1005f4 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
-	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
 	github.com/gobwas/glob v1.1.0 // indirect
 	github.com/golang/snappy v1.0.0 // indirect
 	github.com/google/go-tpm v0.9.9-0.20260124013517-8f8f42cba0de // indirect
@@ -61,7 +61,7 @@ require (
 	go.opentelemetry.io/collector/internal/componentalias v0.167.0 // indirect
 	go.opentelemetry.io/collector/pdata v1.73.0 // indirect
 	go.opentelemetry.io/collector/pipeline v1.73.0 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.72.0 // indirect
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect

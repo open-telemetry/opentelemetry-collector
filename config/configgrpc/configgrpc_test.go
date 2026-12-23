@@ -1676,6 +1676,52 @@ func (gts *grpcTraceServer) startTestServerWithExtensionsError(_ *testing.T, gss
 	return server, nil
 }
 
+// TestServerConnectionTimeout verifies that a connection whose peer never starts the handshake
+// does not hold up Stop for longer than the configured connection timeout.
+func TestServerConnectionTimeout(t *testing.T) {
+	cfg := NewDefaultServerConfig()
+
+	cfg.NetAddr.Endpoint = "127.0.0.1:0"
+	cfg.ConnectionTimeout = 300 * time.Millisecond
+	listener, err := cfg.NetAddr.Listen(context.Background())
+	require.NoError(t, err)
+	srv, err := cfg.ToServer(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+	require.NoError(t, err)
+	go func() { _ = srv.Serve(listener) }()
+
+	// Connect and never send a byte: no TLS ClientHello, no HTTP/2 preface.
+	conn, err := net.Dial("tcp", listener.Addr().String())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	// Give the server time to accept the connection.
+	time.Sleep(100 * time.Millisecond)
+
+	stopped := make(chan struct{})
+	go func() {
+		srv.Stop()
+		close(stopped)
+	}()
+	select {
+	case <-stopped:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Stop did not return while a connection that never handshakes was held open")
+	}
+}
+
+func TestGrpcServerConnectionTimeoutOption(t *testing.T) {
+	opts := func(timeout time.Duration) int {
+		gss := &ServerConfig{
+			NetAddr:           confignet.AddrConfig{Endpoint: "0.0.0.0:1234"},
+			ConnectionTimeout: timeout,
+		}
+		o, err := gss.getGrpcServerOptions(context.Background(), nil, componenttest.NewNopTelemetrySettings(), nil, nil)
+		require.NoError(t, err)
+		return len(o)
+	}
+	// The option is only passed when a timeout is set, so that 0 keeps the library default.
+	assert.Equal(t, opts(0)+1, opts(time.Second))
+}
+
 // sendTestRequest issues a ptraceotlp export request and captures metadata.
 func sendTestRequest(t *testing.T, cc ClientConfig) (ptraceotlp.ExportResponse, error) {
 	return sendTestRequestWithExtensions(t, cc, nil)

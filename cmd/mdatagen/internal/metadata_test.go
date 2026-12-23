@@ -379,6 +379,64 @@ func TestCodeCovID(t *testing.T) {
 	}
 }
 
+func TestGetCodeownersURL(t *testing.T) {
+	tests := []struct {
+		name string
+		md   Metadata
+		want string
+	}{
+		{
+			name: "custom url overrides github project",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-lambda",
+				Status: &Status{
+					Codeowners: &Codeowners{
+						URL: "https://github.com/open-telemetry/opentelemetry-lambda/blob/main/CONTRIBUTING.md",
+					},
+				},
+			},
+			want: "https://github.com/open-telemetry/opentelemetry-lambda/blob/main/CONTRIBUTING.md",
+		},
+		{
+			name: "empty github project uses default url",
+			md:   Metadata{},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "collector github project uses default url",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-collector",
+			},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "collector-contrib github project uses default url",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-collector-contrib",
+			},
+			want: defaultCodeownersURL,
+		},
+		{
+			name: "external github project without custom url returns empty",
+			md: Metadata{
+				GithubProject: "open-telemetry/opentelemetry-lambda",
+				Status: &Status{
+					Codeowners: &Codeowners{
+						Active: []string{"foo"},
+					},
+				},
+			},
+			want: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.md.GetCodeownersURL())
+		})
+	}
+}
+
 func TestAttributeRequirementLevel(t *testing.T) {
 	tests := []struct {
 		name             string

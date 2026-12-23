@@ -19,7 +19,10 @@ import (
 	"go.opentelemetry.io/collector/strmatch"
 )
 
-const semConvURL = "https://github.com/open-telemetry/semantic-conventions/blob"
+const (
+	semConvURL           = "https://github.com/open-telemetry/semantic-conventions/blob"
+	defaultCodeownersURL = "https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#becoming-a-code-owner"
+)
 
 var (
 	featureGateIDRegexp       = regexp.MustCompile(`^[0-9a-zA-Z._]*$`)
@@ -103,6 +106,18 @@ func (md Metadata) GetCodeCovComponentID() string {
 	}
 
 	return strings.ReplaceAll(md.Status.Class+"_"+strings.ReplaceAll(md.Type, "_", ""), "/", "_")
+}
+
+func (md Metadata) GetCodeownersURL() string {
+	if md.Status != nil && md.Status.Codeowners != nil && md.Status.Codeowners.URL != "" {
+		return md.Status.Codeowners.URL
+	}
+	if md.GithubProject == "" ||
+		md.GithubProject == "open-telemetry/opentelemetry-collector" ||
+		md.GithubProject == "open-telemetry/opentelemetry-collector-contrib" {
+		return defaultCodeownersURL
+	}
+	return ""
 }
 
 func (md Metadata) HasEntities() bool {
