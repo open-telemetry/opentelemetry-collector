@@ -112,3 +112,4 @@ excluded-modules:
   - go.opentelemetry.io/collector/internal/e2e
   - go.opentelemetry.io/collector/internal/tools
   - go.opentelemetry.io/collector/confmap/internal/e2e
+  - go.opentelemetry.io/collector/pdata/pprofile/internal/e2e
