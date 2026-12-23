@@ -91,16 +91,11 @@ func (r *clientCAsFileReloader) getClientConfig(original *tls.Config) (*tls.Conf
 
 	r.reloadIfModified(time.Now())
 
-	return &tls.Config{
-		RootCAs:              original.RootCAs,
-		GetCertificate:       original.GetCertificate,
-		GetClientCertificate: original.GetClientCertificate,
-		MinVersion:           original.MinVersion,
-		MaxVersion:           original.MaxVersion,
-		NextProtos:           original.NextProtos,
-		ClientCAs:            r.certPool,
-		ClientAuth:           tls.RequireAndVerifyClientCert,
-	}, nil
+	cfg := original.Clone()
+	cfg.GetConfigForClient = nil
+	cfg.ClientCAs = r.certPool
+	cfg.ClientAuth = tls.RequireAndVerifyClientCert
+	return cfg, nil
 }
 
 // reloadIfModified reloads the client CA CertPool if clientCAsFile has changed
