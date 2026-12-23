@@ -154,6 +154,21 @@ func TestOrdering(t *testing.T) {
 			},
 			err: "unable to order extensions",
 		},
+		{
+			testName: "self_dependency",
+			extensions: []testOrderExt{
+				{name: "foo", deps: []string{"foo"}},
+			},
+			err: "unable to order extensions by dependencies, cycle found [recording/foo -> recording/foo]",
+		},
+		{
+			testName: "self_dependency_with_other_deps",
+			extensions: []testOrderExt{
+				{name: "bar"},
+				{name: "foo", deps: []string{"bar", "foo"}},
+			},
+			err: "unable to order extensions by dependencies, cycle found [recording/foo -> recording/foo]",
+		},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.testName, testCase.testOrdering)
