@@ -1,0 +1,101 @@
+type: memorylimiter
+github_project: open-telemetry/opentelemetry-collector
+
+status:
+  disable_codecov_badge: true
+  class: pkg
+
+exported_configs:
+  garbage_collector_config:
+    description: Defines configuration for garbage collection.
+    type: object
+    properties: {}
+    default: {}
+  config:
+    description: Defines configuration for the memory limiter.
+    type: object
+    go_struct:
+      custom_validator:
+        name: validateConfig
+    properties:
+      check_interval:
+        description: |
+          The time between measurements of memory usage for the
+          purposes of avoiding going over the limits. Must be greater than zero.
+        type: duration
+        default: 0s
+      min_gc_interval_when_soft_limited:
+        description: |
+          Minimum interval between forced GC when in soft (=limit_mib - spike_limit_mib) limited mode.
+          Zero value means no minimum interval.
+          GCs is a CPU-heavy operation and executing it too frequently may affect the recovery capabilities of the collector.
+        type: duration
+        go_struct:
+          field_name: MinGCIntervalWhenSoftLimited
+        default: 10s
+      min_gc_interval_when_hard_limited:
+        description: |
+          Minimum interval between forced GC when in hard (=limit_mib) limited mode.
+          Zero value means no minimum interval.
+          GCs is a CPU-heavy operation and executing it too frequently may affect the recovery capabilities of the collector.
+        type: duration
+        default: 0s
+        go_struct:
+          field_name: MinGCIntervalWhenHardLimited
+      max_gc_interval_when_soft_limited:
+        description: |
+          Caps the exponential backoff between forced GC calls in soft-limited mode.
+          When a forced GC fails to reclaim memory (e.g., held by live references in exporter queues during a downstream
+          outage), the interval doubles starting from min_gc_interval_when_soft_limited
+          (or 95% of check_interval, whichever is larger) up to this cap. It resets
+          to zero whenever a GC is effective or memory drops on its own.
+          Set to 0 to disable the exponential backoff on this path; the interval
+          will not grow beyond the configured min.
+        type: duration
+        go_struct:
+          field_name: MaxGCIntervalWhenSoftLimited
+        default: 30s
+      max_gc_interval_when_hard_limited:
+        description: |
+          Caps the exponential backoff between forced GC calls in hard-limited mode. Same semantics as
+          MaxGCIntervalWhenSoftLimited but applies to the hard-limit path.
+          Set to 0 to disable the exponential backoff on this path.
+        type: duration
+        go_struct:
+          field_name: MaxGCIntervalWhenHardLimited
+        default: 30s
+      garbage_collector:
+        description: 'Configuration section. Use enabled: false to disable the memory limiter''s forced garbage collection.'
+        $ref: garbage_collector_config
+        optional: true
+        default: {}
+        go_struct:
+          # Preserve explicit disabling when marshaling the optional empty object.
+          custom_default:
+            name: NewDefaultGarbageCollectorConfig
+      limit_mib:
+        description: The maximum amount of memory, in MiB, targeted to be allocated by the process.
+        type: uint32
+        default: 0
+        go_struct:
+          field_name: MemoryLimitMiB
+      spike_limit_mib:
+        description: The maximum, in MiB, spike expected between the measurements of memory usage.
+        type: uint32
+        default: 0
+        go_struct:
+          field_name: MemorySpikeLimitMiB
+      limit_percentage:
+        description: |
+          The maximum amount of memory, in %, targeted to be allocated by the process.
+          The fixed memory settings MemoryLimitMiB has a higher precedence.
+        type: uint32
+        default: 0
+        go_struct:
+          field_name: MemoryLimitPercentage
+      spike_limit_percentage:
+        description: The maximum, in percents against the total memory, spike expected between the measurements of memory usage.
+        type: uint32
+        default: 0
+        go_struct:
+          field_name: MemorySpikePercentage
