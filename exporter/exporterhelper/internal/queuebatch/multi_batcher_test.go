@@ -75,13 +75,13 @@ func TestMultiBatcher_NoTimeout(t *testing.T) {
 
 	ba.Consume(context.WithValue(context.Background(), partitionKey{}, "p2"), &requesttest.FakeRequest{Items: 6}, done)
 
-	assert.Eventually(t, func() bool {
-		return sink.RequestsCount() == 2 && sink.ItemsCount() == 28
+	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.Equal(c, 2, sink.RequestsCount())
+		assert.Equal(c, 28, sink.ItemsCount())
+		// Check that done callback is called for the right amount of times.
+		assert.EqualValues(c, 0, done.errors.Load())
+		assert.EqualValues(c, 4, done.success.Load())
 	}, 500*time.Millisecond, 10*time.Millisecond)
-
-	// Check that done callback is called for the right amount of times.
-	assert.EqualValues(t, 0, done.errors.Load())
-	assert.EqualValues(t, 4, done.success.Load())
 
 	require.NoError(t, ba.Start(context.Background(), componenttest.NewNopHost()))
 }
@@ -124,12 +124,13 @@ func TestMultiBatcher_Timeout(t *testing.T) {
 	ba.Consume(context.WithValue(context.Background(), partitionKey{}, "p1"), &requesttest.FakeRequest{Items: 8}, done)
 	ba.Consume(context.WithValue(context.Background(), partitionKey{}, "p2"), &requesttest.FakeRequest{Items: 6}, done)
 
-	assert.Eventually(t, func() bool {
-		return sink.RequestsCount() == 2 && sink.ItemsCount() == 28
+	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.Equal(c, 2, sink.RequestsCount())
+		assert.Equal(c, 28, sink.ItemsCount())
+		// Check that done callback is called for the right amount of times.
+		assert.EqualValues(c, 0, done.errors.Load())
+		assert.EqualValues(c, 4, done.success.Load())
 	}, 1*time.Second, 10*time.Millisecond)
-	// Check that done callback is called for the right amount of times.
-	assert.EqualValues(t, 0, done.errors.Load())
-	assert.EqualValues(t, 4, done.success.Load())
 
 	require.NoError(t, ba.Start(context.Background(), componenttest.NewNopHost()))
 }
