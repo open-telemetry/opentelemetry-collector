@@ -150,9 +150,11 @@ func run(ymlPath string) error {
 
 	codeDir := filepath.Join(ymlDir, "internal", md.GeneratedPackageName)
 	toGenerate := map[string]string{}
+	if (md.Status == nil && !isConfigOnly(md)) || isComponent(md.Status) {
+		toGenerate[filepath.Join(tmplDir, "status.go.tmpl")] = filepath.Join(codeDir, "generated_status.go")
+	}
 	if md.Status != nil {
 		if !slices.Contains(nonComponents, md.Status.Class) {
-			toGenerate[filepath.Join(tmplDir, "status.go.tmpl")] = filepath.Join(codeDir, "generated_status.go")
 			err = generateFile(filepath.Join(tmplDir, "component_test.go.tmpl"),
 				filepath.Join(ymlDir, "generated_component_test.go"), md, packageName, importRootPath)
 			if err != nil {
@@ -542,8 +544,9 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"schemaRef": func(ref string) string {
 			return cfggen.LocalizeRef(ref, importRootPath)
 		},
-		"inc":       func(i int) int { return i + 1 },
-		"distroURL": distroURL,
+		"inc":              func(i int) int { return i + 1 },
+		"distroURL":        distroURL,
+		"subcomponentType": subcomponentType,
 		"isExporter": func() bool {
 			return md.Status.Class == "exporter"
 		},
@@ -905,4 +908,22 @@ func joinCamelCase(parts []string, exported bool) string {
 
 func isComponent(s *Status) bool {
 	return s != nil && !slices.Contains(nonComponents, s.Class)
+}
+
+func isConfigOnly(md Metadata) bool {
+	hasConfig := md.ConfigsMetadata != nil && (md.Config != nil || len(md.ExportedConfigs) > 0)
+	hasOtherMetadata := len(md.Metrics) > 0 ||
+		len(md.Events) > 0 ||
+		len(md.ResourceAttributes) > 0 ||
+		len(md.Entities) > 0 ||
+		len(md.FeatureGates) > 0 ||
+		len(md.Telemetry.Metrics) > 0
+	return hasConfig && !hasOtherMetadata
+}
+
+func subcomponentType(t string) string {
+	if i := strings.LastIndex(t, "/"); i >= 0 {
+		return t[i+1:]
+	}
+	return t
 }
