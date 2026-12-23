@@ -19,6 +19,7 @@ import (
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/config/configstorage"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/experr"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/hosttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queue"
@@ -145,6 +146,27 @@ func TestQueueBatchDifferentSizers(t *testing.T) {
 	assert.Eventually(t, func() bool {
 		return sink.RequestsCount() == 5 && sink.ItemsCount() == 1000
 	}, 1*time.Second, 10*time.Millisecond)
+	require.NoError(t, qb.Shutdown(context.Background()))
+}
+
+func TestQueueBatchRejectOversizedRequestPermanentError(t *testing.T) {
+	cfg := Config{
+		WaitForResult:   true,
+		Sizer:           request.SizerTypeBytes,
+		QueueSize:       100,
+		BlockOnOverflow: true,
+		NumConsumers:    1,
+	}
+	sink := requesttest.NewSink()
+	qb, err := NewQueueBatch(newFakeRequestSettings(), cfg, sink.Export)
+	require.NoError(t, err)
+	require.NoError(t, qb.Start(context.Background(), componenttest.NewNopHost()))
+
+	err = qb.Send(context.Background(), &requesttest.FakeRequest{Items: 1, Bytes: 101})
+	require.Error(t, err)
+	assert.True(t, consumererror.IsPermanent(err))
+	assert.Zero(t, sink.RequestsCount())
+
 	require.NoError(t, qb.Shutdown(context.Background()))
 }
 
