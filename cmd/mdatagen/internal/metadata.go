@@ -139,6 +139,21 @@ func (md Metadata) MetricEntities() []Entity {
 	return entities
 }
 
+func (md Metadata) EventEntities() []Entity {
+	lookup := make(map[string]bool)
+	for _, event := range md.Events {
+		lookup[event.Entity] = true
+	}
+
+	entities := make([]Entity, 0)
+	for _, entity := range md.Entities {
+		if _, ok := lookup[entity.Type]; ok {
+			entities = append(entities, entity)
+		}
+	}
+	return entities
+}
+
 func (md *Metadata) Validate() error {
 	var errs error
 	if err := md.validateType(); err != nil {

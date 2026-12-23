@@ -243,3 +243,13 @@ func loadEntitiesConfig(tb testing.TB, name string) EntitiesConfig {
 	require.NoError(tb, sub.Unmarshal(&cfg))
 	return cfg
 }
+
+func TestLogsBuilderConfigEntities(t *testing.T) {
+	for _, name := range []string{"default", "all_set", "none_set"} {
+		t.Run(name, func(t *testing.T) {
+			cfg := loadLogsBuilderConfig(t, name)
+			diff := cmp.Diff(loadEntitiesConfig(t, name), cfg.Entities)
+			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
+		})
+	}
+}
