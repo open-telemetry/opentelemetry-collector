@@ -503,7 +503,6 @@ func settableStrings(v reflect.Value) []reflect.Value {
 func testUTF8Coverage[T any](
 	t *testing.T,
 	gen func() *T,
-	clearDeprecated func(*T),
 	validate func(*T) bool,
 	reject func(*T) int,
 	validateAfterReject func(*T) bool,
@@ -522,12 +521,8 @@ func testUTF8Coverage[T any](
 		assert.True(t, validate(req))
 	}
 
-	// Reject only looks at the non-deprecated scopes, so use a request without the deprecated ones.
-	cleared := gen()
-	clearDeprecated(cleared)
-	for i := range len(settableStrings(reflect.ValueOf(cleared))) {
+	for i := range total {
 		req := gen()
-		clearDeprecated(req)
 		settableStrings(reflect.ValueOf(req))[i].SetString(invalidUTF8)
 		reject(req)
 		assert.Truef(t, validateAfterReject(req), "string #%d is still invalid after rejection", i)
@@ -537,41 +532,138 @@ func testUTF8Coverage[T any](
 func TestValidateUTF8Coverage(t *testing.T) {
 	t.Run("logs", func(t *testing.T) {
 		testUTF8Coverage(t, GenTestExportLogsServiceRequest,
-			func(r *ExportLogsServiceRequest) {
-				for _, rl := range r.ResourceLogs {
-					rl.DeprecatedScopeLogs = nil
-				}
-			},
 			ValidateUTF8ExportLogsServiceRequest, RejectInvalidUTF8ExportLogsServiceRequest,
 			ValidateUTF8ExportLogsServiceRequest)
 	})
 	t.Run("traces", func(t *testing.T) {
 		testUTF8Coverage(t, GenTestExportTraceServiceRequest,
-			func(r *ExportTraceServiceRequest) {
-				for _, rs := range r.ResourceSpans {
-					rs.DeprecatedScopeSpans = nil
-				}
-			},
 			ValidateUTF8ExportTraceServiceRequest, RejectInvalidUTF8ExportTraceServiceRequest,
 			ValidateUTF8ExportTraceServiceRequest)
 	})
 	t.Run("metrics", func(t *testing.T) {
 		testUTF8Coverage(t, GenTestExportMetricsServiceRequest,
-			func(r *ExportMetricsServiceRequest) {
-				for _, rm := range r.ResourceMetrics {
-					rm.DeprecatedScopeMetrics = nil
-				}
-			},
 			ValidateUTF8ExportMetricsServiceRequest, RejectInvalidUTF8ExportMetricsServiceRequest,
 			ValidateUTF8ExportMetricsServiceRequest)
 	})
 	t.Run("profiles", func(t *testing.T) {
-		testUTF8Coverage(t, GenTestExportProfilesServiceRequest, func(*ExportProfilesServiceRequest) {},
+		testUTF8Coverage(t, GenTestExportProfilesServiceRequest,
 			ValidateUTF8ExportProfilesServiceRequest, RejectInvalidUTF8ExportProfilesServiceRequest,
 			func(r *ExportProfilesServiceRequest) bool {
 				// Rejection drops the profiles but leaves an invalid shared dictionary in place.
 				r.Dictionary = ProfilesDictionary{}
 				return ValidateUTF8ExportProfilesServiceRequest(r)
 			})
+	})
+}
+
+func TestRejectInvalidUTF8DeprecatedScopes(t *testing.T) {
+	t.Run("logs", func(t *testing.T) {
+		req := &ExportLogsServiceRequest{
+			ResourceLogs: []*ResourceLogs{{
+				DeprecatedScopeLogs: []*ScopeLogs{
+					{
+						Scope:      InstrumentationScope{Name: invalidUTF8},
+						LogRecords: []*LogRecord{{Body: AnyValue{Value: &AnyValue_StringValue{StringValue: "ok"}}}},
+					},
+					{
+						LogRecords: []*LogRecord{
+							{Body: AnyValue{Value: &AnyValue_StringValue{StringValue: invalidUTF8}}},
+							{Body: AnyValue{Value: &AnyValue_StringValue{StringValue: "valid"}}},
+						},
+					},
+				},
+			}},
+		}
+		assert.Equal(t, 2, RejectInvalidUTF8ExportLogsServiceRequest(req))
+		assert.True(t, ValidateUTF8ExportLogsServiceRequest(req))
+		require.Len(t, req.ResourceLogs, 1)
+		require.Len(t, req.ResourceLogs[0].DeprecatedScopeLogs, 1)
+		require.Len(t, req.ResourceLogs[0].DeprecatedScopeLogs[0].LogRecords, 1)
+
+		reqInvalidRes := &ExportLogsServiceRequest{
+			ResourceLogs: []*ResourceLogs{{
+				SchemaUrl:           invalidUTF8,
+				DeprecatedScopeLogs: []*ScopeLogs{{LogRecords: []*LogRecord{{}, {}}}},
+			}},
+		}
+		assert.Equal(t, 2, RejectInvalidUTF8ExportLogsServiceRequest(reqInvalidRes))
+		assert.Empty(t, reqInvalidRes.ResourceLogs)
+	})
+
+	t.Run("traces", func(t *testing.T) {
+		req := &ExportTraceServiceRequest{
+			ResourceSpans: []*ResourceSpans{{
+				DeprecatedScopeSpans: []*ScopeSpans{
+					{
+						SchemaUrl: invalidUTF8,
+						Spans:     []*Span{{Name: "ok"}},
+					},
+					{
+						Spans: []*Span{
+							{Name: invalidUTF8},
+							{Name: "valid"},
+						},
+					},
+				},
+			}},
+		}
+		assert.Equal(t, 2, RejectInvalidUTF8ExportTraceServiceRequest(req))
+		assert.True(t, ValidateUTF8ExportTraceServiceRequest(req))
+		require.Len(t, req.ResourceSpans, 1)
+		require.Len(t, req.ResourceSpans[0].DeprecatedScopeSpans, 1)
+		require.Len(t, req.ResourceSpans[0].DeprecatedScopeSpans[0].Spans, 1)
+
+		reqInvalidRes := &ExportTraceServiceRequest{
+			ResourceSpans: []*ResourceSpans{{
+				SchemaUrl:            invalidUTF8,
+				DeprecatedScopeSpans: []*ScopeSpans{{Spans: []*Span{{}, {}}}},
+			}},
+		}
+		assert.Equal(t, 2, RejectInvalidUTF8ExportTraceServiceRequest(reqInvalidRes))
+		assert.Empty(t, reqInvalidRes.ResourceSpans)
+	})
+
+	t.Run("metrics", func(t *testing.T) {
+		req := &ExportMetricsServiceRequest{
+			ResourceMetrics: []*ResourceMetrics{{
+				DeprecatedScopeMetrics: []*ScopeMetrics{
+					{
+						Scope: InstrumentationScope{Name: invalidUTF8},
+						Metrics: []*Metric{{
+							Name: "m1",
+							Data: &Metric_Gauge{Gauge: &Gauge{DataPoints: []*NumberDataPoint{{}}}},
+						}},
+					},
+					{
+						Metrics: []*Metric{{
+							Name: "m2",
+							Data: &Metric_Gauge{Gauge: &Gauge{DataPoints: []*NumberDataPoint{
+								{Attributes: []KeyValue{{Key: invalidUTF8}}},
+								{Attributes: []KeyValue{{Key: "valid"}}},
+							}}},
+						}},
+					},
+				},
+			}},
+		}
+		assert.Equal(t, 2, RejectInvalidUTF8ExportMetricsServiceRequest(req))
+		assert.True(t, ValidateUTF8ExportMetricsServiceRequest(req))
+		require.Len(t, req.ResourceMetrics, 1)
+		require.Len(t, req.ResourceMetrics[0].DeprecatedScopeMetrics, 1)
+		require.Len(t, req.ResourceMetrics[0].DeprecatedScopeMetrics[0].Metrics[0].GetGauge().DataPoints, 1)
+
+		reqInvalidRes := &ExportMetricsServiceRequest{
+			ResourceMetrics: []*ResourceMetrics{{
+				SchemaUrl: invalidUTF8,
+				DeprecatedScopeMetrics: []*ScopeMetrics{{
+					Metrics: []*Metric{{
+						Name: "m3",
+						Data: &Metric_Gauge{Gauge: &Gauge{DataPoints: []*NumberDataPoint{{}, {}}}},
+					}},
+				}},
+			}},
+		}
+		assert.Equal(t, 2, RejectInvalidUTF8ExportMetricsServiceRequest(reqInvalidRes))
+		assert.Empty(t, reqInvalidRes.ResourceMetrics)
 	})
 }

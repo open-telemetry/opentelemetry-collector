@@ -49,38 +49,52 @@ func validUTF8Span(span *Span) bool {
 	return true
 }
 
+func countScopeSpans(scopes []*ScopeSpans) int {
+	count := 0
+	for _, ss := range scopes {
+		count += len(ss.Spans)
+	}
+	return count
+}
+
+func rejectScopeSpansSlice(scopes []*ScopeSpans, rejected *int) []*ScopeSpans {
+	if len(scopes) == 0 {
+		return scopes
+	}
+	return removeIf(scopes, DeleteScopeSpans, func(ss *ScopeSpans) bool {
+		if !validUTF8InstrumentationScope(&ss.Scope) || !utf8.ValidString(ss.SchemaUrl) {
+			*rejected += len(ss.Spans)
+			return true
+		}
+		if len(ss.Spans) == 0 {
+			return false
+		}
+		ss.Spans = removeIf(ss.Spans, DeleteSpan, func(span *Span) bool {
+			invalid := !validUTF8Span(span)
+			if invalid {
+				*rejected++
+			}
+			return invalid
+		})
+		return len(ss.Spans) == 0
+	})
+}
+
 // RejectInvalidUTF8ExportTraceServiceRequest removes spans containing invalid UTF-8 from req
 // and returns the number removed.
 func RejectInvalidUTF8ExportTraceServiceRequest(req *ExportTraceServiceRequest) int {
 	rejected := 0
 	req.ResourceSpans = removeIf(req.ResourceSpans, DeleteResourceSpans, func(rs *ResourceSpans) bool {
 		if !validUTF8Resource(&rs.Resource) || !utf8.ValidString(rs.SchemaUrl) {
-			for _, ss := range rs.ScopeSpans {
-				rejected += len(ss.Spans)
-			}
+			rejected += countScopeSpans(rs.ScopeSpans) + countScopeSpans(rs.DeprecatedScopeSpans)
 			return true
 		}
-		if len(rs.ScopeSpans) == 0 {
+		if len(rs.ScopeSpans) == 0 && len(rs.DeprecatedScopeSpans) == 0 {
 			return false
 		}
-		rs.ScopeSpans = removeIf(rs.ScopeSpans, DeleteScopeSpans, func(ss *ScopeSpans) bool {
-			if !validUTF8InstrumentationScope(&ss.Scope) || !utf8.ValidString(ss.SchemaUrl) {
-				rejected += len(ss.Spans)
-				return true
-			}
-			if len(ss.Spans) == 0 {
-				return false
-			}
-			ss.Spans = removeIf(ss.Spans, DeleteSpan, func(span *Span) bool {
-				invalid := !validUTF8Span(span)
-				if invalid {
-					rejected++
-				}
-				return invalid
-			})
-			return len(ss.Spans) == 0
-		})
-		return len(rs.ScopeSpans) == 0
+		rs.ScopeSpans = rejectScopeSpansSlice(rs.ScopeSpans, &rejected)
+		rs.DeprecatedScopeSpans = rejectScopeSpansSlice(rs.DeprecatedScopeSpans, &rejected)
+		return len(rs.ScopeSpans) == 0 && len(rs.DeprecatedScopeSpans) == 0
 	})
 	return rejected
 }
