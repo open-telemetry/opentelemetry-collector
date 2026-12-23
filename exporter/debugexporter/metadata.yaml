@@ -20,3 +20,48 @@ sending_queue:
     enabled: false
     batch:
       enabled: false
+
+config:
+  description: Config defines configuration for debug exporter.
+  go_struct:
+    custom_validator:
+      name: validateConfig
+  properties:
+    verbosity:
+      type: string
+      description: Defines the debug exporter verbosity. It accepts "basic", "normal" or "detailed".
+      default: basic
+      go_struct:
+        type: go.opentelemetry.io/collector/config/configtelemetry.Level
+        custom_default:
+    sampling_initial:
+      type: int
+      description: Defines how many samples are initially logged during each second.
+      default: 2
+    sampling_thereafter:
+      type: int
+      description: Defines the sampling rate after the initial samples are logged.
+      default: 1
+    use_internal_logger:
+      type: bool
+      description: Defines whether the exporter sends the output to the collector's internal logger.
+      default: true
+    output_paths:
+      type: slice
+      values:
+        type: string
+      description: |
+        Is a list of file paths to write logging output to.
+        This option can only be used when use_internal_logger is false.
+        Special strings "stdout" and "stderr" are interpreted as os.Stdout and os.Stderr respectively.
+        All other values are treated as file paths.
+        If not set, defaults to ["stdout"].
+    sending_queue:
+      description: Defines configuration for queueing and batching for the exporter.
+      $ref: /exporter/exporterhelper.queue_batch_config
+      optional: true
+      go_struct:
+        field_name: QueueConfig
+        # The default is set in newDefaultConfig from the sending_queue
+        # declaration above.
+        ignore_default: true
