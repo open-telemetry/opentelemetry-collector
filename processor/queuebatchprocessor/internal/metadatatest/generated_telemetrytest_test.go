@@ -42,6 +42,7 @@ func TestSetupTelemetry(t *testing.T) {
 	tb.ProcessorQueuebatchEnqueueSize.Record(context.Background(), 1)
 	tb.ProcessorQueuebatchEnqueueSizeBytes.Record(context.Background(), 1)
 	tb.ProcessorQueuebatchInFlightRequests.Add(context.Background(), 1)
+	tb.ProcessorQueuebatchQueueDroppedRequests.Add(context.Background(), 1)
 	tb.ProcessorQueuebatchSendFailedItems.Add(context.Background(), 1)
 	tb.ProcessorQueuebatchSentItems.Add(context.Background(), 1)
 	AssertEqualProcessorQueuebatchBatchSendSize(t, testTel,
@@ -69,6 +70,9 @@ func TestSetupTelemetry(t *testing.T) {
 		[]metricdata.DataPoint[int64]{{Value: 1}},
 		metricdatatest.IgnoreTimestamp())
 	AssertEqualProcessorQueuebatchQueueCapacity(t, testTel,
+		[]metricdata.DataPoint[int64]{{Value: 1}},
+		metricdatatest.IgnoreTimestamp())
+	AssertEqualProcessorQueuebatchQueueDroppedRequests(t, testTel,
 		[]metricdata.DataPoint[int64]{{Value: 1}},
 		metricdatatest.IgnoreTimestamp())
 	AssertEqualProcessorQueuebatchQueueSize(t, testTel,
