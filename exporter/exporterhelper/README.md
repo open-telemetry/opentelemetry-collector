@@ -48,8 +48,8 @@ If data is rejected before entering the queue, it does not reach the exporter re
 
 #### Sending queue batch settings
 
-Batch settings are available in the sending queue. Batching is disabled, by default. To enable default
-batch settings, use `batch: {}`. When `batch` is defined, the settings are:
+Batch settings are available in the sending queue. Batching is enabled by default. To disable it,
+set `batch::enabled` to `false`. The batch settings are:
 
 - `flush_timeout` (default = 200 ms): time after which a batch will be sent regardless of its size. Must be a non-zero value;
 - `min_size` (default = 8192): the minimum size of a batch; should be less than or equal to the `sending_queue::queue_size` if `sending_queue::batch::sizer` matches `sending_queue::sizer`.

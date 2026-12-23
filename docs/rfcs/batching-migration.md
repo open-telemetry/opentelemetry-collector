@@ -277,8 +277,8 @@ each phase:
 | <1    | OK                                                                                                                                              | `batch::enabled: false`                        | Documented behavior                                                                                                                                                        |                 |
 | 1     | OK                                                                                                                                              | Unchanged; feature gate is Alpha (default off) | No change for users; new `queuebatchprocessor` and docs available for opt-in migration.                                                                                    | v0.158.0+       |
 | 2     | Works, prints deprecation warning pointing to migration docs                                                                                    | Unchanged; gate still Alpha/off                | Users see warnings and have at least six releases to migrate; Helm chart switches to the new path while `batchprocessor` still works. Exit gated on early-adopter success. | v0.160.0        |
-| 3     | Removed from default distribution; still available to custom builds. Pipelines using the removed component in the default binary fail to start. | Gate Beta (default on): `batch::enabled: true` | Pipelines that didn't migrate fail fast; exporters batch by default; users can still opt out via gate for six releases.                                                    | v0.166.0        |
-| 4     | n/a                                                                                                                                             | Gate Stable and removed; new default permanent | Users choose `exporterhelper` or `queuebatchprocessor` for batching                                                                                                        | v0.172.0        |
+| 3     | Removed from default distribution; still available to custom builds. Pipelines using the removed component in the default binary fail to start. | Gate Beta in v0.168.0: `batch::enabled: true`  | Pipelines that didn't migrate fail fast; exporters batch by default; users can still opt out via gate for two releases.                                                    | v0.166.0        |
+| 4     | n/a                                                                                                                                             | Gate Stable and removed in v0.170.0            | Users choose `exporterhelper` or `queuebatchprocessor` for batching                                                                                                        | v0.172.0        |
 
 ### Phase 1
 
@@ -382,16 +382,16 @@ In a single release cycle:
     continue to include it as an explicit dependency. The startup
     warning from Phase 1, step 5 keeps flagging misconfigurations in
     such custom builds.
-12. Promote the feature gate to **Beta** (default on). Exporterhelper
-    enables batching by default; users can still opt out via the gate
-    for one cycle.
+12. Promote the feature gate to **Beta** (default on) in **v0.168.0**.
+    Exporterhelper enables batching by default; users can still opt out
+    via the gate for two releases.
 
 ### Phase 4
 
 We will wait another +6 releases (~3 months).
 
-13. Promote the feature gate to **Stable** and remove it. The new
-    exporterhelper batching default becomes permanent and can no
+13. Promote the feature gate to **Stable** and remove it in **v0.170.0**.
+    The new exporterhelper batching default becomes permanent and can no
     longer be toggled via the gate.
 14. Remove the `batchprocessor` Go module from the core repository.
     Custom builds that still reference it must move to
