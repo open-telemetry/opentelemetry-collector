@@ -261,6 +261,9 @@ func (orig *ResourceProfiles) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.ScopeProfiles); l > 0 && l == cap(orig.ScopeProfiles) {
+				orig.ScopeProfiles = proto.GrowRepeated(orig.ScopeProfiles, buf, pos, 2, proto.WireTypeLen)
+			}
 			orig.ScopeProfiles = append(orig.ScopeProfiles, NewScopeProfiles())
 			err = orig.ScopeProfiles[len(orig.ScopeProfiles)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

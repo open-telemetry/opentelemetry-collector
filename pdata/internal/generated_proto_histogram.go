@@ -224,6 +224,9 @@ func (orig *Histogram) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.DataPoints); l > 0 && l == cap(orig.DataPoints) {
+				orig.DataPoints = proto.GrowRepeated(orig.DataPoints, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.DataPoints = append(orig.DataPoints, NewHistogramDataPoint())
 			err = orig.DataPoints[len(orig.DataPoints)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

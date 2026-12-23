@@ -255,6 +255,9 @@ func (orig *Resource) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Attributes); l > 0 && l == cap(orig.Attributes) {
+				orig.Attributes = proto.GrowRepeated(orig.Attributes, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.Attributes = append(orig.Attributes, KeyValue{})
 			err = orig.Attributes[len(orig.Attributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -282,6 +285,9 @@ func (orig *Resource) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.EntityRefs); l > 0 && l == cap(orig.EntityRefs) {
+				orig.EntityRefs = proto.GrowRepeated(orig.EntityRefs, buf, pos, 3, proto.WireTypeLen)
+			}
 			orig.EntityRefs = append(orig.EntityRefs, NewEntityRef())
 			err = orig.EntityRefs[len(orig.EntityRefs)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

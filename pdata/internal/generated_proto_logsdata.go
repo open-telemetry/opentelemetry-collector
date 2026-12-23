@@ -207,6 +207,9 @@ func (orig *LogsData) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.ResourceLogs); l > 0 && l == cap(orig.ResourceLogs) {
+				orig.ResourceLogs = proto.GrowRepeated(orig.ResourceLogs, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.ResourceLogs = append(orig.ResourceLogs, NewResourceLogs())
 			err = orig.ResourceLogs[len(orig.ResourceLogs)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

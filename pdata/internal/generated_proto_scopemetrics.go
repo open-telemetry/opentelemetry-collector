@@ -261,6 +261,9 @@ func (orig *ScopeMetrics) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Metrics); l > 0 && l == cap(orig.Metrics) {
+				orig.Metrics = proto.GrowRepeated(orig.Metrics, buf, pos, 2, proto.WireTypeLen)
+			}
 			orig.Metrics = append(orig.Metrics, NewMetric())
 			err = orig.Metrics[len(orig.Metrics)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

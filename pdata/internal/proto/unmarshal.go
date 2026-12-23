@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 )
 
 // WireType represents the proto wire type.
@@ -145,4 +146,29 @@ func ConsumeVarint(buf []byte, pos int) (uint64, int, error) {
 		}
 	}
 	return num, pos, nil
+}
+
+const maxRepeatedLookahead = 64
+
+// CountRepeated counts the consecutive fields with fieldNum and wireType at pos, up to limit.
+func CountRepeated(buf []byte, pos int, fieldNum int32, wireType WireType, limit int) int {
+	tag := uint64(fieldNum)<<3 | uint64(wireType)
+	n := 0
+	for n < limit && pos < len(buf) {
+		t, next, err := ConsumeVarint(buf, pos)
+		if err != nil || t != tag {
+			return n
+		}
+		pos, err = ConsumeUnknown(buf, next, wireType)
+		if err != nil {
+			return n
+		}
+		n++
+	}
+	return n
+}
+
+// GrowRepeated grows s to fit the value about to be appended and the values of the same field that follow it.
+func GrowRepeated[T any](s []T, buf []byte, pos int, fieldNum int32, wireType WireType) []T {
+	return slices.Grow(s, 1+CountRepeated(buf, pos, fieldNum, wireType, maxRepeatedLookahead))
 }

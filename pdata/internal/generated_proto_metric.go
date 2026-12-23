@@ -754,6 +754,9 @@ func (orig *Metric) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Metadata); l > 0 && l == cap(orig.Metadata) {
+				orig.Metadata = proto.GrowRepeated(orig.Metadata, buf, pos, 12, proto.WireTypeLen)
+			}
 			orig.Metadata = append(orig.Metadata, KeyValue{})
 			err = orig.Metadata[len(orig.Metadata)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

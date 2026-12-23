@@ -207,6 +207,9 @@ func (orig *TracesData) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.ResourceSpans); l > 0 && l == cap(orig.ResourceSpans) {
+				orig.ResourceSpans = proto.GrowRepeated(orig.ResourceSpans, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.ResourceSpans = append(orig.ResourceSpans, NewResourceSpans())
 			err = orig.ResourceSpans[len(orig.ResourceSpans)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
