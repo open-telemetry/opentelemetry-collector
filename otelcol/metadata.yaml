@@ -8,3 +8,10 @@ status:
   stability:
     beta: [metrics, traces, logs]
     alpha: [profiles]
+
+feature_gates:
+  - id: pkg.otelcol.printSchema
+    description: 'Enables the experimental print-schema command, which prints the configuration schema embedded in the collector binary.'
+    stage: alpha
+    from_version: 'v0.168.0'
+    reference_url: 'https://github.com/open-telemetry/opentelemetry-collector/issues/15010'
