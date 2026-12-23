@@ -6,6 +6,7 @@ package request // import "go.opentelemetry.io/collector/pdata/xpdata/request"
 import (
 	"context"
 	"net"
+	"slices"
 
 	"go.opentelemetry.io/otel/trace"
 
@@ -38,7 +39,12 @@ func encodeSpanContext(ctx context.Context, rc *internal.RequestContext) {
 
 func encodeClientMetadata(ctx context.Context, rc *internal.RequestContext) {
 	clientMetadata := client.FromContext(ctx).Metadata
+	var keys []string
 	for k := range clientMetadata.Keys() {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
 		vals := clientMetadata.Get(k)
 		switch len(vals) {
 		case 1:
