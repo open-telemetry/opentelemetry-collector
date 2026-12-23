@@ -20,7 +20,7 @@
 
 client/                                                @open-telemetry/collector-approvers
 cmd/builder/                                           @open-telemetry/collector-approvers @dmathieu @braydonk @jmacd
-cmd/mdatagen/                                          @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
+cmd/mdatagen/                                          @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal @jkoronaAtCisco
 cmd/mdatagen/internal/sampleconnector/                 @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
 cmd/mdatagen/internal/sampleentityreceiver/            @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
 cmd/mdatagen/internal/samplefactoryreceiver/           @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
@@ -29,7 +29,7 @@ cmd/mdatagen/internal/samplepkg/                       @open-telemetry/collector
 cmd/mdatagen/internal/sampleprocessor/                 @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
 cmd/mdatagen/internal/samplereceiver/                  @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
 cmd/mdatagen/internal/samplescraper/                   @open-telemetry/collector-approvers @braydonk @dmathieu @osullivandonal
-cmd/schemagen/                                         @open-telemetry/collector-approvers
+cmd/schemagen/                                         @open-telemetry/collector-approvers @jkoronaAtCisco
 component/                                             @open-telemetry/collector-approvers
 component/componentstatus/                             @open-telemetry/collector-approvers
 component/componenttest/                               @open-telemetry/collector-approvers
@@ -85,6 +85,7 @@ extension/xextension/                                  @open-telemetry/collector
 extension/xextension/storage/                          @open-telemetry/collector-approvers @swiatekm
 extension/zpagesextension/                             @open-telemetry/collector-approvers
 featuregate/                                           @open-telemetry/collector-approvers
+internal/schemagen/                                    @open-telemetry/collector-approvers @jkoronaAtCisco
 otelcol/                                               @open-telemetry/collector-approvers
 otelcol/otelcoltest/                                   @open-telemetry/collector-approvers
 pdata/                                                 @open-telemetry/collector-approvers @bogdandrutu @dmitryax
