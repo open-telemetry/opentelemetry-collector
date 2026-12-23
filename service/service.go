@@ -241,10 +241,8 @@ func (srv *Service) Start(ctx context.Context) error {
 		return fmt.Errorf("failed to start extensions: %w", err)
 	}
 
-	if srv.configSnapshot != nil {
-		if err := srv.host.ServiceExtensions.NotifyConfigSnapshot(ctx, srv.configSnapshot); err != nil {
-			return err
-		}
+	if err := srv.host.ServiceExtensions.NotifyConfigSnapshot(ctx, srv.configSnapshot); err != nil {
+		return err
 	}
 
 	if err := srv.host.Pipelines.StartAll(ctx, srv.host); err != nil {
@@ -286,7 +284,10 @@ func ExporterPartialReloadEnabled() bool {
 
 // Update partially reloads receivers, processors and exporters in one pass,
 // restarting only the affected components. It returns false without making
-// changes if a full reload is required.
+// changes if a full reload is required. After applying the pipeline update,
+// it stores the snapshot and notifies extensions. It logs notification errors
+// and returns success because the pipeline changes have already been applied
+// and no full reload is needed.
 func (srv *Service) Update(ctx context.Context,
 	changedReceivers map[component.ID]bool,
 	newReceiverConfigs map[component.ID]component.Config,
@@ -298,10 +299,11 @@ func (srv *Service) Update(ctx context.Context,
 	newExporterConfigs map[component.ID]component.Config,
 	exporterFactories map[component.Type]exporter.Factory,
 	pipelineConfigs pipelines.Config,
+	configSnapshot extensioncapabilities.ConfigSnapshot,
 ) (bool, error) {
 	srv.telemetrySettings.Logger.Info("Performing partial reload")
 	srv.graphSettings.PipelineConfigs = pipelineConfigs
-	return srv.host.Pipelines.Update(ctx, srv.graphSettings, graph.UpdateRequest{
+	applied, err := srv.host.Pipelines.Update(ctx, srv.graphSettings, graph.UpdateRequest{
 		ChangedReceivers:   changedReceivers,
 		NewReceiverCfgs:    newReceiverConfigs,
 		ReceiverFactories:  receiverFactories,
@@ -312,6 +314,15 @@ func (srv *Service) Update(ctx context.Context,
 		NewExporterCfgs:    newExporterConfigs,
 		ExporterFactories:  exporterFactories,
 	}, srv.host)
+	if err != nil || !applied {
+		return applied, err
+	}
+
+	srv.configSnapshot = configSnapshot
+	if err := srv.host.ServiceExtensions.NotifyConfigSnapshot(ctx, srv.configSnapshot); err != nil {
+		srv.Logger().Warn("Failed to notify extensions of the configuration snapshot", zap.Error(err))
+	}
+	return true, nil
 }
 
 // Shutdown the service. Shutdown will do the following steps in order:

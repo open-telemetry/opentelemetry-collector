@@ -182,6 +182,18 @@ func buildModuleInfo(m map[component.Type]string) map[component.Type]service.Mod
 	return moduleInfo
 }
 
+func (col *Collector) buildConfigSnapshot(cfg *Config) (extensioncapabilities.ConfigSnapshot, error) {
+	conf := confmap.New()
+	if err := conf.Marshal(cfg); err != nil {
+		return nil, fmt.Errorf("could not marshal configuration: %w", err)
+	}
+
+	// Build a pre-expansion view of the configuration (with provider references
+	// such as ${env:FOO} still intact and configopaque.String fields redacted).
+	unexpandedConf := redactByMirroring(col.configProvider.mapResolver.UnexpandedConf(), conf)
+	return extensioncapabilities.NewConfigSnapshot(conf, unexpandedConf), nil
+}
+
 // setupConfigurationComponents loads the config, creates the graph, and starts the components. If all the steps succeeds it
 // sets the col.service with the service currently running.
 func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
@@ -212,15 +224,10 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 		fingerprint = &fp
 	}
 
-	conf := confmap.New()
-
-	if err = conf.Marshal(cfg); err != nil {
-		return fmt.Errorf("could not marshal configuration: %w", err)
+	configSnapshot, err := col.buildConfigSnapshot(cfg)
+	if err != nil {
+		return err
 	}
-
-	// Build a pre-expansion view of the configuration (with provider references
-	// such as ${env:FOO} still intact and configopaque.String fields redacted).
-	unexpandedConf := redactByMirroring(col.configProvider.mapResolver.UnexpandedConf(), conf)
 
 	// Wrap the buildZapLogger to append LoggingOptions from collector settings,
 	// since service.Settings.LoggingOptions is deprecated.
@@ -235,7 +242,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 
 	col.service, err = service.New(ctx, service.Settings{
 		BuildInfo:      col.set.BuildInfo,
-		ConfigSnapshot: extensioncapabilities.NewConfigSnapshot(conf, unexpandedConf),
+		ConfigSnapshot: configSnapshot,
 
 		ReceiversConfigs:    cfg.Receivers,
 		ReceiversFactories:  factories.Receivers,
@@ -364,6 +371,11 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 	}
 
 	col.service.Logger().Info("Config updated, performing partial reload")
+	configSnapshot, err := col.buildConfigSnapshot(newCfg)
+	if err != nil {
+		return true, err
+	}
+
 	applied, err := col.service.Update(ctx,
 		changedReceivers(oldFingerprint, newFingerprint),
 		newCfg.Receivers,
@@ -375,6 +387,7 @@ func (col *Collector) tryPartialReload(ctx context.Context) (bool, error) {
 		newCfg.Exporters,
 		factories.Exporters,
 		newCfg.Service.Pipelines,
+		configSnapshot,
 	)
 	if err != nil {
 		return true, fmt.Errorf("partial reload failed: %w", err)
