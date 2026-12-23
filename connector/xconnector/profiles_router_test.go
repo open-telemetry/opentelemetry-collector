@@ -51,7 +51,7 @@ func fuzzProfiles(numIDs, numCons, numProfiles int) func(*testing.T) {
 
 		// If any consumer is mutating, the router must report mutating
 		for i := range numCons {
-			allIDs = append(allIDs, pipeline.NewIDWithName(xpipeline.SignalProfiles, "sink_"+strconv.Itoa(numCons)))
+			allIDs = append(allIDs, pipeline.NewIDWithName(xpipeline.SignalProfiles, "sink_"+strconv.Itoa(i)))
 			// Random chance for each consumer to be mutating
 			if (numCons+numProfiles+i)%4 == 0 {
 				allCons = append(allCons, &mutatingProfilesSink{ProfilesSink: new(consumertest.ProfilesSink)})
@@ -63,6 +63,8 @@ func fuzzProfiles(numIDs, numCons, numProfiles int) func(*testing.T) {
 
 		r := NewProfilesRouter(allConsMap)
 		td := testdata.GenerateProfiles(1)
+		want, err := (&pprofile.ProtoMarshaler{}).MarshalProfiles(td)
+		require.NoError(t, err)
 
 		// Keep track of how many logs each consumer should receive.
 		// This will be validated after every call to RouteProfiles.
@@ -100,7 +102,9 @@ func fuzzProfiles(numIDs, numCons, numProfiles int) func(*testing.T) {
 				}
 				assert.Len(t, profiles, expected[id])
 				for n := 0; n < len(profiles); n++ {
-					assert.Equal(t, td, profiles[n])
+					got, marshalErr := (&pprofile.ProtoMarshaler{}).MarshalProfiles(profiles[n])
+					require.NoError(t, marshalErr)
+					assert.Equal(t, want, got)
 				}
 			}
 		}

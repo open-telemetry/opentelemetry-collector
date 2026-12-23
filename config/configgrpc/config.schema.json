@@ -6,14 +6,21 @@
       "type": "object",
       "properties": {
         "auth": {
-          "type": "object",
-          "properties": {
-            "authenticator": {
-              "type": "string",
-              "description": "Specifies the name of the extension to use in order to authenticate the incoming data point."
+          "description": "Configuration for outgoing RPCs.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "authenticator": {
+                  "type": "string",
+                  "description": "Specifies the name of the extension to use in order to authenticate the incoming data point."
+                }
+              }
+            },
+            {
+              "type": "null"
             }
-          },
-          "description": "Configuration for outgoing RPCs."
+          ]
         },
         "authority": {
           "type": "string",
@@ -40,14 +47,21 @@
           ]
         },
         "dialer_middleware": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "description": "Specifies the name of the extension to use."
+          "description": "Dialer middleware is a handler customizing how the client will dial connections over TCP.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Specifies the name of the extension to use."
+                }
+              }
+            },
+            {
+              "type": "null"
             }
-          },
-          "description": "Dialer middleware is a handler customizing how the client will dial connections over TCP."
+          ]
         },
         "endpoint": {
           "type": "string",
@@ -61,23 +75,30 @@
           }
         },
         "keepalive": {
-          "type": "object",
-          "properties": {
-            "permit_without_stream": {
-              "type": "boolean"
+          "description": "The keepalive parameters for gRPC client. See grpc.WithKeepaliveParams. \n(https://godoc.org/google.golang.org/grpc#WithKeepaliveParams).\n",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "permit_without_stream": {
+                  "type": "boolean"
+                },
+                "time": {
+                  "type": "string",
+                  "default": "10s",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "timeout": {
+                  "type": "string",
+                  "default": "10s",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                }
+              }
             },
-            "time": {
-              "type": "string",
-              "default": "10s",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            },
-            "timeout": {
-              "type": "string",
-              "default": "10s",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+            {
+              "type": "null"
             }
-          },
-          "description": "The keepalive parameters for gRPC client. See grpc.WithKeepaliveParams. \n(https://godoc.org/google.golang.org/grpc#WithKeepaliveParams).\n"
+          ]
         },
         "middlewares": {
           "type": "array",
@@ -94,14 +115,21 @@
           "description": "Middlewares for the gRPC client."
         },
         "pick_first": {
-          "type": "object",
-          "properties": {
-            "shuffle_address_list": {
-              "type": "boolean",
-              "description": "Shuffles the resolved addresses before connecting, so clients that receive\nthe same address list spread across backends.\n"
+          "description": "Configures the pick_first balancer. Only valid when balancer_name is pick_first or empty.\n",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "shuffle_address_list": {
+                  "type": "boolean",
+                  "description": "Shuffles the resolved addresses before connecting, so clients that receive\nthe same address list spread across backends.\n"
+                }
+              }
+            },
+            {
+              "type": "null"
             }
-          },
-          "description": "Configures the pick_first balancer. Only valid when balancer_name is pick_first or empty.\n"
+          ]
         },
         "read_buffer_size": {
           "type": "integer",
@@ -266,45 +294,59 @@
       "type": "object",
       "properties": {
         "enforcement_policy": {
-          "type": "object",
-          "properties": {
-            "min_time": {
-              "type": "string",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            },
-            "permit_without_stream": {
-              "type": "boolean"
-            }
-          },
           "description": "Configuration of the keepalive.EnforcementPolicy. The same default values \nas keepalive.EnforcementPolicy are applicable and get applied by the server. \nSee https://godoc.org/google.golang.org/grpc/keepalive#EnforcementPolicy for details.\n",
-          "default": {}
+          "default": {},
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "min_time": {
+                  "type": "string",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "permit_without_stream": {
+                  "type": "boolean"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "server_parameters": {
-          "type": "object",
-          "properties": {
-            "max_connection_age": {
-              "type": "string",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            },
-            "max_connection_age_grace": {
-              "type": "string",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            },
-            "max_connection_idle": {
-              "type": "string",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            },
-            "time": {
-              "type": "string",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            },
-            "timeout": {
-              "type": "string",
-              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-            }
-          },
           "description": "Configuration of the keepalive.ServerParameters. The same default values \nas keepalive.ServerParameters are applicable and get applied by the server. \nSee https://godoc.org/google.golang.org/grpc/keepalive#ServerParameters for details.\n",
-          "default": {}
+          "default": {},
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "max_connection_age": {
+                  "type": "string",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "max_connection_age_grace": {
+                  "type": "string",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "max_connection_idle": {
+                  "type": "string",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "time": {
+                  "type": "string",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                },
+                "timeout": {
+                  "type": "string",
+                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "description": "Configuration for keepalive.",
@@ -351,14 +393,21 @@
       "type": "object",
       "properties": {
         "auth": {
-          "type": "object",
-          "properties": {
-            "authenticator": {
-              "type": "string",
-              "description": "Specifies the name of the extension to use in order to authenticate the incoming data point."
+          "description": "Authentication for this receiver",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "authenticator": {
+                  "type": "string",
+                  "description": "Specifies the name of the extension to use in order to authenticate the incoming data point."
+                }
+              }
+            },
+            {
+              "type": "null"
             }
-          },
-          "description": "Authentication for this receiver"
+          ]
         },
         "connection_timeout": {
           "type": "string",
@@ -371,62 +420,90 @@
           "description": "Propagates the incoming connection's metadata to downstream consumers."
         },
         "keepalive": {
-          "type": "object",
-          "properties": {
-            "enforcement_policy": {
-              "type": "object",
-              "properties": {
-                "min_time": {
-                  "type": "string",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                },
-                "permit_without_stream": {
-                  "type": "boolean"
-                }
-              },
-              "description": "Configuration of the keepalive.EnforcementPolicy. The same default values \nas keepalive.EnforcementPolicy are applicable and get applied by the server. \nSee https://godoc.org/google.golang.org/grpc/keepalive#EnforcementPolicy for details.\n",
-              "default": {}
-            },
-            "server_parameters": {
-              "type": "object",
-              "properties": {
-                "max_connection_age": {
-                  "type": "string",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                },
-                "max_connection_age_grace": {
-                  "type": "string",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                },
-                "max_connection_idle": {
-                  "type": "string",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                },
-                "time": {
-                  "type": "string",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                },
-                "timeout": {
-                  "type": "string",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                }
-              },
-              "description": "Configuration of the keepalive.ServerParameters. The same default values \nas keepalive.ServerParameters are applicable and get applied by the server. \nSee https://godoc.org/google.golang.org/grpc/keepalive#ServerParameters for details.\n",
-              "default": {}
-            }
-          },
           "description": "Anchor for all the settings related to keepalive.",
-          "default": {}
+          "default": {},
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "enforcement_policy": {
+                  "description": "Configuration of the keepalive.EnforcementPolicy. The same default values \nas keepalive.EnforcementPolicy are applicable and get applied by the server. \nSee https://godoc.org/google.golang.org/grpc/keepalive#EnforcementPolicy for details.\n",
+                  "default": {},
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "min_time": {
+                          "type": "string",
+                          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                        },
+                        "permit_without_stream": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "server_parameters": {
+                  "description": "Configuration of the keepalive.ServerParameters. The same default values \nas keepalive.ServerParameters are applicable and get applied by the server. \nSee https://godoc.org/google.golang.org/grpc/keepalive#ServerParameters for details.\n",
+                  "default": {},
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "max_connection_age": {
+                          "type": "string",
+                          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                        },
+                        "max_connection_age_grace": {
+                          "type": "string",
+                          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                        },
+                        "max_connection_idle": {
+                          "type": "string",
+                          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                        },
+                        "time": {
+                          "type": "string",
+                          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                        },
+                        "timeout": {
+                          "type": "string",
+                          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "listener_middleware": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "description": "Specifies the name of the extension to use."
+          "description": "Listener middleware is a handler customizing how the server will listen for connections over TCP.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Specifies the name of the extension to use."
+                }
+              }
+            },
+            {
+              "type": "null"
             }
-          },
-          "description": "Listener middleware is a handler customizing how the server will listen for connections over TCP."
+          ]
         },
         "max_concurrent_streams": {
           "type": "integer",
@@ -456,105 +533,112 @@
           "minimum": 0
         },
         "tls": {
-          "type": "object",
-          "properties": {
-            "client_ca_file": {
-              "type": "string",
-              "description": "Path to the TLS cert to use by the server to verify a client certificate. (optional) \nThis sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig. \nPlease refer to https://godoc.org/crypto/tls#Config for more information. (optional)\n"
-            },
-            "client_ca_file_reload": {
-              "type": "boolean",
-              "description": "Reload the ClientCAs file when it is modified (optional, default false)"
-            }
-          },
           "description": "Configures the protocol to use TLS. The default value is nil, which will cause the protocol to not use TLS.",
-          "allOf": [
+          "anyOf": [
             {
               "type": "object",
               "properties": {
-                "ca_file": {
+                "client_ca_file": {
                   "type": "string",
-                  "description": "Path to the CA cert. For a client this verifies the server certificate.\nIf empty uses system root CA. Not used by servers: to verify client certificates\na server must set client_ca_file instead. (optional)\n"
+                  "description": "Path to the TLS cert to use by the server to verify a client certificate. (optional) \nThis sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig. \nPlease refer to https://godoc.org/crypto/tls#Config for more information. (optional)\n"
                 },
-                "ca_pem": {
-                  "type": "string",
-                  "description": "In memory PEM encoded cert. (optional)"
-                },
-                "cert_file": {
-                  "type": "string",
-                  "description": "Path to the TLS cert to use for TLS required connections. (optional)"
-                },
-                "cert_pem": {
-                  "type": "string",
-                  "description": "In memory PEM encoded TLS cert to use for TLS required connections. (optional)"
-                },
-                "cipher_suites": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "A list of TLS cipher suites that the TLS transport can use. If left blank, a safe default list is used. \nSee https://go.dev/src/crypto/tls/cipher_suites.go for a list of supported cipher suites.\n"
-                },
-                "curve_preferences": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  },
-                  "description": "Contains the elliptic curves that will be used in an ECDHE handshake, \nin preference order Defaults to empty list and \"crypto/tls\" defaults are used, internally.\n"
-                },
-                "include_insecure_cipher_suites": {
+                "client_ca_file_reload": {
                   "type": "boolean",
-                  "description": "Enables support for insecure cipher suites. When set to true, cipher suites returned by \ntls.InsecureCipherSuites() will be available for selection in addition to the secure ones. \nThis should only be used when working with legacy systems that require insecure cipher suites. \n(optional, default false)\n"
-                },
-                "include_system_ca_certs_pool": {
-                  "type": "boolean",
-                  "description": "If true, load system CA certificates pool in addition to the certificates configured in this struct."
-                },
-                "key_file": {
-                  "type": "string",
-                  "description": "Path to the TLS key to use for TLS required connections. (optional)"
-                },
-                "key_pem": {
-                  "type": "string",
-                  "description": "In memory PEM encoded TLS key to use for TLS required connections. (optional)"
-                },
-                "max_version": {
-                  "type": "string",
-                  "description": "Sets the maximum TLS version that is acceptable. If not set, refer to crypto/tls for defaults. (optional)"
-                },
-                "min_version": {
-                  "type": "string",
-                  "description": "Sets the minimum TLS version that is acceptable. If not set, TLS 1.2 will be used. (optional)"
-                },
-                "reload_interval": {
-                  "type": "string",
-                  "description": "Specifies the duration after which the certificate will be reloaded If not set, it will never be reloaded (optional)",
-                  "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
-                },
-                "tpm": {
-                  "type": "object",
-                  "properties": {
-                    "auth": {
-                      "type": "string",
-                      "description": "The authorization value of the TLS key stored in the TPM. (optional)"
-                    },
-                    "enabled": {
-                      "type": "boolean"
-                    },
-                    "owner_auth": {
-                      "type": "string",
-                      "description": "The owner authorization value of the TPM. (optional)"
-                    },
-                    "path": {
-                      "type": "string",
-                      "description": "The path to the TPM device or Unix domain socket. For instance /dev/tpm0 or /dev/tpmrm0."
-                    }
-                  },
-                  "description": "Trusted platform module configuration"
+                  "description": "Reload the ClientCAs file when it is modified (optional, default false)"
                 }
               },
-              "description": "Exposes the common client and server TLS configurations. \nNote: Since there isn't anything specific to a server connection. Components with server connections should use Config.\n",
-              "default": {}
+              "allOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "ca_file": {
+                      "type": "string",
+                      "description": "Path to the CA cert. For a client this verifies the server certificate.\nIf empty uses system root CA. Not used by servers: to verify client certificates\na server must set client_ca_file instead. (optional)\n"
+                    },
+                    "ca_pem": {
+                      "type": "string",
+                      "description": "In memory PEM encoded cert. (optional)"
+                    },
+                    "cert_file": {
+                      "type": "string",
+                      "description": "Path to the TLS cert to use for TLS required connections. (optional)"
+                    },
+                    "cert_pem": {
+                      "type": "string",
+                      "description": "In memory PEM encoded TLS cert to use for TLS required connections. (optional)"
+                    },
+                    "cipher_suites": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "A list of TLS cipher suites that the TLS transport can use. If left blank, a safe default list is used. \nSee https://go.dev/src/crypto/tls/cipher_suites.go for a list of supported cipher suites.\n"
+                    },
+                    "curve_preferences": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Contains the elliptic curves that will be used in an ECDHE handshake, \nin preference order Defaults to empty list and \"crypto/tls\" defaults are used, internally.\n"
+                    },
+                    "include_insecure_cipher_suites": {
+                      "type": "boolean",
+                      "description": "Enables support for insecure cipher suites. When set to true, cipher suites returned by \ntls.InsecureCipherSuites() will be available for selection in addition to the secure ones. \nThis should only be used when working with legacy systems that require insecure cipher suites. \n(optional, default false)\n"
+                    },
+                    "include_system_ca_certs_pool": {
+                      "type": "boolean",
+                      "description": "If true, load system CA certificates pool in addition to the certificates configured in this struct."
+                    },
+                    "key_file": {
+                      "type": "string",
+                      "description": "Path to the TLS key to use for TLS required connections. (optional)"
+                    },
+                    "key_pem": {
+                      "type": "string",
+                      "description": "In memory PEM encoded TLS key to use for TLS required connections. (optional)"
+                    },
+                    "max_version": {
+                      "type": "string",
+                      "description": "Sets the maximum TLS version that is acceptable. If not set, refer to crypto/tls for defaults. (optional)"
+                    },
+                    "min_version": {
+                      "type": "string",
+                      "description": "Sets the minimum TLS version that is acceptable. If not set, TLS 1.2 will be used. (optional)"
+                    },
+                    "reload_interval": {
+                      "type": "string",
+                      "description": "Specifies the duration after which the certificate will be reloaded If not set, it will never be reloaded (optional)",
+                      "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+                    },
+                    "tpm": {
+                      "type": "object",
+                      "properties": {
+                        "auth": {
+                          "type": "string",
+                          "description": "The authorization value of the TLS key stored in the TPM. (optional)"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "owner_auth": {
+                          "type": "string",
+                          "description": "The owner authorization value of the TPM. (optional)"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "The path to the TPM device or Unix domain socket. For instance /dev/tpm0 or /dev/tpmrm0."
+                        }
+                      },
+                      "description": "Trusted platform module configuration"
+                    }
+                  },
+                  "description": "Exposes the common client and server TLS configurations. \nNote: Since there isn't anything specific to a server connection. Components with server connections should use Config.\n",
+                  "default": {}
+                }
+              ]
+            },
+            {
+              "type": "null"
             }
           ]
         },

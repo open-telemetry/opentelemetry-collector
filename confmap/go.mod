@@ -3,7 +3,7 @@ module go.opentelemetry.io/collector/confmap
 go 1.26.0
 
 require (
-	github.com/go-viper/mapstructure/v2 v2.5.0
+	github.com/go-viper/mapstructure/v2 v2.6.0
 	github.com/gobwas/glob v1.1.0
 	github.com/knadh/koanf/maps v0.1.3
 	github.com/knadh/koanf/providers/confmap v1.0.1
