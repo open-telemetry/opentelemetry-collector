@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: cmd/mdatagen
+note: Preserve $ sequences in generated README sections and treat section markers literally.
+issues: [16708]
+change_logs: [user]

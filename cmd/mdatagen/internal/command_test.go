@@ -2863,3 +2863,137 @@ func TestQuote(t *testing.T) {
 		})
 	}
 }
+
+func TestInlineReplaceWithFns_RegexMetacharsInStatusMarkers(t *testing.T) {
+	tests := []struct {
+		name         string
+		startMarker  string
+		endMarker    string
+		decoyPrefix  string
+		wantInOutput string
+	}{
+		{
+			name:         "brackets in markers",
+			startMarker:  "<!-- [status] -->",
+			endMarker:    "<!-- [/status] -->",
+			wantInOutput: "status content",
+		},
+		{
+			name:         "plus in markers",
+			startMarker:  "<!-- +status+ -->",
+			endMarker:    "<!-- -status- -->",
+			wantInOutput: "status content",
+		},
+		{
+			name:         "dot does not match other characters in markers",
+			startMarker:  "<!-- status.start -->",
+			endMarker:    "<!-- status.end -->",
+			decoyPrefix:  "<!-- statusXstart -->\nwrong block\n<!-- statusYend -->\n",
+			wantInOutput: "status content",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tmpdir := t.TempDir()
+
+			readmeFile := filepath.Join(tmpdir, "README.md")
+			readmeContent := tt.decoyPrefix + tt.startMarker + "\nstale status\n" + tt.endMarker + "\n\nComponent documentation\n"
+			require.NoError(t, os.WriteFile(readmeFile, []byte(readmeContent), 0o600))
+
+			md := Metadata{
+				GithubProject:   "open-telemetry/opentelemetry-collector",
+				Type:            "test",
+				ShortFolderName: "test",
+				Description:     "status content",
+				Status: &Status{
+					Stability: map[component.StabilityLevel][]string{
+						component.StabilityLevelDevelopment: {"metrics"},
+					},
+					Distributions: []string{"contrib"},
+					Class:         "receiver",
+				},
+			}
+
+			err := inlineReplaceWithFns("templates/readme.md.tmpl", readmeFile, md, tt.startMarker, tt.endMarker, "metadata", "go.opentelemetry.io/collector", nil, true)
+			require.NoError(t, err)
+
+			got, err := os.ReadFile(filepath.Clean(readmeFile))
+			require.NoError(t, err)
+			gotStr := string(got)
+			assert.Contains(t, gotStr, tt.wantInOutput)
+			assert.NotContains(t, gotStr, "stale status")
+			assert.Equal(t, 1, strings.Count(gotStr, "Component documentation"))
+			assert.NotContains(t, gotStr, tt.startMarker)
+			assert.NotContains(t, gotStr, tt.endMarker)
+			if tt.decoyPrefix != "" {
+				assert.Contains(t, gotStr, tt.decoyPrefix)
+			}
+		})
+	}
+}
+
+// TestInlineReplaceWithFns_DollarSequencesInReplacement tests that replacement content
+// containing $ sequences ($1, $VAR, ${FOO}) are preserved literally and not interpreted
+// as regex capture group references (regression test for issue #16708).
+func TestInlineReplaceWithFns_DollarSequencesInReplacement(t *testing.T) {
+	tests := []struct {
+		name         string
+		description  string
+		wantInOutput string
+	}{
+		{
+			name:         "dollar capture group $1 in description",
+			description:  "This component processes $1 and $2 items",
+			wantInOutput: "This component processes $1 and $2 items",
+		},
+		{
+			name:         "dollar variable $VAR in description",
+			description:  "Environment variable $VAR is used",
+			wantInOutput: "Environment variable $VAR is used",
+		},
+		{
+			name:         "dollar brace ${FOO} in description",
+			description:  "Template variable ${FOO} is expanded",
+			wantInOutput: "Template variable ${FOO} is expanded",
+		},
+		{
+			name:         "mixed dollar sequences in description",
+			description:  "$1 $VAR ${FOO} $$",
+			wantInOutput: "$1 $VAR ${FOO} $$",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tmpdir := t.TempDir()
+			readmeFile := filepath.Join(tmpdir, "README.md")
+			readmeContent := statusStart + "\nstale status\n" + statusEnd + "\n\nComponent documentation\n"
+			require.NoError(t, os.WriteFile(readmeFile, []byte(readmeContent), 0o600))
+
+			md := Metadata{
+				GithubProject:   "open-telemetry/opentelemetry-collector",
+				Type:            "test",
+				ShortFolderName: "test",
+				Description:     tt.description,
+				Status: &Status{
+					Stability: map[component.StabilityLevel][]string{
+						component.StabilityLevelDevelopment: {"metrics"},
+					},
+					Distributions: []string{"contrib"},
+					Class:         "receiver",
+				},
+			}
+
+			err := inlineReplaceWithFns("templates/readme.md.tmpl", readmeFile, md, statusStart, statusEnd, "metadata", "go.opentelemetry.io/collector", nil, true)
+			require.NoError(t, err)
+
+			got, err := os.ReadFile(filepath.Clean(readmeFile))
+			require.NoError(t, err)
+			gotStr := string(got)
+			assert.Contains(t, gotStr, tt.wantInOutput)
+			assert.NotContains(t, gotStr, "stale status")
+			assert.Equal(t, 1, strings.Count(gotStr, "Component documentation"))
+		})
+	}
+}
