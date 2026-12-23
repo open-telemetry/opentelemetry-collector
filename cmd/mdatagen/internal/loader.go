@@ -32,6 +32,21 @@ func warnDeprecatedFeatureGateFlags(md Metadata) {
 	}
 }
 
+// warnEnabledEntitiesWithDisabledIdentity runs after validation, so identity refs resolve
+// and resource attributes have EnabledPtr set.
+func warnEnabledEntitiesWithDisabledIdentity(md Metadata) {
+	for _, e := range md.Entities {
+		if !e.Enabled() {
+			continue
+		}
+		for _, ref := range e.Identity {
+			if attr, ok := md.ResourceAttributes[ref.Ref]; ok && attr.EnabledPtr != nil && !*attr.EnabledPtr {
+				fmt.Fprintf(warnWriter, "WARNING: entity %q is enabled but its identity attribute %q is disabled.\n", e.Type, ref.Ref)
+			}
+		}
+	}
+}
+
 func setAttributeDefaultFields(attrs map[AttributeName]Attribute) {
 	for k, v := range attrs {
 		v.FullName = k
@@ -116,6 +131,8 @@ func LoadMetadata(filePath string) (Metadata, error) {
 	if err := md.Validate(); err != nil {
 		return md, err
 	}
+
+	warnEnabledEntitiesWithDisabledIdentity(md)
 
 	setAttributeDefaultFields(md.Attributes)
 	setAttributeDefaultFields(md.ResourceAttributes)
