@@ -1433,3 +1433,30 @@ func TestMetadataMetricEntities(t *testing.T) {
 	require.Len(t, me, 1)
 	assert.Equal(t, "entityA", me[0].Type)
 }
+
+func TestValidateNames(t *testing.T) {
+	hostile := "x\n//go:generate touch /tmp/pwn\n//"
+	for name, md := range map[string]Metadata{
+		"metric":                {Metrics: map[MetricName]Metric{MetricName(hostile): {}}},
+		"event":                 {Events: map[EventName]Event{EventName(hostile): {}}},
+		"telemetry metric":      {Telemetry: Telemetry{Metrics: map[MetricName]Metric{MetricName(hostile): {}}}},
+		"attribute":             {Attributes: map[AttributeName]Attribute{AttributeName(hostile): {}}},
+		"attribute override":    {Attributes: map[AttributeName]Attribute{"a": {NameOverride: hostile}}},
+		"attribute enum":        {Attributes: map[AttributeName]Attribute{"a": {Enum: []string{hostile}}}},
+		"resource attribute":    {ResourceAttributes: map[AttributeName]Attribute{AttributeName(hostile): {}}},
+		"entity type":           {Entities: []Entity{{Type: hostile}}},
+		"relationship type":     {Entities: []Entity{{Type: "e", Relationships: []EntityRelationship{{Type: hostile}}}}},
+		"relationship target":   {Entities: []Entity{{Type: "e", Relationships: []EntityRelationship{{Target: hostile}}}}},
+		"backtick in attribute": {Attributes: map[AttributeName]Attribute{"a`b": {}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.ErrorContains(t, md.validateNames(), "must not contain control characters or backticks")
+		})
+	}
+
+	valid := Metadata{
+		Attributes: map[AttributeName]Attribute{`a"b\c`: {NameOverride: "k8s.pod/name", Enum: []string{"x y"}}},
+		Metrics:    map[MetricName]Metric{"system.cpu.time": {}},
+	}
+	require.NoError(t, valid.validateNames())
+}

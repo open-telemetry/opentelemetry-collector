@@ -2837,6 +2837,7 @@ func TestRunQuotedNames(t *testing.T) {
 	assert.NotContains(t, cfg, `" + func() string { return "x" }() + "`)
 	assert.Contains(t, cfg, strconv.Quote("needed\" + func() string { return \"x\" }() + \", req\" + func() string { return \"x\" }() + \", state\" + func() string { return \"x\" }() + \""))
 	assert.Contains(t, cfg, strconv.Quote("a, b"))
+	assert.NotContains(t, read("generated_config_test.go"), `" + func() string { return "x" }() + "`)
 	assert.Contains(t, read("generated_metrics.go"), "Warn("+strconv.Quote("[WARNING] `metric` should not be enabled: careful\" + func() string { return \"x\" }() + \""))
 }
 
