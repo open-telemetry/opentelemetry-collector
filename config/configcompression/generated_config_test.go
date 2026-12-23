@@ -8,6 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestEffortValidate_InvalidEnumEffort(t *testing.T) {
+	cfg := Effort("__invalid__")
+
+	require.ErrorContains(t, cfg.Validate(), "effort must be one of")
+}
+
 func TestTypeValidate_InvalidEnumType(t *testing.T) {
 	cfg := Type("__invalid__")
 

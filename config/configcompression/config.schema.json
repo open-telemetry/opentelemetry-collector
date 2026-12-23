@@ -5,10 +5,29 @@
     "compression_params": {
       "type": "object",
       "properties": {
+        "effort": {
+          "type": "string",
+          "description": "Controls the tradeoff between compression speed and output size.",
+          "default": "balanced",
+          "enum": [
+            "balanced",
+            "performance",
+            "compact"
+          ]
+        },
         "level": {
           "type": "integer"
         }
       }
+    },
+    "effort": {
+      "type": "string",
+      "description": "Controls the tradeoff between compression speed and output size.",
+      "enum": [
+        "balanced",
+        "performance",
+        "compact"
+      ]
     },
     "level": {
       "type": "integer"
