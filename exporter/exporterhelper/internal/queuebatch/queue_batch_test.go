@@ -19,6 +19,7 @@ import (
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/config/configstorage"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/experr"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/hosttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queue"
@@ -603,6 +604,35 @@ func TestQueueBatchTimerFlush(t *testing.T) {
 		return sink.RequestsCount() >= 2 && sink.ItemsCount() == 12
 	}, 1*time.Second, 10*time.Millisecond)
 	require.NoError(t, qb.Shutdown(context.Background()))
+}
+
+func TestQueueBatch_OverCapacityRequestPermanentError(t *testing.T) {
+	sink := requesttest.NewSink()
+	cfg := Config{
+		WaitForResult:   true,
+		Sizer:           request.SizerTypeBytes,
+		QueueSize:       100,
+		BlockOnOverflow: true,
+		NumConsumers:    1,
+		Batch: configoptional.Some(BatchConfig{
+			FlushTimeout: 200 * time.Millisecond,
+			Sizer:        request.SizerTypeBytes,
+			MinSize:      50,
+			MaxSize:      100,
+		}),
+	}
+	qb, err := NewQueueBatch(newFakeRequestSettings(), cfg, sink.Export)
+	require.NoError(t, err)
+	require.NoError(t, qb.Start(t.Context(), componenttest.NewNopHost()))
+	t.Cleanup(func() {
+		require.NoError(t, qb.Shutdown(context.Background()))
+	})
+
+	err = qb.Send(t.Context(), &requesttest.FakeRequest{Items: 10, Bytes: 150})
+	require.ErrorContains(t, err, "element size too large")
+	assert.True(t, consumererror.IsPermanent(err))
+	assert.Zero(t, sink.RequestsCount())
+	assert.Zero(t, qb.queue.Size())
 }
 
 func newTestConfig() Config {
