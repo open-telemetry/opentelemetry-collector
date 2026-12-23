@@ -75,13 +75,22 @@ func (req *profilesRequest) split(maxSize int, sz sizer.ProfilesSizer) ([]Reques
 	}
 	// Splitting can leave nothing to export once oversized profiles and sample-less resources are gone.
 	if req.pd.SampleCount() > 0 {
+		// The leftover must not be the receiver: the receiver's done callback releases
+		// its pdata, which may still be referenced by the batching queue.
 		// The leftover also keeps only the dictionary entries it references.
 		pruned := pprofile.NewProfiles()
 		if err := req.pd.MergeTo(pruned); err == nil {
-			req.pd = pruned
 			req.setCachedSize(-1)
+			res = append(res, newProfilesRequest(pruned))
+		} else {
+			// Pruning failed, so build an independent unpruned leftover instead of
+			// returning the receiver.
+			rest := pprofile.NewProfiles()
+			req.pd.Dictionary().CopyTo(rest.Dictionary())
+			req.pd.ResourceProfiles().MoveAndAppendTo(rest.ResourceProfiles())
+			req.setCachedSize(-1)
+			res = append(res, newProfilesRequest(rest))
 		}
-		res = append(res, req)
 	}
 	if droppedItems > 0 {
 		return res, fmt.Errorf("single profile exceeds the max size limit, dropping items: %d", droppedItems)

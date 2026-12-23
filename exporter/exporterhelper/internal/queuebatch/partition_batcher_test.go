@@ -19,6 +19,9 @@ import (
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/requesttest"
+	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sender"
+	"go.opentelemetry.io/collector/internal/testutil"
+	"go.opentelemetry.io/collector/pdata/xpdata/pref"
 )
 
 type testContextKey string
@@ -323,6 +326,62 @@ func TestPartitionBatcher_Split_TimeoutDisabled(t *testing.T) {
 	}
 }
 
+// TestPartitionBatcher_SplitRemainderSurvivesRelease exercises the real merge
+// branch of consumeInternal under pdata proto pooling. The first request's done
+// callback releases the original pdata, as memoryQueue.onDone does. Any remainder
+// still holding that pdata is reset, so the queued three spans disappear.
+func TestPartitionBatcher_SplitRemainderSurvivesRelease(t *testing.T) {
+	testutil.SetFeatureGate(t, pref.UseProtoPooling.ID(), true)
+
+	cfg := BatchConfig{
+		FlushTimeout: 0,
+		Sizer:        request.SizerTypeItems,
+		MinSize:      10,
+		MaxSize:      10,
+	}
+
+	exported := make(chan request.Request, 10)
+	send := sender.SendFunc[request.Request](func(_ context.Context, req request.Request) error {
+		exported <- req
+		return nil
+	})
+	ba := newPartitionBatcher(cfg, request.NewItemsSizer(), nil, newWorkerPool(1), send, zap.NewNop(), nil)
+	require.NoError(t, ba.Start(context.Background(), componenttest.NewNopHost()))
+
+	firstTraces := newTracesWithSpanNames("a0", "a1", "a2", "a3", "a4")
+	require.True(t, pref.MarkPipelineOwnedTraces(firstTraces))
+	pref.RefTraces(firstTraces)
+	firstReq := newTracesRequest(firstTraces)
+	pref.UnrefTraces(firstTraces) // the pipeline releases its own reference; the queue holds one
+
+	firstDone := make(chan error, 1)
+	ba.Consume(context.Background(), firstReq, doneFunc(func(err error) {
+		pref.UnrefTraces(firstTraces) // the queue releases the last reference
+		firstDone <- err
+	}))
+
+	secondDone := newFakeDone()
+	ba.Consume(context.Background(), newTracesRequest(newTracesWithSpanNames("b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7")), secondDone)
+
+	assert.Eventually(t, func() bool {
+		return len(exported) >= 1 && len(firstDone) == 1
+	}, time.Second, 10*time.Millisecond, "the first batch must be exported and released")
+	require.NoError(t, <-firstDone)
+
+	require.NoError(t, ba.Shutdown(context.Background()))
+
+	var batches []request.Request
+	for len(exported) > 0 {
+		batches = append(batches, <-exported)
+	}
+	require.Len(t, batches, 2)
+	assert.Equal(t, []string{"a0", "a1", "a2", "a3", "a4", "b0", "b1", "b2", "b3", "b4"}, spanNames(batches[:1]))
+	assert.Equal(t, []string{"b5", "b6", "b7"}, spanNames(batches[1:]), "releasing the first request must not empty the queued remainder")
+	assert.Len(t, spanNames(batches), 13)
+	assert.EqualValues(t, 0, secondDone.errors.Load())
+	assert.EqualValues(t, 1, secondDone.success.Load())
+}
+
 func TestPartitionBatcher_Shutdown(t *testing.T) {
 	cfg := BatchConfig{
 		FlushTimeout: 100 * time.Second,
@@ -487,6 +546,14 @@ func (fd fakeDone) OnDone(err error) {
 	} else {
 		fd.success.Add(1)
 	}
+}
+
+// doneFunc adapts a function to queue.Done for tests that need to release pdata
+// while still receiving the export result.
+type doneFunc func(error)
+
+func (f doneFunc) OnDone(err error) {
+	f(err)
 }
 
 func TestShardBatcher_EmptyRequestList(t *testing.T) {
