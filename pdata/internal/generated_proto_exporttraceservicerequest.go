@@ -206,6 +206,9 @@ func (orig *ExportTraceServiceRequest) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.ResourceSpans); n > 0 && n == cap(orig.ResourceSpans) {
+				orig.ResourceSpans = proto.GrowSlice(orig.ResourceSpans, proto.CountRepeatedLen(buf, pos, 1, 64)+1)
+			}
 			orig.ResourceSpans = append(orig.ResourceSpans, NewResourceSpans())
 			err = orig.ResourceSpans[len(orig.ResourceSpans)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

@@ -424,6 +424,9 @@ func (orig *Profile) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Samples); n > 0 && n == cap(orig.Samples) {
+				orig.Samples = proto.GrowSlice(orig.Samples, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.Samples = append(orig.Samples, NewSample())
 			err = orig.Samples[len(orig.Samples)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

@@ -536,6 +536,9 @@ func (orig *RequestContext) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.ClientMetadata); n > 0 && n == cap(orig.ClientMetadata) {
+				orig.ClientMetadata = proto.GrowSlice(orig.ClientMetadata, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.ClientMetadata = append(orig.ClientMetadata, KeyValue{})
 			err = orig.ClientMetadata[len(orig.ClientMetadata)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

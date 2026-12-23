@@ -295,6 +295,9 @@ func (orig *ResourceSpans) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.ScopeSpans); n > 0 && n == cap(orig.ScopeSpans) {
+				orig.ScopeSpans = proto.GrowSlice(orig.ScopeSpans, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.ScopeSpans = append(orig.ScopeSpans, NewScopeSpans())
 			err = orig.ScopeSpans[len(orig.ScopeSpans)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -323,6 +326,9 @@ func (orig *ResourceSpans) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.DeprecatedScopeSpans); n > 0 && n == cap(orig.DeprecatedScopeSpans) {
+				orig.DeprecatedScopeSpans = proto.GrowSlice(orig.DeprecatedScopeSpans, proto.CountRepeatedLen(buf, pos, 1000, 64)+1)
+			}
 			orig.DeprecatedScopeSpans = append(orig.DeprecatedScopeSpans, NewScopeSpans())
 			err = orig.DeprecatedScopeSpans[len(orig.DeprecatedScopeSpans)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

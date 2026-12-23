@@ -261,6 +261,9 @@ func (orig *ScopeSpans) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Spans); n > 0 && n == cap(orig.Spans) {
+				orig.Spans = proto.GrowSlice(orig.Spans, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.Spans = append(orig.Spans, NewSpan())
 			err = orig.Spans[len(orig.Spans)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

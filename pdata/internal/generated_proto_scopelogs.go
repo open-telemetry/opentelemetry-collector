@@ -261,6 +261,9 @@ func (orig *ScopeLogs) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.LogRecords); n > 0 && n == cap(orig.LogRecords) {
+				orig.LogRecords = proto.GrowSlice(orig.LogRecords, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.LogRecords = append(orig.LogRecords, NewLogRecord())
 			err = orig.LogRecords[len(orig.LogRecords)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
