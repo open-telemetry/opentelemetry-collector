@@ -298,6 +298,9 @@ func (orig *Location) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Lines); n > 0 && n == cap(orig.Lines) {
+				orig.Lines = proto.GrowSlice(orig.Lines, proto.CountRepeatedLen(buf, pos, 3, 64)+1)
+			}
 			orig.Lines = append(orig.Lines, NewLine())
 			err = orig.Lines[len(orig.Lines)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

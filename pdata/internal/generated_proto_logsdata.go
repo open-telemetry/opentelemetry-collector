@@ -207,6 +207,9 @@ func (orig *LogsData) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.ResourceLogs); n > 0 && n == cap(orig.ResourceLogs) {
+				orig.ResourceLogs = proto.GrowSlice(orig.ResourceLogs, proto.CountRepeatedLen(buf, pos, 1, 64)+1)
+			}
 			orig.ResourceLogs = append(orig.ResourceLogs, NewResourceLogs())
 			err = orig.ResourceLogs[len(orig.ResourceLogs)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

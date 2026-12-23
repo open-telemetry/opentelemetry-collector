@@ -468,6 +468,9 @@ func (orig *ExponentialHistogramDataPoint) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Attributes); n > 0 && n == cap(orig.Attributes) {
+				orig.Attributes = proto.GrowSlice(orig.Attributes, proto.CountRepeatedLen(buf, pos, 1, 64)+1)
+			}
 			orig.Attributes = append(orig.Attributes, KeyValue{})
 			err = orig.Attributes[len(orig.Attributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -597,6 +600,9 @@ func (orig *ExponentialHistogramDataPoint) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Exemplars); n > 0 && n == cap(orig.Exemplars) {
+				orig.Exemplars = proto.GrowSlice(orig.Exemplars, proto.CountRepeatedLen(buf, pos, 11, 64)+1)
+			}
 			orig.Exemplars = append(orig.Exemplars, Exemplar{})
 			err = orig.Exemplars[len(orig.Exemplars)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

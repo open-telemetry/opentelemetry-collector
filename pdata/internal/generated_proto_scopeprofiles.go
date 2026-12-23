@@ -261,6 +261,9 @@ func (orig *ScopeProfiles) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Profiles); n > 0 && n == cap(orig.Profiles) {
+				orig.Profiles = proto.GrowSlice(orig.Profiles, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.Profiles = append(orig.Profiles, NewProfile())
 			err = orig.Profiles[len(orig.Profiles)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
