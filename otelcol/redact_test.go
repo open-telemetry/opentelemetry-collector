@@ -4,6 +4,7 @@
 package otelcol
 
 import (
+	"context"
 	"path/filepath"
 	"regexp"
 	"testing"
@@ -822,4 +823,307 @@ func TestNewCollectorRejectsInvalidOpaqueReferencePatterns(t *testing.T) {
 		OpaqueReferencePatterns: []*regexp.Regexp{regexp.MustCompile(`^ENC\[[^\]]*\]$`)},
 	})
 	require.ErrorContains(t, err, "must not be anchored")
+}
+
+func TestMaskReferencedValues(t *testing.T) {
+	m := redactedMask
+	tests := []struct {
+		name      string
+		patterns  []*regexp.Regexp
+		effective map[string]any
+		sources   []map[string]any
+		want      map[string]any
+	}{
+		{
+			name:      "whole handle",
+			effective: map[string]any{"field": "resolved-a"},
+			sources:   []map[string]any{{"field": "ENC[a]"}},
+			want:      map[string]any{"field": m},
+		},
+		{
+			name:      "second syntax",
+			effective: map[string]any{"field": "resolved-b"},
+			sources:   []map[string]any{{"field": "SEC[b]"}},
+			want:      map[string]any{"field": m},
+		},
+		{
+			name:      "interpolated handle",
+			effective: map[string]any{"field": "Bearer resolved-a"},
+			sources:   []map[string]any{{"field": "Bearer ENC[a]"}},
+			want:      map[string]any{"field": m},
+		},
+		{
+			name:      "env default holding a handle",
+			effective: map[string]any{"field": "resolved-a"},
+			sources:   []map[string]any{{"field": "${env:FIELD:-ENC[a]}"}},
+			want:      map[string]any{"field": m},
+		},
+		{
+			name:      "provider reference and literal are not masked",
+			effective: map[string]any{"endpoint": "localhost:4317", "name": "collector"},
+			sources:   []map[string]any{{"endpoint": "${env:ENDPOINT}", "name": "collector"}},
+			want:      map[string]any{"endpoint": "localhost:4317", "name": "collector"},
+		},
+		{
+			name:      "masked value stays masked",
+			effective: map[string]any{"field": m},
+			sources:   []map[string]any{{"field": "ENC[a]"}},
+			want:      map[string]any{"field": m},
+		},
+		{
+			name: "handle resolved to other types",
+			effective: map[string]any{
+				"port":     8080,
+				"nested":   map[string]any{"field": "value"},
+				"items":    []any{"value"},
+				"disabled": nil,
+			},
+			sources: []map[string]any{{
+				"port":     "ENC[port]",
+				"nested":   "ENC[nested]",
+				"items":    "ENC[items]",
+				"disabled": "ENC[disabled]",
+			}},
+			want: map[string]any{"port": m, "nested": m, "items": m, "disabled": nil},
+		},
+		{
+			// Values without a counterpart in a source cannot be traced to a reference.
+			name:      "defaults and added values are not masked",
+			effective: map[string]any{"field": "resolved-a", "timeout": "5s", "added": "resolved-added"},
+			sources:   []map[string]any{{"field": "ENC[a]"}},
+			want:      map[string]any{"field": m, "timeout": "5s", "added": "resolved-added"},
+		},
+		{
+			name:      "values only in a source are ignored",
+			effective: map[string]any{"field": "resolved-a"},
+			sources:   []map[string]any{{"field": "ENC[a]", "section": map[string]any{"field": "ENC[b]"}}},
+			want:      map[string]any{"field": m},
+		},
+		{
+			name: "lists of equal length",
+			effective: map[string]any{"items": []any{
+				"resolved-a", "plain", "Bearer resolved-b",
+				map[string]any{"field": "resolved-c", "name": "x"},
+			}},
+			sources: []map[string]any{{"items": []any{
+				"ENC[a]", "plain", "Bearer ENC[b]",
+				map[string]any{"field": "ENC[c]", "name": "x"},
+			}}},
+			want: map[string]any{"items": []any{m, "plain", m, map[string]any{"field": m, "name": "x"}}},
+		},
+		{
+			// Something changed the list, so its items cannot be matched one to one.
+			name:      "lists of different lengths with a reference",
+			effective: map[string]any{"items": []any{"added", "resolved-a"}},
+			sources:   []map[string]any{{"items": []any{"ENC[a]"}}},
+			want:      map[string]any{"items": m},
+		},
+		{
+			name:      "lists of different lengths without a reference",
+			effective: map[string]any{"items": []any{"a", "b"}},
+			sources:   []map[string]any{{"items": []any{"a"}}},
+			want:      map[string]any{"items": []any{"a", "b"}},
+		},
+		{
+			name: "name/value pairs matched by name",
+			effective: map[string]any{"headers": []any{
+				map[string]any{"name": "Authorization", "value": "resolved-a"},
+				map[string]any{"name": "X-Plain", "value": "plain"},
+			}},
+			sources: []map[string]any{{"headers": map[string]any{"Authorization": "ENC[a]", "X-Plain": "plain"}}},
+			want: map[string]any{"headers": []any{
+				map[string]any{"name": "Authorization", "value": m},
+				map[string]any{"name": "X-Plain", "value": "plain"},
+			}},
+		},
+		{
+			name: "unmatched and malformed pairs with a reference in the map",
+			effective: map[string]any{"headers": []any{
+				map[string]any{"name": "authorization", "value": "resolved-a"},
+				map[string]any{"name": "X-Plain"},
+				"loose",
+			}},
+			sources: []map[string]any{{"headers": map[string]any{"Authorization": "ENC[a]", "X-Plain": "plain"}}},
+			want:    map[string]any{"headers": []any{m, m, m}},
+		},
+		{
+			name:      "unmatched pair without a reference in the map",
+			effective: map[string]any{"headers": []any{map[string]any{"name": "X-Other", "value": "other"}}},
+			sources:   []map[string]any{{"headers": map[string]any{"X-Plain": "plain"}}},
+			want:      map[string]any{"headers": []any{map[string]any{"name": "X-Other", "value": "other"}}},
+		},
+		{
+			name:      "mismatched shapes with a reference",
+			effective: map[string]any{"nested": "resolved-a", "items": map[string]any{"field": "resolved-b"}},
+			sources:   []map[string]any{{"nested": map[string]any{"field": "ENC[a]"}, "items": []any{"ENC[b]"}}},
+			want:      map[string]any{"nested": m, "items": m},
+		},
+		{
+			name:      "mismatched shapes without a reference",
+			effective: map[string]any{"nested": "value"},
+			sources:   []map[string]any{{"nested": map[string]any{"field": "plain"}}},
+			want:      map[string]any{"nested": "value"},
+		},
+		{
+			// Keys are never inspected.
+			name:      "handle only in a key",
+			effective: map[string]any{"headers": map[string]any{"ENC[name]": "plain"}},
+			sources:   []map[string]any{{"headers": map[string]any{"ENC[name]": "plain"}}},
+			want:      map[string]any{"headers": map[string]any{"ENC[name]": "plain"}},
+		},
+		{
+			name:      "provider scheme pattern",
+			patterns:  []*regexp.Regexp{regexp.MustCompile(`\$\{vault:[^}]*\}`)},
+			effective: map[string]any{"field": "resolved-a", "endpoint": "localhost:4317"},
+			sources:   []map[string]any{{"field": "${vault:db/field}", "endpoint": "${env:ENDPOINT}"}},
+			want:      map[string]any{"field": m, "endpoint": "localhost:4317"},
+		},
+		{
+			// A handle held in an environment variable only shows after expansion.
+			name:      "union of sources",
+			effective: map[string]any{"field": "resolved-a", "endpoint": "localhost:4317"},
+			sources: []map[string]any{
+				{"field": "${env:HANDLE}", "endpoint": "${env:ENDPOINT}"},
+				{"field": "ENC[a]", "endpoint": "localhost:4317"},
+			},
+			want: map[string]any{"field": m, "endpoint": "localhost:4317"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			patterns := tt.patterns
+			if patterns == nil {
+				patterns = testReferencePatterns()
+			}
+			sources := make([]*confmap.Conf, 0, len(tt.sources))
+			for _, src := range tt.sources {
+				sources = append(sources, confmap.NewFromStringMap(src))
+			}
+
+			got := mustNewRedactor(t, patterns).maskReferencedValues(confmap.NewFromStringMap(tt.effective), sources...)
+			require.NotNil(t, got)
+			assert.Equal(t, tt.want, got.ToStringMap())
+		})
+	}
+}
+
+func TestMaskReferencedValuesWithoutPatterns(t *testing.T) {
+	effective := confmap.NewFromStringMap(map[string]any{"field": "resolved-a"})
+	source := confmap.NewFromStringMap(map[string]any{"field": "ENC[a]"})
+	assert.Same(t, effective, redactor{}.maskReferencedValues(effective, source))
+}
+
+func TestMaskReferencedValuesNilInputs(t *testing.T) {
+	r := mustNewRedactor(t, testReferencePatterns())
+	assert.Nil(t, r.maskReferencedValues(nil, confmap.New()))
+
+	effective := confmap.NewFromStringMap(map[string]any{"field": "resolved-a"})
+	source := confmap.NewFromStringMap(map[string]any{"field": "ENC[a]"})
+	assert.Equal(t, map[string]any{"field": redactedMask}, r.maskReferencedValues(effective, nil, source).ToStringMap())
+	assert.Equal(t, map[string]any{"field": "resolved-a"}, r.maskReferencedValues(effective, nil).ToStringMap())
+}
+
+func TestMaskReferencedValuesDoesNotMutateInputs(t *testing.T) {
+	r := mustNewRedactor(t, testReferencePatterns())
+	effectiveMap := map[string]any{"field": "resolved-a", "items": []any{"resolved-b"}}
+	sourceMap := map[string]any{"field": "ENC[a]", "items": []any{"ENC[b]"}}
+	effective := confmap.NewFromStringMap(effectiveMap)
+	source := confmap.NewFromStringMap(sourceMap)
+
+	got := r.maskReferencedValues(effective, source)
+	assert.Equal(t, map[string]any{"field": redactedMask, "items": []any{redactedMask}}, got.ToStringMap())
+	assert.Equal(t, effectiveMap, effective.ToStringMap())
+	assert.Equal(t, sourceMap, source.ToStringMap())
+	assert.Equal(t, got.ToStringMap(), r.maskReferencedValues(got, source).ToStringMap(), "masking must be idempotent")
+}
+
+// maskPairsByReference relies on how opaque values marshal into the effective view.
+func TestEffectiveShapesOfOpaqueTypes(t *testing.T) {
+	type config struct {
+		Value   configopaque.String            `mapstructure:"value"`
+		Values  []configopaque.String          `mapstructure:"values"`
+		Headers configopaque.MapList           `mapstructure:"headers"`
+		Entries map[string]configopaque.String `mapstructure:"entries"`
+	}
+	conf := confmap.New()
+	require.NoError(t, conf.Marshal(config{
+		Value:   "a",
+		Values:  []configopaque.String{"b"},
+		Headers: configopaque.MapList{{Name: "Authorization", Value: "c"}},
+		Entries: map[string]configopaque.String{"entry": "d"},
+	}))
+	assert.Equal(t, map[string]any{
+		"value":   redactedMask,
+		"values":  []any{redactedMask},
+		"headers": []any{map[string]any{nameKey: "Authorization", valueKey: redactedMask}},
+		"entries": map[string]any{"entry": redactedMask},
+	}, conf.ToStringMap())
+}
+
+type converterFunc func(context.Context, *confmap.Conf) error
+
+func (f converterFunc) Convert(ctx context.Context, conf *confmap.Conf) error {
+	return f(ctx, conf)
+}
+
+func TestExpandedConfCapture(t *testing.T) {
+	var none *expandedConfCapture
+	assert.Nil(t, none.last())
+
+	capture := &expandedConfCapture{}
+	assert.Nil(t, capture.last())
+
+	conf := confmap.NewFromStringMap(map[string]any{"field": "ENC[a]"})
+	require.NoError(t, capture.factory().Create(confmap.ConverterSettings{}).Convert(t.Context(), conf))
+	require.NoError(t, conf.Merge(confmap.NewFromStringMap(map[string]any{"field": "resolved-a"})))
+	assert.Equal(t, map[string]any{"field": "ENC[a]"}, capture.last().ToStringMap(), "the capture must be a copy")
+}
+
+func TestNewCollectorCapturesExpandedConf(t *testing.T) {
+	resolve := confmap.NewConverterFactory(func(confmap.ConverterSettings) confmap.Converter {
+		return converterFunc(func(_ context.Context, conf *confmap.Conf) error {
+			return conf.Merge(confmap.NewFromStringMap(map[string]any{"field": "resolved-a"}))
+		})
+	})
+	set := CollectorSettings{
+		BuildInfo: component.NewDefaultBuildInfo(),
+		Factories: nopFactories,
+		ConfigProviderSettings: ConfigProviderSettings{ResolverSettings: confmap.ResolverSettings{
+			URIs: []string{"file:config"},
+			ProviderFactories: []confmap.ProviderFactory{
+				newFakeProvider("file", func(context.Context, string, confmap.WatcherFunc) (*confmap.Retrieved, error) {
+					return confmap.NewRetrievedFromYAML([]byte("field: ${env:HANDLE}\n"))
+				}),
+				newFakeProvider("env", func(context.Context, string, confmap.WatcherFunc) (*confmap.Retrieved, error) {
+					return confmap.NewRetrieved("ENC[a]")
+				}),
+			},
+			ConverterFactories: []confmap.ConverterFactory{resolve},
+		}},
+	}
+
+	t.Run("without patterns", func(t *testing.T) {
+		col, err := NewCollector(set)
+		require.NoError(t, err)
+		assert.Nil(t, col.expandedConf)
+		assert.Len(t, col.set.ConfigProviderSettings.ResolverSettings.ConverterFactories, 1)
+	})
+
+	t.Run("with patterns", func(t *testing.T) {
+		withPatterns := set
+		withPatterns.OpaqueReferencePatterns = testReferencePatterns()
+		col, err := NewCollector(withPatterns)
+		require.NoError(t, err)
+		require.NotNil(t, col.expandedConf)
+		assert.Len(t, col.set.ConfigProviderSettings.ResolverSettings.ConverterFactories, 2)
+		assert.Len(t, withPatterns.ConfigProviderSettings.ResolverSettings.ConverterFactories, 1)
+
+		// The capture runs after ${env:HANDLE} is expanded and before the
+		// converter that resolves the handle.
+		conf, err := col.configProvider.mapResolver.Resolve(t.Context())
+		require.NoError(t, err)
+		assert.Equal(t, "resolved-a", conf.Get("field"))
+		assert.Equal(t, map[string]any{"field": "ENC[a]"}, col.expandedConf.last().ToStringMap())
+	})
 }

@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/otelcol
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Let a distribution declare additional opaque-value reference syntaxes that survive redaction of the unexpanded config snapshot.
+note: Let a distribution declare secret reference syntaxes that stay visible in the unexpanded config snapshot and whose resolved values are masked in the effective one.
 
 # One or more tracking issues or pull requests related to the change
 issues: [16144]
@@ -22,8 +22,11 @@ subtext: |
   `CollectorSettings.OpaqueReferencePatterns` extends that exemption to reference syntaxes the
   Collector does not resolve itself, such as a distribution's own secret-backend handle, so a
   management plane can read back and rewrite such a field without holding its value. A pattern
-  must match the whole value, so an interpolated value stays masked. `NewCollector` rejects a
-  pattern that is anchored or that matches the empty string.
+  must match the whole value, so an interpolated value stays masked.
+  Since a value resolved from such a reference is a secret, the effective view masks every value
+  whose authored or `${...}`-expanded form contains a match, including values of fields that are
+  not `configopaque`. `NewCollector` rejects a pattern that is anchored or that matches the empty
+  string.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]' or '[user, api]'

@@ -4,11 +4,13 @@
 package otelcol // import "go.opentelemetry.io/collector/otelcol"
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"regexp/syntax"
 	"slices"
 	"strings"
+	"sync"
 
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/confmap"
@@ -217,4 +219,160 @@ func (r redactor) isWholeReference(raw string) bool {
 		}
 	}
 	return false
+}
+
+// maskReferencedValues returns a copy of effective where every value is masked whose
+// counterpart in one of sources contains a match of an extra reference pattern
+// anywhere. Such a value was resolved from a reference to a secret, so it is a
+// secret whatever the type of its field. sources are views of the same
+// configuration taken before the references were resolved, such as the
+// pre-expansion view; a nil source is ignored. effective itself is returned when
+// the redactor has no extra patterns.
+func (r redactor) maskReferencedValues(effective *confmap.Conf, sources ...*confmap.Conf) *confmap.Conf {
+	if len(r.extraReferencePatterns) == 0 || effective == nil {
+		return effective
+	}
+	masked := effective.ToStringMap()
+	for _, src := range sources {
+		if src == nil {
+			continue
+		}
+		srcMap := src.ToStringMap()
+		for k, v := range masked {
+			if srcVal, ok := srcMap[k]; ok {
+				masked[k] = r.maskByReference(v, srcVal)
+			}
+		}
+	}
+	return confmap.NewFromStringMap(masked)
+}
+
+// maskByReference masks the parts of eff whose counterpart in src contains a
+// reference, matching maps by key and lists by index. Where the two cannot be
+// matched value for value, eff is masked whole if src contains a reference
+// anywhere. It mutates eff and returns it.
+func (r redactor) maskByReference(eff, src any) any {
+	if eff == nil {
+		// A null, such as a disabled section, discloses nothing.
+		return nil
+	}
+	switch srcVal := src.(type) {
+	case string:
+		if r.containsReference(srcVal) {
+			return redactedMask
+		}
+		return eff
+	case map[string]any:
+		switch effVal := eff.(type) {
+		case map[string]any:
+			for k, v := range effVal {
+				if srcItem, ok := srcVal[k]; ok {
+					effVal[k] = r.maskByReference(v, srcItem)
+				}
+			}
+			return effVal
+		case []any:
+			return r.maskPairsByReference(effVal, srcVal)
+		}
+	case []any:
+		if effVal, ok := eff.([]any); ok && len(effVal) == len(srcVal) {
+			for i := range effVal {
+				effVal[i] = r.maskByReference(effVal[i], srcVal[i])
+			}
+			return effVal
+		}
+	default:
+		// Booleans, numbers and nulls cannot hold a reference.
+		return eff
+	}
+	if r.hasReference(src) {
+		return redactedMask
+	}
+	return eff
+}
+
+// maskPairsByReference masks a list of name/value pairs against the map it was
+// decoded from: configopaque.MapList, for one, accepts a map as input but marshals
+// as such a list. Pairs are matched to the map by name. If the map contains a
+// reference, a pair that cannot be matched, or that is not a name/value pair, is
+// masked whole, since it may hold the value of a renamed entry. It mutates eff and
+// returns it.
+func (r redactor) maskPairsByReference(eff []any, src map[string]any) []any {
+	srcHasReference := r.hasReference(src)
+	for i, item := range eff {
+		pair, ok := item.(map[string]any)
+		if ok && len(pair) == 2 {
+			name, nameOK := pair[nameKey].(string)
+			value, valueOK := pair[valueKey]
+			if srcItem, found := src[name]; nameOK && valueOK && found {
+				pair[valueKey] = r.maskByReference(value, srcItem)
+				continue
+			}
+		}
+		if srcHasReference {
+			eff[i] = redactedMask
+		}
+	}
+	return eff
+}
+
+// containsReference reports whether one of the extra reference patterns matches
+// anywhere in s.
+func (r redactor) containsReference(s string) bool {
+	return slices.ContainsFunc(r.extraReferencePatterns, func(re *regexp.Regexp) bool {
+		return re.MatchString(s)
+	})
+}
+
+// hasReference reports whether a value anywhere in v contains a reference. Map
+// keys are not inspected.
+func (r redactor) hasReference(v any) bool {
+	switch val := v.(type) {
+	case string:
+		return r.containsReference(val)
+	case map[string]any:
+		for _, item := range val {
+			if r.hasReference(item) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(val, r.hasReference)
+	}
+	return false
+}
+
+// expandedConfCapture is a confmap.Converter that records the configuration it is
+// given. Installed ahead of every other converter, it captures the configuration
+// after ${...} references are expanded but before any converter resolves a
+// distribution's own references, so that a value expanded from a ${...}
+// reference, such as an environment variable holding a secret handle, or a file
+// fragment containing one, can be traced back to that handle.
+type expandedConfCapture struct {
+	mu   sync.Mutex
+	conf *confmap.Conf
+}
+
+func (c *expandedConfCapture) Convert(_ context.Context, conf *confmap.Conf) error {
+	captured := confmap.NewFromStringMap(conf.ToStringMap())
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.conf = captured
+	return nil
+}
+
+// last returns the configuration most recently captured, or nil if there is none,
+// including when c is nil.
+func (c *expandedConfCapture) last() *confmap.Conf {
+	if c == nil {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.conf
+}
+
+// factory returns a confmap.ConverterFactory that always creates c.
+func (c *expandedConfCapture) factory() confmap.ConverterFactory {
+	return confmap.NewConverterFactory(func(confmap.ConverterSettings) confmap.Converter { return c })
 }
