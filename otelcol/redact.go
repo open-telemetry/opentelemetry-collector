@@ -398,3 +398,22 @@ func (c *expandedConfCapture) last() *confmap.Conf {
 func (c *expandedConfCapture) factory() confmap.ConverterFactory {
 	return confmap.NewConverterFactory(func(confmap.ConverterSettings) confmap.Converter { return c })
 }
+
+// withSecretReferences returns a redactor for patterns and, when there are any,
+// a copy of set that resolves through an expandedConfCapture installed ahead of
+// the other converters, along with that capture. Without patterns, set is
+// returned unchanged and the capture is nil.
+func withSecretReferences(patterns []string, set ConfigProviderSettings) (redactor, *expandedConfCapture, ConfigProviderSettings, error) {
+	red, err := newRedactor(patterns)
+	if err != nil || len(patterns) == 0 {
+		return red, nil, set, err
+	}
+	// Converters run in order after ${...} expansion, so a capture installed
+	// first sees the references a distribution's converters later resolve.
+	capture := &expandedConfCapture{}
+	set.ResolverSettings.ConverterFactories = append(
+		[]confmap.ConverterFactory{capture.factory()},
+		set.ResolverSettings.ConverterFactories...,
+	)
+	return red, capture, set, nil
+}

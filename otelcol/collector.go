@@ -94,8 +94,9 @@ type CollectorSettings struct {
 	// confmap.Converter. Each is a regular expression describing the reference token
 	// alone; NewCollector rejects one that does not compile, is anchored, or matches
 	// the empty string. The patterns only change the configuration views reported to
-	// extensions through extensioncapabilities.ConfigSnapshot, never the configuration
-	// that components receive:
+	// extensions through extensioncapabilities.ConfigSnapshot, whose effective view
+	// print-config's redacted mode also prints, never the configuration that
+	// components receive:
 	//
 	//   - The pre-expansion view keeps visible a value it would otherwise mask when the
 	//     value is a single reference: one match spans all of it, no other match
@@ -164,20 +165,11 @@ type Collector struct {
 
 // NewCollector creates and returns a new instance of Collector.
 func NewCollector(set CollectorSettings) (*Collector, error) {
-	red, err := newRedactor(set.SecretReferencePatterns)
+	red, expandedConf, providerSettings, err := withSecretReferences(set.SecretReferencePatterns, set.ConfigProviderSettings)
 	if err != nil {
 		return nil, err
 	}
-	var expandedConf *expandedConfCapture
-	if len(set.SecretReferencePatterns) > 0 {
-		// Converters run in order after ${...} expansion, so a capture installed
-		// first sees the references a distribution's converters later resolve.
-		expandedConf = &expandedConfCapture{}
-		set.ConfigProviderSettings.ResolverSettings.ConverterFactories = append(
-			[]confmap.ConverterFactory{expandedConf.factory()},
-			set.ConfigProviderSettings.ResolverSettings.ConverterFactories...,
-		)
-	}
+	set.ConfigProviderSettings = providerSettings
 
 	bc := newBufferedCore(zapcore.DebugLevel)
 	cc := newCollectorCore(bc)
