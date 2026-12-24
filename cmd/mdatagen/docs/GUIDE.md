@@ -632,7 +632,13 @@ func getDefaultRetryDelay() int {
 ```
 
 You implement the function yourself, in a regular (non-generated) file in the same package. It
-takes no arguments and returns the field's own Go type.
+takes no arguments and returns the field's own Go type. On an `optional: true` field the field's
+own Go type is `configoptional.Optional[...]`, so the function returns the optional directly and
+`mdatagen` does not wrap the call in `configoptional.Some` or `configoptional.Default`.
+
+A `custom_default.name` that starts with the component's generated package name (by default
+`metadata`) imports the component's `internal/metadata` package, so the generated config can call
+`metadata.NewDefaultSendingQueueConfig()` for a default declared by mdatagen itself.
 
 The literal `default` in the YAML (if present) is unaffected and still appears as-is in
 `config.schema.json` and generated docs — `custom_default` only changes how the Go default

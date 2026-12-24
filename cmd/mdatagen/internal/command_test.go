@@ -2194,6 +2194,43 @@ func TestGenerateConfigGoStruct_GeneratesTestFile(t *testing.T) {
 	require.Contains(t, string(content), "func TestCreateDefaultConfig(")
 }
 
+func TestGenerateConfigGoStruct_CustomDefaultOnOptionalFieldUsesMetadataPackage(t *testing.T) {
+	root := t.TempDir()
+	outputDir := filepath.Join(root, "shortname")
+	require.NoError(t, os.MkdirAll(outputDir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmodule\n"), 0o600))
+
+	md := Metadata{
+		Type:                 "test",
+		PackageName:          "testmodule/shortname",
+		GeneratedPackageName: "metadata",
+		Status:               &Status{Class: "exporter"},
+		ConfigsMetadata: &cfggen.ConfigsMetadata{
+			Config: &cfggen.ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*cfggen.ConfigMetadata{
+					"sending_queue": {
+						Type:       "string",
+						IsOptional: true,
+						GoStruct: cfggen.GoStructConfig{
+							FieldName:     "QueueConfig",
+							CustomDefault: &cfggen.CustomDefaultConfig{Name: "metadata.NewDefaultSendingQueueConfig"},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	require.NoError(t, generateConfigGoStruct(md, outputDir))
+
+	content, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
+	require.NoError(t, err)
+	require.Contains(t, string(content), `"testmodule/shortname/internal/metadata"`)
+	require.Contains(t, string(content), "metadata.NewDefaultSendingQueueConfig()")
+	require.NotContains(t, string(content), "configoptional.Some(metadata.NewDefaultSendingQueueConfig())")
+}
+
 func TestGenerateComponentTestExporterDefaultQueueBatchSender(t *testing.T) {
 	md := Metadata{
 		Type:         "test",

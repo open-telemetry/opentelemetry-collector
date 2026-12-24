@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -128,9 +129,10 @@ func NewCfgFns(env GeneratorEnv) map[string]any {
 // GeneratorEnv provides selected attributes of the environment surrounding config
 // that's being generated, such as: rootPackage, componentPackage, isComponent.
 type GeneratorEnv struct {
-	rootPackage      string
-	componentPackage string
-	isComponent      bool
+	rootPackage          string
+	componentPackage     string
+	generatedPackageName string
+	isComponent          bool
 }
 
 func NewGeneratorEnv(rootPackage, componentPackage string, isComponent bool) GeneratorEnv {
@@ -139,6 +141,14 @@ func NewGeneratorEnv(rootPackage, componentPackage string, isComponent bool) Gen
 		componentPackage: componentPackage,
 		isComponent:      isComponent,
 	}
+}
+
+// WithGeneratedPackageName sets the name of the component's generated internal
+// metadata package. The generator uses it to resolve a custom default function that
+// is qualified with that package name.
+func (e GeneratorEnv) WithGeneratedPackageName(name string) GeneratorEnv {
+	e.generatedPackageName = name
+	return e
 }
 
 // defaultCtorName returns the name of the default-value constructor for typeName.
@@ -365,6 +375,10 @@ func collectImports(md *ConfigMetadata, imports map[string]bool, env GeneratorEn
 		return nil
 	}
 
+	if importPath := customDefaultImportPath(md, env); importPath != "" {
+		imports[importPath] = true
+	}
+
 	if md.GoStruct.Type != "" {
 		ref, err := ResolveGoTypeRef(md.GoStruct.Type, env.rootPackage, env.componentPackage)
 		if err != nil {
@@ -425,6 +439,24 @@ func collectImports(md *ConfigMetadata, imports map[string]bool, env GeneratorEn
 	}
 
 	return nil
+}
+
+// customDefaultImportPath returns the import path needed for a package-qualified
+// go_struct.custom_default.name. A custom default may name the component's own generated
+// internal package by its package name only (for example "metadata.NewDefaultSendingQueueConfig").
+// It returns an empty string for unqualified names or qualifiers the generator cannot resolve.
+func customDefaultImportPath(md *ConfigMetadata, env GeneratorEnv) string {
+	if md == nil || md.GoStruct.CustomDefault == nil || md.GoStruct.IgnoreDefault {
+		return ""
+	}
+	qualifier, rest, ok := strings.Cut(md.GoStruct.CustomDefault.Name, ".")
+	if !ok || qualifier == "" || rest == "" || strings.ContainsAny(qualifier, "./") {
+		return ""
+	}
+	if env.generatedPackageName != "" && qualifier == env.generatedPackageName && env.componentPackage != "" {
+		return path.Join(env.componentPackage, "internal", env.generatedPackageName)
+	}
+	return ""
 }
 
 func collectCustomDefaultImports(md *ConfigMetadata, defaultValue any, imports map[string]bool, env GeneratorEnv) error {
@@ -855,6 +887,11 @@ func clearedValueExpr(md *ConfigMetadata, name string, env GeneratorEnv) string 
 func FormatDefaultValue(md *ConfigMetadata, name string, defaultValue any, env GeneratorEnv) string {
 	validateOptionalMode(md)
 	if md.IsOptional && md.GoStruct.OptionalMode == OptionalModeDefault {
+		if md.GoStruct.CustomDefault != nil && !md.GoStruct.IgnoreDefault {
+			// A custom default returns the field's own Go type, including the
+			// configoptional wrapper, so do not wrap it again.
+			return formatSimpleValue(md, name, defaultValue, env)
+		}
 		return wrapOptionalValue(md, formatOptionalDefaultValue(md, name, defaultValue, env), "")
 	}
 
@@ -866,8 +903,13 @@ func FormatDefaultValue(md *ConfigMetadata, name string, defaultValue any, env G
 		return "&" + exp
 	}
 	if md.IsOptional {
+		if md.GoStruct.CustomDefault != nil {
+			// A custom default returns the field's own Go type, including the
+			// configoptional wrapper, so do not wrap it again.
+			return exp
+		}
 		typeArgs := ""
-		if IsPrimitiveSchema(md) && md.GoStruct.CustomDefault == nil {
+		if IsPrimitiveSchema(md) {
 			goType, err := resolveGoType(md, name, env)
 			if err != nil {
 				panic(err)
