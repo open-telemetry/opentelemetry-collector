@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/confmap"
@@ -28,11 +29,13 @@ var redactedMask = func() string {
 	return string(b)
 }()
 
-// redactor masks the pre-expansion configuration view reported through
-// extensioncapabilities.ConfigSnapshot. The zero value preserves only ${...}
-// provider references; extraReferencePatterns adds the reference syntaxes a
-// distribution declares through CollectorSettings.SecretReferencePatterns.
-// Use newRedactor to build one from caller-supplied patterns.
+// redactor masks the configuration views reported through
+// extensioncapabilities.ConfigSnapshot: redactByMirroring masks the pre-expansion
+// view and maskReferencedValues the effective one. The zero value preserves only
+// ${...} provider references and masks no more than configopaque values;
+// extraReferencePatterns adds the reference syntaxes a distribution declares
+// through CollectorSettings.SecretReferencePatterns. Use newRedactor to build one
+// from caller-supplied patterns.
 type redactor struct {
 	extraReferencePatterns []*regexp.Regexp
 }
@@ -79,8 +82,8 @@ func hasAnchor(re *syntax.Regexp) bool {
 // redactByMirroring returns a copy of raw conf where every leaf set to redactedMask
 // in the redacted view is copied over, unless the corresponding pre-expansion leaf
 // is a whole reference rather than a value: exactly a ${...} provider reference that
-// does not embed a non-empty env-provider literal default, or a whole-leaf match of
-// one of the redactor's extra reference patterns. A default such as
+// does not embed a non-empty env-provider literal default, or a single reference of
+// one of the redactor's extra syntaxes (see isWholeReference). A default such as
 // ${env:NAME:-literal} is masked because the fallback is configuration text, not a
 // provider lookup. A raw subtree with no counterpart in the redacted view, such as a
 // section disabled with `enabled: false`, has no type information to mirror and is
@@ -202,23 +205,32 @@ func preserveUnexpandedProviderReference(raw string) bool {
 // preserveUnexpandedReference reports whether an unexpanded leaf that would
 // otherwise be masked should stay visible, because it is a reference to a value
 // rather than the value itself: a ${...} provider reference that
-// preserveUnexpandedProviderReference accepts, or a whole-leaf match of one of the
-// redactor's extra reference patterns. Provider references are checked first, so
-// no pattern can make an env-provider literal default such as ${env:NAME:-ENC[x]}
-// visible.
+// preserveUnexpandedProviderReference accepts, or a single reference of one of the
+// redactor's extra syntaxes. Only the provider rules decide on ${...}: they are
+// checked first, so no pattern can make an env-provider literal default such as
+// ${env:NAME:-ENC[x]} visible, and a value that holds ${ without being a whole
+// provider reference, such as ${env:A:-${env:B}}, is never preserved by a pattern.
 func (r redactor) preserveUnexpandedReference(raw string) bool {
 	if providerReferenceRegexp.MatchString(raw) {
 		return preserveUnexpandedProviderReference(raw)
 	}
+	if strings.Contains(raw, "${") {
+		return false
+	}
 	return r.isWholeReference(raw)
 }
 
-// isWholeReference reports whether one of the extra reference patterns matches raw
-// in its entirety. The span is checked here rather than left to the pattern, so a
-// pattern cannot make an interpolated value such as "Bearer ENC[x]" visible.
+// isWholeReference reports whether raw is a single reference of one of the extra
+// syntaxes: a match of the pattern spans raw entirely, and no other match starts
+// inside it. The span is checked here rather than left to the pattern, so a
+// pattern cannot make an interpolated value such as "Bearer ENC[x]" visible, and a
+// pattern that can span several references, such as `ENC\[.*\]`, cannot make the
+// text between them visible.
 func (r redactor) isWholeReference(raw string) bool {
+	_, first := utf8.DecodeRuneInString(raw)
 	for _, re := range r.extraReferencePatterns {
-		if loc := re.FindStringIndex(raw); len(loc) == 2 && loc[0] == 0 && loc[1] == len(raw) {
+		loc := re.FindStringIndex(raw)
+		if len(loc) == 2 && loc[0] == 0 && loc[1] == len(raw) && !re.MatchString(raw[first:]) {
 			return true
 		}
 	}
@@ -232,6 +244,12 @@ func (r redactor) isWholeReference(raw string) bool {
 // configuration taken before the references were resolved, such as the
 // pre-expansion view; a nil source is ignored. effective itself is returned when
 // the redactor has no extra patterns.
+//
+// Values are matched by position, so a value cannot be traced to its reference
+// when something between the source and the effective view added, moved or
+// reordered it, when the reference is a map key, or when the reference was nested
+// in the value of another, such as ${vault:...} held in an environment variable or
+// in an included file: confmap expands such references before any source is taken.
 func (r redactor) maskReferencedValues(effective *confmap.Conf, sources ...*confmap.Conf) *confmap.Conf {
 	if len(r.extraReferencePatterns) == 0 || effective == nil {
 		return effective

@@ -88,41 +88,30 @@ type CollectorSettings struct {
 	// SkipSettingGRPCLogger avoids setting the grpc logger
 	SkipSettingGRPCLogger bool
 
-	// SecretReferencePatterns declares additional syntaxes for configuration values
-	// that are a *reference* to a secret rather than the secret itself, such as a
-	// distribution's own secret-backend handle (for example `ENC\[[^\]]*\]`), typically
-	// resolved by a confmap.Converter. Each is a regular expression in the syntax of
-	// the regexp package. The patterns only affect the configuration views reported to
-	// extensions (see extensioncapabilities.ConfigSnapshot), never the configuration
-	// that components receive.
+	// SecretReferencePatterns declares syntaxes of configuration values that are a
+	// reference to a secret rather than the secret itself, such as a distribution's
+	// own secret-backend handle (for example `ENC\[[^\]]*\]`) resolved by a
+	// confmap.Converter. Each is a regular expression describing the reference token
+	// alone; NewCollector rejects one that does not compile, is anchored, or matches
+	// the empty string. The patterns only change the configuration views reported to
+	// extensions through extensioncapabilities.ConfigSnapshot, never the configuration
+	// that components receive:
+	//
+	//   - The pre-expansion view keeps visible a value it would otherwise mask when the
+	//     value is a single reference: one match spans all of it, no other match
+	//     starts inside it, and it holds no ${...}. A management plane can then read
+	//     the field back and rewrite it without ever holding the secret, while an
+	//     interpolated value such as "Bearer ENC[token]" stays masked.
+	//   - The effective view masks every value, of any type, whose authored or
+	//     ${...}-expanded form contains a match.
+	//
+	// Values that a converter or a component adds, moves or reorders, references in
+	// map keys, references nested in the value of another reference (such as
+	// ${vault:...} held in an environment variable or an included file), and secrets
+	// resolved before the configuration is read are not traced; keep such values in
+	// configopaque fields.
 	//
 	// Experimental: this field may change or be removed without notice.
-	//
-	// The pre-expansion view masks every configopaque field, and every value in a
-	// section that has no counterpart in the effective configuration (such as one
-	// disabled with `enabled: false`), except where the authored value is a whole
-	// ${...} provider reference: a reference names a secret without disclosing it, so
-	// preserving it lets a management plane read back and rewrite the field without
-	// ever holding its value. These patterns extend that exemption to reference
-	// syntaxes the Collector does not resolve itself. A value is preserved only if a
-	// pattern matches it in its entirety, so no pattern can expose an interpolated
-	// value such as "Bearer ENC[token]".
-	//
-	// Conversely, a value resolved from such a reference is a secret whatever the
-	// type of its field, so the effective view masks every value whose authored or
-	// ${...}-expanded form contains a match of any pattern, including values of
-	// fields that are not configopaque. A pattern for a provider scheme, such as
-	// `\$\{vault:[^}]*\}`, therefore also masks the values that provider resolves.
-	// Values that a converter or a component adds, moves or reorders cannot be traced
-	// back to their source and are not covered, nor are references in map keys; such
-	// values must be configopaque to be masked. A reference resolved before the
-	// pre-expansion view is captured, for example by a provider or by whatever wrote
-	// the configuration file, is indistinguishable from a literal and is not covered
-	// either.
-	//
-	// A pattern must describe the reference token alone; NewCollector rejects a
-	// pattern that does not compile, that is anchored, or that matches the empty
-	// string.
 	SecretReferencePatterns []string
 }
 

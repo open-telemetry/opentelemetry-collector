@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v4"
@@ -58,14 +59,23 @@ func (m patternModel) declared(s string) bool {
 
 // preserved reports whether the pre-expansion view shows s where it would
 // otherwise be masked: s is a ${...} reference without an env literal default,
-// or a whole declared reference.
+// or a single declared reference holding no ${.
 func (m patternModel) preserved(s string) bool {
 	if inner, ok := strings.CutPrefix(s, "${"); ok && strings.HasSuffix(inner, "}") && !strings.Contains(inner[:len(inner)-1], "}") {
 		scheme, rest, _ := strings.Cut(inner[:len(inner)-1], ":")
 		_, def, hasDefault := strings.Cut(rest, ":-")
 		return scheme != "env" || !hasDefault || def == ""
 	}
-	return slices.ContainsFunc(m.whole, func(re *regexp.Regexp) bool { return re.MatchString(s) })
+	if strings.Contains(s, "${") {
+		return false
+	}
+	_, first := utf8.DecodeRuneInString(s)
+	for i, whole := range m.whole {
+		if whole.MatchString(s) && !m.contains[i].MatchString(s[first:]) {
+			return true
+		}
+	}
+	return false
 }
 
 // opaque is what the pre-expansion view shows for s when the effective view

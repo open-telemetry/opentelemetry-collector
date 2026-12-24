@@ -598,6 +598,45 @@ func TestRedactWithExtraReferencePatterns(t *testing.T) {
 			value:    "${env:API_KEY:-ENC[api_key]}",
 			want:     redactedMask,
 		},
+		{
+			// Even a pattern that matches the reference cannot override them.
+			name:     "env default stays masked under a matching pattern",
+			patterns: []string{`\$\{env:[^}]*\}`},
+			value:    "${env:API_KEY:-hunter2}",
+			want:     redactedMask,
+		},
+		{
+			// Only the provider rules decide on ${...}, here even though trailing
+			// text keeps the value from being a whole provider reference.
+			name:     "provider syntax is never preserved by a pattern",
+			patterns: []string{`\$\{env:[^}]*\}\s*`},
+			value:    "${env:API_KEY:-hunter2} ",
+			want:     redactedMask,
+		},
+		{
+			name:     "nested provider references stay masked",
+			patterns: []string{`\$\{.+\}`},
+			value:    "${env:A:-hunter2${env:B}}",
+			want:     redactedMask,
+		},
+		{
+			name:     "a pattern spanning two handles cannot expose the text between them",
+			patterns: []string{`ENC\[.*\]`},
+			value:    "ENC[user]:hunter2@ENC[host]",
+			want:     redactedMask,
+		},
+		{
+			name:     "a pattern spanning any text cannot expose a literal",
+			patterns: []string{`.+`},
+			value:    "hunter2",
+			want:     redactedMask,
+		},
+		{
+			name:     "a single reference of a spanning pattern is preserved",
+			patterns: []string{`ENC\[.*\]`},
+			value:    "ENC[user]",
+			want:     "ENC[user]",
+		},
 	}
 
 	for _, tt := range tests {
@@ -790,6 +829,7 @@ func TestNewRedactor(t *testing.T) {
 		{pattern: `(?m)^ENC\[[^\]]*\]`, err: "must not be anchored"},
 		{pattern: `\AENC\[[^\]]*\]`, err: "must not be anchored"},
 		{pattern: `ENC\[[^\]]*\]\z`, err: "must not be anchored"},
+		{pattern: `(?m)ENC\[[^\]]*\]$`, err: "must not be anchored"},
 		{pattern: `ENC\[[^\]]*\]|^SEC\[[^\]]*\]`, err: "must not be anchored"},
 	} {
 		t.Run("rejects "+tt.pattern, func(t *testing.T) {
