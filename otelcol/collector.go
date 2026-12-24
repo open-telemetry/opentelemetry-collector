@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"regexp"
 	"sync"
 	"sync/atomic"
 
@@ -89,12 +88,15 @@ type CollectorSettings struct {
 	// SkipSettingGRPCLogger avoids setting the grpc logger
 	SkipSettingGRPCLogger bool
 
-	// OpaqueReferencePatterns declares additional syntaxes for configuration values
+	// SecretReferencePatterns declares additional syntaxes for configuration values
 	// that are a *reference* to a secret rather than the secret itself, such as a
 	// distribution's own secret-backend handle (for example `ENC\[[^\]]*\]`), typically
-	// resolved by a confmap.Converter. The patterns only affect the configuration
-	// views reported to extensions (see extensioncapabilities.ConfigSnapshot), never
-	// the configuration that components receive.
+	// resolved by a confmap.Converter. Each is a regular expression in the syntax of
+	// the regexp package. The patterns only affect the configuration views reported to
+	// extensions (see extensioncapabilities.ConfigSnapshot), never the configuration
+	// that components receive.
+	//
+	// Experimental: this field may change or be removed without notice.
 	//
 	// The pre-expansion view masks every configopaque field, and every value in a
 	// section that has no counterpart in the effective configuration (such as one
@@ -119,8 +121,9 @@ type CollectorSettings struct {
 	// either.
 	//
 	// A pattern must describe the reference token alone; NewCollector rejects a
-	// pattern that is anchored or that matches the empty string.
-	OpaqueReferencePatterns []*regexp.Regexp
+	// pattern that does not compile, that is anchored, or that matches the empty
+	// string.
+	SecretReferencePatterns []string
 }
 
 // (Internal note) Collector Lifecycle:
@@ -145,7 +148,7 @@ type Collector struct {
 	// extensioncapabilities.ConfigSnapshot.
 	redactor redactor
 	// expandedConf captures the configuration after ${...} expansion and before
-	// any other converter runs. It is nil unless OpaqueReferencePatterns is set.
+	// any other converter runs. It is nil unless SecretReferencePatterns is set.
 	expandedConf *expandedConfCapture
 
 	service *service.Service
@@ -172,12 +175,12 @@ type Collector struct {
 
 // NewCollector creates and returns a new instance of Collector.
 func NewCollector(set CollectorSettings) (*Collector, error) {
-	red, err := newRedactor(set.OpaqueReferencePatterns)
+	red, err := newRedactor(set.SecretReferencePatterns)
 	if err != nil {
 		return nil, err
 	}
 	var expandedConf *expandedConfCapture
-	if len(set.OpaqueReferencePatterns) > 0 {
+	if len(set.SecretReferencePatterns) > 0 {
 		// Converters run in order after ${...} expansion, so a capture installed
 		// first sees the references a distribution's converters later resolve.
 		expandedConf = &expandedConfCapture{}
@@ -279,7 +282,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 	// Build a pre-expansion view of the configuration (with provider references
 	// such as ${env:FOO} still intact and configopaque.String fields redacted),
 	// and mask the values of the effective view that were resolved from a
-	// reference declared in OpaqueReferencePatterns. The pre-expansion view is
+	// reference declared in SecretReferencePatterns. The pre-expansion view is
 	// mirrored against the effective view before that masking: it only ever holds
 	// authored text, so further masking would hide references, not secrets.
 	authoredConf := col.configProvider.mapResolver.UnexpandedConf()

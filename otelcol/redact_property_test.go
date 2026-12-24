@@ -28,11 +28,11 @@ import (
 
 var modelPatternSets = []struct {
 	name     string
-	patterns []*regexp.Regexp
+	patterns []string
 }{
 	{name: "none"},
-	{name: "ENC", patterns: []*regexp.Regexp{regexp.MustCompile(`ENC\[[^\]]*\]`)}},
-	{name: "SEC", patterns: []*regexp.Regexp{regexp.MustCompile(`SEC\[[^\]]*\]`)}},
+	{name: "ENC", patterns: []string{`ENC\[[^\]]*\]`}},
+	{name: "SEC", patterns: []string{`SEC\[[^\]]*\]`}},
 	{name: "ENC+SEC", patterns: testReferencePatterns()},
 }
 
@@ -42,10 +42,11 @@ type patternModel struct {
 	whole    []*regexp.Regexp
 }
 
-func newPatternModel(patterns []*regexp.Regexp) patternModel {
-	m := patternModel{contains: patterns}
-	for _, re := range patterns {
-		m.whole = append(m.whole, regexp.MustCompile(`^(?:`+re.String()+`)$`))
+func newPatternModel(patterns []string) patternModel {
+	var m patternModel
+	for _, pattern := range patterns {
+		m.contains = append(m.contains, regexp.MustCompile(pattern))
+		m.whole = append(m.whole, regexp.MustCompile(`^(?:`+pattern+`)$`))
 	}
 	return m
 }

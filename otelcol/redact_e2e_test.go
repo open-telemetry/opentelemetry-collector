@@ -285,7 +285,7 @@ type leakHarness struct {
 	generations []string
 }
 
-func newLeakHarness(t *testing.T, patterns []*regexp.Regexp) *leakHarness {
+func newLeakHarness(t *testing.T, patterns []string) *leakHarness {
 	h := &leakHarness{
 		t: t,
 		converter: &canaryConverter{
@@ -309,7 +309,7 @@ func newLeakHarness(t *testing.T, patterns []*regexp.Regexp) *leakHarness {
 				confmap.NewConverterFactory(func(confmap.ConverterSettings) confmap.Converter { return h.converter }),
 			},
 		}},
-		OpaqueReferencePatterns: patterns,
+		SecretReferencePatterns: patterns,
 	}
 	return h
 }
@@ -605,7 +605,7 @@ func TestConfigSnapshotWithoutReferencePatterns(t *testing.T) {
 	snapshot := h.nextSnapshot()
 
 	// The effective view is the configuration as marshaled, as before
-	// OpaqueReferencePatterns existed.
+	// SecretReferencePatterns existed.
 	provider, err := NewConfigProvider(h.settings.ConfigProviderSettings)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, provider.Shutdown(context.Background())) })

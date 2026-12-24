@@ -19,7 +19,7 @@ subtext: |
   The pre-expansion configuration view reported through `extensioncapabilities.ConfigSnapshot`
   masks every `configopaque` field, and every value in a section disabled with `enabled: false`,
   unless the authored value is a whole `${...}` provider reference.
-  `CollectorSettings.OpaqueReferencePatterns` extends that exemption to reference syntaxes the
+  `CollectorSettings.SecretReferencePatterns` extends that exemption to reference syntaxes the
   Collector does not resolve itself, such as a distribution's own secret-backend handle, so a
   management plane can read back and rewrite such a field without holding its value. A pattern
   must match the whole value, so an interpolated value stays masked.

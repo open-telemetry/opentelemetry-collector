@@ -31,35 +31,39 @@ var redactedMask = func() string {
 // redactor masks the pre-expansion configuration view reported through
 // extensioncapabilities.ConfigSnapshot. The zero value preserves only ${...}
 // provider references; extraReferencePatterns adds the reference syntaxes a
-// distribution declares through CollectorSettings.OpaqueReferencePatterns.
+// distribution declares through CollectorSettings.SecretReferencePatterns.
 // Use newRedactor to build one from caller-supplied patterns.
 type redactor struct {
 	extraReferencePatterns []*regexp.Regexp
 }
 
-// newRedactor validates patterns and returns a redactor that uses a copy of them.
+// newRedactor compiles and validates patterns and returns a redactor that uses them.
 //
 // A pattern describes a reference token alone; how much of a value the token must
 // span is decided by the redactor, not by the pattern. A pattern is therefore
 // rejected if it is anchored, and if it matches the empty string, since such a
 // pattern can span arbitrary literal text.
-func newRedactor(patterns []*regexp.Regexp) (redactor, error) {
-	for i, re := range patterns {
-		if re == nil {
-			return redactor{}, fmt.Errorf("invalid opaque reference pattern at index %d: pattern is nil", i)
+func newRedactor(patterns []string) (redactor, error) {
+	compiled := make([]*regexp.Regexp, 0, len(patterns))
+	for _, pattern := range patterns {
+		re, err := regexp.Compile(pattern)
+		if err != nil {
+			return redactor{}, fmt.Errorf("invalid secret reference pattern %q: %w", pattern, err)
 		}
 		if re.MatchString("") {
-			return redactor{}, fmt.Errorf("invalid opaque reference pattern %q: it matches the empty string", re.String())
+			return redactor{}, fmt.Errorf("invalid secret reference pattern %q: it matches the empty string", pattern)
 		}
-		parsed, err := syntax.Parse(re.String(), syntax.Perl)
+		// The pattern compiled with these flags above, so it parses again.
+		parsed, err := syntax.Parse(pattern, syntax.Perl)
 		if err != nil {
-			return redactor{}, fmt.Errorf("invalid opaque reference pattern %q: %w", re.String(), err)
+			return redactor{}, fmt.Errorf("invalid secret reference pattern %q: %w", pattern, err)
 		}
 		if hasAnchor(parsed) {
-			return redactor{}, fmt.Errorf("invalid opaque reference pattern %q: it must not be anchored", re.String())
+			return redactor{}, fmt.Errorf("invalid secret reference pattern %q: it must not be anchored", pattern)
 		}
+		compiled = append(compiled, re)
 	}
-	return redactor{extraReferencePatterns: slices.Clone(patterns)}, nil
+	return redactor{extraReferencePatterns: compiled}, nil
 }
 
 // hasAnchor reports whether re contains a beginning or end of line or text

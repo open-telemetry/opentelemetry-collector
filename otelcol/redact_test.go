@@ -6,7 +6,6 @@ package otelcol
 import (
 	"context"
 	"path/filepath"
-	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -526,14 +525,11 @@ func TestRedactWithPreExpansion_NilRedacted(t *testing.T) {
 
 // testReferencePatterns returns the reference syntaxes of a distribution whose
 // secret backend resolves ENC[...] and SEC[...] handles.
-func testReferencePatterns() []*regexp.Regexp {
-	return []*regexp.Regexp{
-		regexp.MustCompile(`ENC\[[^\]]*\]`),
-		regexp.MustCompile(`SEC\[[^\]]*\]`),
-	}
+func testReferencePatterns() []string {
+	return []string{`ENC\[[^\]]*\]`, `SEC\[[^\]]*\]`}
 }
 
-func mustNewRedactor(t *testing.T, patterns []*regexp.Regexp) redactor {
+func mustNewRedactor(t *testing.T, patterns []string) redactor {
 	t.Helper()
 	r, err := newRedactor(patterns)
 	require.NoError(t, err)
@@ -543,7 +539,7 @@ func mustNewRedactor(t *testing.T, patterns []*regexp.Regexp) redactor {
 func TestRedactWithExtraReferencePatterns(t *testing.T) {
 	tests := []struct {
 		name     string
-		patterns []*regexp.Regexp
+		patterns []string
 		value    string
 		want     string
 	}{
@@ -677,7 +673,7 @@ func TestRedactUnmirroredWithExtraReferencePatterns(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		patterns []*regexp.Regexp
+		patterns []string
 		pre      map[string]any
 		redacted map[string]any
 		want     map[string]any
@@ -776,7 +772,7 @@ func TestNewRedactor(t *testing.T) {
 		`\$\{vault:[^}]*\}`,
 	} {
 		t.Run("accepts "+pattern, func(t *testing.T) {
-			_, err := newRedactor([]*regexp.Regexp{regexp.MustCompile(pattern)})
+			_, err := newRedactor([]string{pattern})
 			require.NoError(t, err)
 		})
 	}
@@ -785,6 +781,8 @@ func TestNewRedactor(t *testing.T) {
 		pattern string
 		err     string
 	}{
+		{pattern: `ENC[`, err: "missing closing ]"},
+		{pattern: ``, err: "matches the empty string"},
 		{pattern: `.*`, err: "matches the empty string"},
 		{pattern: `(ENC\[[^\]]*\])?`, err: "matches the empty string"},
 		{pattern: `^ENC\[[^\]]*\]`, err: "must not be anchored"},
@@ -795,32 +793,18 @@ func TestNewRedactor(t *testing.T) {
 		{pattern: `ENC\[[^\]]*\]|^SEC\[[^\]]*\]`, err: "must not be anchored"},
 	} {
 		t.Run("rejects "+tt.pattern, func(t *testing.T) {
-			_, err := newRedactor([]*regexp.Regexp{regexp.MustCompile(tt.pattern)})
+			_, err := newRedactor([]string{`ENC\[[^\]]*\]`, tt.pattern})
 			require.ErrorContains(t, err, tt.err)
 		})
 	}
-
-	t.Run("rejects a nil pattern", func(t *testing.T) {
-		_, err := newRedactor([]*regexp.Regexp{regexp.MustCompile(`ENC\[[^\]]*\]`), nil})
-		require.ErrorContains(t, err, "index 1")
-	})
-
-	t.Run("copies the patterns", func(t *testing.T) {
-		patterns := testReferencePatterns()
-		r, err := newRedactor(patterns)
-		require.NoError(t, err)
-
-		patterns[0] = regexp.MustCompile(`XYZ\[[^\]]*\]`)
-		assert.True(t, r.isWholeReference("ENC[api_key]"))
-	})
 }
 
-func TestNewCollectorRejectsInvalidOpaqueReferencePatterns(t *testing.T) {
+func TestNewCollectorRejectsInvalidSecretReferencePatterns(t *testing.T) {
 	_, err := NewCollector(CollectorSettings{
 		BuildInfo:               component.NewDefaultBuildInfo(),
 		Factories:               nopFactories,
 		ConfigProviderSettings:  newDefaultConfigProviderSettings(t, []string{filepath.Join("testdata", "otelcol-nop.yaml")}),
-		OpaqueReferencePatterns: []*regexp.Regexp{regexp.MustCompile(`^ENC\[[^\]]*\]$`)},
+		SecretReferencePatterns: []string{`^ENC\[[^\]]*\]$`},
 	})
 	require.ErrorContains(t, err, "must not be anchored")
 }
@@ -829,7 +813,7 @@ func TestMaskReferencedValues(t *testing.T) {
 	m := redactedMask
 	tests := []struct {
 		name      string
-		patterns  []*regexp.Regexp
+		patterns  []string
 		effective map[string]any
 		sources   []map[string]any
 		want      map[string]any
@@ -973,7 +957,7 @@ func TestMaskReferencedValues(t *testing.T) {
 		},
 		{
 			name:      "provider scheme pattern",
-			patterns:  []*regexp.Regexp{regexp.MustCompile(`\$\{vault:[^}]*\}`)},
+			patterns:  []string{`\$\{vault:[^}]*\}`},
 			effective: map[string]any{"field": "resolved-a", "endpoint": "localhost:4317"},
 			sources:   []map[string]any{{"field": "${vault:db/field}", "endpoint": "${env:ENDPOINT}"}},
 			want:      map[string]any{"field": m, "endpoint": "localhost:4317"},
@@ -1112,7 +1096,7 @@ func TestNewCollectorCapturesExpandedConf(t *testing.T) {
 
 	t.Run("with patterns", func(t *testing.T) {
 		withPatterns := set
-		withPatterns.OpaqueReferencePatterns = testReferencePatterns()
+		withPatterns.SecretReferencePatterns = testReferencePatterns()
 		col, err := NewCollector(withPatterns)
 		require.NoError(t, err)
 		require.NotNil(t, col.expandedConf)
