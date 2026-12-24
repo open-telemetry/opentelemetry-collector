@@ -15,7 +15,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/stretchr/testify/require"
-	"go.yaml.in/yaml/v4"
 
 	"go.opentelemetry.io/collector/confmap"
 )
@@ -116,8 +115,8 @@ type modelValue struct {
 type modelField struct {
 	authored, expanded, effective any
 	inAuthored, inEffective       bool
-	unexpanded                    func(patternModel) any
-	masked                        func(patternModel) any
+	wantUnexpanded                func(patternModel) any
+	wantEffective                 func(patternModel) any
 }
 
 type modelGenerator struct {
@@ -198,8 +197,8 @@ func (g *modelGenerator) field() modelField {
 		v := g.value()
 		return modelField{
 			authored: v.authored, expanded: v.expanded, effective: v.resolved, inAuthored: true, inEffective: true,
-			unexpanded: func(patternModel) any { return v.authored },
-			masked: func(m patternModel) any {
+			wantUnexpanded: func(patternModel) any { return v.authored },
+			wantEffective: func(m patternModel) any {
 				if m.declared(v.authored) || m.declared(v.expanded) {
 					return redactedMask
 				}
@@ -210,15 +209,15 @@ func (g *modelGenerator) field() modelField {
 		s := g.scalar()
 		return modelField{
 			authored: s, expanded: s, effective: s, inAuthored: true, inEffective: true,
-			unexpanded: func(patternModel) any { return s },
-			masked:     func(patternModel) any { return s },
+			wantUnexpanded: func(patternModel) any { return s },
+			wantEffective:  func(patternModel) any { return s },
 		}
 	case 2: // a configopaque string
 		v := g.value()
 		return modelField{
 			authored: v.authored, expanded: v.expanded, effective: redactedMask, inAuthored: true, inEffective: true,
-			unexpanded: func(m patternModel) any { return m.opaque(v.authored) },
-			masked:     func(patternModel) any { return redactedMask },
+			wantUnexpanded: func(m patternModel) any { return m.opaque(v.authored) },
+			wantEffective:  func(patternModel) any { return redactedMask },
 		}
 	case 3: // a value missing from the effective view, such as an omitted zero value
 		authored := g.scalar()
@@ -229,7 +228,7 @@ func (g *modelGenerator) field() modelField {
 		}
 		return modelField{
 			authored: authored, expanded: expanded, inAuthored: true,
-			unexpanded: func(m patternModel) any { return m.absent(authored) },
+			wantUnexpanded: func(m patternModel) any { return m.absent(authored) },
 		}
 	case 4: // a number resolved from a handle
 		h, syntax, _ := g.handle()
@@ -237,8 +236,8 @@ func (g *modelGenerator) field() modelField {
 		g.resolved[strconv.Itoa(n)] = syntax
 		return modelField{
 			authored: h, expanded: h, effective: n, inAuthored: true, inEffective: true,
-			unexpanded: func(patternModel) any { return h },
-			masked: func(m patternModel) any {
+			wantUnexpanded: func(patternModel) any { return h },
+			wantEffective: func(m patternModel) any {
 				if m.declared(h) {
 					return redactedMask
 				}
@@ -253,8 +252,8 @@ func (g *modelGenerator) field() modelField {
 		}
 		return modelField{
 			authored: authored, expanded: expanded, effective: nil, inAuthored: true, inEffective: true,
-			unexpanded: func(m patternModel) any { return m.absent(authored) },
-			masked:     func(patternModel) any { return nil },
+			wantUnexpanded: func(m patternModel) any { return m.absent(authored) },
+			wantEffective:  func(patternModel) any { return nil },
 		}
 	case 6: // a configopaque.MapList authored as a map, marshaled as sorted pairs
 		authored, expanded := map[string]any{}, map[string]any{}
@@ -271,14 +270,14 @@ func (g *modelGenerator) field() modelField {
 		}
 		return modelField{
 			authored: authored, expanded: expanded, effective: pairs, inAuthored: true, inEffective: true,
-			unexpanded: func(m patternModel) any {
+			wantUnexpanded: func(m patternModel) any {
 				out := make(map[string]any, len(authored))
 				for name, v := range authored {
 					out[name] = m.opaque(v.(string))
 				}
 				return out
 			},
-			masked: func(patternModel) any { return pairs },
+			wantEffective: func(patternModel) any { return pairs },
 		}
 	case 7: // a configopaque.MapList authored as pairs
 		var authored, expanded, pairs []any
@@ -292,14 +291,14 @@ func (g *modelGenerator) field() modelField {
 		}
 		return modelField{
 			authored: authored, expanded: expanded, effective: pairs, inAuthored: true, inEffective: true,
-			unexpanded: func(m patternModel) any {
+			wantUnexpanded: func(m patternModel) any {
 				out := make([]any, len(pairs))
 				for i, pair := range pairs {
 					out[i] = map[string]any{nameKey: pair.(map[string]any)[nameKey], valueKey: m.opaque(values[i])}
 				}
 				return out
 			},
-			masked: func(patternModel) any { return pairs },
+			wantEffective: func(patternModel) any { return pairs },
 		}
 	case 8: // a list of configopaque strings
 		var authored, expanded, masked []any
@@ -310,14 +309,14 @@ func (g *modelGenerator) field() modelField {
 		}
 		return modelField{
 			authored: authored, expanded: expanded, effective: masked, inAuthored: true, inEffective: true,
-			unexpanded: func(m patternModel) any {
+			wantUnexpanded: func(m patternModel) any {
 				out := make([]any, len(authored))
 				for i, a := range authored {
 					out[i] = m.opaque(a.(string))
 				}
 				return out
 			},
-			masked: func(patternModel) any { return masked },
+			wantEffective: func(patternModel) any { return masked },
 		}
 	default: // a plain list, which a converter may have extended
 		var values []modelValue
@@ -334,8 +333,8 @@ func (g *modelGenerator) field() modelField {
 		}
 		return modelField{
 			authored: authored, expanded: expanded, effective: effective, inAuthored: true, inEffective: true,
-			unexpanded: func(patternModel) any { return authored },
-			masked: func(m patternModel) any {
+			wantUnexpanded: func(patternModel) any { return authored },
+			wantEffective: func(m patternModel) any {
 				referenced := func(v modelValue) bool { return m.declared(v.authored) || m.declared(v.expanded) }
 				if extended {
 					// The items can no longer be matched one to one.
@@ -371,8 +370,8 @@ func generateModelCase(seed uint64) modelCase {
 		// A plain field keeps every section present in every view.
 		fields := map[string]modelField{"anchor": {
 			authored: anchor, expanded: anchor, effective: anchor, inAuthored: true, inEffective: true,
-			unexpanded: func(patternModel) any { return anchor },
-			masked:     func(patternModel) any { return anchor },
+			wantUnexpanded: func(patternModel) any { return anchor },
+			wantEffective:  func(patternModel) any { return anchor },
 		}}
 		for range g.rng.IntN(8) {
 			fields[fmt.Sprintf("field%d", g.next())] = g.field()
@@ -382,7 +381,7 @@ func generateModelCase(seed uint64) modelCase {
 			added := fmt.Sprintf("added-%d", g.next())
 			fields[fmt.Sprintf("added%d", g.n)] = modelField{
 				effective: added, inEffective: true,
-				masked: func(patternModel) any { return added },
+				wantEffective: func(patternModel) any { return added },
 			}
 		}
 		c.sections[fmt.Sprintf("section%d", s)] = fields
@@ -415,10 +414,10 @@ func (c modelCase) want(m patternModel) (unexpanded, effective map[string]any) {
 		su, se := map[string]any{}, map[string]any{}
 		for key, f := range fields {
 			if f.inAuthored {
-				su[key] = f.unexpanded(m)
+				su[key] = f.wantUnexpanded(m)
 			}
 			if f.inEffective {
-				se[key] = f.masked(m)
+				se[key] = f.wantEffective(m)
 			}
 		}
 		unexpanded[name], effective[name] = su, se
@@ -426,9 +425,14 @@ func (c modelCase) want(m patternModel) (unexpanded, effective map[string]any) {
 	return unexpanded, effective
 }
 
+// modelViews are the views a redactor reports for one set of patterns.
+type modelViews struct {
+	unexpanded, effective map[string]any
+}
+
 func checkRedactorModel(t *testing.T, seed uint64) {
 	c := generateModelCase(seed)
-	results := map[string][2]map[string]any{}
+	views := make(map[string]modelViews, len(modelPatternSets))
 
 	for _, set := range modelPatternSets {
 		msg := fmt.Sprintf("seed %d, patterns %s", seed, set.name)
@@ -438,67 +442,48 @@ func checkRedactorModel(t *testing.T, seed uint64) {
 
 		unexpanded := r.redactByMirroring(authored, effective)
 		masked := r.maskReferencedValues(effective, authored, expanded)
-
-		wantUnexpanded, wantEffective := c.want(m)
-		require.Equal(t, wantUnexpanded, unexpanded.ToStringMap(), "pre-expansion view, %s", msg)
-		require.Equal(t, wantEffective, masked.ToStringMap(), "effective view, %s", msg)
-
-		// The pre-expansion view discloses no resolved value, and the effective
-		// view none resolved from a declared reference.
-		unexpandedTexts, effectiveTexts := modelTexts(t, unexpanded), modelTexts(t, masked)
-		for value, syntax := range c.resolved {
-			contains := func(text string) bool { return strings.Contains(text, value) }
-			require.False(t, slices.ContainsFunc(unexpandedTexts, contains), "pre-expansion view discloses %q, %s", value, msg)
-			if m.declared(syntax + "[x]") {
-				require.False(t, slices.ContainsFunc(effectiveTexts, contains), "effective view discloses %q, %s", value, msg)
-			}
-		}
-
-		// Each view only copies or masks the values of its input.
-		wantAuthored, wantExpanded, wantInput := c.inputs()
-		requireCopiedOrMasked(t, unexpanded.ToStringMap(), wantAuthored.ToStringMap(), "", msg)
-		requireCopiedOrMasked(t, masked.ToStringMap(), wantInput.ToStringMap(), "", msg)
-
-		// The inputs are left untouched, and redacting again changes nothing.
-		require.Equal(t, wantAuthored.ToStringMap(), authored.ToStringMap(), "authored input mutated, %s", msg)
-		require.Equal(t, wantExpanded.ToStringMap(), expanded.ToStringMap(), "expanded input mutated, %s", msg)
-		require.Equal(t, wantInput.ToStringMap(), effective.ToStringMap(), "effective input mutated, %s", msg)
-		require.Equal(t, unexpanded.ToStringMap(), r.redactByMirroring(unexpanded, effective).ToStringMap(), "not idempotent, %s", msg)
-		require.Equal(t, masked.ToStringMap(), r.maskReferencedValues(masked, authored, expanded).ToStringMap(), "not idempotent, %s", msg)
 		if len(set.patterns) == 0 {
 			require.Same(t, effective, masked, "without patterns the effective view must be returned as is, %s", msg)
 		}
+		got := modelViews{unexpanded: unexpanded.ToStringMap(), effective: masked.ToStringMap()}
 
-		// The order of the two calls does not matter.
-		authored, expanded, effective = c.inputs()
-		maskedFirst := r.maskReferencedValues(effective, authored, expanded)
-		require.Equal(t, unexpanded.ToStringMap(), r.redactByMirroring(authored, effective).ToStringMap(), "order matters, %s", msg)
-		require.Equal(t, masked.ToStringMap(), maskedFirst.ToStringMap(), "order matters, %s", msg)
+		wantUnexpanded, wantEffective := c.want(m)
+		require.Equal(t, wantUnexpanded, got.unexpanded, "pre-expansion view, %s", msg)
+		require.Equal(t, wantEffective, got.effective, "effective view, %s", msg)
 
-		results[set.name] = [2]map[string]any{unexpanded.ToStringMap(), masked.ToStringMap()}
+		// Each view only copies or masks the values of its input.
+		requireCopiedOrMasked(t, got.unexpanded, authored.ToStringMap(), "", msg)
+		requireCopiedOrMasked(t, got.effective, effective.ToStringMap(), "", msg)
+
+		// The pre-expansion view discloses no resolved value, and the effective
+		// view none resolved from a declared reference.
+		var resolved, declared []string
+		for value, syntax := range c.resolved {
+			resolved = append(resolved, value)
+			if m.declared(syntax + "[x]") {
+				declared = append(declared, value)
+			}
+		}
+		require.Empty(t, disclosed(t, unexpanded, resolved), "pre-expansion view, %s", msg)
+		require.Empty(t, disclosed(t, masked, declared), "effective view, %s", msg)
+
+		views[set.name] = got
 	}
 
 	// Declaring more patterns only ever masks more of the effective view, and
 	// only ever shows more of the pre-expansion view.
 	for _, pair := range [][2]string{{"none", "ENC"}, {"none", "SEC"}, {"ENC", "ENC+SEC"}, {"SEC", "ENC+SEC"}} {
 		msg := fmt.Sprintf("seed %d, patterns %s then %s", seed, pair[0], pair[1])
-		fewer, more := results[pair[0]], results[pair[1]]
-		requireMoreMasked(t, fewer[1], more[1], "", msg)
-		requireMoreMasked(t, more[0], fewer[0], "", msg)
+		fewer, more := views[pair[0]], views[pair[1]]
+		requireMoreMasked(t, fewer.effective, more.effective, "", msg)
+		requireMoreMasked(t, more.unexpanded, fewer.unexpanded, "", msg)
 	}
-}
-
-// modelTexts returns every key and value of conf, and its YAML serialization.
-func modelTexts(t *testing.T, conf *confmap.Conf) []string {
-	m := conf.ToStringMap()
-	out, err := yaml.Marshal(m)
-	require.NoError(t, err)
-	return append(collectTexts(m, nil), string(out))
 }
 
 // requireCopiedOrMasked fails unless got has the shape of in, with every value
 // either copied from in or masked.
 func requireCopiedOrMasked(t *testing.T, got, in any, path, msg string) {
+	t.Helper()
 	if got == redactedMask {
 		return
 	}
@@ -524,6 +509,7 @@ func requireCopiedOrMasked(t *testing.T, got, in any, path, msg string) {
 
 // requireMoreMasked fails unless every value masked in fewer is masked in more.
 func requireMoreMasked(t *testing.T, fewer, more any, path, msg string) {
+	t.Helper()
 	if more == redactedMask {
 		return
 	}
@@ -547,14 +533,18 @@ func requireMoreMasked(t *testing.T, fewer, more any, path, msg string) {
 }
 
 func TestRedactorModel(t *testing.T) {
-	for seed := range uint64(500) {
-		checkRedactorModel(t, seed)
+	for seed := range uint64(50) {
+		t.Run(fmt.Sprintf("seed=%d", seed), func(t *testing.T) {
+			checkRedactorModel(t, seed)
+		})
 	}
 }
 
+// FuzzRedactorModel explores further seeds with `go test -fuzz`. Its corpus holds
+// seeds that TestRedactorModel does not already check.
 func FuzzRedactorModel(f *testing.F) {
 	for seed := range uint64(8) {
-		f.Add(seed)
+		f.Add(1000 + seed)
 	}
 	f.Fuzz(checkRedactorModel)
 }

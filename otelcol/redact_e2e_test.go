@@ -27,6 +27,7 @@ import (
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/extension"
 	"go.opentelemetry.io/collector/extension/extensioncapabilities"
+	"go.opentelemetry.io/collector/featuregate"
 	"go.opentelemetry.io/collector/receiver"
 )
 
@@ -62,6 +63,8 @@ receivers:
     plain_interp: Bearer ENC[plain_interp_{g}]
     plain_literal: plain-literal
     plain_env_handle: ${env:PLAIN_ENV_HANDLE}
+    plain_late: ${env:LATE_ENV}
+    plain_vault: ${vault:db/password}
     endpoint: ${env:ENDPOINT}
     port: ENC[port]
     opaque_list:
@@ -111,12 +114,26 @@ value: ENC[fragment_{g}]
 name: fragment-name
 `
 
-// leakEnv is the environment the configuration expands.
-var leakEnv = map[string]string{
-	"ENDPOINT":          "localhost:4317",
-	"OPAQUE_ENV":        leakEnvOpaqueValue,
-	"OPAQUE_ENV_HANDLE": "ENC[opaque_env_handle]",
-	"PLAIN_ENV_HANDLE":  "ENC[plain_env_handle]",
+// leakEnv returns the environment the configuration of a generation expands.
+// LATE_ENV only holds a handle after the first generation.
+func leakEnv(generation string) map[string]string {
+	late := "late-plain"
+	if generation != "g1" {
+		late = "ENC[late_env_" + generation + "]"
+	}
+	return map[string]string{
+		"ENDPOINT":          "localhost:4317",
+		"OPAQUE_ENV":        leakEnvOpaqueValue,
+		"OPAQUE_ENV_HANDLE": "ENC[opaque_env_handle]",
+		"PLAIN_ENV_HANDLE":  "ENC[plain_env_handle]",
+		"LATE_ENV":          late,
+	}
+}
+
+// leakPatterns declares the ENC[...] and SEC[...] handles, and the references of
+// the vault provider.
+func leakPatterns() []string {
+	return append(testReferencePatterns(), `\$\{vault:[^}]*\}`)
 }
 
 // leakConfig is the configuration of the leak receiver.
@@ -131,6 +148,8 @@ type leakConfig struct {
 	PlainInterp     string                         `mapstructure:"plain_interp"`
 	PlainLiteral    string                         `mapstructure:"plain_literal"`
 	PlainEnvHandle  string                         `mapstructure:"plain_env_handle"`
+	PlainLate       string                         `mapstructure:"plain_late"`
+	PlainVault      string                         `mapstructure:"plain_vault"`
 	Endpoint        string                         `mapstructure:"endpoint"`
 	Port            int                            `mapstructure:"port"`
 	OpaqueList      []configopaque.String          `mapstructure:"opaque_list"`
@@ -281,6 +300,7 @@ type leakHarness struct {
 
 	mu          sync.Mutex
 	files       map[string]string
+	env         map[string]string
 	watcher     confmap.WatcherFunc
 	generations []string
 }
@@ -303,7 +323,8 @@ func newLeakHarness(t *testing.T, patterns []string) *leakHarness {
 			URIs: []string{"file:config"},
 			ProviderFactories: []confmap.ProviderFactory{
 				newFakeProvider("file", h.retrieveFile),
-				newFakeProvider("env", retrieveLeakEnv),
+				newFakeProvider("env", h.retrieveEnv),
+				newFakeProvider("vault", h.retrieveVault),
 			},
 			ConverterFactories: []confmap.ConverterFactory{
 				confmap.NewConverterFactory(func(confmap.ConverterSettings) confmap.Converter { return h.converter }),
@@ -326,7 +347,7 @@ func (h *leakHarness) factories() (Factories, error) {
 			case h.received <- cfg.(*leakConfig):
 			default:
 			}
-			return nopComponent{}, nil
+			return &nopComponent{}, nil
 		}, component.StabilityLevelDevelopment))
 	factories.Extensions[snapshotCaptureType] = extension.NewFactory(snapshotCaptureType,
 		func() component.Config { return &struct{}{} },
@@ -336,8 +357,8 @@ func (h *leakHarness) factories() (Factories, error) {
 	return factories, nil
 }
 
-// setGeneration rewrites the configuration with the handles of a new generation,
-// which the converter resolves to new canaries.
+// setGeneration rewrites the configuration and the environment with the handles
+// of a new generation, which the converter resolves to new canaries.
 func (h *leakHarness) setGeneration(generation string) {
 	replacer := strings.NewReplacer("{g}", generation)
 	h.mu.Lock()
@@ -345,6 +366,7 @@ func (h *leakHarness) setGeneration(generation string) {
 		"config":   replacer.Replace(leakConfigTemplate),
 		"fragment": replacer.Replace(leakFragmentTemplate),
 	}
+	h.env = leakEnv(generation)
 	h.generations = append(h.generations, generation)
 	h.mu.Unlock()
 	h.converter.setGeneration(generation)
@@ -364,16 +386,31 @@ func (h *leakHarness) retrieveFile(_ context.Context, uri string, watcher confma
 	return confmap.NewRetrievedFromYAML([]byte(content))
 }
 
-func retrieveLeakEnv(_ context.Context, uri string, _ confmap.WatcherFunc) (*confmap.Retrieved, error) {
-	value, ok := leakEnv[strings.TrimPrefix(uri, "env:")]
+func (h *leakHarness) retrieveEnv(_ context.Context, uri string, _ confmap.WatcherFunc) (*confmap.Retrieved, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	value, ok := h.env[strings.TrimPrefix(uri, "env:")]
 	if !ok {
 		return nil, fmt.Errorf("unknown environment variable in %q", uri)
 	}
 	return confmap.NewRetrieved(value)
 }
 
+// retrieveVault stands in for a provider that resolves secrets itself: every
+// ${vault:...} reference resolves to the generation's vault value.
+func (h *leakHarness) retrieveVault(context.Context, string, confmap.WatcherFunc) (*confmap.Retrieved, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return confmap.NewRetrieved(leakVaultValue(h.generations[len(h.generations)-1]))
+}
+
+func leakVaultValue(generation string) string {
+	return "vault-value-" + generation
+}
+
 // start runs the Collector until the test ends.
 func (h *leakHarness) start() {
+	h.t.Helper()
 	col, err := NewCollector(h.settings)
 	require.NoError(h.t, err)
 	wg := startCollector(context.Background(), h.t, col)
@@ -385,6 +422,7 @@ func (h *leakHarness) start() {
 
 // reload notifies the Collector that its configuration changed.
 func (h *leakHarness) reload() {
+	h.t.Helper()
 	h.mu.Lock()
 	watcher := h.watcher
 	h.mu.Unlock()
@@ -393,6 +431,7 @@ func (h *leakHarness) reload() {
 }
 
 func (h *leakHarness) nextSnapshot() extensioncapabilities.ConfigSnapshot {
+	h.t.Helper()
 	select {
 	case snapshot := <-h.snapshots:
 		return snapshot
@@ -403,6 +442,7 @@ func (h *leakHarness) nextSnapshot() extensioncapabilities.ConfigSnapshot {
 }
 
 func (h *leakHarness) nextReceived() *leakConfig {
+	h.t.Helper()
 	select {
 	case cfg := <-h.received:
 		return cfg
@@ -414,14 +454,14 @@ func (h *leakHarness) nextReceived() *leakConfig {
 
 // sensitive returns every value that no reported view may disclose: each canary
 // handed out so far, what the ENC[port] handle resolves to, the sensitive value
-// held in the environment, and the literals authored in opaque fields or in a
-// disabled section.
+// held in the environment, what the vault provider resolves, and the literals
+// authored in opaque fields or in a disabled section.
 func (h *leakHarness) sensitive() []string {
 	values := append(h.converter.handedOut(), strconv.Itoa(leakPort), leakEnvOpaqueValue)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for _, g := range h.generations {
-		values = append(values,
+		values = append(values, leakVaultValue(g),
 			"opaque-literal-"+g, "opaque-list-literal-"+g, "header-literal-"+g, "disabled-literal-"+g)
 	}
 	return values
@@ -488,6 +528,8 @@ func wantLeakUnexpanded(g string) map[string]any {
 		"plain_interp":      "Bearer " + handle("ENC", "plain_interp"),
 		"plain_literal":     "plain-literal",
 		"plain_env_handle":  "${env:PLAIN_ENV_HANDLE}",
+		"plain_late":        "${env:LATE_ENV}",
+		"plain_vault":       "${vault:db/password}",
 		"endpoint":          "${env:ENDPOINT}",
 		"port":              "ENC[port]",
 		"opaque_list":       []any{handle("ENC", "opaque_list"), m},
@@ -503,10 +545,14 @@ func wantLeakUnexpanded(g string) map[string]any {
 	}
 }
 
-// wantLeakEffective is the effective view of the leak receiver when the
-// patterns declare both handle syntaxes.
-func wantLeakEffective() map[string]any {
+// wantLeakEffective is the effective view of the leak receiver for a
+// configuration generation, when the patterns are leakPatterns.
+func wantLeakEffective(g string) map[string]any {
 	m := redactedMask
+	late := any("late-plain")
+	if g != "g1" {
+		late = m
+	}
 	return map[string]any{
 		"opaque_handle":     m,
 		"opaque_sec":        m,
@@ -518,6 +564,8 @@ func wantLeakEffective() map[string]any {
 		"plain_interp":      m,
 		"plain_literal":     "plain-literal",
 		"plain_env_handle":  m,
+		"plain_late":        late,
+		"plain_vault":       m,
 		"endpoint":          "localhost:4317",
 		"port":              m,
 		"opaque_list":       []any{m, m},
@@ -535,16 +583,34 @@ func wantLeakEffective() map[string]any {
 	}
 }
 
+// setPartialReload sets the service.partialReload feature gate until the test ends.
+func setPartialReload(t *testing.T, enabled bool) {
+	t.Helper()
+	const id = "service.partialReload"
+	var previous bool
+	featuregate.GlobalRegistry().VisitAll(func(g *featuregate.Gate) {
+		if g.ID() == id {
+			previous = g.IsEnabled()
+		}
+	})
+	require.NoError(t, featuregate.GlobalRegistry().Set(id, enabled))
+	t.Cleanup(func() { require.NoError(t, featuregate.GlobalRegistry().Set(id, previous)) })
+}
+
 func TestConfigSnapshotKeepsReferencesAndMasksResolvedValues(t *testing.T) {
-	h := newLeakHarness(t, testReferencePatterns())
+	h := newLeakHarness(t, leakPatterns())
 	h.start()
 
 	snapshot := h.nextSnapshot()
 	assert.Equal(t, wantLeakUnexpanded("g1"), snapshot.Unexpanded().Get("receivers::leak"))
-	assert.Equal(t, wantLeakEffective(), snapshot.Effective().Get("receivers::leak"))
+	assert.Equal(t, wantLeakEffective("g1"), snapshot.Effective().Get("receivers::leak"))
 	assertNothingDisclosed(t, snapshot, h.sensitive())
 
-	// The receiver itself is given every resolved value.
+	// The receiver itself is given every resolved value. That includes the values
+	// of handles that only appear once ${...} references are expanded, held in an
+	// environment variable or an included file, which the effective view masks
+	// through the configuration captured ahead of the distribution's converters,
+	// and the vault value, which it masks through the authored ${vault:...}.
 	cfg := h.nextReceived()
 	canary := h.converter.canaryFor
 	assert.Equal(t, configopaque.String(canary("ENC[opaque_handle_g1]")), cfg.OpaqueHandle)
@@ -553,47 +619,36 @@ func TestConfigSnapshotKeepsReferencesAndMasksResolvedValues(t *testing.T) {
 	assert.Equal(t, configopaque.String(canary("ENC[opaque_env_handle]")), cfg.OpaqueEnvHandle)
 	assert.Equal(t, canary("ENC[plain_handle_g1]"), cfg.PlainHandle)
 	assert.Equal(t, "Bearer "+canary("ENC[plain_interp_g1]"), cfg.PlainInterp)
+	assert.Equal(t, canary("ENC[plain_env_handle]"), cfg.PlainEnvHandle)
+	assert.Equal(t, "late-plain", cfg.PlainLate)
+	assert.Equal(t, leakVaultValue("g1"), cfg.PlainVault)
 	assert.Equal(t, leakPort, cfg.Port)
 	assert.Equal(t, []string{canary("ENC[plain_list_g1]"), "plain-list-literal"}, cfg.PlainList)
 	assert.Equal(t, canary("ENC[nested_g1]"), cfg.Nested.Value)
+	assert.Equal(t, canary("ENC[fragment_g1]"), cfg.Included.Value)
 	assert.Empty(t, cfg.Optional)
 	assert.Equal(t, configopaque.String(canary("ENC[disabled_key_g1]")), cfg.Disabled.Key)
 }
 
-// A handle that only appears once ${...} references are expanded, held in an
-// environment variable or in an included file, is traced through the
-// configuration captured ahead of the distribution's converters.
-func TestConfigSnapshotMasksHandlesBehindProviderReferences(t *testing.T) {
-	h := newLeakHarness(t, testReferencePatterns())
-	h.start()
-
-	snapshot := h.nextSnapshot()
-	cfg := h.nextReceived()
-	require.Equal(t, h.converter.canaryFor("ENC[plain_env_handle]"), cfg.PlainEnvHandle)
-	require.Equal(t, h.converter.canaryFor("ENC[fragment_g1]"), cfg.Included.Value)
-
-	assert.Equal(t, redactedMask, snapshot.Effective().Get("receivers::leak::plain_env_handle"))
-	assert.Equal(t, redactedMask, snapshot.Effective().Get("receivers::leak::included::value"))
-	assert.Equal(t, "${env:PLAIN_ENV_HANDLE}", snapshot.Unexpanded().Get("receivers::leak::plain_env_handle"))
-	assert.Equal(t, "${file:fragment}", snapshot.Unexpanded().Get("receivers::leak::included"))
-}
-
 func TestConfigSnapshotStaysMaskedAcrossReloads(t *testing.T) {
-	require.False(t, partialReloadEnabled(), "a partial reload does not report a new snapshot")
-	h := newLeakHarness(t, testReferencePatterns())
+	// A partial reload would keep the snapshot of the previous configuration.
+	setPartialReload(t, false)
+	h := newLeakHarness(t, leakPatterns())
 	h.start()
 	first := h.nextSnapshot()
 	h.nextReceived()
 
-	// Rotate every handle and reload.
+	// Rotate every handle, have an environment variable that held a plain value
+	// hold a handle instead, and reload.
 	h.setGeneration("g2")
 	h.reload()
 	second := h.nextSnapshot()
 	cfg := h.nextReceived()
 	require.Equal(t, configopaque.String(h.converter.canaryFor("ENC[opaque_handle_g2]")), cfg.OpaqueHandle)
+	require.Equal(t, h.converter.canaryFor("ENC[late_env_g2]"), cfg.PlainLate)
 
 	assert.Equal(t, wantLeakUnexpanded("g2"), second.Unexpanded().Get("receivers::leak"))
-	assert.Equal(t, wantLeakEffective(), second.Effective().Get("receivers::leak"))
+	assert.Equal(t, wantLeakEffective("g2"), second.Effective().Get("receivers::leak"))
 	sensitive := h.sensitive()
 	assertNothingDisclosed(t, first, sensitive)
 	assertNothingDisclosed(t, second, sensitive)
@@ -634,6 +689,7 @@ func TestConfigSnapshotWithoutReferencePatterns(t *testing.T) {
 		canary("ENC[plain_map_g1]"),
 		canary("ENC[nested_g1]"),
 		canary("ENC[fragment_g1]"),
+		leakVaultValue("g1"),
 		strconv.Itoa(leakPort),
 	})
 }

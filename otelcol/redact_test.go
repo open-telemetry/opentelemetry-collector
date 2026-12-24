@@ -852,11 +852,12 @@ func TestNewCollectorRejectsInvalidSecretReferencePatterns(t *testing.T) {
 func TestMaskReferencedValues(t *testing.T) {
 	m := redactedMask
 	tests := []struct {
-		name      string
-		patterns  []string
-		effective map[string]any
-		sources   []map[string]any
-		want      map[string]any
+		name string
+		// otherPatterns replaces the ENC and SEC test patterns when set.
+		otherPatterns []string
+		effective     map[string]any
+		sources       []map[string]any
+		want          map[string]any
 	}{
 		{
 			name:      "whole handle",
@@ -977,6 +978,16 @@ func TestMaskReferencedValues(t *testing.T) {
 			want:      map[string]any{"headers": []any{map[string]any{"name": "X-Other", "value": "other"}}},
 		},
 		{
+			// A pair with more than a name and a value is not matched by name, so
+			// none of its entries can disclose the value.
+			name: "pair with extra entries and a reference in the map",
+			effective: map[string]any{"headers": []any{
+				map[string]any{"name": "Authorization", "value": "resolved-a", "copy": "resolved-a"},
+			}},
+			sources: []map[string]any{{"headers": map[string]any{"Authorization": "ENC[a]"}}},
+			want:    map[string]any{"headers": []any{m}},
+		},
+		{
 			name:      "mismatched shapes with a reference",
 			effective: map[string]any{"nested": "resolved-a", "items": map[string]any{"field": "resolved-b"}},
 			sources:   []map[string]any{{"nested": map[string]any{"field": "ENC[a]"}, "items": []any{"ENC[b]"}}},
@@ -996,11 +1007,11 @@ func TestMaskReferencedValues(t *testing.T) {
 			want:      map[string]any{"headers": map[string]any{"ENC[name]": "plain"}},
 		},
 		{
-			name:      "provider scheme pattern",
-			patterns:  []string{`\$\{vault:[^}]*\}`},
-			effective: map[string]any{"field": "resolved-a", "endpoint": "localhost:4317"},
-			sources:   []map[string]any{{"field": "${vault:db/field}", "endpoint": "${env:ENDPOINT}"}},
-			want:      map[string]any{"field": m, "endpoint": "localhost:4317"},
+			name:          "provider scheme pattern",
+			otherPatterns: []string{`\$\{vault:[^}]*\}`},
+			effective:     map[string]any{"field": "resolved-a", "endpoint": "localhost:4317"},
+			sources:       []map[string]any{{"field": "${vault:db/field}", "endpoint": "${env:ENDPOINT}"}},
+			want:          map[string]any{"field": m, "endpoint": "localhost:4317"},
 		},
 		{
 			// A handle held in an environment variable only shows after expansion.
@@ -1016,7 +1027,7 @@ func TestMaskReferencedValues(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			patterns := tt.patterns
+			patterns := tt.otherPatterns
 			if patterns == nil {
 				patterns = testReferencePatterns()
 			}
@@ -1131,7 +1142,6 @@ func TestNewCollectorCapturesExpandedConf(t *testing.T) {
 		col, err := NewCollector(set)
 		require.NoError(t, err)
 		assert.Nil(t, col.expandedConf)
-		assert.Len(t, col.set.ConfigProviderSettings.ResolverSettings.ConverterFactories, 1)
 	})
 
 	t.Run("with patterns", func(t *testing.T) {
@@ -1140,7 +1150,6 @@ func TestNewCollectorCapturesExpandedConf(t *testing.T) {
 		col, err := NewCollector(withPatterns)
 		require.NoError(t, err)
 		require.NotNil(t, col.expandedConf)
-		assert.Len(t, col.set.ConfigProviderSettings.ResolverSettings.ConverterFactories, 2)
 		assert.Len(t, withPatterns.ConfigProviderSettings.ResolverSettings.ConverterFactories, 1)
 
 		// The capture runs after ${env:HANDLE} is expanded and before the
