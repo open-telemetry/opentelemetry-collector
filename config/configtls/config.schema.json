@@ -206,6 +206,10 @@
         "client_ca_file_reload": {
           "type": "boolean",
           "description": "Reload the ClientCAs file when it is modified (optional, default false)"
+        },
+        "client_ca_pem": {
+          "type": "string",
+          "description": "In memory PEM encoded TLS cert to use by the server to verify a client certificate. (optional)\nThis sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig.\nPlease refer to https://godoc.org/crypto/tls#Config for more information. (optional)\n"
         }
       },
       "description": "Contains TLS configurations that are specific to server connections in addition to the common configurations. \nThis should be used by components configuring TLS server connections.\n",

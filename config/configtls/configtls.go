@@ -117,10 +117,13 @@ func (c ServerConfig) Validate() error {
 	if !c.hasCert() && !c.hasKey() {
 		return errors.New("TLS configuration must include both certificate and key for server connections")
 	}
+	if c.hasClientCAFile() && c.hasClientCAPem() {
+		return errors.New("provide either a client CA file or the PEM-encoded string, but not both")
+	}
 	// ca_file/ca_pem only populate RootCAs, which a TLS server never consults. Fail fast
 	// instead of silently serving a listener that does not verify client certificates.
-	if metadata.PkgConfigtlsValidateServerCAFileFeatureGate.IsEnabled() && c.hasCA() && c.ClientCAFile == "" {
-		return errors.New("since v0.167.0, ca_file/ca_pem are not used by server connections; set client_ca_file to verify client certificates. Previous behavior was unintended; temporarily revert to the old behavior by disabling the pkg.configtls.ValidateServerCAFile feature gate")
+	if metadata.PkgConfigtlsValidateServerCAFileFeatureGate.IsEnabled() && c.hasCA() && !c.hasClientCA() {
+		return errors.New("since v0.167.0, ca_file/ca_pem are not used by server connections; set client_ca_file or client_ca_pem to verify client certificates. Previous behavior was unintended; temporarily revert to the old behavior by disabling the pkg.configtls.ValidateServerCAFile feature gate")
 	}
 	return nil
 }
@@ -355,7 +358,10 @@ func (c ServerConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to load TLS config: %w", err)
 	}
-	if c.ClientCAFile != "" {
+	if c.hasClientCAFile() && c.hasClientCAPem() {
+		return nil, errors.New("provide either a client CA file or the PEM-encoded string, but not both")
+	}
+	if c.hasClientCAFile() {
 		reloader, err := newClientCAsReloader(c.ClientCAFile, &c)
 		if err != nil {
 			return nil, err
@@ -364,6 +370,14 @@ func (c ServerConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 			tlsCfg.GetConfigForClient = func(*tls.ClientHelloInfo) (*tls.Config, error) { return reloader.getClientConfig(tlsCfg) }
 		}
 		tlsCfg.ClientCAs = reloader.certPool
+		tlsCfg.ClientAuth = tls.RequireAndVerifyClientCert
+	}
+	if c.hasClientCAPem() {
+		certPool, err := c.loadCertPem([]byte(c.ClientCAPem))
+		if err != nil {
+			return nil, fmt.Errorf("failed to load client CA CertPool PEM: %w", err)
+		}
+		tlsCfg.ClientCAs = certPool
 		tlsCfg.ClientAuth = tls.RequireAndVerifyClientCert
 	}
 	return tlsCfg, nil
@@ -385,6 +399,10 @@ func (c Config) hasCertPem() bool  { return len(c.CertPem) != 0 }
 
 func (c Config) hasKeyFile() bool { return c.KeyFile != "" }
 func (c Config) hasKeyPem() bool  { return len(c.KeyPem) != 0 }
+
+func (c ServerConfig) hasClientCA() bool     { return c.hasClientCAFile() || c.hasClientCAPem() }
+func (c ServerConfig) hasClientCAFile() bool { return c.ClientCAFile != "" }
+func (c ServerConfig) hasClientCAPem() bool  { return len(c.ClientCAPem) != 0 }
 
 func convertVersion(v string, defaultVersion uint16) (uint16, error) {
 	// Use a default that is explicitly defined

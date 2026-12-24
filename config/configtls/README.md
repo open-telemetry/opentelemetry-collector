@@ -32,9 +32,9 @@ The following certificate parameters can be configured:
 
 - `ca_file`: Path to the CA cert. For a client this verifies the server
   certificate. If empty, the system root CAs are used. It is not used by
-  servers: to verify client certificates a server must set `client_ca_file`
-  (see [Server Configuration](#server-configuration)); a server configuration
-  that sets `ca_file` without `client_ca_file` is rejected. This validation is
+  servers: to verify client certificates a server must set `client_ca_file` or
+  `client_ca_pem` (see [Server Configuration](#server-configuration)); a server
+  configuration that sets `ca_file` without either of them is rejected. This validation is
   controlled by the beta feature gate `pkg.configtls.ValidateServerCAFile`;
   disable it with `--feature-gates=-pkg.configtls.ValidateServerCAFile` to
   accept such configurations again.
@@ -156,7 +156,12 @@ Beyond TLS configuration, the following setting can optionally be configured
   client certificate. (optional) This sets the ClientCAs and ClientAuth to
   RequireAndVerifyClientCert in the TLSConfig. Please refer to
   https://godoc.org/crypto/tls#Config for more information.
+- `client_ca_pem`: Alternative to `client_ca_file`. Provide the client CA cert
+  contents as a string instead of a filepath. (optional) This sets the ClientCAs
+  and ClientAuth to RequireAndVerifyClientCert in the TLSConfig. Please refer to
+  https://godoc.org/crypto/tls#Config for more information.
 - `client_ca_file_reload` (default = false): Reload the ClientCAs file when it is modified.
+  Has no effect when `client_ca_pem` is used.
 
 Example:
 

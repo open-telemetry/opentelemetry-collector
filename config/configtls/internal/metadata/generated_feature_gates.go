@@ -9,7 +9,7 @@ import (
 var PkgConfigtlsValidateServerCAFileFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"pkg.configtls.ValidateServerCAFile",
 	featuregate.StageBeta,
-	featuregate.WithRegisterDescription("When enabled, a server TLS configuration that sets ca_file or ca_pem without client_ca_file is rejected at config validation. When disabled, ca_file and ca_pem are silently ignored by servers."),
+	featuregate.WithRegisterDescription("When enabled, a server TLS configuration that sets ca_file or ca_pem without client_ca_file or client_ca_pem is rejected at config validation. When disabled, ca_file and ca_pem are silently ignored by servers."),
 	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/16445"),
 	featuregate.WithRegisterFromVersion("v0.167.0"),
 )
