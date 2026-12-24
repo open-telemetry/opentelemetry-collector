@@ -109,6 +109,11 @@ type ServerConfig struct {
 	// Please refer to https://godoc.org/crypto/tls#Config for more information. (optional)
 	ClientCAFile string `mapstructure:"client_ca_file,omitempty"`
 
+	// ClientCAPem in memory PEM encoded TLS cert to use by the server to verify a client certificate. (optional)
+	// This sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig.
+	// Please refer to https://godoc.org/crypto/tls#Config for more information. (optional)
+	ClientCAPem configopaque.String `mapstructure:"client_ca_pem,omitempty"`
+
 	// ReloadClientCAFile reload the ClientCAs file when it is modified (optional, default false)
 	ReloadClientCAFile bool `mapstructure:"client_ca_file_reload,omitempty"`
 
