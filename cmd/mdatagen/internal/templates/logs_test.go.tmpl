@@ -17,6 +17,13 @@ import (
 	"context"
 	"go.opentelemetry.io/otel/trace"
 	{{- end }}
+	{{- if and .Events .ResourceAttributes }}
+	"go.opentelemetry.io/collector/strmatch"
+	{{- end }}
+	{{- if and .Events .ResourceAttributes (not .Metrics)}}
+	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/collector/featuregate"
+	{{- end }}
 )
 
 {{- if .Events }}
@@ -144,6 +151,10 @@ func TestLogsBuilder(t *testing.T) {
 			settings.Logger = zap.New(observedZapCore)
 			lb := NewLogsBuilder(loadLogsBuilderConfig(t, tt.name), settings)
 
+			{{- if and .Events .ResourceAttributes }}
+			setFeatureGateForTest(t, strmatch.ResourceAttrFilterFeatureGate, true)
+			{{- end }}
+
 			expectedWarnings := 0
 			{{- range $name, $event := .Events }}
 			{{- if and $event.Enabled $event.Warnings.IfEnabled }}
@@ -263,3 +274,26 @@ func TestLogsBuilder(t *testing.T) {
 	}
 }
 {{- end }}
+
+{{- if and .Events .ResourceAttributes (not .Metrics)}}
+// setFeatureGateForTest sets the gate for the duration of the test and restores its previous state afterwards.
+// It reports whether the gate reached the requested state. A gate whose stage forbids the requested state
+// (e.g. a stable gate cannot be disabled) is left at its registered default and false is returned, so the
+// caller can decide whether its gate-dependent expectations still apply.
+func setFeatureGateForTest(t *testing.T, gate *featuregate.Gate, enabled bool) bool {
+    t.Helper()
+    if gate.IsEnabled() == enabled {
+        return true
+    }
+    if stage := gate.Stage(); stage == featuregate.StageStable || stage == featuregate.StageDeprecated {
+        return false
+    }
+    prev := gate.IsEnabled()
+    require.NoError(t, featuregate.GlobalRegistry().Set(gate.ID(), enabled))
+    t.Cleanup(func() {
+        require.NoError(t, featuregate.GlobalRegistry().Set(gate.ID(), prev))
+    })
+    return true
+}
+{{- end }}
+

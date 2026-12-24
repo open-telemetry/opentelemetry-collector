@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/pmetric"
-	{{- if $hasVersionedMetrics }}
+	{{- if or $hasVersionedMetrics .ResourceAttributes }}
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/featuregate"
 	{{- end }}
@@ -26,6 +26,9 @@ import (
 	{{- end }}
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
+	{{- if .ResourceAttributes }}
+	"go.opentelemetry.io/collector/strmatch"
+	{{- end }}
 )
 
 type testDataSet int
@@ -88,6 +91,10 @@ func TestMetricsBuilder(t *testing.T) {
 			settings := {{ .Status.Class }}test.NewNopSettings({{ .Status.Class }}test.NopType)
 			{{- end }}
 			settings.Logger = zap.New(observedZapCore)
+
+			{{- if .ResourceAttributes }}
+			setFeatureGateForTest(t, strmatch.ResourceAttrFilterFeatureGate, true)
+			{{- end }}
 
 			{{- if $hasVersionedMetrics }}
 			// Pin migration gates so the warning and metric counts are deterministic. When a gate's
@@ -747,6 +754,8 @@ func TestVersionedMetrics(t *testing.T) {
     {{- end }}
 }
 
+{{- end }}
+{{- if or $hasVersionedMetrics .ResourceAttributes }}
 // setFeatureGateForTest sets the gate for the duration of the test and restores its previous state afterwards.
 // It reports whether the gate reached the requested state. A gate whose stage forbids the requested state
 // (e.g. a stable gate cannot be disabled) is left at its registered default and false is returned, so the
