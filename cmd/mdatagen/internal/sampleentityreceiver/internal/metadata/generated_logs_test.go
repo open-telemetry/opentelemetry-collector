@@ -15,6 +15,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/receiver/receivertest"
+	"go.opentelemetry.io/collector/strmatch"
 )
 
 type eventsTestDataSet int
@@ -127,6 +128,7 @@ func TestLogsBuilder(t *testing.T) {
 			settings := receivertest.NewNopSettings(receivertest.NopType)
 			settings.Logger = zap.New(observedZapCore)
 			lb := NewLogsBuilder(loadLogsBuilderConfig(t, tt.name), settings)
+			setFeatureGateForTest(t, strmatch.ResourceAttrFilterFeatureGate, true)
 
 			expectedWarnings := 0
 
