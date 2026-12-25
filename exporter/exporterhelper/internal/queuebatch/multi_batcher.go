@@ -27,6 +27,8 @@ type multiBatcher struct {
 	partitions  *lru.LRU[string, *partitionBatcher]
 	logger      *zap.Logger
 	lock        sync.Mutex
+	// removedWG tracks the shutdown of partitions removed from the cache, so Shutdown waits for their final flush.
+	removedWG sync.WaitGroup
 }
 
 func newMultiBatcher(
@@ -47,11 +49,8 @@ func newMultiBatcher(
 
 	cacheSize := bCfg.Partition.CacheSize
 
-	// Create LRU cache with eviction callback
-	cache, err := lru.NewLRU[string, *partitionBatcher](cacheSize, func(_ string, pb *partitionBatcher) {
-		// Flush the partition when evicted
-		mb.wp.execute(pb.shutdownInternal)
-	})
+	// No eviction callback: removals are explicit so evicted partitions are shut down without holding mb.lock.
+	cache, err := lru.NewLRU[string, *partitionBatcher](cacheSize, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +67,7 @@ func newMultiBatcher(
 	return mb, nil
 }
 
-func (mb *multiBatcher) getPartition(ctx context.Context, req request.Request) *partitionBatcher {
+func (mb *multiBatcher) getPartition(ctx context.Context, req request.Request) (*partitionBatcher, *partitionBatcher) {
 	key := mb.partitioner.GetKey(ctx, req)
 
 	mb.lock.Lock()
@@ -76,18 +75,34 @@ func (mb *multiBatcher) getPartition(ctx context.Context, req request.Request) *
 
 	// Fast path: partition already exists
 	if pb, ok := mb.partitions.Get(key); ok {
-		return pb
+		return pb, nil
 	}
 
-	// Create new partition with onEmpty callback to remove from LRU after idle timeout
-	newPB := newPartitionBatcher(mb.cfg, mb.sizer, mb.mergeCtx, mb.wp, mb.consumeFunc, mb.logger, func() {
-		mb.lock.Lock()
-		defer mb.lock.Unlock()
+	var evicted *partitionBatcher
+	if mb.partitions.Len() >= mb.cfg.Partition.CacheSize {
+		if _, oldest, ok := mb.partitions.RemoveOldest(); ok {
+			evicted = oldest
+			mb.removedWG.Add(1)
+		}
+	}
+	pb := newPartitionBatcher(mb.cfg, mb.sizer, mb.mergeCtx, mb.wp, mb.consumeFunc, mb.logger, nil)
+	// Remove the partition from the LRU after the idle timeout.
+	pb.onEmpty = func() { mb.removeIdle(key, pb) }
+	_ = mb.partitions.Add(key, pb)
+	_ = pb.Start(ctx, nil)
+	return pb, evicted
+}
+
+// removeIdle removes pb after its idle timeout, unless pb was already evicted and key now maps to a newer partition.
+func (mb *multiBatcher) removeIdle(key string, pb *partitionBatcher) {
+	mb.lock.Lock()
+	defer mb.lock.Unlock()
+	if cur, ok := mb.partitions.Peek(key); ok && cur == pb {
 		mb.partitions.Remove(key)
-	})
-	_ = mb.partitions.Add(key, newPB)
-	_ = newPB.Start(ctx, nil)
-	return newPB
+		// Run shutdown off pb's timer goroutine (which is tracked by pb.stopWG and would self-deadlock on stopWG.Wait).
+		// Idle partitions are empty, so shutdownInternal does not acquire a worker unless a concurrent Consume raced.
+		mb.removedWG.Go(pb.shutdownInternal)
+	}
 }
 
 func (mb *multiBatcher) Start(context.Context, component.Host) error {
@@ -95,8 +110,16 @@ func (mb *multiBatcher) Start(context.Context, component.Host) error {
 }
 
 func (mb *multiBatcher) Consume(ctx context.Context, req request.Request, done queue.Done) {
-	shard := mb.getPartition(ctx, req)
+	shard, evicted := mb.getPartition(ctx, req)
+	if evicted != nil {
+		defer mb.removedWG.Done()
+	}
 	shard.Consume(ctx, req, done)
+	if evicted != nil {
+		// Shut down the evicted partition synchronously outside mb.lock and without holding a worker pool token:
+		// preserves queue backpressure while never blocking mb.lock or deadlocking a single-worker pool.
+		evicted.shutdownInternal()
+	}
 }
 
 func (mb *multiBatcher) getActivePartitionsCount() int64 {
@@ -106,17 +129,18 @@ func (mb *multiBatcher) getActivePartitionsCount() int64 {
 }
 
 func (mb *multiBatcher) Shutdown(ctx context.Context) error {
-	var wg sync.WaitGroup
 	mb.lock.Lock()
-	defer mb.lock.Unlock()
-	for _, key := range mb.partitions.Keys() {
-		if pb, ok := mb.partitions.Peek(key); ok {
-			wg.Go(func() {
-				_ = pb.Shutdown(ctx)
-			})
-		}
+	pbs := mb.partitions.Values()
+	mb.partitions.Purge()
+	mb.lock.Unlock()
+
+	var wg sync.WaitGroup
+	for _, pb := range pbs {
+		wg.Go(func() {
+			_ = pb.Shutdown(ctx)
+		})
 	}
 	wg.Wait()
-	mb.partitions.Purge()
+	mb.removedWG.Wait()
 	return nil
 }
