@@ -92,3 +92,22 @@ func TestEncodeDecodeContext(t *testing.T) {
 	// Decode a nil context
 	assert.Equal(t, context.Background(), decodeContext(context.Background(), nil))
 }
+
+func TestEncodeClientAddressTypedNil(t *testing.T) {
+	tests := []struct {
+		name string
+		addr net.Addr
+	}{
+		{name: "IP", addr: (*net.IPAddr)(nil)},
+		{name: "TCP", addr: (*net.TCPAddr)(nil)},
+		{name: "UDP", addr: (*net.UDPAddr)(nil)},
+		{name: "Unix", addr: (*net.UnixAddr)(nil)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := client.NewContext(context.Background(), client.Info{Addr: tt.addr})
+			rc := encodeContext(ctx)
+			assert.Nil(t, rc.ClientAddress)
+		})
+	}
+}
