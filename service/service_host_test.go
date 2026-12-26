@@ -110,3 +110,36 @@ func TestService_Host_FatalError(t *testing.T) {
 
 	require.ErrorIs(t, err, assert.AnError)
 }
+
+func TestService_Host_FatalErrorDoesNotDeadlockReporter(t *testing.T) {
+	set := newNopSettings()
+	set.AsyncErrorChannel = make(chan error, 1)
+
+	srv, err := New(context.Background(), set, newNopConfig())
+	require.NoError(t, err)
+
+	assert.NoError(t, srv.Start(context.Background()))
+	t.Cleanup(func() {
+		assert.NoError(t, srv.Shutdown(context.Background()))
+	})
+
+	id1 := &componentstatus.InstanceID{}
+	id2 := &componentstatus.InstanceID{}
+	id3 := &componentstatus.InstanceID{}
+
+	srv.host.Reporter.ReportStatus(id1, componentstatus.NewEvent(componentstatus.StatusStarting))
+	srv.host.Reporter.ReportStatus(id1, componentstatus.NewFatalErrorEvent(assert.AnError))
+
+	// A second fatal error and subsequent status reports must not block even
+	// while no reader has drained AsyncErrorChannel yet.
+	srv.host.Reporter.ReportStatus(id2, componentstatus.NewEvent(componentstatus.StatusStarting))
+	srv.host.Reporter.ReportStatus(id2, componentstatus.NewFatalErrorEvent(context.DeadlineExceeded))
+	srv.host.Reporter.ReportStatus(id3, componentstatus.NewEvent(componentstatus.StatusStarting))
+
+	select {
+	case got := <-srv.host.AsyncErrorChannel:
+		require.ErrorIs(t, got, assert.AnError)
+	default:
+		t.Fatal("expected first fatal error to be buffered on AsyncErrorChannel")
+	}
+}
