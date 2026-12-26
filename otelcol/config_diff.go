@@ -21,7 +21,7 @@ import (
 // values, since those are handed to live components and may be mutated in place.
 type configFingerprint struct {
 	// otherHash hashes the sections that must not change: service telemetry,
-	// extensions, exporters, and connectors.
+	// extensions, and connectors.
 	otherHash uint64
 
 	// receiverHashes hashes each receiver's raw configuration, keyed by ID.
@@ -29,6 +29,9 @@ type configFingerprint struct {
 
 	// processorHashes hashes each processor's raw configuration, keyed by ID.
 	processorHashes map[component.ID]uint64
+
+	// exporterHashes hashes each exporter's raw configuration, keyed by ID.
+	exporterHashes map[component.ID]uint64
 
 	// extensions is the ordered list of enabled extensions. It is plain
 	// plumbing, not a component.Config value handed to any component, so it
@@ -49,7 +52,7 @@ type pipelineFingerprint struct {
 
 // fingerprintForPartialReload builds a configFingerprint from a configuration.
 func fingerprintForPartialReload(conf *confmap.Conf, cfg *Config) (configFingerprint, error) {
-	otherHash, err := hashSections(conf, "service::telemetry", "extensions", "exporters", "connectors")
+	otherHash, err := hashSections(conf, "service::telemetry", "extensions", "connectors")
 	if err != nil {
 		return configFingerprint{}, fmt.Errorf("could not fingerprint configuration: %w", err)
 	}
@@ -62,6 +65,11 @@ func fingerprintForPartialReload(conf *confmap.Conf, cfg *Config) (configFingerp
 	processorHashes, err := hashEntriesByID(conf, "processors")
 	if err != nil {
 		return configFingerprint{}, fmt.Errorf("could not fingerprint processor configuration: %w", err)
+	}
+
+	exporterHashes, err := hashEntriesByID(conf, "exporters")
+	if err != nil {
+		return configFingerprint{}, fmt.Errorf("could not fingerprint exporter configuration: %w", err)
 	}
 
 	pipelineFingerprints := make(map[pipeline.ID]pipelineFingerprint, len(cfg.Service.Pipelines))
@@ -77,6 +85,7 @@ func fingerprintForPartialReload(conf *confmap.Conf, cfg *Config) (configFingerp
 		otherHash:       otherHash,
 		receiverHashes:  receiverHashes,
 		processorHashes: processorHashes,
+		exporterHashes:  exporterHashes,
 		extensions:      slices.Clone(cfg.Service.Extensions),
 		pipelines:       pipelineFingerprints,
 	}, nil
@@ -96,7 +105,7 @@ func hashSections(conf *confmap.Conf, keys ...string) (uint64, error) {
 
 // hashEntriesByID returns a stable hash of each entry under the given
 // top-level confmap.Conf key, keyed by parsed component.ID. Used for the
-// "receivers" and "processors" sections.
+// "receivers", "processors" and "exporters" sections.
 func hashEntriesByID(conf *confmap.Conf, key string) (map[component.ID]uint64, error) {
 	raw := conf.Get(key)
 	if raw == nil {
@@ -138,23 +147,32 @@ func hashValue(v any) (uint64, error) {
 	return h.Sum64(), nil
 }
 
+// partialReloadScope selects the kinds of components a partial reload can
+// restart.
+type partialReloadScope struct {
+	receivers, processors, exporters bool
+}
+
 // partialReloadSupported reports whether every difference between old and cur
-// can be applied by a partial reload. Receiver differences are allowed only
-// with allowReceivers, and processor differences only with allowProcessors.
-// Everything else must be identical, including connector-as-receiver entries.
+// can be applied by a partial reload of the components in scope. Everything
+// else must be identical, including connector-as-receiver and
+// connector-as-exporter entries.
 //
-// isConnector reports whether an ID is a connector. It is only used when
-// allowReceivers is set, and may be derived from either fingerprint: by the
-// time it is consulted, otherHash equality has already established that the
-// configured connectors are identical between old and cur.
-func partialReloadSupported(old, cur configFingerprint, isConnector func(component.ID) bool, allowReceivers, allowProcessors bool) bool {
+// isConnector reports whether an ID is a connector. It is only used for the
+// receivers and exporters in scope, and may be derived from either fingerprint:
+// by the time it is consulted, otherHash equality has already established that
+// the configured connectors are identical between old and cur.
+func partialReloadSupported(old, cur configFingerprint, isConnector func(component.ID) bool, scope partialReloadScope) bool {
 	if old.otherHash != cur.otherHash {
 		return false
 	}
-	if !allowReceivers && !maps.Equal(old.receiverHashes, cur.receiverHashes) {
+	if !scope.receivers && !maps.Equal(old.receiverHashes, cur.receiverHashes) {
 		return false
 	}
-	if !allowProcessors && !maps.Equal(old.processorHashes, cur.processorHashes) {
+	if !scope.processors && !maps.Equal(old.processorHashes, cur.processorHashes) {
+		return false
+	}
+	if !scope.exporters && !maps.Equal(old.exporterHashes, cur.exporterHashes) {
 		return false
 	}
 
@@ -172,22 +190,14 @@ func partialReloadSupported(old, cur configFingerprint, isConnector func(compone
 			return false
 		}
 
-		if !slices.Equal(oldPipe.exporters, curPipe.exporters) {
+		if !scope.processors && !slices.Equal(oldPipe.processors, curPipe.processors) {
 			return false
 		}
 
-		if !allowProcessors && !slices.Equal(oldPipe.processors, curPipe.processors) {
+		if !componentListsSupported(oldPipe.receivers, curPipe.receivers, isConnector, scope.receivers) {
 			return false
 		}
-
-		if allowReceivers {
-			// Only pure-receiver entries may differ.
-			oldConnReceivers := filterIDs(oldPipe.receivers, isConnector)
-			curConnReceivers := filterIDs(curPipe.receivers, isConnector)
-			if !slices.Equal(oldConnReceivers, curConnReceivers) {
-				return false
-			}
-		} else if !slices.Equal(oldPipe.receivers, curPipe.receivers) {
+		if !componentListsSupported(oldPipe.exporters, curPipe.exporters, isConnector, scope.exporters) {
 			return false
 		}
 	}
@@ -195,14 +205,29 @@ func partialReloadSupported(old, cur configFingerprint, isConnector func(compone
 	return true
 }
 
+// componentListsSupported reports whether the pipeline's list of receivers or
+// exporters may change from old to cur. When changes are allowed only the
+// connector entries have to match.
+func componentListsSupported(old, cur []component.ID, isConnector func(component.ID) bool, allowChanges bool) bool {
+	if !allowChanges {
+		return slices.Equal(old, cur)
+	}
+	return slices.Equal(filterIDs(old, isConnector), filterIDs(cur, isConnector))
+}
+
 // receiversOnlyChanged reports whether only receivers differ.
 func receiversOnlyChanged(old, cur configFingerprint, isConnector func(component.ID) bool) bool {
-	return partialReloadSupported(old, cur, isConnector, true, false)
+	return partialReloadSupported(old, cur, isConnector, partialReloadScope{receivers: true})
 }
 
 // processorsOnlyChanged reports whether only processors differ.
 func processorsOnlyChanged(old, cur configFingerprint) bool {
-	return partialReloadSupported(old, cur, nil, false, true)
+	return partialReloadSupported(old, cur, nil, partialReloadScope{processors: true})
+}
+
+// exportersOnlyChanged reports whether only exporters differ.
+func exportersOnlyChanged(old, cur configFingerprint, isConnector func(component.ID) bool) bool {
+	return partialReloadSupported(old, cur, isConnector, partialReloadScope{exporters: true})
 }
 
 // filterIDs returns only the IDs for which the predicate returns true,
@@ -249,6 +274,19 @@ func changedProcessors(old, cur configFingerprint) map[component.ID]bool {
 	changed := make(map[component.ID]bool)
 	for id, curHash := range cur.processorHashes {
 		if oldHash, ok := old.processorHashes[id]; ok && oldHash != curHash {
+			changed[id] = true
+		}
+	}
+	return changed
+}
+
+// changedExporters returns the exporters present in both old and cur whose
+// config hash differs. Additions and removals are derived from the pipeline
+// exporter lists.
+func changedExporters(old, cur configFingerprint) map[component.ID]bool {
+	changed := make(map[component.ID]bool)
+	for id, curHash := range cur.exporterHashes {
+		if oldHash, ok := old.exporterHashes[id]; ok && oldHash != curHash {
 			changed[id] = true
 		}
 	}

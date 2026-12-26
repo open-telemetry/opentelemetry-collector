@@ -42,11 +42,33 @@ Number of desired replicas
 | ---- | ----------- | ---------- | --------- |
 | {replicas} | Gauge | Int | Development |
 
+## Default Events
+
+The following events are emitted by default. Each of them can be disabled by applying the following configuration:
+
+```yaml
+events:
+  <event_name>:
+    enabled: false
+```
+
+### k8s.node.condition_changed
+
+Emitted when a condition of the node changes
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| condition | The type of the node condition | Str: ``Ready``, ``MemoryPressure``, ``DiskPressure``, ``PIDPressure``, ``NetworkUnavailable`` | - |
+
 ## Resource Attributes
 
 | Name | Description | Values | Enabled | Semantic Convention | Stability |
 | ---- | ----------- | ------ | ------- | ------------------- | --------- |
 | k8s.namespace.name | The name of the Kubernetes Namespace | Any Str | true | - | - |
+| k8s.node.name | The name of the Kubernetes Node | Any Str | true | - | - |
+| k8s.node.uid | The UID of the Kubernetes Node | Any Str | true | - | - |
 | k8s.pod.name | The name of the Kubernetes Pod | Any Str | true | - | - |
 | k8s.pod.uid | The UID of the Kubernetes Pod | Any Str | true | - | - |
 | k8s.replicaset.name | The name of the Kubernetes ReplicaSet | Any Str | true | - | - |
@@ -79,3 +101,15 @@ A Kubernetes Pod
 
 **Descriptive Attributes:**
 - `k8s.pod.name`
+
+### k8s.node
+
+A Kubernetes Node
+
+**Stability:** Development
+
+**Identifying Attributes:**
+- `k8s.node.uid`
+
+**Descriptive Attributes:**
+- `k8s.node.name`

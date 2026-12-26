@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -53,8 +54,7 @@ type baseExporter struct {
 }
 
 const (
-	headerRetryAfter         = "Retry-After"
-	maxHTTPResponseReadBytes = 64 * 1024
+	headerRetryAfter = "Retry-After"
 
 	jsonContentType     = "application/json"
 	protobufContentType = "application/x-protobuf"
@@ -177,12 +177,99 @@ func (e *baseExporter) pushProfiles(ctx context.Context, td pprofile.Profiles) e
 	return e.export(ctx, e.profilesURL, request, e.profilesPartialSuccessHandler)
 }
 
+const redactedURL = "[REDACTED]"
+
+var (
+	httpURLRe        = regexp.MustCompile(`(?i)https?://[^\s"<>]+`)
+	quotedFragmentRe = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
+)
+
+// redactURL keeps only scheme and host[:port]: path, query, userinfo and fragment
+// may hold secrets and must not reach logs or errors.
+func redactURL(u *url.URL) string {
+	if u == nil || u.Scheme == "" || u.Host == "" {
+		return redactedURL
+	}
+	return u.Scheme + "://" + u.Host
+}
+
+type redactedCauseError struct {
+	msg  string
+	orig error
+}
+
+func (e redactedCauseError) Error() string        { return e.msg }
+func (e redactedCauseError) Is(target error) bool { return errors.Is(e.orig, target) }
+
+func (e redactedCauseError) Timeout() bool {
+	t, ok := e.orig.(interface{ Timeout() bool })
+	return ok && t.Timeout()
+}
+
+func redactTransportCause(rawMsg string, reqURL *url.URL) (string, bool) {
+	if containsSensitiveURLPart(rawMsg, reqURL) {
+		return redactedURL, true
+	}
+	msg := httpURLRe.ReplaceAllStringFunc(rawMsg, func(match string) string {
+		trimmed := strings.TrimRight(match, ".,;:)'")
+		suffix := match[len(trimmed):]
+		u, err := url.Parse(trimmed)
+		if err != nil {
+			return redactedURL + suffix
+		}
+		return redactURL(u) + suffix
+	})
+	return msg, msg != rawMsg
+}
+
+func containsSensitiveURLPart(msg string, u *url.URL) bool {
+	for _, s := range []string{u.Path, u.RawPath, u.EscapedPath()} {
+		if s != "" && s != "/" && strings.Contains(msg, s) {
+			return true
+		}
+	}
+	if u.RawQuery != "" {
+		if strings.Contains(msg, u.RawQuery) {
+			return true
+		}
+		if decoded, err := url.QueryUnescape(u.RawQuery); err == nil && decoded != "" && strings.Contains(msg, decoded) {
+			return true
+		}
+		if decoded, err := url.PathUnescape(u.RawQuery); err == nil && decoded != "" && strings.Contains(msg, decoded) {
+			return true
+		}
+	}
+	for _, s := range []string{u.Fragment, u.EscapedFragment()} {
+		if s != "" && strings.Contains(msg, s) {
+			return true
+		}
+	}
+	if u.User != nil {
+		raw := u.User.String()
+		rawUser, rawPass, _ := strings.Cut(raw, ":")
+		pw, _ := u.User.Password()
+		for _, s := range []string{raw, rawUser, rawPass, u.User.Username(), pw} {
+			if s != "" && strings.Contains(msg, s) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (e *baseExporter) export(ctx context.Context, requestURL string, request []byte, partialSuccessHandler partialSuccessHandler) error {
-	e.logger.Debug("Preparing to make HTTP request", zap.String("url", requestURL))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, requestURL, bytes.NewReader(request))
 	if err != nil {
+		// The *url.Error carries the raw URL, and url.Parse may quote fragments of it in Err.
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			urlErr.URL = redactedURL
+			if urlErr.Err != nil {
+				urlErr.Err = errors.New(quotedFragmentRe.ReplaceAllString(urlErr.Err.Error(), redactedURL))
+			}
+		}
 		return consumererror.NewPermanent(err)
 	}
+	e.logger.Debug("Preparing to make HTTP request", zap.String("url", redactURL(req.URL)))
 
 	switch e.config.Encoding {
 	case EncodingJSON:
@@ -197,10 +284,22 @@ func (e *baseExporter) export(ctx context.Context, requestURL string, request []
 
 	resp, err := e.client.Do(req)
 	if err != nil {
+		var permanent bool
 		if urlErr, ok := errors.AsType[*url.Error](err); ok {
-			urlErr.URL = req.URL.String()
+			urlErr.URL = redactURL(req.URL)
+			if urlErr.Err != nil {
+				cause := urlErr.Err
+				if safeMsg, changed := redactTransportCause(cause.Error(), req.URL); changed {
+					permanent = consumererror.IsPermanent(cause)
+					urlErr.Err = redactedCauseError{msg: safeMsg, orig: cause}
+				}
+			}
 		}
-		return fmt.Errorf("failed to make an HTTP request: %w", err)
+		wrapped := fmt.Errorf("failed to make an HTTP request: %w", err)
+		if permanent {
+			return consumererror.NewPermanent(wrapped)
+		}
+		return wrapped
 	}
 
 	defer func() {
@@ -209,7 +308,7 @@ func (e *baseExporter) export(ctx context.Context, requestURL string, request []
 		// so neither the client timeout nor the request context can interrupt a
 		// read from it. There is nothing to drain for reuse; just close it.
 		if resp.StatusCode != http.StatusSwitchingProtocols {
-			_, _ = io.CopyN(io.Discard, resp.Body, maxHTTPResponseReadBytes)
+			_, _ = io.Copy(io.Discard, resp.Body)
 		}
 		_ = resp.Body.Close()
 	}()
@@ -234,11 +333,10 @@ func (e *baseExporter) export(ctx context.Context, requestURL string, request []
 
 	// Report the URL the transport actually sent the request to. Middleware
 	// RoundTrippers may clone the request and rewrite its URL, leaving req with
-	// only the configured placeholder. Redact userinfo: the rewritten URL is not
-	// under the exporter's control and the error ends up in logs.
-	destURL := req.URL.Redacted()
+	// only the configured placeholder.
+	destURL := redactURL(req.URL)
 	if resp.Request != nil && resp.Request.URL != nil {
-		destURL = resp.Request.URL.Redacted()
+		destURL = redactURL(resp.Request.URL)
 	}
 
 	// Format the error message. Use the status if it is present in the response.
@@ -325,37 +423,23 @@ func isRetryableStatusCode(code int) bool {
 	}
 }
 
+// readResponseBody reads the whole response body. Its size is bounded by the
+// client's max_response_body_size, which truncates larger bodies.
 func readResponseBody(resp *http.Response) ([]byte, error) {
-	if resp.ContentLength == 0 {
-		return nil, nil
+	var r io.Reader = resp.Body
+	// Never read past a declared Content-Length, even if the body holds more.
+	if resp.ContentLength > 0 {
+		r = io.LimitReader(r, resp.ContentLength)
 	}
-
-	maxRead := resp.ContentLength
-
-	// if maxRead == -1, the ContentLength header has not been sent, so read up to
-	// the maximum permitted body size. If it is larger than the permitted body
-	// size, still try to read from the body in case the value is an error. If the
-	// body is larger than the maximum size, proto unmarshaling will likely fail.
-	if maxRead == -1 || maxRead > maxHTTPResponseReadBytes {
-		maxRead = maxHTTPResponseReadBytes
-	}
-	protoBytes := make([]byte, maxRead)
-	n, err := io.ReadFull(resp.Body, protoBytes)
-
-	// No bytes read and an EOF error indicates there is no body to read.
-	if n == 0 && (err == nil || errors.Is(err, io.EOF)) {
-		return nil, nil
-	}
-
-	// io.ReadFull will return io.ErrorUnexpectedEOF if the Content-Length header
-	// wasn't set, since we will try to read past the length of the body. If this
-	// is the case, the body will still have the full message in it, so we want to
-	// ignore the error and parse the message.
+	body, err := io.ReadAll(r)
+	// A body shorter than its Content-Length is still worth parsing.
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return nil, err
 	}
-
-	return protoBytes[:n], nil
+	if len(body) == 0 {
+		return nil, nil
+	}
+	return body, nil
 }
 
 // Read the response and decode the status.Status from the body.

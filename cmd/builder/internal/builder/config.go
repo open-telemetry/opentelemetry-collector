@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	DefaultBetaOtelColVersion   = "v0.166.0"
-	DefaultStableOtelColVersion = "v1.72.0"
+	DefaultBetaOtelColVersion   = "v0.167.0"
+	DefaultStableOtelColVersion = "v1.73.0"
 )
 
 // errMissingGoMod indicates an empty gomod field
@@ -497,22 +497,29 @@ func (c *Config) parseModules(mods []Module, usedNames map[string]int) ([]Module
 			}
 
 			if c.Distribution.UseAbsoluteReplacePaths {
-				mod.Path = absPath
+				mod.Path = filepath.ToSlash(absPath)
 			} else {
 				absOutputPath, err := filepath.Abs(c.Distribution.OutputPath)
 				if err != nil {
 					return mods, fmt.Errorf("failed to resolve absolute path for output dir %s: %w", c.Distribution.OutputPath, err)
 				}
-				mod.Path, err = filepath.Rel(absOutputPath, absPath)
+				relPath, err := filepath.Rel(absOutputPath, absPath)
 				if err != nil {
 					return mods, fmt.Errorf("failed to make path relative to output dir: %w", err)
 				}
+				relPath = filepath.ToSlash(relPath)
+				if relPath != "." && relPath != ".." && !strings.HasPrefix(relPath, "./") && !strings.HasPrefix(relPath, "../") {
+					relPath = "./" + relPath
+				}
+				mod.Path = relPath
 			}
-			mod.Path = filepath.ToSlash(mod.Path)
 
 			// Check if the path exists using the absolute path
-			if _, err := os.Stat(absPath); os.IsNotExist(err) {
-				return mods, fmt.Errorf("filepath does not exist: %s", absPath)
+			if _, err := os.Stat(absPath); err != nil {
+				if os.IsNotExist(err) {
+					return mods, fmt.Errorf("filepath does not exist: %s", absPath)
+				}
+				return mods, fmt.Errorf("failed to check filepath %s: %w", absPath, err)
 			}
 		}
 

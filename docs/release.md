@@ -172,7 +172,6 @@ Once a module is ready to be released under the `1.x` version scheme, file a PR 
 
 | Date       | Version  | Core Release manager  | Contrib release manager | 'Releases' release manager |
 |------------|----------|-----------------------|-------------------------|----------------------------|
-| 2026-12-07 | v0.167.0 | [@jmacd][1]           | [@ArthurSens][11]       | [@TylerHelmuth][3]         |
 | 2027-01-04 | v0.168.0 | [@codeboten][8]       | [@codeboten][8]         | [@codeboten][8]            |
 | 2027-01-18 | v0.169.0 | [@evan-bradley][2]    | [@evan-bradley][2]      | [@mowies][15]              |
 | 2027-02-01 | v0.170.0 | [@TylerHelmuth][3]    | [@TylerHelmuth][3]      | [@TylerHelmuth][3]         |
@@ -184,6 +183,7 @@ Once a module is ready to be released under the `1.x` version scheme, file a PR 
 | 2027-04-26 | v0.176.0 | [@jade-guiton-dd][10] | [@ChrsMark][18]         | [@crobert-1][19]           |
 | 2027-05-10 | v0.177.0 | [@codeboten][8]       | [@braydonk][13]         | [@MovieStoreGuy][17]       |
 | 2027-05-24 | v0.178.0 | [@atoulme][5]         | [@atoulme][5]           | [@atoulme][5]              |
+| 2027-06-07 | v0.179.0 | [@jmacd][1]           | [@ArthurSens][11]       | [@TylerHelmuth][3]         |
 
 [1]: https://github.com/jmacd
 [2]: https://github.com/evan-bradley
