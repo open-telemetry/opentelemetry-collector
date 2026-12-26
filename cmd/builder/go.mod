@@ -14,18 +14,17 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
-	go.opentelemetry.io/collector/internal/schemagen v0.166.0
+	go.opentelemetry.io/collector/internal/schemagen v0.167.0
 	go.uber.org/goleak v1.3.0
 	go.uber.org/multierr v1.11.0
 	go.uber.org/zap v1.28.0
-	go.yaml.in/yaml/v3 v3.0.6
 	go.yaml.in/yaml/v4 v4.0.0
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 )
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
-	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/go-viper/mapstructure/v2 v2.6.0 // indirect
 	github.com/gobwas/glob v1.1.0 // indirect
 	github.com/google/jsonschema-go v0.4.4 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
@@ -38,9 +37,10 @@ require (
 	go.opentelemetry.io/collector/featuregate v1.73.0 // indirect
 	go.opentelemetry.io/collector/pipeline v1.73.0 // indirect
 	go.opentelemetry.io/collector/pipeline/xpipeline v0.167.0 // indirect
+	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/tools v0.53.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
 )
 
 retract (

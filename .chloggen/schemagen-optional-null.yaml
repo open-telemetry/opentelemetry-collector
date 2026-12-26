@@ -1,0 +1,16 @@
+# Use this changelog template to create an entry for release notes.
+
+# One of 'breaking', 'deprecation', 'new_component', 'enhancement', 'bug_fix'
+change_type: bug_fix
+
+# The name of the component, or a single word describing the area of concern, (e.g. otlpreceiver)
+component: cmd/mdatagen
+
+# A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
+note: Generated config schemas now accept null for properties declared `optional`, so configs like `protocols::grpc:` with an empty body validate.
+
+# One or more tracking issues or pull requests related to the change
+issues: [14543]
+
+# Optional: The change log or logs in which this entry should be included.
+change_logs: [user]

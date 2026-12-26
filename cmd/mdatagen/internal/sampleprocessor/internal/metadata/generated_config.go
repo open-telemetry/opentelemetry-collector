@@ -99,7 +99,7 @@ func (rac *StringEnumResourceAttrResourceAttributeConfig) Validate() error {
 		switch *rac.OverrideValue {
 		case "one", "two":
 		default:
-			return fmt.Errorf("override_value for string.enum.resource.attr must be one of [one, two], got %q", *rac.OverrideValue)
+			return fmt.Errorf("override_value for %s must be one of [%s], got %q", "string.enum.resource.attr", "one, two", *rac.OverrideValue)
 		}
 	}
 	return nil

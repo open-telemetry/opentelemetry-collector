@@ -222,6 +222,8 @@ func genTestFailingUnmarshalProtoValuesSpan() map[string][]byte {
 		"DroppedLinksCount/missing_value":        {0x70},
 		"Status/wrong_wire_type":                 {0x7c},
 		"Status/missing_value":                   {0x7a},
+		"Type/wrong_wire_type":                   {0x8c, 0x1},
+		"Type/missing_value":                     {0x8a, 0x1},
 	}
 }
 
@@ -244,5 +246,6 @@ func genTestEncodingValuesSpan() map[string]*Span {
 		"Links/test":                  {Links: []*SpanLink{{}, GenTestSpanLink()}},
 		"DroppedLinksCount/test":      {DroppedLinksCount: uint32(13)},
 		"Status/test":                 {Status: *GenTestStatus()},
+		"Type/test":                   {Type: "test_type"},
 	}
 }
