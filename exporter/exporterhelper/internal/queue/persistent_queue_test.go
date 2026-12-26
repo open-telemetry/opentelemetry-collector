@@ -218,6 +218,42 @@ func (m *fakeStorageClientWithErrors) Reset() {
 	m.nextErrorIndex = 0
 }
 
+// rejectWritesStorageClient wraps a storage.Client and rejects any Batch containing a Set operation
+// with writeErr when rejectWrites is true. This models storage backends such as filestorage (bbolt)
+// at max_size, where deleting keys does not immediately shrink the file or allow new writes.
+type rejectWritesStorageClient struct {
+	storage.Client
+	mu           sync.Mutex
+	rejectWrites bool
+	writeErr     error
+}
+
+func (c *rejectWritesStorageClient) Set(ctx context.Context, key string, value []byte) error {
+	return c.Batch(ctx, storage.SetOperation(key, value))
+}
+
+func (c *rejectWritesStorageClient) Batch(ctx context.Context, ops ...*storage.Operation) error {
+	c.mu.Lock()
+	reject := c.rejectWrites
+	writeErr := c.writeErr
+	c.mu.Unlock()
+
+	if reject {
+		for _, op := range ops {
+			if op.Type == storage.Set {
+				return writeErr
+			}
+		}
+	}
+	return c.Client.Batch(ctx, ops...)
+}
+
+func (c *rejectWritesStorageClient) setRejectWrites(reject bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.rejectWrites = reject
+}
+
 type fakeReferenceCounter struct {
 	mu  sync.Mutex
 	ref int64
@@ -649,11 +685,11 @@ func TestPersistentQueue_CurrentlyProcessedItems(t *testing.T) {
 	secondDone.OnDone(nil)
 	requireCurrentlyDispatchedItemsEqual(t, ps, []uint64{0})
 
-	// Reload the storage. Since items 0 was not finished, this should be re-enqueued at the end.
-	// The queue should be essentially {3,4,0,2}.
+	// Reload the storage. Since item 0 was not finished, it remains tracked in CurrentlyDispatchedItems
+	// and is re-dispatched directly from its original key without being rewritten.
 	newPs := createTestPersistentQueueWithRequestsSizer(t, ext, 1000)
 	assert.Equal(t, int64(4), newPs.Size())
-	requireCurrentlyDispatchedItemsEqual(t, newPs, []uint64{})
+	requireCurrentlyDispatchedItemsEqual(t, newPs, []uint64{0})
 
 	// We should be able to pull all remaining items now
 	for range 4 {
@@ -666,8 +702,8 @@ func TestPersistentQueue_CurrentlyProcessedItems(t *testing.T) {
 	// The queue should be now empty
 	requireCurrentlyDispatchedItemsEqual(t, newPs, []uint64{})
 	assert.Equal(t, int64(0), newPs.Size())
-	// The writeIndex should be now set accordingly
-	require.EqualValues(t, 6, newPs.metadata.WriteIndex)
+	// The writeIndex should remain unchanged since item 0 was replayed in place
+	require.EqualValues(t, 5, newPs.metadata.WriteIndex)
 
 	// There should be no items left in the storage
 	for i := uint64(0); i < newPs.metadata.WriteIndex; i++ {
@@ -1118,4 +1154,103 @@ func requireCurrentlyDispatchedItemsEqual(t *testing.T, pq *persistentQueue[intR
 	pq.mu.Lock()
 	defer pq.mu.Unlock()
 	assert.ElementsMatch(t, compare, pq.metadata.CurrentlyDispatchedItems)
+}
+
+func TestPersistentQueue_RestartWithInFlightWhenStorageFull(t *testing.T) {
+	t.Run("bounded_storage_at_max_size", func(t *testing.T) {
+		client := newFakeBoundedStorageClient(1024 * 1024)
+		ps := createTestPersistentQueueWithClient(client)
+
+		expected := make([]intRequest, 12)
+		for i := range expected {
+			expected[i] = intRequest(100 + i)
+			require.NoError(t, ps.Offer(t.Context(), expected[i]))
+		}
+
+		// Dispatch two items and leave them in-flight across shutdown.
+		for range 2 {
+			require.True(t, consume(ps, func(context.Context, intRequest) error {
+				return experr.NewShutdownErr(nil)
+			}))
+		}
+		require.Equal(t, int64(len(expected)), ps.Size())
+
+		// Cap storage at its exact current usage (zero free bytes).
+		client.SetMaxSizeInBytes(client.GetSizeInBytes())
+		require.NoError(t, ps.Shutdown(t.Context()))
+
+		// Restart against the full storage and drain all items.
+		newPs := createTestPersistentQueueWithClient(client)
+		require.Equal(t, int64(len(expected)), newPs.Size())
+
+		var got []intRequest
+		for newPs.Size() > 0 {
+			require.True(t, consume(newPs, func(_ context.Context, val intRequest) error {
+				got = append(got, val)
+				return nil
+			}))
+		}
+
+		assert.ElementsMatch(t, expected, got)
+		assert.Zero(t, newPs.Size())
+		requireCurrentlyDispatchedItemsEqual(t, newPs, []uint64{})
+		require.NoError(t, newPs.Shutdown(t.Context()))
+	})
+
+	t.Run("writes_rejected_with_err_storage_full_on_restart", func(t *testing.T) {
+		baseClient := newFakeBoundedStorageClient(1024 * 1024)
+		client := &rejectWritesStorageClient{
+			Client:   baseClient,
+			writeErr: storage.ErrStorageFull,
+		}
+		ps := createTestPersistentQueueWithClient(client)
+
+		expected := []intRequest{10, 20, 30, 40, 50}
+		for _, req := range expected {
+			require.NoError(t, ps.Offer(t.Context(), req))
+		}
+
+		// Leave two items in-flight across shutdown.
+		for range 2 {
+			require.True(t, consume(ps, func(context.Context, intRequest) error {
+				return experr.NewShutdownErr(nil)
+			}))
+		}
+		require.NoError(t, ps.Shutdown(t.Context()))
+
+		// Simulate storage being full on restart: all Set operations fail with ErrStorageFull.
+		client.setRejectWrites(true)
+
+		// First restart followed by immediate shutdown without draining must preserve all items.
+		restarted1 := createTestPersistentQueueWithClient(client)
+		require.Equal(t, int64(len(expected)), restarted1.Size())
+		require.NoError(t, restarted1.Shutdown(t.Context()))
+
+		// Second restart while storage still rejects writes: in-flight items can still be read
+		// and delivered without requiring any storage writes.
+		restarted2 := createTestPersistentQueueWithClient(client)
+		require.Equal(t, int64(len(expected)), restarted2.Size())
+
+		var got []intRequest
+		for range 2 {
+			require.True(t, consume(restarted2, func(_ context.Context, val intRequest) error {
+				got = append(got, val)
+				return nil
+			}))
+		}
+
+		// Once space is reclaimed after deleting the in-flight items, remaining items drain too.
+		client.setRejectWrites(false)
+		for restarted2.Size() > 0 {
+			require.True(t, consume(restarted2, func(_ context.Context, val intRequest) error {
+				got = append(got, val)
+				return nil
+			}))
+		}
+
+		assert.ElementsMatch(t, expected, got)
+		assert.Zero(t, restarted2.Size())
+		requireCurrentlyDispatchedItemsEqual(t, restarted2, []uint64{})
+		require.NoError(t, restarted2.Shutdown(t.Context()))
+	})
 }
