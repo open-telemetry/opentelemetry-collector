@@ -92,6 +92,7 @@ func TestEncodeDecodeContext(t *testing.T) {
 	// Decode a nil context
 	assert.Equal(t, context.Background(), decodeContext(context.Background(), nil))
 }
+
 func TestEncodeClientAddressTypedNil(t *testing.T) {
 	tests := []struct {
 		name string
