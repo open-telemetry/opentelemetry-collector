@@ -194,6 +194,10 @@ config:
         # calls "getDefault<PropName>". Either way, an external $ref gets the target package
         # prepended automatically (e.g. "samplepkg.NewDefaultProtocol()") - including when "name"
         # is set explicitly, so write the name unqualified.
+        # On an optional field the function returns the field's own Go type, including the
+        # configoptional wrapper, so the generator does not wrap the call again.
+        # A name qualified with the component's generated package name (for example
+        # "metadata.NewDefaultSendingQueueConfig") imports the component's internal metadata package.
         custom_default:
           name: string
         # Optional: Constructor used for an optional field with an object type.

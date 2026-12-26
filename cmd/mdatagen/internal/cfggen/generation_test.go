@@ -2676,22 +2676,40 @@ func TestFormatDefaultValue_CustomDefault(t *testing.T) {
 			expected: "&defaultProtocol()",
 		},
 		{
-			name: "custom_default takes precedence over an optional wrapper",
+			name: "optional custom_default is not wrapped again",
 			schema: &ConfigMetadata{
 				Type:       "string",
 				IsOptional: true,
 				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
-			expected: "configoptional.Some(defaultProtocol())",
+			expected: "defaultProtocol()",
 		},
 		{
-			name: "optional numeric custom_default uses the return type",
+			name: "optional numeric custom_default is not wrapped again",
 			schema: &ConfigMetadata{
 				Type:       Int64Type,
 				IsOptional: true,
 				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
-			expected: "configoptional.Some(defaultProtocol())",
+			expected: "defaultProtocol()",
+		},
+		{
+			name: "optional default mode custom_default is not wrapped again",
+			schema: &ConfigMetadata{
+				Type:       "object",
+				IsOptional: true,
+				GoStruct:   GoStructConfig{OptionalMode: OptionalModeDefault, CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "defaultProtocol()",
+		},
+		{
+			name: "optional custom_default qualified with the generated metadata package",
+			schema: &ConfigMetadata{
+				Type:       "object",
+				IsOptional: true,
+				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "metadata.NewDefaultSendingQueueConfig"}},
+			},
+			expected: "metadata.NewDefaultSendingQueueConfig()",
 		},
 	}
 
@@ -2700,6 +2718,42 @@ func TestFormatDefaultValue_CustomDefault(t *testing.T) {
 			require.Equal(t, tt.expected, FormatDefaultValue(tt.schema, "protocol", nil, GeneratorEnv{rootPackage: "", componentPackage: ""}))
 		})
 	}
+}
+
+func TestExtractImports_CustomDefaultGeneratedMetadataPackage(t *testing.T) {
+	md := &ConfigMetadata{
+		Type:       "object",
+		IsOptional: true,
+		GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "metadata.NewDefaultSendingQueueConfig"}},
+	}
+	env := NewGeneratorEnv(
+		"go.opentelemetry.io/collector",
+		"go.opentelemetry.io/collector/exporter/debugexporter",
+		true,
+	).WithGeneratedPackageName("metadata")
+
+	result, err := ExtractImportsFromConfig(md, env)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{
+		"go.opentelemetry.io/collector/config/configoptional",
+		"go.opentelemetry.io/collector/exporter/debugexporter/internal/metadata",
+	}, result)
+}
+
+func TestExtractImports_CustomDefaultUnqualifiedNameHasNoExtraImport(t *testing.T) {
+	md := &ConfigMetadata{
+		Type:     "string",
+		GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+	}
+	env := NewGeneratorEnv(
+		"go.opentelemetry.io/collector",
+		"go.opentelemetry.io/collector/exporter/debugexporter",
+		true,
+	).WithGeneratedPackageName("metadata")
+
+	result, err := ExtractImportsFromConfig(md, env)
+	require.NoError(t, err)
+	require.Empty(t, result)
 }
 
 func TestFormatDefaultValue_CustomDefaultResolvesRefTypeName(t *testing.T) {

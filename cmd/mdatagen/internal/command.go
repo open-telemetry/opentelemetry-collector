@@ -846,7 +846,7 @@ func generateConfigGoStruct(md Metadata, outputDir string) error {
 	}
 
 	packageName := filepath.Base(outputDir)
-	env := cfggen.NewGeneratorEnv(rootPkg, md.PackageName, isComponent(md.Status))
+	env := cfggen.NewGeneratorEnv(rootPkg, md.PackageName, isComponent(md.Status)).WithGeneratedPackageName(md.GeneratedPackageName)
 	fns := cfggen.WithCfgFns(getTemplateFuncMap(md, rootPkg), env)
 
 	files := []struct{ tmpl, dst string }{
