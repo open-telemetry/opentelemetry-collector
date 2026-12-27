@@ -6,6 +6,7 @@ package pcommon
 import (
 	"encoding/base64"
 	"math"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -596,6 +597,9 @@ func TestNewValueFromRawInvalid(t *testing.T) {
 }
 
 func TestInvalidValue(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("skipping on Windows: recovered nil-pointer panics can crash the Go runtime on AMX hosts, see golang/go#81238")
+	}
 	v := Value{}
 	assert.False(t, v.Bool())
 	assert.Equal(t, int64(0), v.Int())
