@@ -111,9 +111,17 @@ func TestValidateReceiverExtensionsWrappedFactory(t *testing.T) {
 		return errInvalidRecvConfig
 	})[component.MustNewType("nop")].(xreceiver.Factory)
 
-	wrapped := struct{ xreceiver.Factory }{f}
-	err := validateReceiverExtensions(cfg, map[component.Type]receiver.Factory{f.Type(): wrapped})
+	// A wrapper that forwards the validator keeps the hook.
+	forwarding := struct {
+		xreceiver.Factory
+		xreceiver.ExtensionsValidator
+	}{f, f.(xreceiver.ExtensionsValidator)}
+	err := validateReceiverExtensions(cfg, map[component.Type]receiver.Factory{f.Type(): forwarding})
 	require.ErrorIs(t, err, errInvalidRecvConfig)
+
+	// A wrapper that implements xreceiver.Factory without the validator is skipped.
+	wrapped := struct{ xreceiver.Factory }{f}
+	require.NoError(t, validateReceiverExtensions(cfg, map[component.Type]receiver.Factory{f.Type(): wrapped}))
 
 	// A wrapper that embeds only receiver.Factory hides the hook.
 	opaque := struct{ receiver.Factory }{f}

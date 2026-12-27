@@ -78,9 +78,10 @@ ID that resolves only extensions that are both configured in `extensions` and
 enabled in `service::extensions`, matching what is available when the receiver
 starts.
 
-The Collector finds the validator through the `xreceiver.Factory` interface.
-A factory that wraps another by embedding `xreceiver.Factory` keeps it. A
-wrapper that embeds only `receiver.Factory` hides it, so the Collector cannot
+The Collector finds the validator through the `xreceiver.ExtensionsValidator`
+interface, which factories created with `xreceiver.NewFactory` implement. A
+wrapper that embeds a factory, including one that embeds `xreceiver.Factory`,
+hides it unless it also forwards `ExtensionsValidator`, so the Collector cannot
 tell it apart from a receiver without a validator and skips the check.
 
 For HTTP middleware, delegate to

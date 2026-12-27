@@ -457,19 +457,20 @@ func TestCreateProfiles(t *testing.T) {
 }
 
 func TestValidateWithExtensions(t *testing.T) {
-	factory := NewFactory().(xreceiver.Factory)
+	factory := NewFactory()
+	validator := factory.(xreceiver.ExtensionsValidator)
 	cfg := factory.CreateDefaultConfig().(*Config)
 	resolve := func(id component.ID) (component.Config, bool) {
 		require.Equal(t, "protocol/proxy", id.String())
 		return nil, false
 	}
-	require.NoError(t, factory.ValidateWithExtensions(cfg, resolve))
+	require.NoError(t, validator.ValidateWithExtensions(cfg, resolve))
 	err := confmap.NewFromStringMap(map[string]any{
 		"protocols::http::middlewares": []any{map[string]any{"id": "protocol/proxy"}},
 	}).Unmarshal(cfg)
 	require.NoError(t, err)
-	require.EqualError(t, factory.ValidateWithExtensions(cfg, resolve), `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`)
+	require.EqualError(t, validator.ValidateWithExtensions(cfg, resolve), `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`)
 
 	cfg.Protocols.HTTP = configoptional.None[HTTPConfig]()
-	require.NoError(t, factory.ValidateWithExtensions(cfg, resolve))
+	require.NoError(t, validator.ValidateWithExtensions(cfg, resolve))
 }

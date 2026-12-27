@@ -7,7 +7,7 @@ change_type: enhancement
 component: pkg/xreceiver
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Add `WithValidateWithExtensions` and the `Factory.ValidateWithExtensions` method so receivers can validate their configuration against referenced extension configurations.
+note: Add `WithValidateWithExtensions` and the `ExtensionsValidator` interface so receivers can validate their configuration against referenced extension configurations.
 
 # One or more tracking issues or pull requests related to the change
 issues: [16428]
@@ -17,8 +17,9 @@ issues: [16428]
 # Use pipe (|) for multiline entries.
 subtext: |
   The Collector calls the registered function only for receivers used in pipelines, and only
-  resolves extensions enabled in `service::extensions`. Wrapping factories must embed
-  `xreceiver.Factory`, not only `receiver.Factory`, to keep the validator.
+  resolves extensions enabled in `service::extensions`. Factories created with
+  `xreceiver.NewFactory` implement `xreceiver.ExtensionsValidator`; wrapping factories must
+  forward it to keep the validator.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]' or '[user, api]'

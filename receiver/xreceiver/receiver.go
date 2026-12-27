@@ -36,12 +36,16 @@ type Factory interface {
 
 	// ProfilesStability gets the stability level of the Profiles receiver.
 	ProfilesStability() component.StabilityLevel
+}
 
+// ExtensionsValidator is implemented by factories created with NewFactory.
+// Callers type-assert a factory to it to run the function registered with
+// WithValidateWithExtensions.
+//
+// Wrapping factories hide this method unless they embed or forward it.
+type ExtensionsValidator interface {
 	// ValidateWithExtensions calls the function registered with
 	// WithValidateWithExtensions. It returns nil if no function is registered.
-	//
-	// Factories that wrap a Factory by embedding it forward this method
-	// automatically. Wrappers that embed only receiver.Factory hide it.
 	ValidateWithExtensions(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error
 }
 

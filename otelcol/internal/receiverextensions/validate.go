@@ -19,8 +19,9 @@ import (
 // deterministic order. Only extensions enabled in service::extensions are
 // resolvable, matching what is available when the receivers start.
 //
-// Factories that do not implement xreceiver.Factory, including wrappers that
-// embed only receiver.Factory, are skipped because no validator is reachable.
+// Factories that do not implement xreceiver.ExtensionsValidator, including
+// wrappers that do not forward it, are skipped because no validator is
+// reachable.
 func Validate(
 	receivers map[component.ID]component.Config,
 	extensions map[component.ID]component.Config,
@@ -54,11 +55,11 @@ func Validate(
 	ids = slices.Compact(ids)
 
 	for _, id := range ids {
-		factory, ok := factories[id.Type()].(xreceiver.Factory)
+		validator, ok := factories[id.Type()].(xreceiver.ExtensionsValidator)
 		if !ok {
 			continue
 		}
-		if err := factory.ValidateWithExtensions(receivers[id], resolve); err != nil {
+		if err := validator.ValidateWithExtensions(receivers[id], resolve); err != nil {
 			return fmt.Errorf("receivers::%s: %w", id, err)
 		}
 	}
