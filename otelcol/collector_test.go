@@ -1221,8 +1221,16 @@ func TestCollectorReceiverExtensionValidationOnPartialReload(t *testing.T) {
 	require.NoError(t, err)
 
 	errCh := make(chan error, 1)
-	go func() { errCh <- col.Run(context.Background()) }()
-	assert.Eventually(t, func() bool {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		errCh <- col.Run(t.Context())
+	}()
+	t.Cleanup(func() {
+		col.Shutdown()
+		<-done
+	})
+	require.Eventually(t, func() bool {
 		return StateRunning == col.GetState()
 	}, 2*time.Second, 200*time.Millisecond)
 
