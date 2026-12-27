@@ -291,9 +291,9 @@ func TestServerMiddlewareProtocols(t *testing.T) {
 	})
 
 	t.Run("returns_error", func(t *testing.T) {
-		cfg := ServerConfig{Middlewares: []configmiddleware.Config{newTestServerConfig("broken")}}
+		cfg := ServerConfig{Middlewares: []configmiddleware.Config{newTestServerConfig("plain"), newTestServerConfig("broken")}}
 		_, err := cfg.ToServer(t.Context(), extensions, componenttest.NewNopTelemetrySettings(), handler)
-		require.ErrorContains(t, err, "protocols error")
+		require.EqualError(t, err, `middlewares::1::id: middleware "broken": protocols error`)
 	})
 }
 

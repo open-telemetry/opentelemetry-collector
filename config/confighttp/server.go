@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -203,7 +204,7 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 		}
 		requested, err := ext.GetHTTPServerProtocols(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("middlewares::%d::id: middleware %q: %w", i, m.ID, err)
 		}
 		if err := internal.ValidateMiddlewareProtocols(i, m.ID, sc.TLS.HasValue(), requested); err != nil {
 			return nil, err
