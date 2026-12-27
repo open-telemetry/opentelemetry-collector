@@ -1,0 +1,12 @@
+change_type: enhancement
+component: pkg/exporterhelper
+note: Add an experimental RequestMiddleware extension interface for queued exporter requests.
+issues: [14080, 14318]
+subtext: |
+  The sending_queue.request_middlewares option accepts an ordered list of extension IDs.
+  The first middleware is the outermost wrapper. This capability requires the alpha
+  pkg.exporterhelper.RequestMiddleware feature gate, which is disabled by default.
+  The xexporterhelper package exposes the WrapSender contract and its nil-safe function
+  adapter; the dedicated xexporterhelpertest module supplies test extensions.
+  Configured queue consumer counts and existing configurations are unchanged.
+change_logs: [user, api]

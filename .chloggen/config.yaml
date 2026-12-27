@@ -83,6 +83,7 @@ components:
     - pkg/xconsumererror
     - pkg/xexporter
     - pkg/xexporterhelper
+    - pkg/xexporterhelpertest
     - pkg/xextension
     - pkg/xpdata
     - pkg/xpipeline

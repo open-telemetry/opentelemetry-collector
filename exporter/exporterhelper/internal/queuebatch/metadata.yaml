@@ -39,6 +39,15 @@ exported_configs:
         go_struct:
           type: go.opentelemetry.io/collector/config/configstorage.ID
           field_name: StorageID
+      request_middlewares:
+        type: slice
+        values:
+          type: component_id
+        description: |
+          Ordered list of request middleware extension IDs. The first middleware is outermost.
+          Requires the alpha pkg.exporterhelper.RequestMiddleware feature gate.
+        go_struct:
+          field_name: RequestMiddlewares
       num_consumers:
         type: int
         description: |
