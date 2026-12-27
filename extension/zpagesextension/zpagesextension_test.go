@@ -102,6 +102,29 @@ func TestZPagesExtensionBadAuthExtension(t *testing.T) {
 	require.EqualError(t, zpagesExt.Start(context.Background(), componenttest.NewNopHost()), `failed to resolve authenticator "foo/bar": authenticator not found`)
 }
 
+func TestZPagesExtensionServerErrorReleasesListener(t *testing.T) {
+	endpoint := testutil.GetAvailableLocalAddress(t)
+	cfg := &Config{
+		ServerConfig: confighttp.ServerConfig{
+			NetAddr: confignet.AddrConfig{
+				Endpoint:  endpoint,
+				Transport: confignet.TransportTypeTCP,
+			},
+			Auth: configoptional.Some(confighttp.AuthConfig{
+				Config: configauth.Config{
+					AuthenticatorID: component.MustNewIDWithName("foo", "bar"),
+				},
+			}),
+		},
+	}
+	zpagesExt := newServer(cfg, newZpagesTelemetrySettings(), component.NewDefaultBuildInfo())
+	require.Error(t, zpagesExt.Start(t.Context(), componenttest.NewNopHost()))
+
+	ln, err := net.Listen("tcp", endpoint)
+	require.NoError(t, err, "listener must be closed when ToServer fails")
+	require.NoError(t, ln.Close())
+}
+
 func TestZPagesExtensionPortAlreadyInUse(t *testing.T) {
 	endpoint := testutil.GetAvailableLocalAddress(t)
 	ln, err := net.Listen("tcp", endpoint)
