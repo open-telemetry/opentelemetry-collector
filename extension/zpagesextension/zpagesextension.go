@@ -104,7 +104,7 @@ func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) erro
 	zpe.telemetry.Logger.Info("Starting zPages extension", zap.Any("config", zpe.config))
 	zpe.server, err = zpe.config.ServerConfig.ToServer(ctx, host.GetExtensions(), zpe.telemetry, zPagesMux)
 	if err != nil {
-		return errors.Join(err, ln.Close())
+		return err
 	}
 	zpe.stopCh = make(chan struct{})
 	go func() {
