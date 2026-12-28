@@ -75,6 +75,9 @@ type HTTPServerProtocols interface {
 // Otherwise, validation can miss a conflict that fails at server startup, or
 // reject a valid configuration.
 type HTTPServerProtocolConfig interface {
+	// RequiredHTTPServerProtocols returns the protocols the extension will
+	// request from GetHTTPServerProtocols once it is created from this
+	// configuration.
 	RequiredHTTPServerProtocols() http.Protocols
 }
 

@@ -22,6 +22,12 @@ var (
 
 // RequiredHTTPServerProtocols declares the protocol the listener must accept.
 func (*Config) RequiredHTTPServerProtocols() http.Protocols {
+	return h2cProtocols()
+}
+
+// h2cProtocols returns the protocols both declared at validation and
+// requested at runtime, so the two cannot diverge.
+func h2cProtocols() http.Protocols {
 	var protocols http.Protocols
 	protocols.SetUnencryptedHTTP2(true)
 	return protocols

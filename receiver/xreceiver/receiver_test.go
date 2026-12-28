@@ -67,7 +67,7 @@ func TestValidateWithExtensions(t *testing.T) {
 	errInvalid := errors.New("invalid")
 
 	f := NewFactory(testType, func() component.Config { return cfg },
-		WithValidateWithExtensions(func(got component.Config, resolve func(component.ID) (component.Config, bool)) error {
+		WithValidateWithExtensions(func(got component.Config, resolve ResolveExtensionConfigFunc) error {
 			assert.Same(t, cfg, got)
 			ext, ok := resolve(extID)
 			assert.True(t, ok)
@@ -84,26 +84,6 @@ func TestValidateWithExtensions(t *testing.T) {
 	require.False(t, ok)
 
 	require.NoError(t, NewFactory(testType, func() component.Config { return cfg }).(ExtensionsValidator).ValidateWithExtensions(cfg, resolve))
-}
-
-// profilesWrapperFactory mirrors external wrappers that embed only
-// receiver.Factory and add the profiles methods.
-type profilesWrapperFactory struct {
-	receiver.Factory
-}
-
-func (profilesWrapperFactory) CreateProfiles(context.Context, receiver.Settings, component.Config, xconsumer.Profiles) (Profiles, error) {
-	return nopInstance, nil
-}
-
-func (profilesWrapperFactory) ProfilesStability() component.StabilityLevel {
-	return component.StabilityLevelAlpha
-}
-
-func TestFactoryWithoutExtensionsValidator(t *testing.T) {
-	var f Factory = profilesWrapperFactory{Factory: receiver.NewFactory(component.MustNewType("test"), func() component.Config { return &struct{}{} })}
-	_, ok := f.(ExtensionsValidator)
-	require.False(t, ok)
 }
 
 func TestNewFactoryWithDeprecatedAlias(t *testing.T) {

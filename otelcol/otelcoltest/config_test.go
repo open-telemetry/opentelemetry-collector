@@ -97,7 +97,7 @@ func TestLoadConfigAndValidateReceiverExtensions(t *testing.T) {
 	var validated []component.Config
 	f := xreceiver.NewFactory(component.MustNewType("nop"),
 		func() component.Config { return &struct{}{} },
-		xreceiver.WithValidateWithExtensions(func(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error {
+		xreceiver.WithValidateWithExtensions(func(cfg component.Config, resolve xreceiver.ResolveExtensionConfigFunc) error {
 			validated = append(validated, cfg)
 			_, ok := resolve(component.MustNewID("nop"))
 			assert.True(t, ok)
@@ -128,7 +128,7 @@ func TestLoadConfigAndValidateSkipsReceiverExtensionsOnInvalidConfig(t *testing.
 	called := false
 	f := xreceiver.NewFactory(component.MustNewType("nop"),
 		func() component.Config { return &invalidConfig{} },
-		xreceiver.WithValidateWithExtensions(func(component.Config, func(component.ID) (component.Config, bool)) error {
+		xreceiver.WithValidateWithExtensions(func(component.Config, xreceiver.ResolveExtensionConfigFunc) error {
 			called = true
 			return nil
 		}))

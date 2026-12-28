@@ -14,9 +14,9 @@ import (
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configgrpc"
 	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/config/configmiddleware"
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
-	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
@@ -457,25 +457,57 @@ func TestCreateProfiles(t *testing.T) {
 }
 
 func TestValidateWithExtensions(t *testing.T) {
+	middlewareID := component.MustNewIDWithName("protocol", "proxy")
+	resolveNone := func(component.ID) (component.Config, bool) { return nil, false }
+	resolveWithoutProtocols := func(component.ID) (component.Config, bool) { return &struct{}{}, true }
+	withMiddleware := func(cfg *Config) {
+		cfg.Protocols.HTTP.GetOrInsertDefault().ServerConfig.Middlewares = []configmiddleware.Config{{ID: middlewareID}}
+	}
+
+	tests := []struct {
+		name    string
+		modify  func(*Config)
+		resolve xreceiver.ResolveExtensionConfigFunc
+		wantErr string
+	}{
+		{
+			name:    "no_middlewares",
+			resolve: resolveNone,
+		},
+		{
+			name:    "unresolved_middleware",
+			modify:  withMiddleware,
+			resolve: resolveNone,
+			wantErr: `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`,
+		},
+		{
+			name:    "resolved_middleware_without_protocols",
+			modify:  withMiddleware,
+			resolve: resolveWithoutProtocols,
+		},
+		{
+			name: "http_disabled",
+			modify: func(cfg *Config) {
+				withMiddleware(cfg)
+				cfg.Protocols.HTTP = configoptional.None[HTTPConfig]()
+			},
+			resolve: resolveNone,
+		},
+	}
 	factory := NewFactory()
 	validator := factory.(xreceiver.ExtensionsValidator)
-	cfg := factory.CreateDefaultConfig().(*Config)
-	resolve := func(id component.ID) (component.Config, bool) {
-		require.Equal(t, "protocol/proxy", id.String())
-		return nil, false
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := factory.CreateDefaultConfig().(*Config)
+			if tt.modify != nil {
+				tt.modify(cfg)
+			}
+			err := validator.ValidateWithExtensions(cfg, tt.resolve)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.EqualError(t, err, tt.wantErr)
+		})
 	}
-	require.NoError(t, validator.ValidateWithExtensions(cfg, resolve))
-	err := confmap.NewFromStringMap(map[string]any{
-		"protocols::http::middlewares": []any{map[string]any{"id": "protocol/proxy"}},
-	}).Unmarshal(cfg)
-	require.NoError(t, err)
-	require.EqualError(t, validator.ValidateWithExtensions(cfg, resolve), `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`)
-
-	resolveNoProtocols := func(component.ID) (component.Config, bool) {
-		return &struct{}{}, true
-	}
-	require.NoError(t, validator.ValidateWithExtensions(cfg, resolveNoProtocols))
-
-	cfg.Protocols.HTTP = configoptional.None[HTTPConfig]()
-	require.NoError(t, validator.ValidateWithExtensions(cfg, resolve))
 }

@@ -10,7 +10,7 @@ component: pkg/extensionmiddleware
 note: Add HTTP server middleware interfaces to declare protocols at configuration validation and server setup.
 
 # One or more tracking issues or pull requests related to the change
-issues: [16338]
+issues: [10952, 16428]
 
 # (Optional) One or more lines of additional information to render under the primary note.
 # These lines will be padded with 2 spaces and then inserted directly into the document.

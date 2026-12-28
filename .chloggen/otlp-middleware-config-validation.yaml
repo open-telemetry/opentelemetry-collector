@@ -7,7 +7,7 @@ change_type: enhancement
 component: receiver/otlp
 
 # A brief description of the change.  Surround your text with quotes ("") if it needs to start with a backtick (`).
-note: Validate OTLP HTTP receiver middleware references and declared protocol requirements during `otelcol validate`.
+note: Validate OTLP HTTP receiver middleware references and declared protocol requirements during configuration validation, such as `otelcol validate`.
 
 # One or more tracking issues or pull requests related to the change
 issues: [10952, 16428]

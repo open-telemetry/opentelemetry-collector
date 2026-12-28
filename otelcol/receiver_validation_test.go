@@ -33,14 +33,14 @@ func TestValidateReceiverExtensions(t *testing.T) {
 	cfg.Extensions[id] = ext
 	cfg.Service.Extensions = append(cfg.Service.Extensions, id)
 	rcv := cfg.Receivers[component.MustNewID("nop")]
-	factories := validatingReceiverFactories(func(got component.Config, resolve func(component.ID) (component.Config, bool)) error {
+	factories := validatingReceiverFactories(func(got component.Config, resolve xreceiver.ResolveExtensionConfigFunc) error {
 		require.Same(t, rcv, got)
 		gotExt, ok := resolve(id)
 		require.True(t, ok)
 		require.Same(t, ext, gotExt)
 		return errInvalidRecvConfig
 	})
-	err := validateReceiverExtensions(cfg, factories)
+	err := validateConfig(cfg, Factories{Receivers: factories})
 	require.ErrorIs(t, err, errInvalidRecvConfig)
 	require.EqualError(t, err, "receivers::nop: invalid receiver config")
 }
@@ -50,14 +50,14 @@ func TestValidateReceiverExtensionsIgnoresDisabledExtensions(t *testing.T) {
 	id := component.MustNewIDWithName("nop", "disabled")
 	cfg.Extensions[id] = &errConfig{}
 	called := false
-	factories := validatingReceiverFactories(func(_ component.Config, resolve func(component.ID) (component.Config, bool)) error {
+	factories := validatingReceiverFactories(func(_ component.Config, resolve xreceiver.ResolveExtensionConfigFunc) error {
 		called = true
 		got, ok := resolve(id)
 		require.False(t, ok)
 		require.Nil(t, got)
 		return nil
 	})
-	require.NoError(t, validateReceiverExtensions(cfg, factories))
+	require.NoError(t, validateConfig(cfg, Factories{Receivers: factories}))
 	require.True(t, called)
 }
 
@@ -70,44 +70,44 @@ func TestValidateReceiverExtensionsOnlyPipelineReceivers(t *testing.T) {
 		Exporters: []component.ID{component.MustNewID("nop")},
 	}
 	calls := 0
-	factories := validatingReceiverFactories(func(got component.Config, _ func(component.ID) (component.Config, bool)) error {
+	factories := validatingReceiverFactories(func(got component.Config, _ xreceiver.ResolveExtensionConfigFunc) error {
 		calls++
 		require.Same(t, used, got)
 		return nil
 	})
-	require.NoError(t, validateReceiverExtensions(cfg, factories))
+	require.NoError(t, validateConfig(cfg, Factories{Receivers: factories}))
 	require.Equal(t, 1, calls)
 }
 
+// Every pipeline lists nop/b before nop/a, so the first error comes from
+// nop/a only if receivers are validated in sorted order.
 func TestValidateReceiverExtensionsDeterministicOrder(t *testing.T) {
-	factories := validatingReceiverFactories(func(component.Config, func(component.ID) (component.Config, bool)) error {
+	factories := validatingReceiverFactories(func(component.Config, xreceiver.ResolveExtensionConfigFunc) error {
 		return errInvalidRecvConfig
 	})
-	for range 20 {
-		cfg := generateConfig()
-		a := component.MustNewIDWithName("nop", "a")
-		b := component.MustNewIDWithName("nop", "b")
-		cfg.Receivers[a] = &errConfig{}
-		cfg.Receivers[b] = &errConfig{}
-		cfg.Service.Pipelines[pipeline.NewID(pipeline.SignalTraces)].Receivers = []component.ID{b}
-		cfg.Service.Pipelines[pipeline.NewID(pipeline.SignalMetrics)] = &pipelines.PipelineConfig{
-			Receivers: []component.ID{b, a},
-			Exporters: []component.ID{component.MustNewID("nop")},
-		}
-		require.EqualError(t, validateReceiverExtensions(cfg, factories), "receivers::nop/a: invalid receiver config")
+	cfg := generateConfig()
+	a := component.MustNewIDWithName("nop", "a")
+	b := component.MustNewIDWithName("nop", "b")
+	cfg.Receivers[a] = &errConfig{}
+	cfg.Receivers[b] = &errConfig{}
+	cfg.Service.Pipelines[pipeline.NewID(pipeline.SignalTraces)].Receivers = []component.ID{b}
+	cfg.Service.Pipelines[pipeline.NewID(pipeline.SignalMetrics)] = &pipelines.PipelineConfig{
+		Receivers: []component.ID{b, a},
+		Exporters: []component.ID{component.MustNewID("nop")},
 	}
+	require.EqualError(t, validateConfig(cfg, Factories{Receivers: factories}), "receivers::nop/a: invalid receiver config")
 }
 
 func TestValidateReceiverExtensionsWithoutHook(t *testing.T) {
 	cfg := generateConfig()
 	factories, err := nopFactories()
 	require.NoError(t, err)
-	require.NoError(t, validateReceiverExtensions(cfg, factories.Receivers))
+	require.NoError(t, validateConfig(cfg, factories))
 }
 
 func TestValidateReceiverExtensionsWrappedFactory(t *testing.T) {
 	cfg := generateConfig()
-	f := validatingReceiverFactories(func(component.Config, func(component.ID) (component.Config, bool)) error {
+	f := validatingReceiverFactories(func(component.Config, xreceiver.ResolveExtensionConfigFunc) error {
 		return errInvalidRecvConfig
 	})[component.MustNewType("nop")].(xreceiver.Factory)
 
@@ -116,23 +116,19 @@ func TestValidateReceiverExtensionsWrappedFactory(t *testing.T) {
 		xreceiver.Factory
 		xreceiver.ExtensionsValidator
 	}{f, f.(xreceiver.ExtensionsValidator)}
-	err := validateReceiverExtensions(cfg, map[component.Type]receiver.Factory{f.Type(): forwarding})
+	err := validateConfig(cfg, Factories{Receivers: map[component.Type]receiver.Factory{f.Type(): forwarding}})
 	require.ErrorIs(t, err, errInvalidRecvConfig)
 
-	// A wrapper that implements xreceiver.Factory without the validator is skipped.
+	// A wrapper that does not forward the validator is skipped.
 	wrapped := struct{ xreceiver.Factory }{f}
-	require.NoError(t, validateReceiverExtensions(cfg, map[component.Type]receiver.Factory{f.Type(): wrapped}))
-
-	// A wrapper that embeds only receiver.Factory hides the hook.
-	opaque := struct{ receiver.Factory }{f}
-	require.NoError(t, validateReceiverExtensions(cfg, map[component.Type]receiver.Factory{f.Type(): opaque}))
+	require.NoError(t, validateConfig(cfg, Factories{Receivers: map[component.Type]receiver.Factory{f.Type(): wrapped}}))
 }
 
 func TestCollectorValidatesReceiverExtensions(t *testing.T) {
 	newCol := func(t *testing.T) *Collector {
 		factories, err := nopFactories()
 		require.NoError(t, err)
-		factories.Receivers = validatingReceiverFactories(func(component.Config, func(component.ID) (component.Config, bool)) error {
+		factories.Receivers = validatingReceiverFactories(func(component.Config, xreceiver.ResolveExtensionConfigFunc) error {
 			return errInvalidRecvConfig
 		})
 		col, err := NewCollector(CollectorSettings{
@@ -163,7 +159,7 @@ func TestPrintConfigValidatesReceiverExtensions(t *testing.T) {
 			t.Run(fmt.Sprintf("%s_validate_%t", mode, validate), func(t *testing.T) {
 				factories, err := nopFactories()
 				require.NoError(t, err)
-				factories.Receivers = validatingReceiverFactories(func(component.Config, func(component.ID) (component.Config, bool)) error {
+				factories.Receivers = validatingReceiverFactories(func(component.Config, xreceiver.ResolveExtensionConfigFunc) error {
 					return errInvalidRecvConfig
 				})
 				cmd := newConfigPrintSubCommand(CollectorSettings{

@@ -24,7 +24,6 @@ var (
 // server's full handler chain and drains the connections when the server
 // shuts down.
 type h2cExtension struct {
-	config Config
 	component.StartFunc
 	component.ShutdownFunc
 }
@@ -38,6 +37,6 @@ func (*h2cExtension) GetHTTPHandler(context.Context) (extensionmiddleware.WrapHT
 }
 
 // GetHTTPServerProtocols implements extensionmiddleware.HTTPServerProtocols.
-func (e *h2cExtension) GetHTTPServerProtocols(context.Context) (http.Protocols, error) {
-	return e.config.RequiredHTTPServerProtocols(), nil
+func (*h2cExtension) GetHTTPServerProtocols(context.Context) (http.Protocols, error) {
+	return h2cProtocols(), nil
 }

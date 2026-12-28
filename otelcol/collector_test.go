@@ -1199,7 +1199,7 @@ func TestCollectorReceiverExtensionValidationOnPartialReload(t *testing.T) {
 		xreceiver.WithTraces(func(context.Context, receiver.Settings, component.Config, consumer.Traces) (receiver.Traces, error) {
 			return &nopComponent{}, nil
 		}, component.StabilityLevelStable),
-		xreceiver.WithValidateWithExtensions(func(cfg component.Config, _ func(component.ID) (component.Config, bool)) error {
+		xreceiver.WithValidateWithExtensions(func(cfg component.Config, _ xreceiver.ResolveExtensionConfigFunc) error {
 			if cfg.(*validatingConfig).Endpoint == "rejected" {
 				return errInvalidRecvConfig
 			}

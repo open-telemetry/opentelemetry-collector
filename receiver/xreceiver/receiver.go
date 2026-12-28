@@ -46,7 +46,7 @@ type Factory interface {
 type ExtensionsValidator interface {
 	// ValidateWithExtensions calls the function registered with
 	// WithValidateWithExtensions. It returns nil if no function is registered.
-	ValidateWithExtensions(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error
+	ValidateWithExtensions(cfg component.Config, resolve ResolveExtensionConfigFunc) error
 }
 
 // CreateProfilesFunc is the equivalent of Factory.CreateProfiles.
@@ -125,12 +125,14 @@ func WithDeprecatedTypeAlias(alias component.Type) FactoryOption {
 	})
 }
 
+// ResolveExtensionConfigFunc looks up an extension configuration by its full
+// ID. It resolves only extensions that are both configured and enabled in
+// service::extensions. Callers must not modify the returned configurations.
+type ResolveExtensionConfigFunc func(component.ID) (component.Config, bool)
+
 // ValidateWithExtensionsFunc validates a receiver configuration against the
-// configurations of the extensions it references. resolve looks up an
-// extension configuration by its full ID. It resolves only extensions that are
-// both configured and enabled in service::extensions. The function must not
-// modify the returned configurations.
-type ValidateWithExtensionsFunc func(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error
+// configurations of the extensions it references.
+type ValidateWithExtensionsFunc func(cfg component.Config, resolve ResolveExtensionConfigFunc) error
 
 // WithValidateWithExtensions registers a function that validates the
 // receiver's configuration against referenced extension configurations
@@ -142,7 +144,7 @@ func WithValidateWithExtensions(validate ValidateWithExtensionsFunc) FactoryOpti
 	})
 }
 
-func (f *factory) ValidateWithExtensions(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error {
+func (f *factory) ValidateWithExtensions(cfg component.Config, resolve ResolveExtensionConfigFunc) error {
 	if f.validateWithExtensions == nil {
 		return nil
 	}
