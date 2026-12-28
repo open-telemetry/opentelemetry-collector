@@ -16,6 +16,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/golang/snappy"
@@ -344,6 +345,11 @@ func (d *decompressor) newBodyReader(r *http.Request) (io.ReadCloser, error) {
 
 	decoder, ok := d.decoders[encoding]
 	if !ok {
+		// Content codings are case-insensitive, see https://www.rfc-editor.org/rfc/rfc9110#section-8.4.1.
+		decoder, ok = d.decoders[strings.ToLower(encoding)]
+	}
+	// The decoder is nil for an unknown name listed in compression_algorithms.
+	if !ok || decoder == nil {
 		return nil, fmt.Errorf("unsupported %s: %s", headerContentEncoding, encoding)
 	}
 	return decoder(r.Body)
