@@ -12,7 +12,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -22,6 +21,7 @@ import (
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/featuregate"
+	"go.opentelemetry.io/collector/internal/testutil"
 )
 
 func TestNewDefaultConfig(t *testing.T) {
@@ -917,7 +917,7 @@ func TestCurvePreferences(t *testing.T) {
 
 	// X25519 curves are not supported when GODEBUG=fips140=only is set, so we
 	// detect if it is and conditionally add test cases for those curves.
-	if !strings.Contains(os.Getenv("GODEBUG"), "fips140=only") {
+	if !testutil.IsFIPS140Only(os.Getenv("GODEBUG")) {
 		tests = append(tests,
 			testCase{
 				name:             "X25519MLKEM768",
