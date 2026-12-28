@@ -15,6 +15,10 @@ HTTP exposes a [variety of settings](https://golang.org/pkg/net/http/).
 Several of these settings are available for configuration within individual
 receivers or exporters.
 
+This module requires Go 1.26.7 or later. Earlier Go 1.26 releases mishandle
+`read_header_timeout` on h2c connections; see the
+[h2c extension warnings](../../extension/h2cextension/README.md#warnings) for details.
+
 ## Client Configuration
 
 [Exporters](https://github.com/open-telemetry/opentelemetry-collector/blob/main/exporter/README.md)

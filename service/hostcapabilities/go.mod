@@ -1,6 +1,6 @@
 module go.opentelemetry.io/collector/service/hostcapabilities
 
-go 1.26.0
+go 1.26.7
 
 require (
 	go.opentelemetry.io/collector/component v1.73.0

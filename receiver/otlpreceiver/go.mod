@@ -1,6 +1,6 @@
 module go.opentelemetry.io/collector/receiver/otlpreceiver
 
-go 1.26.0
+go 1.26.7
 
 require (
 	github.com/klauspost/compress v1.21.0
