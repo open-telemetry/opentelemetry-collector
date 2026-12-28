@@ -36,7 +36,7 @@ service:
 
 ## How it works
 
-The extension configures an HTTP/2 server at start time to enable h2c for all requests by configuring the `confighttp` server to accept unencrypted HTTP/2 through `http.Server.Protocols`. Unlike with other extensions that typically wrap or modify the request, the h2c extension _must_ not modify the request and therefore leaves the server middleware unchanged.
+When a receiver builds its HTTP server, `confighttp` asks the h2c extension which protocols it needs and sets `http.Server.Protocols` to accept unencrypted HTTP/2. Unlike with other extensions that typically wrap or modify the request, the h2c extension _must_ not modify the request and therefore leaves the server middleware unchanged.
 
 See the diagram below for the sequence of interactions when setting up the HTTP/2 server with h2c support:
 
@@ -49,14 +49,18 @@ sequenceDiagram
     R->>C: ToServer(handler)
     C->>M: GetHTTPServerHandler
     M->>E: GetHTTPHandler
-    E-->>C: WrapHTTPHandlerFunc
+    E-->>M: WrapHTTPHandlerFunc
+    M-->>C: WrapHTTPHandlerFunc
     C->>E: wrapper(ctx, handler)
     E-->>C: handler, unchanged
-    C->>M: GetHTTPServerProtocols
-    M->>E: GetHTTPServerProtocols
+    C->>E: GetHTTPServerProtocols
     E-->>C: UnencryptedHTTP2
-    C->>C: addProtocols: HTTP1 + HTTP2 + UnencryptedHTTP2
-    C-->>R: http.Server{Handler: chain, Protocols}
+    alt listener has TLS configured
+        C-->>R: error: middleware "h2c" requests unencrypted HTTP/2, but this listener requires TLS
+    else
+        C->>C: addProtocols: HTTP1 + HTTP2 + UnencryptedHTTP2
+        C-->>R: http.Server{Handler: chain, Protocols}
+    end
 ```
 
 The Go standard library sends each HTTP/2 stream through the same handler chain

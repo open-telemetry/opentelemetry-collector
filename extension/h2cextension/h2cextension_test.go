@@ -32,6 +32,7 @@ import (
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/extension/extensionauth"
 	"go.opentelemetry.io/collector/extension/extensionmiddleware"
+	"go.opentelemetry.io/collector/extension/extensiontest"
 )
 
 var (
@@ -42,10 +43,20 @@ var (
 	readingID = component.MustNewID("reading")
 )
 
-func TestGetHTTPServerProtocols(t *testing.T) {
-	protocols, err := (&h2cExtension{}).GetHTTPServerProtocols(t.Context())
+// Config validation reads the declared protocols and confighttp reads the
+// runtime protocols, so they must agree for validation to catch TLS conflicts.
+func TestDeclaredProtocolsMatchRuntimeProtocols(t *testing.T) {
+	factory := NewFactory()
+	cfg := factory.CreateDefaultConfig()
+	ext, err := factory.Create(t.Context(), extensiontest.NewNopSettings(factory.Type()), cfg)
 	require.NoError(t, err)
-	require.True(t, protocols.UnencryptedHTTP2())
+
+	declared := cfg.(extensionmiddleware.HTTPServerProtocolConfig).RequiredHTTPServerProtocols()
+	runtime, err := ext.(extensionmiddleware.HTTPServerProtocols).GetHTTPServerProtocols(t.Context())
+	require.NoError(t, err)
+
+	require.Equal(t, declared, runtime)
+	require.True(t, runtime.UnencryptedHTTP2())
 }
 
 func TestConfighttpServesHTTP1AndPriorKnowledge(t *testing.T) {

@@ -55,17 +55,25 @@ func (f GetGRPCServerOptionsFunc) GetGRPCServerOptions(ctx context.Context) ([]g
 type WrapHTTPHandlerFunc = func(context.Context, http.Handler) (http.Handler, error)
 
 // HTTPServerProtocols is an optional interface for HTTP server middleware
-// extensions that need the HTTP server to accept more protocols, such as
-// unencrypted HTTP/2. The returned protocols are added to the server's default
-// protocols. An extension cannot disable a protocol.
+// extensions that need the HTTP server to accept unencrypted HTTP/2 (h2c).
+// HTTP/1 and HTTP/2 over TLS are already enabled by default, and an extension
+// cannot disable a protocol. Only UnencryptedHTTP2 changes the server's
+// protocols; other values are ignored. confighttp returns an error when
+// UnencryptedHTTP2 is requested on a listener with TLS configured.
 type HTTPServerProtocols interface {
 	// GetHTTPServerProtocols returns the protocols to enable on the HTTP server.
+	// It is called once when the server is created.
 	GetHTTPServerProtocols(context.Context) (http.Protocols, error)
 }
 
 // HTTPServerProtocolConfig is an optional interface for middleware configuration
 // to declare protocol requirements without creating or starting the extension.
-// The declaration must match the runtime HTTPServerProtocols request.
+// Components that call xconfighttp.ValidateServerMiddlewares use this
+// declaration to report TLS conflicts during configuration validation; others
+// report the conflict when confighttp creates the server. It must return the
+// same protocols as the extension's HTTPServerProtocols implementation.
+// Otherwise, validation can miss a conflict that fails at server startup, or
+// reject a valid configuration.
 type HTTPServerProtocolConfig interface {
 	RequiredHTTPServerProtocols() http.Protocols
 }

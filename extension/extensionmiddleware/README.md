@@ -47,8 +47,16 @@ or server-side middleware object.
 - **HTTPClient**: The extension returns a function to create new `http.RoundTripper`s.
 - **HTTPServer**: The extension returns a function to create new `http.Handler`s.
 - **HTTPServerProtocols**: Optional for HTTP server middleware. The extension
-  returns `http.Protocols` to add to the server's default protocols, such as
-  unencrypted HTTP/2. It is called once when the server is created.
+  returns `http.Protocols` to enable unencrypted HTTP/2 (h2c). HTTP/1 and
+  HTTP/2 over TLS are already enabled, and other values are ignored. It is
+  called once when the server is created. `confighttp` rejects unencrypted
+  HTTP/2 on a listener with TLS configured.
+- **HTTPServerProtocolConfig**: Optional for the extension's configuration.
+  It declares the same protocols without creating the extension. Components
+  that call `xconfighttp.ValidateServerMiddlewares` use it to report TLS
+  conflicts during configuration validation; others report the conflict when
+  `confighttp` creates the server. It must match the `HTTPServerProtocols`
+  result.
 
 ### GRPC
 
