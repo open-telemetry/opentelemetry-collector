@@ -49,6 +49,34 @@ func TestReloaderReloadsWhenFileChanged(t *testing.T) {
 	assert.NoError(t, reloader.getLastError())
 }
 
+func TestReloaderReloadsWhenSymlinkTargetChanges(t *testing.T) {
+	root := t.TempDir()
+	target1 := filepath.Join(root, "..data-1")
+	target2 := filepath.Join(root, "..data-2")
+	link := filepath.Join(root, "..data")
+	require.NoError(t, os.Mkdir(target1, 0o700))
+	require.NoError(t, os.Mkdir(target2, 0o700))
+	writeFile(t, filepath.Join(target1, "ca.crt"), "first CA")
+	writeFile(t, filepath.Join(target2, "ca.crt"), "second CA")
+	if err := os.Symlink(target1, link); err != nil {
+		t.Skipf("creating symlinks is not supported: %v", err)
+	}
+
+	loader := &testLoader{}
+	reloader, err := newClientCAsReloader(filepath.Join(link, "ca.crt"), loader)
+	require.NoError(t, err)
+	reloader.reloadInterval = 0
+	originalPool := reloader.certPool
+
+	require.NoError(t, os.Remove(link))
+	require.NoError(t, os.Symlink(target2, link))
+
+	clientCfg, err := reloader.getClientConfig(&tls.Config{})
+	require.NoError(t, err)
+	assert.Equal(t, 2, loader.reloadNumber())
+	assert.NotSame(t, originalPool, clientCfg.ClientCAs)
+}
+
 func TestReloaderRateLimitsChecks(t *testing.T) {
 	reloader, loader, filePath := createReloader(t)
 	// A long interval means the change must not be picked up yet.
