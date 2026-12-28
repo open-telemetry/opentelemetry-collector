@@ -1,6 +1,6 @@
 # Component Status Reporting
 
-Component status reporting is a collector feature that allows components to report their status (aka health) via status events to extensions. In order for an extension receive these events it must implement the [Watcher interface](https://github.com/open-telemetry/opentelemetry-collector/blob/main/component/componentstatus/status.go).
+Component status reporting is a collector feature that allows components to report their status (aka health) via status events to extensions. In order for an extension receive these events it must implement the [ComponentStatusWatcher interface](https://github.com/open-telemetry/opentelemetry-collector/blob/main/extension/extensioncapabilities/interfaces.go).
 
 ### Status Definitions
 

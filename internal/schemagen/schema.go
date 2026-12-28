@@ -73,7 +73,11 @@ func convertMetadataToJSONSchema(md *ConfigMetadata, jsonSchema *JSONSchema) *JS
 				allOf = append(allOf, convertMetadataToJSONSchema(propMd, &JSONSchema{}))
 				continue
 			}
-			properties[propName] = convertMetadataToJSONSchema(propMd, &JSONSchema{})
+			propSchema := convertMetadataToJSONSchema(propMd, &JSONSchema{})
+			if propMd.IsOptional {
+				propSchema = allowNull(propSchema)
+			}
+			properties[propName] = propSchema
 		}
 		if len(allOf) > 0 {
 			jsonSchema.AllOf = allOf
@@ -141,4 +145,22 @@ func convertMetadataToJSONSchema(md *ConfigMetadata, jsonSchema *JSONSchema) *JS
 	}
 
 	return jsonSchema
+}
+
+// allowNull makes the schema also accept null. A null value (for example
+// `grpc:` with an empty body in YAML) is valid for configoptional.Optional
+// fields: it leaves the field unset, or enabled with defaults for
+// optional_mode: default. The annotations (description, default, deprecated)
+// stay on the outer schema so editors keep showing them.
+func allowNull(inner *JSONSchema) *JSONSchema {
+	outer := &JSONSchema{
+		Description: inner.Description,
+		Default:     inner.Default,
+		Deprecated:  inner.Deprecated,
+	}
+	inner.Description = ""
+	inner.Default = nil
+	inner.Deprecated = false
+	outer.AnyOf = []*JSONSchema{inner, {Type: "null"}}
+	return outer
 }

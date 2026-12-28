@@ -8,6 +8,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestServerConfigValidate_MinimumConnectionTimeout(t *testing.T) {
+	cfg := NewDefaultServerConfig()
+	cfg.ConnectionTimeout = 0 - 1
+
+	require.ErrorContains(t, cfg.Validate(), "connection_timeout value must be greater than or equal to 0")
+}
+
 func TestServerConfigValidate_MinimumReadBufferSize(t *testing.T) {
 	cfg := NewDefaultServerConfig()
 	cfg.ReadBufferSize = 0 - 1

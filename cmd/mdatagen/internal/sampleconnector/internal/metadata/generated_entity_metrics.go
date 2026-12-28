@@ -51,13 +51,14 @@ func (eb *TestEntityMetricsBuilder) RecordReaggregateMetricDataPoint(ts pcommon.
 	eb.mb.metricReaggregateMetric.recordDataPoint(eb.mb.startTime, ts, val, stringAttrAttributeValue, booleanAttrAttributeValue)
 }
 
-// Emit emits all pending metrics for the entity. Resource attributes are filtered by config:
+// Emit emits all pending metrics for the entity. If the entity is disabled in config, the metric
+// is emitted without it and without its related entities. Resource attributes are filtered by config:
 // disabled identity attributes suppress the entity (other enabled attributes are added directly
 // to the resource); disabled descriptive/extra attributes are omitted entirely.
 func (eb *TestEntityMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
-	cfg := eb.mb.config.ResourceAttributes
+	cfg := eb.mb.config
 	eb.entity.copyToResource(cfg, res)
-	cfg.applyOverrideValues(res)
+	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
 }

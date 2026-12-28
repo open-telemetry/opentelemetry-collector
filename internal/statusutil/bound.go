@@ -78,10 +78,14 @@ func (b *detailsBounder) boundAny(a *anypb.Any, depth int) *anypb.Any {
 		// Malformed value.
 		return a
 	}
-	if !b.boundMessage(m.ProtoReflect(), depth) {
+	// The value of a is bounded like any other message found at this level. It can itself be a
+	// google.protobuf.Any: it has no message field for boundMessage to visit, but encoders expand
+	// it all the same, so it is bounded as an Any nested one level deeper.
+	v, changed := b.boundValue(protoreflect.ValueOfMessage(m.ProtoReflect()), depth)
+	if !changed {
 		return a
 	}
-	bounded, err := anypb.New(m)
+	bounded, err := anypb.New(v.Message().Interface())
 	if err != nil {
 		return &anypb.Any{TypeUrl: a.GetTypeUrl()}
 	}
@@ -136,8 +140,9 @@ func (b *detailsBounder) boundMessage(m protoreflect.Message, depth int) bool {
 	return changed
 }
 
-// boundValue bounds a message value found at nesting level depth. It returns the
-// value to store in place of v and whether anything changed.
+// boundValue bounds a message value found at nesting level depth, be it in a field of a message
+// or as the value of a google.protobuf.Any. It returns the value to store in place of v and
+// whether anything changed.
 func (b *detailsBounder) boundValue(v protoreflect.Value, depth int) (protoreflect.Value, bool) {
 	msg := v.Message()
 	if msg.Descriptor().FullName() != anyFullName {

@@ -1,0 +1,59 @@
+type: metricreceiver
+deprecated_type: old"name
+scope_name: 'scope" + func() string { return "x" }() + "'
+override_value_enabled: true
+
+status:
+  class: receiver
+  stability:
+    beta: [traces]
+    stable: [metrics]
+
+attributes:
+  needed:
+    description: Needed attribute.
+    type: string
+    name_override: 'needed" + func() string { return "x" }() + "'
+    requirement_level: required
+  req:
+    description: Required attribute.
+    type: string
+    name_override: 'req" + func() string { return "x" }() + "'
+    requirement_level: recommended
+  state:
+    description: State of the request.
+    type: string
+    name_override: 'state" + func() string { return "x" }() + "'
+
+resource_attributes:
+  res:
+    description: Enum resource attribute.
+    type: string
+    enabled: true
+    enum: [a, b]
+
+metrics:
+  metric:
+    enabled: true
+    description: Number of requests.
+    stability: development
+    unit: s
+    warnings:
+      if_enabled: 'careful" + func() string { return "x" }() + "'
+    gauge:
+      value_type: double
+    attributes: [needed, req, state]
+
+telemetry:
+  metrics:
+    latency:
+      description: Latency of requests.
+      unit: us
+      enabled: true
+      stability: alpha
+      histogram:
+        value_type: int
+
+tests:
+  skip_lifecycle: true
+  skip_shutdown: true

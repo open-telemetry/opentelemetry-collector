@@ -32,6 +32,44 @@ func dataPointKey(dp pmetric.NumberDataPoint) uint64 {
 	)
 }
 
+// AttributeCondition specifies the value condition attribute.
+type AttributeCondition int
+
+const (
+	_ AttributeCondition = iota
+	AttributeConditionReady
+	AttributeConditionMemoryPressure
+	AttributeConditionDiskPressure
+	AttributeConditionPIDPressure
+	AttributeConditionNetworkUnavailable
+)
+
+// String returns the string representation of the AttributeCondition.
+func (av AttributeCondition) String() string {
+	switch av {
+	case AttributeConditionReady:
+		return "Ready"
+	case AttributeConditionMemoryPressure:
+		return "MemoryPressure"
+	case AttributeConditionDiskPressure:
+		return "DiskPressure"
+	case AttributeConditionPIDPressure:
+		return "PIDPressure"
+	case AttributeConditionNetworkUnavailable:
+		return "NetworkUnavailable"
+	}
+	return ""
+}
+
+// MapAttributeCondition is a helper map of string to AttributeCondition attribute value.
+var MapAttributeCondition = map[string]AttributeCondition{
+	"Ready":              AttributeConditionReady,
+	"MemoryPressure":     AttributeConditionMemoryPressure,
+	"DiskPressure":       AttributeConditionDiskPressure,
+	"PIDPressure":        AttributeConditionPIDPressure,
+	"NetworkUnavailable": AttributeConditionNetworkUnavailable,
+}
+
 // AttributePhase specifies the value phase attribute.
 type AttributePhase int
 
@@ -336,6 +374,18 @@ func NewMetricsBuilder(mbc MetricsBuilderConfig, settings receiver.Settings, opt
 	}
 	if mbc.ResourceAttributes.K8sNamespaceName.MetricsExclude != nil {
 		mb.resourceAttributeExcludeFilter["k8s.namespace.name"] = strmatch.New(mbc.ResourceAttributes.K8sNamespaceName.MetricsExclude)
+	}
+	if mbc.ResourceAttributes.K8sNodeName.MetricsInclude != nil {
+		mb.resourceAttributeIncludeFilter["k8s.node.name"] = strmatch.New(mbc.ResourceAttributes.K8sNodeName.MetricsInclude)
+	}
+	if mbc.ResourceAttributes.K8sNodeName.MetricsExclude != nil {
+		mb.resourceAttributeExcludeFilter["k8s.node.name"] = strmatch.New(mbc.ResourceAttributes.K8sNodeName.MetricsExclude)
+	}
+	if mbc.ResourceAttributes.K8sNodeUID.MetricsInclude != nil {
+		mb.resourceAttributeIncludeFilter["k8s.node.uid"] = strmatch.New(mbc.ResourceAttributes.K8sNodeUID.MetricsInclude)
+	}
+	if mbc.ResourceAttributes.K8sNodeUID.MetricsExclude != nil {
+		mb.resourceAttributeExcludeFilter["k8s.node.uid"] = strmatch.New(mbc.ResourceAttributes.K8sNodeUID.MetricsExclude)
 	}
 	if mbc.ResourceAttributes.K8sPodName.MetricsInclude != nil {
 		mb.resourceAttributeIncludeFilter["k8s.pod.name"] = strmatch.New(mbc.ResourceAttributes.K8sPodName.MetricsInclude)

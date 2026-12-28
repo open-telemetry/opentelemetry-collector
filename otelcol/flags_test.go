@@ -50,6 +50,11 @@ func TestSetFlag(t *testing.T) {
 			expectedConfigs: []string{"file:testdata/otelcol-nop.yaml", "yaml:key: value"},
 		},
 		{
+			name:            "set trims surrounding whitespace",
+			args:            []string{"--set= key = value with spaces "},
+			expectedConfigs: []string{"yaml:key: value with spaces"},
+		},
+		{
 			name:        "invalid set",
 			args:        []string{"--set=key:name"},
 			expectedErr: `invalid value "key:name" for flag -set: missing equal sign`,
