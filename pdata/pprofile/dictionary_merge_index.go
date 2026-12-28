@@ -171,21 +171,16 @@ type mergeIndex struct {
 	attributes map[uint64][]int32
 	links      map[uint64][]int32
 
-	// Source index to destination index for the merge in progress, so each
-	// referenced source entry is translated and copied at most once. Each is
-	// sized to its source table on first use; -1 marks an entry not
-	// translated yet.
+	// Source to destination index per table, so each referenced entry is translated
+	// once. Sized on first use; -1 means not translated yet.
 	attributeIdx []int32
 	functionIdx  []int32
 	mappingIdx   []int32
 	locationIdx  []int32
 	stackIdx     []int32
 
-	// Scratch values an entry is copied into and translated in before being
-	// deduplicated into the destination, reused across entries of a type. A
-	// translation takes its scratch value while using it and puts it back when
-	// done, so a nested translation of the same type would get its own value
-	// instead of overwriting one in use.
+	// Scratch values reused across entries of a type. A translation takes its value
+	// while using it, so a nested one of the same type cannot overwrite it.
 	functionScratch *Function
 	mappingScratch  *Mapping
 	locationScratch *Location

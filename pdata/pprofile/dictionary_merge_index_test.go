@@ -480,10 +480,8 @@ func TestMergeIndex_TableOverflowGuards(t *testing.T) {
 	require.ErrorIs(t, err, errTooManyLinkTableEntries)
 }
 
-// TestMergeIndex_TranslateErrors drives the error returns of the translate
-// methods. The destination is empty and maxTableLen is 0, so the first entry
-// added to any destination table overflows. Pre-seeding a memo makes a nested
-// reference resolve without touching dst, so only the outer entry overflows.
+// TestMergeIndex_TranslateErrors covers the translate error returns. maxTableLen is 0, so any
+// added entry overflows; a pre-seeded memo makes only the outer entry overflow.
 func TestMergeIndex_TranslateErrors(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
@@ -635,10 +633,8 @@ func TestMergeIndex_TranslateMemoized(t *testing.T) {
 	}
 }
 
-// TestMergeIndex_ScratchTakenWhileInUse checks that a translation holds its
-// type's scratch value off the index while using it, so a nested translation of
-// the same type could not overwrite it. A translation that fails part way does
-// not put the value back, which makes that observable.
+// TestMergeIndex_ScratchTakenWhileInUse checks that a translation takes its scratch value off the
+// index while using it. A failed translation does not put it back, which makes that observable.
 func TestMergeIndex_ScratchTakenWhileInUse(t *testing.T) {
 	for _, tt := range []struct {
 		name      string

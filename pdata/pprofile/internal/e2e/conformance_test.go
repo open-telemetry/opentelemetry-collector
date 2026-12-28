@@ -119,13 +119,8 @@ func addStack(d pprofile.ProfilesDictionary, prefix string) int32 {
 	return int32(d.StackTable().Len() - 1)
 }
 
-// assertConformant asserts that p conforms to the Profiles signal spec, with
-// every optional profcheck check enabled.
-//
-// profcheck works on the generated OTLP protobuf types, so p is round-tripped
-// through the wire format. It is marshaled directly instead of with
-// pprofile.ProtoMarshaler, which first rewrites attribute strings into string
-// table references and could change the dictionary under test.
+// assertConformant runs every profcheck check on p. It marshals p directly because
+// pprofile.ProtoMarshaler rewrites attribute strings and could change the dictionary.
 func assertConformant(tb testing.TB, p pprofile.Profiles) {
 	tb.Helper()
 

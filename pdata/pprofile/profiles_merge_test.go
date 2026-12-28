@@ -597,11 +597,8 @@ func newConformantProfiles() Profiles {
 	return p
 }
 
-// TestProfilesMergeTo_OnlyReferencedEntries checks that MergeTo only copies the
-// dictionary entries referenced by the merged profiles, so the destination
-// carries no unreferenced (orphan) entries, and that the source dictionary is
-// left untouched. It runs against a destination that already has the zero value
-// entries and an empty one.
+// TestProfilesMergeTo_OnlyReferencedEntries checks that MergeTo copies only referenced dictionary
+// entries and leaves the source dictionary untouched, for a seeded and an empty destination.
 func TestProfilesMergeTo_OnlyReferencedEntries(t *testing.T) {
 	t.Run("seeded", func(t *testing.T) { testMergeOnlyReferencedEntries(t, newConformantProfiles()) })
 	t.Run("empty", func(t *testing.T) { testMergeOnlyReferencedEntries(t, NewProfiles()) })
