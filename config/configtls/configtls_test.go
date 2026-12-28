@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -608,6 +610,48 @@ func TestCertificateReload(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCertReloaderConcurrentReloadOnce(t *testing.T) {
+	const numGoroutines = 8
+
+	var loads atomic.Int32
+	reloadedCert := &tls.Certificate{}
+	reloader := &certReloader{
+		tls: Config{
+			CertFile:       "cert.pem",
+			KeyFile:        "key.pem",
+			ReloadInterval: time.Minute,
+		},
+		nextReload: time.Now().Add(-time.Second),
+		cert:       &tls.Certificate{},
+		loadCert: func() (tls.Certificate, error) {
+			loads.Add(1)
+			time.Sleep(25 * time.Millisecond)
+			return *reloadedCert, nil
+		},
+	}
+
+	start := make(chan struct{})
+	certs := make([]*tls.Certificate, numGoroutines)
+	errs := make([]error, numGoroutines)
+	var wg sync.WaitGroup
+	wg.Add(numGoroutines)
+	for i := range numGoroutines {
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			certs[idx], errs[idx] = reloader.GetCertificate()
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	for i := range numGoroutines {
+		require.NoError(t, errs[i])
+		assert.Same(t, certs[0], certs[i])
+	}
+	assert.Equal(t, int32(1), loads.Load())
 }
 
 func TestMinMaxTLSVersions(t *testing.T) {

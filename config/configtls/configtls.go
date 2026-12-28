@@ -36,6 +36,7 @@ type certReloader struct {
 	cert       *tls.Certificate
 	lock       sync.RWMutex
 	tls        Config
+	loadCert   func() (tls.Certificate, error)
 }
 
 func (c Config) newCertReloader() (*certReloader, error) {
@@ -47,6 +48,7 @@ func (c Config) newCertReloader() (*certReloader, error) {
 		tls:        c,
 		nextReload: time.Now().Add(c.ReloadInterval),
 		cert:       &cert,
+		loadCert:   c.loadCertificate,
 	}, nil
 }
 
@@ -61,7 +63,11 @@ func (r *certReloader) GetCertificate() (*tls.Certificate, error) {
 		r.lock.RUnlock()
 		r.lock.Lock()
 		defer r.lock.Unlock()
-		cert, err := r.tls.loadCertificate()
+		// Re-check after acquiring the write lock in case another goroutine already reloaded.
+		if !r.nextReload.Before(now) {
+			return r.cert, nil
+		}
+		cert, err := r.loadCert()
 		if err != nil {
 			return nil, fmt.Errorf("failed to load TLS cert and key: %w", err)
 		}
