@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: processor/memory_limiter
+note: Prevent unstarted or repeatedly shut down processors from releasing references owned by other processors.
+issues: [16701]
+change_logs: [user]

@@ -61,11 +61,12 @@ func (f *factory) createTraces(
 	if err != nil {
 		return nil, err
 	}
+	lifecycle := &limiterLifecycle{limiter: memLimiter.memlimiter}
 	return processorhelper.NewTraces(ctx, set, cfg, nextConsumer,
 		memLimiter.processTraces,
 		processorhelper.WithCapabilities(processorCapabilities),
-		processorhelper.WithStart(memLimiter.start),
-		processorhelper.WithShutdown(memLimiter.shutdown))
+		processorhelper.WithStart(lifecycle.start),
+		processorhelper.WithShutdown(lifecycle.shutdown))
 }
 
 func (f *factory) createMetrics(
@@ -78,11 +79,12 @@ func (f *factory) createMetrics(
 	if err != nil {
 		return nil, err
 	}
+	lifecycle := &limiterLifecycle{limiter: memLimiter.memlimiter}
 	return processorhelper.NewMetrics(ctx, set, cfg, nextConsumer,
 		memLimiter.processMetrics,
 		processorhelper.WithCapabilities(processorCapabilities),
-		processorhelper.WithStart(memLimiter.start),
-		processorhelper.WithShutdown(memLimiter.shutdown))
+		processorhelper.WithStart(lifecycle.start),
+		processorhelper.WithShutdown(lifecycle.shutdown))
 }
 
 func (f *factory) createLogs(
@@ -95,11 +97,12 @@ func (f *factory) createLogs(
 	if err != nil {
 		return nil, err
 	}
+	lifecycle := &limiterLifecycle{limiter: memLimiter.memlimiter}
 	return processorhelper.NewLogs(ctx, set, cfg, nextConsumer,
 		memLimiter.processLogs,
 		processorhelper.WithCapabilities(processorCapabilities),
-		processorhelper.WithStart(memLimiter.start),
-		processorhelper.WithShutdown(memLimiter.shutdown))
+		processorhelper.WithStart(lifecycle.start),
+		processorhelper.WithShutdown(lifecycle.shutdown))
 }
 
 func (f *factory) createProfiles(
@@ -113,6 +116,7 @@ func (f *factory) createProfiles(
 		return nil, err
 	}
 
+	lifecycle := &limiterLifecycle{limiter: memLimiter.memlimiter}
 	return xprocessorhelper.NewProfiles(
 		ctx,
 		set,
@@ -120,8 +124,8 @@ func (f *factory) createProfiles(
 		nextConsumer,
 		memLimiter.processProfiles,
 		xprocessorhelper.WithCapabilities(processorCapabilities),
-		xprocessorhelper.WithStart(memLimiter.start),
-		xprocessorhelper.WithShutdown(memLimiter.shutdown),
+		xprocessorhelper.WithStart(lifecycle.start),
+		xprocessorhelper.WithShutdown(lifecycle.shutdown),
 	)
 }
 
