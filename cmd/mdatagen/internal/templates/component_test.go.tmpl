@@ -95,7 +95,7 @@ import (
 	{{- end }}
 )
 
-var typ = component.MustNewType("{{ .Type }}")
+var typ = component.MustNewType({{ quote .Type }})
 
 func TestComponentFactoryType(t *testing.T) {
 	require.Equal(t, typ, NewFactory().Type())

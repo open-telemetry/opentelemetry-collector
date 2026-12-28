@@ -104,7 +104,6 @@ module-sets:
       - go.opentelemetry.io/collector/service
       - go.opentelemetry.io/collector/service/hostcapabilities
       - go.opentelemetry.io/collector/service/telemetry/telemetrytest
-      - go.opentelemetry.io/collector/filter
       - go.opentelemetry.io/collector/strmatch
 
 excluded-modules:

@@ -395,6 +395,10 @@ following requirements are met.
    conventions for components.
 5. The component MUST have evidence of real-world adoption. See [Adoption evidence](#adoption-evidence)
    for details on what constitutes acceptable evidence.
+6. The component MUST either abide by a particular semantic conventions version, or document
+   publicly which semantic conventions its stable release abides by. If those semantic conventions
+   are not stable, the document MUST explain the rationale and the plan for the component to migrate
+   to stable semantic conventions in a future major version.
 
 ### Adoption evidence
 

@@ -39,6 +39,8 @@ type Codeowners struct {
 	Emeritus []string `mapstructure:"emeritus"`
 	// Whether new codeowners are being sought
 	SeekingNew bool `mapstructure:"seeking_new"`
+	// URL is an optional link to the repository's codeowners documentation
+	URL string `mapstructure:"url"`
 }
 
 type Status struct {

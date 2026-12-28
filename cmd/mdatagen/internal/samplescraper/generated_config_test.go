@@ -35,6 +35,13 @@ func TestConfigValidate_InvalidEnumLogLevel(t *testing.T) {
 	require.ErrorContains(t, cfg.Validate(), "log_level must be one of")
 }
 
+func TestConfigValidate_InvalidEnumItemEventTypes(t *testing.T) {
+	cfg := createDefaultConfig().(*Config)
+	cfg.EventTypes = []string{"__invalid__"}
+
+	require.ErrorContains(t, cfg.Validate(), "event_types items must be one of")
+}
+
 func TestConfigValidate_RequiredLabels(t *testing.T) {
 	cfg := newDefaultTargetsItem()
 	clear(cfg.Labels)

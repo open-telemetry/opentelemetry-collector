@@ -602,6 +602,56 @@ func TestParseModulesDefaultRelativePath(t *testing.T) {
 	assert.Equal(t, "../templates", cfg.Extensions[0].Path)
 }
 
+func TestParseModulesRelativePathBelowOutputPath(t *testing.T) {
+	cfg := Config{
+		Distribution: Distribution{
+			OutputPath: ".",
+		},
+		Extensions: []Module{{
+			GoMod: "some-module",
+			Path:  "templates",
+		}},
+		Receivers: []Module{{
+			GoMod: "some-other-module",
+			Path:  ".",
+		}},
+	}
+
+	err := cfg.ParseModules()
+	require.NoError(t, err)
+
+	// A replacement that does not start with "./" or "../" is a module path in go.mod.
+	assert.Equal(t, "./templates", cfg.Extensions[0].Path)
+	assert.Equal(t, ".", cfg.Receivers[0].Path)
+}
+
+func TestParseModulesPathStatError(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		path string
+	}{
+		{
+			name: "below a file",
+			path: "./config.go/module",
+		},
+		{
+			name: "name too long",
+			path: "./example.com v1.0.0" + strings.Repeat(" ", 8192),
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := Config{
+				Extensions: []Module{{
+					GoMod: "some-module",
+					Path:  tt.path,
+				}},
+			}
+
+			require.Error(t, cfg.ParseModules())
+		})
+	}
+}
+
 func TestParseModulesAbsoluteReplacePathsFlag(t *testing.T) {
 	cfg := Config{
 		Distribution: Distribution{
