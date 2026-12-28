@@ -49,7 +49,7 @@ func (ms *DefaultMetricMetricConfig) Validate() error {
 		switch val {
 		case DefaultMetricMetricAttributeKeyStringAttr, DefaultMetricMetricAttributeKeyOverriddenIntAttr, DefaultMetricMetricAttributeKeyEnumAttr, DefaultMetricMetricAttributeKeySliceAttr, DefaultMetricMetricAttributeKeyMapAttr:
 		default:
-			return fmt.Errorf("metric default.metric doesn't have an attribute %v, valid attributes: [string_attr, state, enum_attr, slice_attr, map_attr]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "default.metric", val, "string_attr, state, enum_attr, slice_attr, map_attr")
 		}
 	}
 
@@ -121,7 +121,7 @@ func (ms *MetricInputTypeMetricConfig) Validate() error {
 		switch val {
 		case MetricInputTypeMetricAttributeKeyStringAttr, MetricInputTypeMetricAttributeKeyOverriddenIntAttr, MetricInputTypeMetricAttributeKeyEnumAttr, MetricInputTypeMetricAttributeKeySliceAttr, MetricInputTypeMetricAttributeKeyMapAttr:
 		default:
-			return fmt.Errorf("metric metric.input_type doesn't have an attribute %v, valid attributes: [string_attr, state, enum_attr, slice_attr, map_attr]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "metric.input_type", val, "string_attr, state, enum_attr, slice_attr, map_attr")
 		}
 	}
 
@@ -171,7 +171,7 @@ func (ms *OptionalMetricMetricConfig) Validate() error {
 		switch val {
 		case OptionalMetricMetricAttributeKeyStringAttr, OptionalMetricMetricAttributeKeyBooleanAttr, OptionalMetricMetricAttributeKeyBooleanAttr2:
 		default:
-			return fmt.Errorf("metric optional.metric doesn't have an attribute %v, valid attributes: [string_attr, boolean_attr, boolean_attr2]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "optional.metric", val, "string_attr, boolean_attr, boolean_attr2")
 		}
 	}
 
@@ -220,7 +220,7 @@ func (ms *OptionalMetricEmptyUnitMetricConfig) Validate() error {
 		switch val {
 		case OptionalMetricEmptyUnitMetricAttributeKeyStringAttr, OptionalMetricEmptyUnitMetricAttributeKeyBooleanAttr:
 		default:
-			return fmt.Errorf("metric optional.metric.empty_unit doesn't have an attribute %v, valid attributes: [string_attr, boolean_attr]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "optional.metric.empty_unit", val, "string_attr, boolean_attr")
 		}
 	}
 
@@ -268,7 +268,7 @@ func (ms *OptionalMetricToBeRemovedMetricConfig) Validate() error {
 		switch val {
 		case OptionalMetricToBeRemovedMetricAttributeKeyStringAttr:
 		default:
-			return fmt.Errorf("metric optional.metric.to_be_removed doesn't have an attribute %v, valid attributes: [string_attr]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "optional.metric.to_be_removed", val, "string_attr")
 		}
 	}
 
@@ -317,7 +317,7 @@ func (ms *ReaggregateMetricMetricConfig) Validate() error {
 		switch val {
 		case ReaggregateMetricMetricAttributeKeyStringAttr, ReaggregateMetricMetricAttributeKeyBooleanAttr:
 		default:
-			return fmt.Errorf("metric reaggregate.metric doesn't have an attribute %v, valid attributes: [string_attr, boolean_attr]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "reaggregate.metric", val, "string_attr, boolean_attr")
 		}
 	}
 
@@ -521,7 +521,7 @@ func (rac *StringEnumResourceAttrResourceAttributeConfig) Validate() error {
 		switch *rac.OverrideValue {
 		case "one", "two":
 		default:
-			return fmt.Errorf("override_value for string.enum.resource.attr must be one of [one, two], got %q", *rac.OverrideValue)
+			return fmt.Errorf("override_value for %s must be one of [%s], got %q", "string.enum.resource.attr", "one, two", *rac.OverrideValue)
 		}
 	}
 	return nil
