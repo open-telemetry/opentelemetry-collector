@@ -12,6 +12,22 @@ status:
   codeowners:
     active: [jmacd, iblancasa]
 
+config:
+  description: Config defines configuration for the queue/batch processor.
+  properties:
+    queue_batch_config:
+      $ref: /exporter/exporterhelper.queue_batch_config
+      embed: true
+      description: Configures queueing and batching for the queue/batch processor.
+      go_struct:
+        anonymous: true
+        custom_default:
+          name: NewDefaultQueueConfig
+      default:
+        block_on_overflow: true
+        num_consumers: 1
+        queue_size: 10
+
 telemetry:
   metrics:
     processor_queuebatch_batch_send_size:

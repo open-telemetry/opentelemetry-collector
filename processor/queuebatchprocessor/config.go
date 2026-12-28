@@ -4,8 +4,7 @@
 package queuebatchprocessor // import "go.opentelemetry.io/collector/processor/queuebatchprocessor"
 
 import (
-	"go.opentelemetry.io/collector/exporter/exporterhelper"
+	"go.opentelemetry.io/collector/component"
 )
 
-// Config is queue/batch processor configuration shared with exporterhelper.
-type Config = exporterhelper.QueueBatchConfig
+var _ component.Config = (*Config)(nil)
