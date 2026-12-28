@@ -25,6 +25,36 @@ func TestSetFlag(t *testing.T) {
 			expectedConfigs: []string{"yaml:key: value"},
 		},
 		{
+			name:            "null value",
+			args:            []string{"--set=key=null"},
+			expectedConfigs: []string{"yaml:key: null"},
+		},
+		{
+			name:            "zero value",
+			args:            []string{"--set=key=0"},
+			expectedConfigs: []string{"yaml:key: 0"},
+		},
+		{
+			name:            "negative value",
+			args:            []string{"--set=key=-1"},
+			expectedConfigs: []string{"yaml:key: -1"},
+		},
+		{
+			name:            "float value",
+			args:            []string{"--set=key=3.14"},
+			expectedConfigs: []string{"yaml:key: 3.14"},
+		},
+		{
+			name:            "boolean value",
+			args:            []string{"--set=key=true"},
+			expectedConfigs: []string{"yaml:key: true"},
+		},
+		{
+			name:            "false value",
+			args:            []string{"--set=key=false"},
+			expectedConfigs: []string{"yaml:key: false"},
+		},
+		{
 			name:            "complex nested key",
 			args:            []string{"--set=outer.inner=value"},
 			expectedConfigs: []string{"yaml:outer::inner: value"},
@@ -58,6 +88,36 @@ func TestSetFlag(t *testing.T) {
 			name:            "set preserves equals signs in value",
 			args:            []string{"--set=key=a=b"},
 			expectedConfigs: []string{"yaml:key: a=b"},
+		},
+		{
+			name:            "set with special characters",
+			args:            []string{"--set=key=hello@world.com"},
+			expectedConfigs: []string{"yaml:key: hello@world.com"},
+		},
+		{
+			name:            "set with unicode characters",
+			args:            []string{"--set=key=café"},
+			expectedConfigs: []string{"yaml:key: café"},
+		},
+		{
+			name:            "set with emojis",
+			args:            []string{"--set=key=😀😃😄"},
+			expectedConfigs: []string{"yaml:key: 😀😃😄"},
+		},
+		{
+			name:            "set with multiple special characters",
+			args:            []string{"--set=key=hello@world.com!"},
+			expectedConfigs: []string{"yaml:key: hello@world.com!"},
+		},
+		{
+			name:            "set with multiple emojis",
+			args:            []string{"--set=key=😀😃😄😁😆"},
+			expectedConfigs: []string{"yaml:key: 😀😃😄😁😆"},
+		},
+		{
+			name:            "set with mixed content",
+			args:            []string{"--set=key=hello@world.com!😀😃😄"},
+			expectedConfigs: []string{"yaml:key: hello@world.com!😀😃😄"},
 		},
 		{
 			name:        "invalid set",
