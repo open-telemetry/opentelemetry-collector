@@ -5,6 +5,7 @@ package testutil // import "go.opentelemetry.io/collector/internal/testutil"
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -21,10 +22,5 @@ func SkipIfFIPSOnly(t *testing.T, msg string) {
 
 // IsFIPS140Only reports whether godebug contains the exact fips140=only setting.
 func IsFIPS140Only(godebug string) bool {
-	for _, setting := range strings.Split(godebug, ",") {
-		if setting == "fips140=only" {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.Split(godebug, ","), "fips140=only")
 }

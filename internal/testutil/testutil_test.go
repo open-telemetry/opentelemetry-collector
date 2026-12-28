@@ -49,6 +49,14 @@ func TestIsFIPS140Only(t *testing.T) {
 	}
 }
 
+func TestSkipIfFIPSOnly(t *testing.T) {
+	t.Setenv("GODEBUG", "fips140=only")
+	t.Run("skips", func(t *testing.T) {
+		SkipIfFIPSOnly(t, "test requires non-FIPS algorithms")
+		t.Fatal("SkipIfFIPSOnly did not skip the test")
+	})
+}
+
 func TestGetAvailableLocalIpv6Address(t *testing.T) {
 	endpoint := GetAvailableLocalIPv6Address(t)
 
