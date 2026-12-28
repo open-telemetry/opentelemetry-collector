@@ -142,46 +142,60 @@ func rejectDataPoints[T any](s []*T, del func(*T, bool), valid func(*T) bool, re
 	})
 }
 
+func countScopeMetricsDataPoints(scopes []*ScopeMetrics) int {
+	count := 0
+	for _, sm := range scopes {
+		for _, m := range sm.Metrics {
+			count += countMetricDataPoints(m)
+		}
+	}
+	return count
+}
+
+func rejectScopeMetricsSlice(scopes []*ScopeMetrics, rejected *int) []*ScopeMetrics {
+	if len(scopes) == 0 {
+		return scopes
+	}
+	return removeIf(scopes, DeleteScopeMetrics, func(sm *ScopeMetrics) bool {
+		if !validUTF8InstrumentationScope(&sm.Scope) || !utf8.ValidString(sm.SchemaUrl) {
+			for _, m := range sm.Metrics {
+				*rejected += countMetricDataPoints(m)
+			}
+			return true
+		}
+		if len(sm.Metrics) == 0 {
+			return false
+		}
+		sm.Metrics = removeIf(sm.Metrics, DeleteMetric, func(m *Metric) bool {
+			if !validUTF8MetricHeader(m) {
+				*rejected += countMetricDataPoints(m)
+				return true
+			}
+			if countMetricDataPoints(m) == 0 {
+				return false
+			}
+			*rejected += rejectMetricDataPoints(m)
+			return countMetricDataPoints(m) == 0
+		})
+		return len(sm.Metrics) == 0
+	})
+}
+
 // RejectInvalidUTF8ExportMetricsServiceRequest removes data points containing invalid UTF-8 from req
 // and returns the number removed. A metric with invalid metadata is removed with all its data points.
 func RejectInvalidUTF8ExportMetricsServiceRequest(req *ExportMetricsServiceRequest) int {
 	rejected := 0
 	req.ResourceMetrics = removeIf(req.ResourceMetrics, DeleteResourceMetrics, func(rm *ResourceMetrics) bool {
 		if !validUTF8Resource(&rm.Resource) || !utf8.ValidString(rm.SchemaUrl) {
-			for _, sm := range rm.ScopeMetrics {
-				for _, m := range sm.Metrics {
-					rejected += countMetricDataPoints(m)
-				}
-			}
+			rejected += countScopeMetricsDataPoints(rm.ScopeMetrics) + countScopeMetricsDataPoints(rm.DeprecatedScopeMetrics)
 			return true
 		}
-		if len(rm.ScopeMetrics) == 0 {
+		if len(rm.ScopeMetrics) == 0 && len(rm.DeprecatedScopeMetrics) == 0 {
 			return false
 		}
-		rm.ScopeMetrics = removeIf(rm.ScopeMetrics, DeleteScopeMetrics, func(sm *ScopeMetrics) bool {
-			if !validUTF8InstrumentationScope(&sm.Scope) || !utf8.ValidString(sm.SchemaUrl) {
-				for _, m := range sm.Metrics {
-					rejected += countMetricDataPoints(m)
-				}
-				return true
-			}
-			if len(sm.Metrics) == 0 {
-				return false
-			}
-			sm.Metrics = removeIf(sm.Metrics, DeleteMetric, func(m *Metric) bool {
-				if !validUTF8MetricHeader(m) {
-					rejected += countMetricDataPoints(m)
-					return true
-				}
-				if countMetricDataPoints(m) == 0 {
-					return false
-				}
-				rejected += rejectMetricDataPoints(m)
-				return countMetricDataPoints(m) == 0
-			})
-			return len(sm.Metrics) == 0
-		})
-		return len(rm.ScopeMetrics) == 0
+		rm.ScopeMetrics = rejectScopeMetricsSlice(rm.ScopeMetrics, &rejected)
+		rm.DeprecatedScopeMetrics = rejectScopeMetricsSlice(rm.DeprecatedScopeMetrics, &rejected)
+		return len(rm.ScopeMetrics) == 0 && len(rm.DeprecatedScopeMetrics) == 0
 	})
 	return rejected
 }
