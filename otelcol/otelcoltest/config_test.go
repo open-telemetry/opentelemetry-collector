@@ -114,6 +114,31 @@ func TestLoadConfigAndValidateReceiverExtensions(t *testing.T) {
 	assert.Same(t, cfg.Receivers[component.MustNewID("nop")], validated[0])
 }
 
+type invalidConfig struct{}
+
+var errInvalidConfig = errors.New("invalid config")
+
+func (*invalidConfig) Validate() error {
+	return errInvalidConfig
+}
+
+func TestLoadConfigAndValidateSkipsReceiverExtensionsOnInvalidConfig(t *testing.T) {
+	factories, err := NopFactories()
+	require.NoError(t, err)
+	called := false
+	f := xreceiver.NewFactory(component.MustNewType("nop"),
+		func() component.Config { return &invalidConfig{} },
+		xreceiver.WithValidateWithExtensions(func(component.Config, func(component.ID) (component.Config, bool)) error {
+			called = true
+			return nil
+		}))
+	factories.Receivers = map[component.Type]receiver.Factory{f.Type(): f}
+
+	_, err = LoadConfigAndValidate(filepath.Join("testdata", "config.yaml"), factories)
+	require.ErrorIs(t, err, errInvalidConfig)
+	assert.False(t, called)
+}
+
 func TestLoadConfigEnv(t *testing.T) {
 	factories, err := NopFactories()
 	require.NoError(t, err)

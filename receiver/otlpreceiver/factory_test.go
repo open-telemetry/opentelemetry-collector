@@ -471,6 +471,11 @@ func TestValidateWithExtensions(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualError(t, validator.ValidateWithExtensions(cfg, resolve), `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`)
 
+	resolveNoProtocols := func(component.ID) (component.Config, bool) {
+		return &struct{}{}, true
+	}
+	require.NoError(t, validator.ValidateWithExtensions(cfg, resolveNoProtocols))
+
 	cfg.Protocols.HTTP = configoptional.None[HTTPConfig]()
 	require.NoError(t, validator.ValidateWithExtensions(cfg, resolve))
 }

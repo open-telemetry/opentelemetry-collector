@@ -40,10 +40,7 @@ func NewFactory() receiver.Factory {
 // validateWithExtensions checks the middlewares configured on the HTTP
 // receiver against their extension configurations.
 func validateWithExtensions(cfg component.Config, resolve func(component.ID) (component.Config, bool)) error {
-	oCfg, ok := cfg.(*Config)
-	if !ok {
-		return nil
-	}
+	oCfg := cfg.(*Config)
 	httpCfg := oCfg.Protocols.HTTP.Get()
 	if httpCfg == nil {
 		return nil

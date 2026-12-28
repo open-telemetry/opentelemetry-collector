@@ -26,8 +26,3 @@ func (*Config) RequiredHTTPServerProtocols() http.Protocols {
 	protocols.SetUnencryptedHTTP2(true)
 	return protocols
 }
-
-// Validate checks the extension configuration.
-func (*Config) Validate() error {
-	return nil
-}
