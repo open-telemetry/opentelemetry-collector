@@ -89,6 +89,10 @@ type Settings struct {
 	// NOTE: in the future this field will be required.
 	BuildZapLogger func(zap.Config, ...zap.Option) (*zap.Logger, error)
 
+	// ValidationLogger is used by Validate when constructing pipeline components.
+	// If nil, Validate does not emit logs. It is not used by New.
+	ValidationLogger *zap.Logger
+
 	// TelemetryFactory is the factory for creating internal telemetry providers.
 	TelemetryFactory telemetry.Factory
 }
@@ -396,8 +400,12 @@ func (srv *Service) Logger() *zap.Logger {
 
 // Validate verifies the graph by calling the internal graph.Build.
 func Validate(ctx context.Context, set Settings, cfg Config) error {
+	logger := set.ValidationLogger
+	if logger == nil {
+		logger = zap.NewNop()
+	}
 	tel := component.TelemetrySettings{
-		Logger:         zap.NewNop(),
+		Logger:         logger,
 		TracerProvider: nooptrace.NewTracerProvider(),
 		MeterProvider:  noopmetric.NewMeterProvider(),
 		Resource:       pcommon.NewResource(),
