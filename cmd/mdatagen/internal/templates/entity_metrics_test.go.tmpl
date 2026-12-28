@@ -138,7 +138,7 @@ func TestEntityBuilders(t *testing.T) {
 	})
 
 	{{- if and (gt $count 0) $ent.Relationships }}
-	t.Run("{{ $entityType }}/disabled_entity_excludes_related", func(t *testing.T) {
+	t.Run({{ quote $entityType "/disabled_entity_excludes_related" }}, func(t *testing.T) {
 		cfg := NewDefaultMetricsBuilderConfig()
 		cfg.Entities.{{ $ent.ID }}.Enabled = false
 		{{- range $rel := $ent.Relationships }}
@@ -189,16 +189,16 @@ func TestEntityBuilders(t *testing.T) {
 		res := metrics.ResourceMetrics().At(0).Resource()
 		entities := entity.ResourceEntities(res)
 		{{- range $i, $rel := $ent.Relationships }}
-		_, ok {{ if $i }}={{ else }}:={{ end }} entities.Get("{{ $rel.Target }}")
+		_, ok {{ if $i }}={{ else }}:={{ end }} entities.Get({{ quote $rel.Target }})
 		assert.False(t, ok)
 		{{- range $other := $.Entities }}
 		{{- if eq $other.Type $rel.Target }}
 		{{- range $idAttr := $other.Identity }}
-		_, ok = res.Attributes().Get("{{ $idAttr.Ref }}")
+		_, ok = res.Attributes().Get({{ quote $idAttr.Ref }})
 		assert.False(t, ok)
 		{{- end }}
 		{{- range $descAttr := $other.Description }}
-		_, ok = res.Attributes().Get("{{ $descAttr.Ref }}")
+		_, ok = res.Attributes().Get({{ quote $descAttr.Ref }})
 		assert.False(t, ok)
 		{{- end }}
 		{{- end }}
@@ -208,7 +208,7 @@ func TestEntityBuilders(t *testing.T) {
 	{{- end }}
 
 	{{- if and (gt $count 0) $ent.Relationships }}
-	t.Run("{{ $entityType }}/disabled_identity_attr_keeps_related", func(t *testing.T) {
+	t.Run({{ quote $entityType "/disabled_identity_attr_keeps_related" }}, func(t *testing.T) {
 		cfg := NewDefaultMetricsBuilderConfig()
 		cfg.Entities.{{ $ent.ID }}.Enabled = true
 		{{- range $idAttr := $ent.Identity }}
@@ -262,16 +262,16 @@ func TestEntityBuilders(t *testing.T) {
 		res := metrics.ResourceMetrics().At(0).Resource()
 		entities := entity.ResourceEntities(res)
 		{{- range $i, $rel := $ent.Relationships }}
-		_, ok {{ if $i }}={{ else }}:={{ end }} entities.Get("{{ $rel.Target }}")
+		_, ok {{ if $i }}={{ else }}:={{ end }} entities.Get({{ quote $rel.Target }})
 		assert.True(t, ok)
 		{{- end }}
-		_, ok = entities.Get("{{ $entityType }}")
+		_, ok = entities.Get({{ quote $entityType }})
 		assert.False(t, ok)
 	})
 	{{- end }}
 
 	{{- if gt $count 0 }}
-	t.Run("{{ $entityType }}/disabled_entity", func(t *testing.T) {
+	t.Run({{ quote $entityType "/disabled_entity" }}, func(t *testing.T) {
 		cfg := NewDefaultMetricsBuilderConfig()
 		cfg.Entities.{{ $ent.ID }}.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
@@ -299,11 +299,11 @@ func TestEntityBuilders(t *testing.T) {
 		metrics := mb.Emit()
 
 		require.Equal(t, 1, metrics.ResourceMetrics().Len())
-		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("{{ $entityType }}")
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get({{ quote $entityType }})
 		assert.False(t, ok)
 	})
 
-	t.Run("{{ $entityType }}/enabled_entity", func(t *testing.T) {
+	t.Run({{ quote $entityType "/enabled_entity" }}, func(t *testing.T) {
 		cfg := NewDefaultMetricsBuilderConfig()
 		cfg.Entities.{{ $ent.ID }}.Enabled = true
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
@@ -331,7 +331,7 @@ func TestEntityBuilders(t *testing.T) {
 		metrics := mb.Emit()
 
 		require.Equal(t, 1, metrics.ResourceMetrics().Len())
-		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("{{ $entityType }}")
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get({{ quote $entityType }})
 		assert.True(t, ok)
 	})
 

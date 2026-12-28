@@ -240,7 +240,7 @@ import (
 {{ define "itemEnumValidator" -}}
     for _, item := range {{ template "fieldValue" . }} {
         if !slices.Contains({{ formatEnumSlice .Rules.ItemEnum .Rules.ItemType }}, item) {
-            err = errors.Join(err, errors.New("{{ .FieldName }} items must be one of {{ formatEnumValues .Rules.ItemEnum }}"))
+            err = errors.Join(err, errors.New({{ quote .FieldName " items must be one of " (formatEnumValues .Rules.ItemEnum) }}))
             break
         }
     }
