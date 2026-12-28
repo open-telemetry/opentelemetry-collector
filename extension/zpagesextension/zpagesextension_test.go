@@ -303,3 +303,87 @@ func TestArchiveName(t *testing.T) {
 		})
 	}
 }
+
+type countingRegisterableProvider struct {
+	trace.TracerProvider
+	registered   int
+	unregistered int
+}
+
+func (p *countingRegisterableProvider) RegisterSpanProcessor(sdktrace.SpanProcessor) {
+	p.registered++
+}
+
+func (p *countingRegisterableProvider) UnregisterSpanProcessor(sdktrace.SpanProcessor) {
+	p.unregistered++
+}
+
+type wrappedTracerProvider struct {
+	trace.TracerProvider
+	inner trace.TracerProvider
+}
+
+func (w *wrappedTracerProvider) Unwrap() trace.TracerProvider {
+	return w.inner
+}
+
+func TestZPagesWrappedTracerProviderLifecycle(t *testing.T) {
+	for _, layers := range []int{1, 2} {
+		t.Run(string(rune('0'+layers))+"_layer", func(t *testing.T) {
+			spy := &countingRegisterableProvider{
+				TracerProvider: componenttest.NewNopTelemetrySettings().TracerProvider,
+			}
+			var tp trace.TracerProvider = spy
+			for range layers {
+				tp = &wrappedTracerProvider{
+					TracerProvider: spy.TracerProvider,
+					inner:          tp,
+				}
+			}
+
+			set := componenttest.NewNopTelemetrySettings()
+			set.TracerProvider = tp
+			cfg := &Config{
+				ServerConfig: confighttp.ServerConfig{
+					NetAddr: confignet.AddrConfig{
+						Endpoint:  testutil.GetAvailableLocalAddress(t),
+						Transport: confignet.TransportTypeTCP,
+					},
+				},
+			}
+
+			zpagesExt := newServer(cfg, set, component.NewDefaultBuildInfo())
+			require.NotNil(t, zpagesExt)
+
+			require.NoError(t, zpagesExt.Start(context.Background(), newZPagesHost()))
+			assert.Equal(t, 1, spy.registered)
+			assert.Equal(t, 0, spy.unregistered)
+
+			require.NoError(t, zpagesExt.Shutdown(context.Background()))
+			assert.Equal(t, 1, spy.registered)
+			assert.Equal(t, 1, spy.unregistered)
+		})
+	}
+}
+
+func TestZPagesNilUnwrapTracerProvider(t *testing.T) {
+	nop := componenttest.NewNopTelemetrySettings()
+	set := nop
+	set.TracerProvider = &wrappedTracerProvider{
+		TracerProvider: nop.TracerProvider,
+		inner:          nil,
+	}
+	cfg := &Config{
+		ServerConfig: confighttp.ServerConfig{
+			NetAddr: confignet.AddrConfig{
+				Endpoint:  testutil.GetAvailableLocalAddress(t),
+				Transport: confignet.TransportTypeTCP,
+			},
+		},
+	}
+
+	zpagesExt := newServer(cfg, set, component.NewDefaultBuildInfo())
+	require.NotNil(t, zpagesExt)
+	require.NoError(t, zpagesExt.Start(context.Background(), newZPagesHost()))
+	require.NoError(t, zpagesExt.Shutdown(context.Background()))
+}
