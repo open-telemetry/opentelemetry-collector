@@ -2,8 +2,18 @@ $defs:
   compression_params:
     type: object
     properties:
+      effort:
+        $ref: effort
+        default: balanced
       level:
         $ref: level
+  effort:
+    description: Controls the tradeoff between compression speed and output size.
+    type: string
+    enum:
+      - balanced
+      - performance
+      - compact
   level:
     type: integer
   type:

@@ -5,13 +5,41 @@ package configcompression
 import (
 	"errors"
 	"slices"
+
+	"go.opentelemetry.io/collector/config/configoptional"
 )
 
 type CompressionParams struct {
 	Level Level `mapstructure:"level,omitempty"`
 
+	// Effort controls the tradeoff between compression speed and output size.
+	Effort configoptional.Optional[Effort] `mapstructure:"effort"`
+
 	// prevent unkeyed literal initialization
 	_ struct{}
+}
+
+// NewDefaultCompressionParams returns a new CompressionParams with its default values applied.
+// Prefer this over an empty struct literal so default changes stay in sync automatically.
+func NewDefaultCompressionParams() CompressionParams {
+	return CompressionParams{
+		Effort: configoptional.Some[Effort]("balanced"),
+	}
+}
+
+// Effort controls the tradeoff between compression speed and output size.
+type Effort string
+
+// Validate validates the Effort fields according to schema annotations.
+// Called by confmap on config resolution. Don't call it explicitly to avoid duplicate errors.
+func (c Effort) Validate() error {
+	var err error
+
+	if !slices.Contains([]string{"balanced", "performance", "compact"}, string(c)) {
+		err = errors.Join(err, errors.New("effort must be one of [balanced, performance, compact]"))
+	}
+
+	return err
 }
 
 type Level int
