@@ -27,14 +27,14 @@ type mockScraper struct {
 	component.ShutdownFunc
 }
 
-func nopScrapeFunc(context.Context, *Controller[component.Component]) error {
+func nopScrapeFunc(context.Context, *Controller[component.Component], []component.Component) error {
 	return nil
 }
 
 func newTestController(
 	t *testing.T,
 	cfg *ControllerConfig,
-	scrapeFunc func(context.Context, *Controller[component.Component]) error,
+	scrapeFunc func(context.Context, *Controller[component.Component], []component.Component) error,
 	scrapers ...component.Component,
 ) *Controller[component.Component] {
 	t.Helper()
@@ -48,7 +48,7 @@ func newTestControllerWithSettings(
 	t *testing.T,
 	set receiver.Settings,
 	cfg *ControllerConfig,
-	scrapeFunc func(context.Context, *Controller[component.Component]) error,
+	scrapeFunc func(context.Context, *Controller[component.Component], []component.Component) error,
 	scrapers ...component.Component,
 ) *Controller[component.Component] {
 	t.Helper()
@@ -60,7 +60,7 @@ func newTestControllerWithSettings(
 func TestNewController(t *testing.T) {
 	t.Parallel()
 
-	scrapeFunc := func(context.Context, *Controller[component.Component]) error { return nil }
+	scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error { return nil }
 
 	for _, tc := range []struct {
 		name     string
@@ -205,7 +205,7 @@ func TestStartScraping(t *testing.T) {
 	set := receivertest.NewNopSettings(receivertest.NopType)
 	synctest.Test(t, func(t *testing.T) {
 		var scrapeCount atomic.Int32
-		scrapeFunc := func(context.Context, *Controller[component.Component]) error {
+		scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error {
 			scrapeCount.Add(1)
 			return nil
 		}
@@ -233,7 +233,7 @@ func TestStartScrapingPropagatesContextValues(t *testing.T) {
 		const contextValue = "scrape-context-value"
 
 		var gotValue atomic.Value
-		scrapeFunc := func(ctx context.Context, _ *Controller[component.Component]) error {
+		scrapeFunc := func(ctx context.Context, _ *Controller[component.Component], _ []component.Component) error {
 			gotValue.Store(ctx.Value(contextKey{}))
 			return nil
 		}
@@ -255,7 +255,7 @@ func TestStartScrapingWithInitialDelay(t *testing.T) {
 	set := receivertest.NewNopSettings(receivertest.NopType)
 	synctest.Test(t, func(t *testing.T) {
 		var scrapeCount atomic.Int32
-		scrapeFunc := func(context.Context, *Controller[component.Component]) error {
+		scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error {
 			scrapeCount.Add(1)
 			return nil
 		}
@@ -282,7 +282,7 @@ func TestStartScrapingShutdownDuringInitialDelay(t *testing.T) {
 	t.Parallel()
 
 	var scraped atomic.Bool
-	scrapeFunc := func(context.Context, *Controller[component.Component]) error {
+	scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error {
 		scraped.Store(true)
 		return nil
 	}
@@ -311,7 +311,7 @@ func TestShutdownDuringHang(t *testing.T) {
 			var hang atomic.Bool
 			hangDone := make(chan struct{})
 			var scrapes atomic.Int64
-			scrapeFunc := func(context.Context, *Controller[component.Component]) error {
+			scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error {
 				if hang.Load() {
 					<-hangDone
 				}
@@ -371,7 +371,7 @@ func TestScrapeFuncAppliesTimeout(t *testing.T) {
 	timeout := 5 * time.Second
 	var deadline time.Time
 	var hasDeadline bool
-	scrapeFunc := func(ctx context.Context, _ *Controller[component.Component]) error {
+	scrapeFunc := func(ctx context.Context, _ *Controller[component.Component], _ []component.Component) error {
 		deadline, hasDeadline = ctx.Deadline()
 		return nil
 	}
@@ -382,7 +382,7 @@ func TestScrapeFuncAppliesTimeout(t *testing.T) {
 	}
 	ctrl := newTestController(t, cfg, scrapeFunc)
 
-	require.NoError(t, ctrl.scrapeFunc(context.Background(), ctrl))
+	require.NoError(t, ctrl.scrapeFunc(context.Background(), ctrl, ctrl.Scrapers))
 	assert.True(t, hasDeadline)
 	assert.WithinDuration(t, time.Now().Add(timeout), deadline, time.Second)
 }
@@ -391,7 +391,7 @@ func TestScrapeFuncNoTimeout(t *testing.T) {
 	t.Parallel()
 
 	var hasDeadline bool
-	scrapeFunc := func(ctx context.Context, _ *Controller[component.Component]) error {
+	scrapeFunc := func(ctx context.Context, _ *Controller[component.Component], _ []component.Component) error {
 		_, hasDeadline = ctx.Deadline()
 		return nil
 	}
@@ -399,7 +399,7 @@ func TestScrapeFuncNoTimeout(t *testing.T) {
 	cfg := &ControllerConfig{CollectionInterval: time.Minute}
 	ctrl := newTestController(t, cfg, scrapeFunc)
 
-	require.NoError(t, ctrl.scrapeFunc(context.Background(), ctrl))
+	require.NoError(t, ctrl.scrapeFunc(context.Background(), ctrl, ctrl.Scrapers))
 	assert.False(t, hasDeadline)
 }
 
@@ -407,7 +407,7 @@ func TestScrapeFuncPropagatesParentCancellation(t *testing.T) {
 	t.Parallel()
 
 	var gotErr error
-	scrapeFunc := func(ctx context.Context, _ *Controller[component.Component]) error {
+	scrapeFunc := func(ctx context.Context, _ *Controller[component.Component], _ []component.Component) error {
 		gotErr = ctx.Err()
 		return nil
 	}
@@ -420,7 +420,7 @@ func TestScrapeFuncPropagatesParentCancellation(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	require.NoError(t, ctrl.scrapeFunc(ctx, ctrl))
+	require.NoError(t, ctrl.scrapeFunc(ctx, ctrl, ctrl.Scrapers))
 	assert.ErrorIs(t, gotErr, context.Canceled)
 }
 
@@ -428,12 +428,63 @@ func TestScrapeFuncReturnsError(t *testing.T) {
 	t.Parallel()
 
 	scrapeErr := errors.New("scrape failed")
-	scrapeFunc := func(context.Context, *Controller[component.Component]) error {
+	scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error {
 		return scrapeErr
 	}
 
 	cfg := &ControllerConfig{CollectionInterval: time.Minute}
 	ctrl := newTestController(t, cfg, scrapeFunc)
 
-	assert.ErrorIs(t, ctrl.scrapeFunc(context.Background(), ctrl), scrapeErr)
+	assert.ErrorIs(t, ctrl.scrapeFunc(context.Background(), ctrl, ctrl.Scrapers), scrapeErr)
+}
+
+// TestInitialDelayShiftsScheduleRatherThanFirstInterval guards against the
+// ticker being created before the initial delay has elapsed. If it is, the
+// delay eats into the first interval instead of shifting the whole schedule,
+// and when the delay is at least as long as the interval a tick is already
+// pending when the first scrape finishes, producing an immediate second scrape.
+func TestInitialDelayShiftsScheduleRatherThanFirstInterval(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name         string
+		initialDelay time.Duration
+		interval     time.Duration
+	}{
+		{name: "delay shorter than interval", initialDelay: 400 * time.Millisecond, interval: time.Second},
+		{name: "delay equal to interval", initialDelay: time.Second, interval: time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			set := receivertest.NewNopSettings(receivertest.NopType)
+			synctest.Test(t, func(t *testing.T) {
+				var scrapeCount atomic.Int32
+				scrapeFunc := func(context.Context, *Controller[component.Component], []component.Component) error {
+					scrapeCount.Add(1)
+					return nil
+				}
+
+				cfg := &ControllerConfig{CollectionInterval: tc.interval, InitialDelay: tc.initialDelay}
+				ctrl := newTestControllerWithSettings(t, set, cfg, scrapeFunc)
+				require.NoError(t, ctrl.Start(context.Background(), componenttest.NewNopHost()))
+
+				time.Sleep(tc.initialDelay)
+				synctest.Wait()
+				require.Equal(t, int32(1), scrapeCount.Load(), "first scrape should happen once the initial delay elapses")
+
+				// Just before one full interval after the first scrape there
+				// must still be only that one scrape.
+				time.Sleep(tc.interval - time.Millisecond)
+				synctest.Wait()
+				assert.Equal(t, int32(1), scrapeCount.Load(),
+					"second scrape came early: the ticker was started before the initial delay elapsed")
+
+				time.Sleep(2 * time.Millisecond)
+				synctest.Wait()
+				assert.Equal(t, int32(2), scrapeCount.Load(), "second scrape should happen one interval after the first")
+
+				require.NoError(t, ctrl.Shutdown(context.Background()))
+			})
+		})
+	}
 }
