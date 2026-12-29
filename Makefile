@@ -367,7 +367,7 @@ clean:
 	test -d bin && $(RM) bin/*
 
 # renovate: datasource=docker depName=lycheeverse/lychee
-LYCHEE_IMAGE=lycheeverse/lychee:0.24.2@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d
+LYCHEE_IMAGE=lycheeverse/lychee:0.25.0@sha256:8ee9f98d9812310c5b20b14b8f805df0360acce988ea3cb50fcb3a6a8505643f
 
 .PHONY: checklinks
 checklinks:
