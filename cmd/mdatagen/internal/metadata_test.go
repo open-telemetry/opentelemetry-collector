@@ -118,14 +118,21 @@ func TestValidate(t *testing.T) {
 			wantErr: "metric \"default.metric\": missing metric unit",
 		},
 		{
+			name:    "testdata/unsupported_metric_histogram.yaml",
+			wantErr: `metric "test.duration": histogram is only supported in telemetry.metrics`,
+		},
+		{
+			name: "testdata/with_telemetry.yaml",
+		},
+		{
 			name: "testdata/no_metric_type.yaml",
 			wantErr: "metric \"system.cpu.time\": missing metric type key, " +
-				"one of the following has to be specified: sum, gauge, histogram",
+				"one of the following has to be specified: sum, gauge, histogram (telemetry.metrics only)",
 		},
 		{
 			name: "testdata/two_metric_types.yaml",
 			wantErr: "metric \"system.cpu.time\": more than one metric type keys, " +
-				"only one of the following has to be specified: sum, gauge, histogram",
+				"only one of the following has to be specified: sum, gauge, histogram (telemetry.metrics only)",
 		},
 		{
 			name:    "testdata/invalid_input_type.yaml",

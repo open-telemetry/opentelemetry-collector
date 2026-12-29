@@ -83,11 +83,11 @@ func (m *Metric) validate(metricName MetricName, semConvVersion string) error {
 
 	if m.Sum == nil && m.Gauge == nil && m.Histogram == nil {
 		errs = errors.Join(errs, errors.New("missing metric type key, "+
-			"one of the following has to be specified: sum, gauge, histogram"))
+			"one of the following has to be specified: sum, gauge, histogram (telemetry.metrics only)"))
 	}
 	if (m.Sum != nil && m.Gauge != nil) || (m.Sum != nil && m.Histogram != nil) || (m.Gauge != nil && m.Histogram != nil) {
 		errs = errors.Join(errs, errors.New("more than one metric type keys, "+
-			"only one of the following has to be specified: sum, gauge, histogram"))
+			"only one of the following has to be specified: sum, gauge, histogram (telemetry.metrics only)"))
 	}
 	if m.Stability == component.StabilityLevelUndefined {
 		errs = errors.Join(errs, errors.New("missing required field: `stability`"))
