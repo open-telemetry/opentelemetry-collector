@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -384,6 +385,7 @@ func TestServerMiddlewareH2CAuthenticatesEachStream(t *testing.T) {
 // Shutdown must wait for in-flight h2c streams before it returns.
 func TestServerMiddlewareH2CShutdownDrainsStreams(t *testing.T) {
 	h2cID := component.MustNewID("h2c")
+	var entries atomic.Int64
 	started := make(chan struct{})
 	release := make(chan struct{})
 	var releaseOnce sync.Once
@@ -392,7 +394,9 @@ func TestServerMiddlewareH2CShutdownDrainsStreams(t *testing.T) {
 	srv, addr, serveDone := startMiddlewareTestServer(t, map[component.ID]component.Component{h2cID: newH2CTestMiddleware()},
 		func(cfg *ServerConfig) { cfg.Middlewares = []configmiddleware.Config{{ID: h2cID}} },
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			close(started)
+			if entries.Add(1) == 1 {
+				close(started)
+			}
 			<-release
 			w.WriteHeader(http.StatusNoContent)
 		}))
@@ -427,7 +431,24 @@ func TestServerMiddlewareH2CShutdownDrainsStreams(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		require.FailNow(t, "shutdown never closed the listener")
 	}
-	assert.Empty(t, shutdown, "shutdown must wait for the in-flight stream")
+	assert.Never(t, func() bool { return len(shutdown) > 0 }, 100*time.Millisecond, 10*time.Millisecond,
+		"shutdown must wait for the in-flight stream")
+
+	// GOAWAY is sent asynchronously, so a late stream on the existing
+	// connection could race it. A new client needs a new connection, so this
+	// proves the listener stops accepting, not how the server treats a late
+	// stream. The timeout keeps a regression from hanging.
+	lateCtx, lateCancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer lateCancel()
+	req, err := http.NewRequestWithContext(lateCtx, http.MethodGet, "http://"+addr, http.NoBody)
+	require.NoError(t, err)
+	resp, err := newH2CClient(t).Do(req)
+	if err == nil {
+		require.NoError(t, resp.Body.Close())
+	}
+	require.Error(t, err, "new requests must fail after shutdown starts")
+	require.Equal(t, int64(1), entries.Load(), "a new request reached the handler after shutdown started")
+	require.NotErrorIs(t, err, context.DeadlineExceeded, "the late request must fail because of shutdown, not the timeout")
 
 	releaseHandler()
 	var res result

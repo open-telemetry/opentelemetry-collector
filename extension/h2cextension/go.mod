@@ -11,7 +11,7 @@ require (
 	go.opentelemetry.io/collector/confmap v1.73.0
 	go.opentelemetry.io/collector/extension v1.73.0
 	go.opentelemetry.io/collector/extension/extensionmiddleware v0.167.0
-	go.opentelemetry.io/collector/extension/extensiontest v0.165.0
+	go.opentelemetry.io/collector/extension/extensiontest v0.167.0
 	go.uber.org/goleak v1.3.0
 )
 
