@@ -551,6 +551,7 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		},
 		"inc":                        func(i int) int { return i + 1 },
 		"distroURL":                  distroURL,
+		"subcomponentType":           subcomponentType,
 		"isExporter":                 isClass("exporter"),
 		"isProcessor":                isClass("processor"),
 		"isReceiver":                 isClass("receiver"),
