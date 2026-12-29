@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: pkg/service
+note: Use the Collector's PID in the mounted proc filesystem for Linux process metrics when PID namespaces differ.
+issues: [15719]
+change_logs: [user]

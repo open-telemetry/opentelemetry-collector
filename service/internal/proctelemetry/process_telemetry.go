@@ -4,10 +4,13 @@
 package proctelemetry // import "go.opentelemetry.io/collector/service/internal/proctelemetry"
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"runtime"
+	"strconv"
 	"sync"
 	"time"
 
@@ -70,7 +73,7 @@ func RegisterProcessMetrics(cfg component.TelemetrySettings, opts ...RegisterOpt
 		ctx = context.WithValue(ctx, common.EnvKey, common.EnvMap{common.HostProcEnvKey: set.hostProc})
 	}
 	pm.context = ctx
-	pm.proc, err = process.NewProcessWithContext(pm.context, int32(os.Getpid()))
+	pm.proc, err = process.NewProcessWithContext(pm.context, processPID(set.hostProc))
 	if err != nil {
 		return err
 	}
@@ -87,6 +90,20 @@ func RegisterProcessMetrics(cfg component.TelemetrySettings, opts ...RegisterOpt
 		tb.RegisterProcessCPUSecondsCallback(pm.updateCPUSeconds),
 		tb.RegisterProcessMemoryRssCallback(pm.updateRSSMemory),
 	)
+}
+
+// A host-mounted procfs can use a different PID namespace than the Collector.
+// Resolve self under the same proc root that gopsutil uses for metrics.
+func processPID(hostProc string) int32 {
+	if runtime.GOOS == "linux" {
+		root := cmp.Or(hostProc, os.Getenv("HOST_PROC"), "/proc")
+		if target, err := os.Readlink(filepath.Join(root, "self")); err == nil {
+			if pid, err := strconv.ParseInt(target, 10, 32); err == nil && pid > 0 {
+				return int32(pid)
+			}
+		}
+	}
+	return int32(os.Getpid())
 }
 
 func (pm *processMetrics) updateProcessUptime(_ context.Context, obs metric.Float64Observer) error {
