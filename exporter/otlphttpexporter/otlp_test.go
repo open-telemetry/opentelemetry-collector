@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -34,6 +35,7 @@ import (
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/configopaque"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configretry"
 	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	"go.opentelemetry.io/collector/exporter/exportertest"
@@ -1835,4 +1837,254 @@ func BenchmarkFormatStatusDetails(b *testing.B) {
 			}
 		})
 	}
+}
+
+func TestRetryableStatuses(t *testing.T) {
+	t.Run("default_530_permanent_no_retry", func(t *testing.T) {
+		var reqCount atomic.Int64
+		srv := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			reqCount.Add(1)
+			w.WriteHeader(530)
+		})
+		defer srv.Close()
+
+		factory := NewFactory()
+		cfg := factory.CreateDefaultConfig().(*Config)
+		cfg.TracesEndpoint = srv.URL + "/v1/traces"
+		cfg.QueueConfig = configoptional.None[exporterhelper.QueueBatchConfig]()
+		cfg.RetryConfig.Enabled = true
+		cfg.RetryConfig.InitialInterval = 10 * time.Millisecond
+		cfg.RetryConfig.MaxElapsedTime = 1 * time.Second
+
+		exp, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+		require.NoError(t, err)
+		require.NoError(t, exp.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp.Shutdown(context.Background()))
+		}()
+
+		err = exp.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.Error(t, err)
+		assert.True(t, consumererror.IsPermanent(err))
+		assert.Equal(t, int64(1), reqCount.Load())
+	})
+
+	t.Run("add_530_retries_and_succeeds", func(t *testing.T) {
+		var reqCount atomic.Int64
+		srv := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			if reqCount.Add(1) == 1 {
+				w.WriteHeader(530)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+		})
+		defer srv.Close()
+
+		factory := NewFactory()
+		cfg := factory.CreateDefaultConfig().(*Config)
+		cfg.TracesEndpoint = srv.URL + "/v1/traces"
+		cfg.QueueConfig = configoptional.None[exporterhelper.QueueBatchConfig]()
+		cfg.RetryConfig.Enabled = true
+		cfg.RetryConfig.InitialInterval = 10 * time.Millisecond
+		cfg.RetryConfig.MaxElapsedTime = 1 * time.Second
+		cfg.RetryConfig.RetryableStatuses = append(newDefaultRetryConfig().RetryableStatuses, 530)
+
+		exp, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+		require.NoError(t, err)
+		require.NoError(t, exp.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp.Shutdown(context.Background()))
+		}()
+
+		err = exp.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), reqCount.Load())
+	})
+
+	t.Run("add_530_retry_disabled_returns_non_permanent_error_with_unknown_code", func(t *testing.T) {
+		var reqCount atomic.Int64
+		srv := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			reqCount.Add(1)
+			w.WriteHeader(530)
+		})
+		defer srv.Close()
+
+		factory := NewFactory()
+		cfg := factory.CreateDefaultConfig().(*Config)
+		cfg.TracesEndpoint = srv.URL + "/v1/traces"
+		cfg.QueueConfig = configoptional.None[exporterhelper.QueueBatchConfig]()
+		cfg.RetryConfig.Enabled = false
+		cfg.RetryConfig.RetryableStatuses = append(newDefaultRetryConfig().RetryableStatuses, 530)
+
+		exp, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+		require.NoError(t, err)
+		require.NoError(t, exp.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp.Shutdown(context.Background()))
+		}()
+
+		err = exp.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.Error(t, err)
+		assert.False(t, consumererror.IsPermanent(err))
+		assert.Equal(t, codes.Unknown, status.Code(err))
+		assert.Equal(t, int64(1), reqCount.Load())
+	})
+
+	t.Run("remove_429_returns_permanent_error_for_429", func(t *testing.T) {
+		var reqCount atomic.Int64
+		srv := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			reqCount.Add(1)
+			w.WriteHeader(http.StatusTooManyRequests)
+		})
+		defer srv.Close()
+
+		factory := NewFactory()
+		cfg := factory.CreateDefaultConfig().(*Config)
+		cfg.TracesEndpoint = srv.URL + "/v1/traces"
+		cfg.QueueConfig = configoptional.None[exporterhelper.QueueBatchConfig]()
+		cfg.RetryConfig.Enabled = true
+		cfg.RetryConfig.InitialInterval = 10 * time.Millisecond
+		cfg.RetryConfig.MaxElapsedTime = 1 * time.Second
+		cfg.RetryConfig.RetryableStatuses = []int{
+			http.StatusBadGateway,
+			http.StatusServiceUnavailable,
+			http.StatusGatewayTimeout,
+		}
+
+		exp, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+		require.NoError(t, err)
+		require.NoError(t, exp.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp.Shutdown(context.Background()))
+		}()
+
+		err = exp.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.Error(t, err)
+		assert.True(t, consumererror.IsPermanent(err))
+		assert.Equal(t, int64(1), reqCount.Load())
+	})
+
+	t.Run("remove_429_still_retries_503", func(t *testing.T) {
+		var reqCount atomic.Int64
+		srv := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			if reqCount.Add(1) == 1 {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+		})
+		defer srv.Close()
+
+		factory := NewFactory()
+		cfg := factory.CreateDefaultConfig().(*Config)
+		cfg.TracesEndpoint = srv.URL + "/v1/traces"
+		cfg.QueueConfig = configoptional.None[exporterhelper.QueueBatchConfig]()
+		cfg.RetryConfig.Enabled = true
+		cfg.RetryConfig.InitialInterval = 10 * time.Millisecond
+		cfg.RetryConfig.MaxElapsedTime = 1 * time.Second
+		cfg.RetryConfig.RetryableStatuses = []int{
+			http.StatusBadGateway,
+			http.StatusServiceUnavailable,
+			http.StatusGatewayTimeout,
+		}
+
+		exp, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+		require.NoError(t, err)
+		require.NoError(t, exp.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp.Shutdown(context.Background()))
+		}()
+
+		err = exp.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), reqCount.Load())
+	})
+
+	t.Run("empty_slice_503_returns_permanent_error_no_retry", func(t *testing.T) {
+		var reqCount atomic.Int64
+		srv := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			reqCount.Add(1)
+			w.WriteHeader(http.StatusServiceUnavailable)
+		})
+		defer srv.Close()
+
+		factory := NewFactory()
+		cfg := factory.CreateDefaultConfig().(*Config)
+		cfg.TracesEndpoint = srv.URL + "/v1/traces"
+		cfg.QueueConfig = configoptional.None[exporterhelper.QueueBatchConfig]()
+		cfg.RetryConfig.Enabled = true
+		cfg.RetryConfig.InitialInterval = 10 * time.Millisecond
+		cfg.RetryConfig.MaxElapsedTime = 1 * time.Second
+		cfg.RetryConfig.RetryableStatuses = []int{}
+
+		exp, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg)
+		require.NoError(t, err)
+		require.NoError(t, exp.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp.Shutdown(context.Background()))
+		}()
+
+		err = exp.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.Error(t, err)
+		assert.True(t, consumererror.IsPermanent(err))
+		assert.Equal(t, int64(1), reqCount.Load())
+	})
+
+	t.Run("nil_slice_fallback_to_defaults", func(t *testing.T) {
+		// Test 503 is non-permanent
+		srv503 := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		})
+		defer srv503.Close()
+
+		cfg503 := &Config{
+			Encoding:       EncodingProto,
+			TracesEndpoint: srv503.URL + "/v1/traces",
+			ClientConfig: confighttp.ClientConfig{ResponseBody: configoptional.Some(confighttp.ResponseBody{
+				MaxSize: defaultMaxResponseBodySize,
+			})},
+			RetryConfig: RetryConfig{
+				BackOffConfig:     configretry.BackOffConfig{Enabled: false},
+				RetryableStatuses: nil,
+			},
+		}
+		exp503, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg503)
+		require.NoError(t, err)
+		require.NoError(t, exp503.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp503.Shutdown(context.Background()))
+		}()
+
+		err = exp503.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.Error(t, err)
+		assert.False(t, consumererror.IsPermanent(err), "503 should be non-permanent by default")
+
+		// Test 530 is permanent
+		srv530 := createBackend("/v1/traces", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(530)
+		})
+		defer srv530.Close()
+
+		cfg530 := &Config{
+			Encoding:       EncodingProto,
+			TracesEndpoint: srv530.URL + "/v1/traces",
+			ClientConfig: confighttp.ClientConfig{ResponseBody: configoptional.Some(confighttp.ResponseBody{
+				MaxSize: defaultMaxResponseBodySize,
+			})},
+			RetryConfig: RetryConfig{
+				BackOffConfig:     configretry.BackOffConfig{Enabled: false},
+				RetryableStatuses: nil,
+			},
+		}
+		exp530, err := createTraces(context.Background(), exportertest.NewNopSettings(metadata.Type), cfg530)
+		require.NoError(t, err)
+		require.NoError(t, exp530.Start(context.Background(), componenttest.NewNopHost()))
+		defer func() {
+			require.NoError(t, exp530.Shutdown(context.Background()))
+		}()
+
+		err = exp530.ConsumeTraces(context.Background(), ptrace.NewTraces())
+		require.Error(t, err)
+		assert.True(t, consumererror.IsPermanent(err), "530 should be permanent by default")
+	})
 }

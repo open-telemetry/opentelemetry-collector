@@ -16,6 +16,27 @@ import (
 // EncodingType defines the type for content encoding.
 type EncodingType string
 
+// RetryConfig defines retry behavior for failed OTLP/HTTP export requests.
+type RetryConfig struct {
+	// Defines configuration for retrying batches in case of export failure.
+	// The current supported strategy is exponential backoff.
+	configretry.BackOffConfig `mapstructure:",squash"`
+
+	// RetryableStatuses lists retryable HTTP status codes (100-599). The defaults follow the OTLP specification.
+	// An empty list disables retries for HTTP responses.
+	RetryableStatuses []int `mapstructure:"retryable_statuses"`
+
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+func newDefaultRetryConfig() RetryConfig {
+	return RetryConfig{
+		BackOffConfig:     configretry.NewDefaultBackOffConfig(),
+		RetryableStatuses: []int{429, 502, 503, 504},
+	}
+}
+
 // Config defines configuration for the OTLP/HTTP exporter.
 type Config struct {
 	// ClientConfig defines settings for creating an HTTP client.
@@ -24,9 +45,8 @@ type Config struct {
 	// QueueConfig defines configuration for queueing and batching for the exporter.
 	QueueConfig configoptional.Optional[exporterhelper.QueueBatchConfig] `mapstructure:"sending_queue"`
 
-	// RetryConfig defines configuration for retrying batches in case of export failure.
-	// The current supported strategy is exponential backoff.
-	RetryConfig configretry.BackOffConfig `mapstructure:"retry_on_failure"`
+	// RetryConfig defines retry behavior for failed OTLP/HTTP export requests.
+	RetryConfig RetryConfig `mapstructure:"retry_on_failure"`
 
 	// TracesEndpoint is the URL to send traces to. If omitted the Endpoint + "/v1/traces" will be used.
 	TracesEndpoint string `mapstructure:"traces_endpoint"`
@@ -66,7 +86,7 @@ func createDefaultConfig() component.Config {
 	return &Config{
 		ClientConfig:     clientConfig,
 		QueueConfig:      configoptional.Some(exporterhelper.NewDefaultQueueConfig()),
-		RetryConfig:      configretry.NewDefaultBackOffConfig(),
+		RetryConfig:      newDefaultRetryConfig(),
 		TracesEndpoint:   "",
 		MetricsEndpoint:  "",
 		LogsEndpoint:     "",

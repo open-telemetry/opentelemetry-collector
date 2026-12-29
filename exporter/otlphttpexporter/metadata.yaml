@@ -41,7 +41,7 @@ config:
         custom_default:
           name: exporterhelper.NewDefaultQueueConfig
     retry_on_failure:
-      $ref: /config/configretry.back_off_config
+      $ref: retry_config
       go_struct:
         field_name: RetryConfig
     traces_endpoint:
@@ -66,6 +66,25 @@ config:
       default: proto
 
 exported_configs:
+  retry_config:
+    type: object
+    description: Defines retry behavior for failed OTLP/HTTP export requests.
+    properties:
+      back_off_config:
+        $ref: /config/configretry.back_off_config
+        embed: true
+        go_struct:
+          anonymous: true
+      retryable_statuses:
+        description: |
+          Lists retryable HTTP status codes (100-599). The defaults follow the OTLP specification.
+          An empty list disables retries for HTTP responses.
+        type: slice
+        values:
+          type: int
+          minimum: 100
+          maximum: 599
+        default: [429, 502, 503, 504]
   encoding_type:
     description: Defines the type for content encoding.
     type: string

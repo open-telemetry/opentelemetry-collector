@@ -41,13 +41,16 @@ func TestUnmarshalConfig(t *testing.T) {
 	require.NoError(t, cm.Unmarshal(&cfg))
 	assert.Equal(t,
 		&Config{
-			RetryConfig: configretry.BackOffConfig{
-				Enabled:             true,
-				InitialInterval:     10 * time.Second,
-				RandomizationFactor: 0.7,
-				Multiplier:          1.3,
-				MaxInterval:         1 * time.Minute,
-				MaxElapsedTime:      10 * time.Minute,
+			RetryConfig: RetryConfig{
+				BackOffConfig: configretry.BackOffConfig{
+					Enabled:             true,
+					InitialInterval:     10 * time.Second,
+					RandomizationFactor: 0.7,
+					Multiplier:          1.3,
+					MaxInterval:         1 * time.Minute,
+					MaxElapsedTime:      10 * time.Minute,
+				},
+				RetryableStatuses: []int{429, 503},
 			},
 			QueueConfig: configoptional.Some(exporterhelper.QueueBatchConfig{
 				Sizer:        exporterhelper.RequestSizerTypeRequests,
@@ -143,18 +146,70 @@ func TestUnmarshalEncoding(t *testing.T) {
 	}
 }
 
+func TestUnmarshalRetryableStatuses(t *testing.T) {
+	tests := []struct {
+		name     string
+		confMap  map[string]any
+		expected []int
+	}{
+		{
+			name: "omitted retryable_statuses preserves default",
+			confMap: map[string]any{
+				"retry_on_failure": map[string]any{
+					"enabled": true,
+				},
+			},
+			expected: []int{429, 502, 503, 504},
+		},
+		{
+			name: "configured retryable_statuses",
+			confMap: map[string]any{
+				"retry_on_failure": map[string]any{
+					"retryable_statuses": []any{429, 502, 503, 504, 530},
+				},
+			},
+			expected: []int{429, 502, 503, 504, 530},
+		},
+		{
+			name: "explicitly empty list unmarshals to non-nil empty slice",
+			confMap: map[string]any{
+				"retry_on_failure": map[string]any{
+					"retryable_statuses": []any{},
+				},
+			},
+			expected: []int{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			factory := NewFactory()
+			cfg := factory.CreateDefaultConfig()
+			cm := confmap.NewFromStringMap(tt.confMap)
+			require.NoError(t, cm.Unmarshal(&cfg))
+			oCfg := cfg.(*Config)
+			assert.Equal(t, tt.expected, oCfg.RetryConfig.RetryableStatuses)
+			if len(tt.expected) == 0 {
+				assert.NotNil(t, oCfg.RetryConfig.RetryableStatuses)
+			}
+		})
+	}
+}
+
 func TestConfigValidate(t *testing.T) {
 	tests := []struct {
-		name    string
-		cfg     *Config
-		wantErr bool
+		name        string
+		cfg         *Config
+		wantErr     bool
+		expectedErr string
 	}{
 		{
 			name: "no endpoints specified",
 			cfg: &Config{
 				ClientConfig: confighttp.ClientConfig{},
 			},
-			wantErr: true,
+			wantErr:     true,
+			expectedErr: "at least one endpoint must be specified",
 		},
 		{
 			name: "main endpoint specified",
@@ -192,6 +247,111 @@ func TestConfigValidate(t *testing.T) {
 			},
 			wantErr: false,
 		},
+		{
+			name: "valid retryable_statuses boundary 100",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{100},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "valid retryable_statuses boundary 599",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{599},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "valid retryable_statuses 530",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{530},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "valid retryable_statuses empty slice",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{},
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "valid retryable_statuses nil slice",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: nil,
+				},
+			},
+			wantErr: false,
+		},
+		{
+			name: "invalid retryable_statuses 99",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{99},
+				},
+			},
+			wantErr:     true,
+			expectedErr: "invalid HTTP status code in retry_on_failure.retryable_statuses: 99 (must be in range 100-599)",
+		},
+		{
+			name: "invalid retryable_statuses 0",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{0},
+				},
+			},
+			wantErr:     true,
+			expectedErr: "invalid HTTP status code in retry_on_failure.retryable_statuses: 0 (must be in range 100-599)",
+		},
+		{
+			name: "invalid retryable_statuses -1",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{-1},
+				},
+			},
+			wantErr:     true,
+			expectedErr: "invalid HTTP status code in retry_on_failure.retryable_statuses: -1 (must be in range 100-599)",
+		},
+		{
+			name: "invalid retryable_statuses 600",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{600},
+				},
+			},
+			wantErr:     true,
+			expectedErr: "invalid HTTP status code in retry_on_failure.retryable_statuses: 600 (must be in range 100-599)",
+		},
+		{
+			name: "invalid retryable_statuses mixed with invalid",
+			cfg: &Config{
+				ClientConfig: confighttp.ClientConfig{Endpoint: "http://localhost:4318"},
+				RetryConfig: RetryConfig{
+					RetryableStatuses: []int{429, 99, 503},
+				},
+			},
+			wantErr:     true,
+			expectedErr: "invalid HTTP status code in retry_on_failure.retryable_statuses: 99 (must be in range 100-599)",
+		},
 	}
 
 	for _, tt := range tests {
@@ -199,7 +359,7 @@ func TestConfigValidate(t *testing.T) {
 			err := tt.cfg.Validate()
 			if tt.wantErr {
 				require.Error(t, err)
-				assert.Contains(t, err.Error(), "at least one endpoint must be specified")
+				assert.Contains(t, err.Error(), tt.expectedErr)
 			} else {
 				assert.NoError(t, err)
 			}
