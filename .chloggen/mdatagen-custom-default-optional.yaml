@@ -1,5 +1,5 @@
 change_type: bug_fix
 component: cmd/mdatagen
-note: Do not wrap a custom default on an optional config field in `configoptional.Some` or `configoptional.Default`.
+note: Use a `custom_default` call result as the field's exact Go type without adding a pointer or `configoptional` wrapper.
 issues: [16743]
 change_logs: [user]

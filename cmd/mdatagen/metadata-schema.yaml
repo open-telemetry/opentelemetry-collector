@@ -194,8 +194,8 @@ config:
         # calls "getDefault<PropName>". Either way, an external $ref gets the target package
         # prepended automatically (e.g. "samplepkg.NewDefaultProtocol()") - including when "name"
         # is set explicitly, so write the name unqualified.
-        # On an optional field the function returns the field's own Go type, including the
-        # configoptional wrapper, so the generator does not wrap the call again.
+        # The function must return the field's own Go type. The generator uses the returned
+        # value as-is: it does not add "&" or wrap it in configoptional.Some/Default.
         custom_default:
           name: string
         # Optional: Constructor used for an optional field with an object type.

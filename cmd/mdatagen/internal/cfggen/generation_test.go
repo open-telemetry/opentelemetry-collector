@@ -2667,13 +2667,13 @@ func TestFormatDefaultValue_CustomDefault(t *testing.T) {
 			expected: "newProtocol()",
 		},
 		{
-			name: "custom_default takes precedence over a pointer wrapper",
+			name: "pointer custom_default is not wrapped again",
 			schema: &ConfigMetadata{
 				Type:      "string",
 				IsPointer: true,
 				GoStruct:  GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
-			expected: "&defaultProtocol()",
+			expected: "defaultProtocol()",
 		},
 		{
 			name: "optional custom_default is not wrapped again",
@@ -3031,6 +3031,24 @@ func TestWrapDefaultValue(t *testing.T) {
 				GoStruct:   GoStructConfig{OptionalMode: OptionalModeDefault},
 			},
 			expected: "configoptional.Default(defaultValue)",
+		},
+		{
+			name: "optional custom_default is not wrapped again",
+			metadata: &ConfigMetadata{
+				Type:       "object",
+				IsOptional: true,
+				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "defaultValue",
+		},
+		{
+			name: "pointer custom_default is not wrapped again",
+			metadata: &ConfigMetadata{
+				Type:      "object",
+				IsPointer: true,
+				GoStruct:  GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "defaultValue",
 		},
 	}
 
