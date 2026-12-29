@@ -5,6 +5,7 @@ package otlp
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -590,6 +591,21 @@ func TestConvertProfilesToReferencesAddsEmptyStringToEmptyTable(t *testing.T) {
 	request := &internal.ExportProfilesServiceRequest{}
 	require.NoError(t, ConvertProfilesToReferences(request))
 	assert.Equal(t, []string{""}, request.Dictionary.StringTable)
+}
+
+// TestEnsureProfilesDictionaryZeroEntriesCoversEveryTable fails when
+// ProfilesDictionary gains a table that EnsureProfilesDictionaryZeroEntries
+// does not cover, and checks that calling it twice adds nothing.
+func TestEnsureProfilesDictionaryZeroEntriesCoversEveryTable(t *testing.T) {
+	dict := &internal.ProfilesDictionary{}
+	EnsureProfilesDictionaryZeroEntries(dict)
+	EnsureProfilesDictionaryZeroEntries(dict)
+
+	v := reflect.ValueOf(dict).Elem()
+	for i := range v.NumField() {
+		require.Equal(t, reflect.Slice, v.Field(i).Kind(), "every dictionary field is a table")
+		assert.Equal(t, 1, v.Field(i).Len(), "table %s must hold exactly its zero value entry", v.Type().Field(i).Name)
+	}
 }
 
 // newZeroDictionary returns a dictionary holding only the zero entry of every
