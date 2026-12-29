@@ -16,6 +16,14 @@ import (
 // MergeSplit splits and/or merges the provided metrics request and the current request into one or more requests
 // conforming with the MaxSizeConfig.
 func (req *metricsRequest) MergeSplit(_ context.Context, maxSize int, szt request.SizerType, r2 request.Request) ([]request.Request, error) {
+	var res []request.Request
+	err := req.mergeSplitStream(maxSize, szt, r2, func(chunk request.Request) {
+		res = append(res, chunk)
+	})
+	return res, err
+}
+
+func (req *metricsRequest) mergeSplitStream(maxSize int, szt request.SizerType, r2 request.Request, yield func(request.Request)) error {
 	var sz sizer.MetricsSizer
 	switch szt {
 	case request.SizerTypeItems:
@@ -23,22 +31,23 @@ func (req *metricsRequest) MergeSplit(_ context.Context, maxSize int, szt reques
 	case request.SizerTypeBytes:
 		sz = &sizer.MetricsBytesSizer{}
 	default:
-		return nil, errors.New("unknown sizer type")
+		return errors.New("unknown sizer type")
 	}
 
 	if r2 != nil {
 		req2, ok := r2.(*metricsRequest)
 		if !ok {
-			return nil, errors.New("invalid input type")
+			return errors.New("invalid input type")
 		}
 		req2.mergeTo(req, sz, szt)
 	}
 
 	// If no limit we can simply merge the new request into the current and return.
 	if maxSize == 0 {
-		return []request.Request{req}, nil
+		yield(req)
+		return nil
 	}
-	return req.split(maxSize, sz, szt)
+	return req.splitStream(maxSize, sz, szt, yield)
 }
 
 func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.MetricsSizer, szt request.SizerType) {
@@ -49,18 +58,34 @@ func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.MetricsSizer, s
 	req.md.ResourceMetrics().MoveAndAppendTo(dst.md.ResourceMetrics())
 }
 
-func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request.SizerType) ([]request.Request, error) {
-	var res []request.Request
+func (req *metricsRequest) splitStream(maxSize int, sz sizer.MetricsSizer, szt request.SizerType, yield func(request.Request)) error {
+	yielded := false
 	for req.size(sz, szt) > maxSize {
 		md, rmSize := extractMetrics(req.md, maxSize, sz)
 		if md.DataPointCount() == 0 {
-			return res, fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", req.md.DataPointCount())
+			return fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", req.md.DataPointCount())
 		}
 		req.sizes.Update(szt, req.size(sz, szt)-rmSize)
-		res = append(res, newMetricsRequest(md))
+		yielded = true
+		yield(newMetricsRequest(md))
 	}
-	res = append(res, req)
-	return res, nil
+	if yielded {
+		// Move the remainder out of req so an earlier chunk's Done callback
+		// cannot recycle req's pooled protobuf container while the remainder is live.
+		yield(req.detachRemainder(szt))
+	} else {
+		yield(req)
+	}
+	return nil
+}
+
+func (req *metricsRequest) detachRemainder(szt request.SizerType) request.Request {
+	rem := pmetric.NewMetrics()
+	req.md.ResourceMetrics().MoveAndAppendTo(rem.ResourceMetrics())
+	remReq := newMetricsRequest(rem).(*metricsRequest)
+	remReq.sizes = req.sizes
+	req.sizes.Update(szt, 0)
+	return remReq
 }
 
 // extractMetrics extracts metrics from srcMetrics until capacity is reached.
