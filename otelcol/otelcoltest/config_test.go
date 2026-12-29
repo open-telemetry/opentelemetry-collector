@@ -4,6 +4,7 @@
 package otelcoltest
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -12,6 +13,8 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/pipeline"
+	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/receiver/xreceiver"
 	"go.opentelemetry.io/collector/service/pipelines"
 )
 
@@ -85,6 +88,55 @@ func TestLoadConfigAndValidate(t *testing.T) {
 	require.NoError(t, errLoad)
 
 	assert.Equal(t, cfg, cfgValidate)
+}
+
+func TestLoadConfigAndValidateReceiverExtensions(t *testing.T) {
+	factories, err := NopFactories()
+	require.NoError(t, err)
+	errInvalid := errors.New("invalid extension reference")
+	var validated []component.Config
+	f := xreceiver.NewFactory(component.MustNewType("nop"),
+		func() component.Config { return &struct{}{} },
+		xreceiver.WithValidateWithExtensions(func(cfg component.Config, resolve xreceiver.ResolveExtensionConfigFunc) error {
+			validated = append(validated, cfg)
+			_, ok := resolve(component.MustNewID("nop"))
+			assert.True(t, ok)
+			_, ok = resolve(component.MustNewIDWithName("nop", "myextension"))
+			assert.False(t, ok)
+			return errInvalid
+		}))
+	factories.Receivers = map[component.Type]receiver.Factory{f.Type(): f}
+
+	cfg, err := LoadConfigAndValidate(filepath.Join("testdata", "config.yaml"), factories)
+	require.ErrorIs(t, err, errInvalid)
+	require.EqualError(t, err, "receivers::nop: invalid extension reference")
+	require.Len(t, validated, 1)
+	assert.Same(t, cfg.Receivers[component.MustNewID("nop")], validated[0])
+}
+
+type invalidConfig struct{}
+
+var errInvalidConfig = errors.New("invalid config")
+
+func (*invalidConfig) Validate() error {
+	return errInvalidConfig
+}
+
+func TestLoadConfigAndValidateSkipsReceiverExtensionsOnInvalidConfig(t *testing.T) {
+	factories, err := NopFactories()
+	require.NoError(t, err)
+	called := false
+	f := xreceiver.NewFactory(component.MustNewType("nop"),
+		func() component.Config { return &invalidConfig{} },
+		xreceiver.WithValidateWithExtensions(func(component.Config, xreceiver.ResolveExtensionConfigFunc) error {
+			called = true
+			return nil
+		}))
+	factories.Receivers = map[component.Type]receiver.Factory{f.Type(): f}
+
+	_, err = LoadConfigAndValidate(filepath.Join("testdata", "config.yaml"), factories)
+	require.ErrorIs(t, err, errInvalidConfig)
+	assert.False(t, called)
 }
 
 func TestLoadConfigEnv(t *testing.T) {

@@ -1,6 +1,6 @@
 module go.opentelemetry.io/collector/service/telemetry/telemetrytest
 
-go 1.26.0
+go 1.26.7
 
 require (
 	github.com/stretchr/testify v1.12.1

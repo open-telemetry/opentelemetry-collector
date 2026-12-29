@@ -5,19 +5,24 @@ package otlpreceiver
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configgrpc"
 	"go.opentelemetry.io/collector/config/confighttp"
+	"go.opentelemetry.io/collector/config/configmiddleware"
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
+	"go.opentelemetry.io/collector/extension/extensionmiddleware"
 	"go.opentelemetry.io/collector/internal/telemetry"
 	"go.opentelemetry.io/collector/internal/telemetry/telemetrytest"
 	"go.opentelemetry.io/collector/internal/testutil"
@@ -450,6 +455,82 @@ func TestCreateProfiles(t *testing.T) {
 				assert.NoError(t, tr.Start(ctx, componenttest.NewNopHost()))
 				assert.NoError(t, tr.Shutdown(ctx))
 			}
+		})
+	}
+}
+
+var _ extensionmiddleware.HTTPServerProtocolConfig = h2cMiddlewareConfig{}
+
+// h2cMiddlewareConfig is a middleware config that requests unencrypted HTTP/2.
+type h2cMiddlewareConfig struct{}
+
+func (h2cMiddlewareConfig) RequiredHTTPServerProtocols() http.Protocols {
+	var p http.Protocols
+	p.SetUnencryptedHTTP2(true)
+	return p
+}
+
+func TestValidateWithExtensions(t *testing.T) {
+	middlewareID := component.MustNewIDWithName("protocol", "proxy")
+	resolveNone := func(component.ID) (component.Config, bool) { return nil, false }
+	resolveWithoutProtocols := func(component.ID) (component.Config, bool) { return &struct{}{}, true }
+	withMiddleware := func(cfg *Config) {
+		cfg.Protocols.HTTP.GetOrInsertDefault().ServerConfig.Middlewares = []configmiddleware.Config{{ID: middlewareID}}
+	}
+
+	tests := []struct {
+		name    string
+		modify  func(*Config)
+		resolve xreceiver.ResolveExtensionConfigFunc
+		wantErr string
+	}{
+		{
+			name:    "no_middlewares",
+			resolve: resolveNone,
+		},
+		{
+			name:    "unresolved_middleware",
+			modify:  withMiddleware,
+			resolve: resolveNone,
+			wantErr: `protocols::http::middlewares::0::id: references middleware "protocol/proxy" which is not configured or not enabled in service::extensions`,
+		},
+		{
+			name:    "resolved_middleware_without_protocols",
+			modify:  withMiddleware,
+			resolve: resolveWithoutProtocols,
+		},
+		{
+			name: "h2c_middleware_with_tls",
+			modify: func(cfg *Config) {
+				withMiddleware(cfg)
+				cfg.Protocols.HTTP.Get().ServerConfig.TLS = configoptional.Some(configtls.ServerConfig{})
+			},
+			resolve: func(component.ID) (component.Config, bool) { return h2cMiddlewareConfig{}, true },
+			wantErr: `protocols::http::middlewares::0::id: middleware "protocol/proxy" requests unencrypted HTTP/2, but this listener requires TLS`,
+		},
+		{
+			name: "http_disabled",
+			modify: func(cfg *Config) {
+				withMiddleware(cfg)
+				cfg.Protocols.HTTP = configoptional.None[HTTPConfig]()
+			},
+			resolve: resolveNone,
+		},
+	}
+	factory := NewFactory()
+	validator := factory.(xreceiver.ExtensionsValidator)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := factory.CreateDefaultConfig().(*Config)
+			if tt.modify != nil {
+				tt.modify(cfg)
+			}
+			err := validator.ValidateWithExtensions(cfg, tt.resolve)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.EqualError(t, err, tt.wantErr)
 		})
 	}
 }

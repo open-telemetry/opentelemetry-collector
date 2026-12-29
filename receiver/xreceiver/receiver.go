@@ -38,6 +38,17 @@ type Factory interface {
 	ProfilesStability() component.StabilityLevel
 }
 
+// ExtensionsValidator is implemented by factories created with NewFactory.
+// Callers type-assert a factory to it to run the function registered with
+// WithValidateWithExtensions.
+//
+// Wrapping factories hide this method unless they embed or forward it.
+type ExtensionsValidator interface {
+	// ValidateWithExtensions calls the function registered with
+	// WithValidateWithExtensions. It returns nil if no function is registered.
+	ValidateWithExtensions(cfg component.Config, resolve ResolveExtensionConfigFunc) error
+}
+
 // CreateProfilesFunc is the equivalent of Factory.CreateProfiles.
 type CreateProfilesFunc func(context.Context, receiver.Settings, component.Config, xconsumer.Profiles) (Profiles, error)
 
@@ -60,6 +71,7 @@ type factory struct {
 	opts                   []receiver.FactoryOption
 	createProfilesFunc     CreateProfilesFunc
 	profilesStabilityLevel component.StabilityLevel
+	validateWithExtensions ValidateWithExtensionsFunc
 }
 
 func (f *factory) ProfilesStability() component.StabilityLevel {
@@ -111,6 +123,32 @@ func WithDeprecatedTypeAlias(alias component.Type) FactoryOption {
 	return factoryOptionFunc(func(o *factory) {
 		o.SetDeprecatedAlias(alias)
 	})
+}
+
+// ResolveExtensionConfigFunc looks up an extension configuration by its full
+// ID. It resolves only extensions that are both configured and enabled in
+// service::extensions. Callers must not modify the returned configurations.
+type ResolveExtensionConfigFunc func(component.ID) (component.Config, bool)
+
+// ValidateWithExtensionsFunc validates a receiver configuration against the
+// configurations of the extensions it references.
+type ValidateWithExtensionsFunc func(cfg component.Config, resolve ResolveExtensionConfigFunc) error
+
+// WithValidateWithExtensions registers a function that validates the
+// receiver's configuration against referenced extension configurations
+// before the Collector starts. The Collector calls it only for receivers used
+// in at least one pipeline.
+func WithValidateWithExtensions(validate ValidateWithExtensionsFunc) FactoryOption {
+	return factoryOptionFunc(func(o *factory) {
+		o.validateWithExtensions = validate
+	})
+}
+
+func (f *factory) ValidateWithExtensions(cfg component.Config, resolve ResolveExtensionConfigFunc) error {
+	if f.validateWithExtensions == nil {
+		return nil
+	}
+	return f.validateWithExtensions(cfg, resolve)
 }
 
 // NewFactory creates a wrapped receiver.Factory with experimental capabilities.

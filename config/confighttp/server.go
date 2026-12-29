@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -185,7 +186,8 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 	if len(sc.Middlewares) > 0 && extensions == nil {
 		return nil, errors.New("middlewares were configured but this component or its host does not support extensions")
 	}
-	for _, m := range slices.Backward(sc.Middlewares) {
+	var protocols *http.Protocols
+	for i, m := range slices.Backward(sc.Middlewares) {
 		wrapper, err := m.GetHTTPServerHandler(ctx, extensions)
 		// If we failed to get the middleware
 		if err != nil {
@@ -196,6 +198,18 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 		if err != nil {
 			return nil, err
 		}
+		ext, ok := extensions[m.ID].(extensionmiddleware.HTTPServerProtocols)
+		if !ok {
+			continue
+		}
+		requested, err := ext.GetHTTPServerProtocols(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("middlewares::%d::id: middleware %q: %w", i, m.ID, err)
+		}
+		if err := internal.ValidateMiddlewareProtocols(i, m.ID, sc.TLS.HasValue(), requested); err != nil {
+			return nil, err
+		}
+		protocols = addProtocols(protocols, requested)
 	}
 
 	// MaxRequestBodySize is enforced twice: on the received (possibly compressed)
@@ -320,11 +334,31 @@ func (sc *ServerConfig) ToServer(ctx context.Context, extensions map[component.I
 		WriteTimeout:      sc.WriteTimeout,
 		IdleTimeout:       idleTimeout,
 		ErrorLog:          errorLog,
+		Protocols:         protocols,
 	}
 
 	server.SetKeepAlivesEnabled(keepAlivesEnabled)
 
 	return server, err
+}
+
+// addProtocols adds the protocols requested by a middleware to the server's
+// protocols. HTTP/1 and HTTP/2 are net/http defaults, so requesting them
+// changes nothing. Until a middleware requests another protocol, protocols
+// stays nil and the server keeps the net/http defaults. The first such
+// request starts from HTTP/1 and HTTP/2, so a middleware can add protocols
+// but never turn one off.
+func addProtocols(protocols *http.Protocols, requested http.Protocols) *http.Protocols {
+	if !requested.UnencryptedHTTP2() {
+		return protocols
+	}
+	if protocols == nil {
+		protocols = &http.Protocols{}
+		protocols.SetHTTP1(true)
+		protocols.SetHTTP2(true)
+	}
+	protocols.SetUnencryptedHTTP2(true)
+	return protocols
 }
 
 func responseHeadersHandler(handler http.Handler, headers configopaque.MapList) http.Handler {

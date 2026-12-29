@@ -5,6 +5,7 @@ package xreceiver
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -53,6 +54,36 @@ type nopReceiver struct {
 
 func createProfiles(context.Context, receiver.Settings, component.Config, xconsumer.Profiles) (Profiles, error) {
 	return nopInstance, nil
+}
+
+func TestValidateWithExtensions(t *testing.T) {
+	testType := component.MustNewType("test")
+	cfg := &struct{}{}
+	extID := component.MustNewID("ext")
+	extCfg := &struct{}{}
+	resolve := func(id component.ID) (component.Config, bool) {
+		return extCfg, id == extID
+	}
+	errInvalid := errors.New("invalid")
+
+	f := NewFactory(testType, func() component.Config { return cfg },
+		WithValidateWithExtensions(func(got component.Config, resolve ResolveExtensionConfigFunc) error {
+			assert.Same(t, cfg, got)
+			ext, ok := resolve(extID)
+			assert.True(t, ok)
+			assert.Same(t, extCfg, ext)
+			return errInvalid
+		}))
+	validator, ok := f.(ExtensionsValidator)
+	require.True(t, ok)
+	require.ErrorIs(t, validator.ValidateWithExtensions(cfg, resolve), errInvalid)
+
+	// A wrapper that embeds Factory hides the validator.
+	var wrapped Factory = struct{ Factory }{f}
+	_, ok = wrapped.(ExtensionsValidator)
+	require.False(t, ok)
+
+	require.NoError(t, NewFactory(testType, func() component.Config { return cfg }).(ExtensionsValidator).ValidateWithExtensions(cfg, resolve))
 }
 
 func TestNewFactoryWithDeprecatedAlias(t *testing.T) {

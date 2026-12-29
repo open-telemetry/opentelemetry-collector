@@ -65,3 +65,27 @@ service:
 ```
 
 > At least one receiver must be enabled per pipeline to be a valid configuration.
+
+## Validating extension references
+
+Receiver authors can register a validator with
+[`xreceiver.WithValidateWithExtensions`](xreceiver/receiver.go) when a check
+needs another component's settings. The Collector calls it before startup,
+during reloads, from `otelcol validate` and `print-config` with validation
+enabled, and from `otelcoltest.LoadConfigAndValidate`, only for receivers used
+in at least one pipeline. It passes a lookup function keyed by full extension
+ID that resolves only extensions that are both configured in `extensions` and
+enabled in `service::extensions`, matching what is available when the receiver
+starts.
+
+The Collector finds the validator through the `xreceiver.ExtensionsValidator`
+interface, which factories created with `xreceiver.NewFactory` implement. A
+wrapper that embeds a factory, including one that embeds `xreceiver.Factory`,
+hides it unless it also forwards `ExtensionsValidator`, so the Collector cannot
+tell it apart from a receiver without a validator and skips the check.
+
+For HTTP middleware, delegate to
+[`xconfighttp.ValidateServerMiddlewares`](../config/confighttp/xconfighttp/validate.go)
+and prefix any error with the receiver's HTTP configuration keys, as the
+[OTLP receiver](otlpreceiver/factory.go) does. This checks declared protocol
+requirements without constructing the extensions.
