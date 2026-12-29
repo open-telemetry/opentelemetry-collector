@@ -88,21 +88,25 @@ type CollectorSettings struct {
 	// SkipSettingGRPCLogger avoids setting the grpc logger
 	SkipSettingGRPCLogger bool
 
-	// SecretReferencePatterns declares syntaxes of configuration values that are a
-	// reference to a secret rather than the secret itself, such as a distribution's
-	// own secret-backend handle (for example `ENC\[[^\]]*\]`) resolved by a
-	// confmap.Converter. Each is a regular expression describing the reference token
-	// alone; NewCollector rejects one that does not compile, is anchored, or matches
-	// the empty string. The patterns only change the configuration views reported to
-	// extensions through extensioncapabilities.ConfigSnapshot, whose effective view
-	// print-config's redacted mode also prints, never the configuration that
-	// components receive:
+	// SecretReferencePatterns declares additional syntaxes of configuration values
+	// that are a reference to a secret rather than the secret itself, such as a
+	// distribution's own secret-backend handle (for example `ENC\[[^\]]*\]`) resolved
+	// by a confmap.Converter. They add to the ${...} provider references, which keep
+	// their rules whatever the patterns: a whole ${...} reference stays visible in the
+	// pre-expansion view unless it embeds an env-provider literal default such as
+	// ${env:NAME:-literal}. Each pattern is a regular expression describing the
+	// reference token alone; NewCollector rejects one that does not compile, is
+	// anchored, or matches the empty string. The patterns only change the
+	// configuration views reported to extensions through
+	// extensioncapabilities.ConfigSnapshot, whose effective view print-config's
+	// redacted mode also prints, never the configuration that components receive:
 	//
-	//   - The pre-expansion view keeps visible a value it would otherwise mask when the
-	//     value is a single reference: one match spans all of it, no other match
-	//     starts inside it, and it holds no ${...}. A management plane can then read
-	//     the field back and rewrite it without ever holding the secret, while an
-	//     interpolated value such as "Bearer ENC[token]" stays masked.
+	//   - The pre-expansion view also keeps visible a value it would otherwise mask
+	//     when the value is a single reference: one match spans all of it and no other
+	//     match starts inside it. A management plane can then read the field back and
+	//     rewrite it without ever holding the secret, while an interpolated value such
+	//     as "Bearer ENC[token]" stays masked. Values that contain ${ are decided by
+	//     the ${...} rules alone, so no pattern can expose an env-provider default.
 	//   - The effective view masks every value, of any type, whose authored or
 	//     ${...}-expanded form contains a match.
 	//

@@ -606,6 +606,20 @@ func TestRedactWithExtraReferencePatterns(t *testing.T) {
 			want:     redactedMask,
 		},
 		{
+			// Patterns add to the ${...} rules: a reference those rules keep stays
+			// visible, whether or not a pattern matches it.
+			name:     "provider reference stays visible under a matching pattern",
+			patterns: []string{`\$\{env:[^}]*\}`},
+			value:    "${env:API_KEY}",
+			want:     "${env:API_KEY}",
+		},
+		{
+			name:     "non-env provider reference stays visible under a matching pattern",
+			patterns: []string{`\$\{vault:[^}]*\}`},
+			value:    "${vault:db/password}",
+			want:     "${vault:db/password}",
+		},
+		{
 			// Only the provider rules decide on ${...}, here even though trailing
 			// text keeps the value from being a whole provider reference.
 			name:     "provider syntax is never preserved by a pattern",
