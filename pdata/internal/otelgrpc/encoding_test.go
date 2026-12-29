@@ -4,6 +4,7 @@
 package otelgrpc
 
 import (
+	"errors"
 	"runtime"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/encoding"
 	"google.golang.org/grpc/mem"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"go.opentelemetry.io/collector/pdata/internal"
 )
@@ -35,6 +37,69 @@ func TestCodecV2MarshalRoundTrip(t *testing.T) {
 	out := internal.NewExportMetricsServiceRequest()
 	require.NoError(t, codec.Unmarshal(bufs, out))
 	assert.Equal(t, req.SizeProto(), out.SizeProto())
+}
+
+func TestLookupCodecNotRegistered(t *testing.T) {
+	assert.Nil(t, lookupCodec("test-unregistered"))
+}
+
+func TestCodecV2ProtoDelegate(t *testing.T) {
+	codec := encoding.GetCodecV2(Name)
+	require.NotNil(t, codec)
+	bufs, err := codec.Marshal(wrapperspb.String("other RPC"))
+	require.NoError(t, err)
+	defer bufs.Free()
+
+	var out wrapperspb.StringValue
+	require.NoError(t, codec.Unmarshal(bufs, &out))
+	assert.Equal(t, "other RPC", out.GetValue())
+}
+
+// Register under a separate name so the tests leave gRPC's proto codec intact.
+func init() {
+	encoding.RegisterCodec(legacyCodec{})
+}
+
+type legacyCodec struct{}
+
+func (legacyCodec) Name() string { return "test-legacy" }
+
+func (legacyCodec) Marshal(v any) ([]byte, error) {
+	s, ok := v.(string)
+	if !ok {
+		return nil, errors.New("expected string")
+	}
+	return []byte(s), nil
+}
+
+func (legacyCodec) Unmarshal(data []byte, v any) error {
+	s, ok := v.(*string)
+	if !ok {
+		return errors.New("expected string pointer")
+	}
+	*s = string(data)
+	return nil
+}
+
+func TestCodecV2LegacyDelegate(t *testing.T) {
+	codec := &codecV2{delegate: lookupCodec(legacyCodec{}.Name())}
+	require.NotNil(t, codec.delegate)
+
+	bufs, err := codec.Marshal("other RPC")
+	require.NoError(t, err)
+	defer bufs.Free()
+	assert.Equal(t, []byte("other RPC"), bufs.Materialize())
+
+	var out string
+	data := mem.BufferSlice{mem.SliceBuffer("other "), mem.SliceBuffer("RPC")}
+	defer data.Free()
+	require.NoError(t, codec.Unmarshal(data, &out))
+	assert.Equal(t, "other RPC", out)
+
+	bufs, err = codec.Marshal(42)
+	require.EqualError(t, err, "expected string")
+	assert.Nil(t, bufs)
+	require.EqualError(t, codec.Unmarshal(data, 42), "expected string pointer")
 }
 
 // Recommended CLI invocation:

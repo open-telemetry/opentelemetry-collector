@@ -36,12 +36,41 @@ func DefaultBufferPool() mem.BufferPool {
 const Name = "proto"
 
 func init() {
-	encoding.RegisterCodecV2(&codecV2{delegate: encoding.GetCodecV2(Name)})
+	if delegate := lookupCodec(Name); delegate != nil {
+		encoding.RegisterCodecV2(&codecV2{delegate: delegate})
+	}
 }
 
-// codecV2 is a custom proto encoding that uses a different tier schema for the TieredBufferPool as well
-// as it call into the custom marshal/unmarshal logic that works with memory pooling.
-// If not an otlp payload fallback on the default grpc/proto encoding.
+// A legacy codec registered under "proto" replaces gRPC's default CodecV2.
+// Capture it before registering our own codec so non-OTLP calls still use it.
+func lookupCodec(name string) encoding.CodecV2 {
+	if c := encoding.GetCodecV2(name); c != nil {
+		return c
+	}
+	if c := encoding.GetCodec(name); c != nil {
+		return codecV1Adapter{c}
+	}
+	return nil
+}
+
+type codecV1Adapter struct {
+	encoding.Codec
+}
+
+func (c codecV1Adapter) Marshal(v any) (mem.BufferSlice, error) {
+	data, err := c.Codec.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return mem.BufferSlice{mem.SliceBuffer(data)}, nil
+}
+
+func (c codecV1Adapter) Unmarshal(data mem.BufferSlice, v any) error {
+	return c.Codec.Unmarshal(data.Materialize(), v)
+}
+
+// codecV2 uses pooled buffers for OTLP payloads and delegates other messages
+// to the previously registered proto codec.
 type codecV2 struct {
 	delegate encoding.CodecV2
 }
