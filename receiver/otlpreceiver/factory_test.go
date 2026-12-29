@@ -5,6 +5,7 @@ package otlpreceiver
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,9 +18,11 @@ import (
 	"go.opentelemetry.io/collector/config/configmiddleware"
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/consumer/xconsumer"
+	"go.opentelemetry.io/collector/extension/extensionmiddleware"
 	"go.opentelemetry.io/collector/internal/telemetry"
 	"go.opentelemetry.io/collector/internal/telemetry/telemetrytest"
 	"go.opentelemetry.io/collector/internal/testutil"
@@ -456,6 +459,17 @@ func TestCreateProfiles(t *testing.T) {
 	}
 }
 
+var _ extensionmiddleware.HTTPServerProtocolConfig = h2cMiddlewareConfig{}
+
+// h2cMiddlewareConfig is a middleware config that requests unencrypted HTTP/2.
+type h2cMiddlewareConfig struct{}
+
+func (h2cMiddlewareConfig) RequiredHTTPServerProtocols() http.Protocols {
+	var p http.Protocols
+	p.SetUnencryptedHTTP2(true)
+	return p
+}
+
 func TestValidateWithExtensions(t *testing.T) {
 	middlewareID := component.MustNewIDWithName("protocol", "proxy")
 	resolveNone := func(component.ID) (component.Config, bool) { return nil, false }
@@ -484,6 +498,15 @@ func TestValidateWithExtensions(t *testing.T) {
 			name:    "resolved_middleware_without_protocols",
 			modify:  withMiddleware,
 			resolve: resolveWithoutProtocols,
+		},
+		{
+			name: "h2c_middleware_with_tls",
+			modify: func(cfg *Config) {
+				withMiddleware(cfg)
+				cfg.Protocols.HTTP.Get().ServerConfig.TLS = configoptional.Some(configtls.ServerConfig{})
+			},
+			resolve: func(component.ID) (component.Config, bool) { return h2cMiddlewareConfig{}, true },
+			wantErr: `protocols::http::middlewares::0::id: middleware "protocol/proxy" requests unencrypted HTTP/2, but this listener requires TLS`,
 		},
 		{
 			name: "http_disabled",

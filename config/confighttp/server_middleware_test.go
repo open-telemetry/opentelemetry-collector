@@ -7,8 +7,10 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -347,12 +349,12 @@ func TestServerMiddlewareH2CAuthenticatesEachStream(t *testing.T) {
 			return
 		}
 		w.Header().Set("X-Subject", subject)
-		w.Header().Set("X-Remote-Addr", r.RemoteAddr)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 
 	httpClient := newH2CClient(t)
-	remoteAddrs := map[string]struct{}{}
+	conns := map[net.Conn]struct{}{}
+	trace := &httptrace.ClientTrace{GotConn: func(info httptrace.GotConnInfo) { conns[info.Conn] = struct{}{} }}
 	// requests run in order on one shared h2c connection.
 	requests := []struct {
 		authorization string
@@ -364,7 +366,8 @@ func TestServerMiddlewareH2CAuthenticatesEachStream(t *testing.T) {
 		{authorization: "Bearer bob", wantStatus: http.StatusNoContent, wantSubject: "bob"},
 	}
 	for _, tt := range requests {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr, http.NoBody)
+		ctx := httptrace.WithClientTrace(t.Context(), trace)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr, http.NoBody)
 		require.NoError(t, err)
 		if tt.authorization != "" {
 			req.Header.Set("Authorization", tt.authorization)
@@ -375,11 +378,8 @@ func TestServerMiddlewareH2CAuthenticatesEachStream(t *testing.T) {
 		assert.Equal(t, 2, resp.ProtoMajor)
 		assert.Equal(t, tt.wantStatus, resp.StatusCode, tt.authorization)
 		assert.Equal(t, tt.wantSubject, resp.Header.Get("X-Subject"), tt.authorization)
-		if remoteAddr := resp.Header.Get("X-Remote-Addr"); remoteAddr != "" {
-			remoteAddrs[remoteAddr] = struct{}{}
-		}
 	}
-	assert.Len(t, remoteAddrs, 1, "all streams must share one h2c connection")
+	assert.Len(t, conns, 1, "all streams must share one h2c connection")
 }
 
 // Shutdown must wait for in-flight h2c streams before it returns.
