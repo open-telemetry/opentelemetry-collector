@@ -19,5 +19,9 @@ func TestTracesRequest(t *testing.T) {
 	mr := newTracesRequest(testdata.GenerateTraces(1))
 
 	traceErr := consumererror.NewTraces(errors.New("some error"), ptrace.NewTraces())
-	assert.Equal(t, newTracesRequest(ptrace.NewTraces()), mr.(request.ErrorHandler).OnError(traceErr))
+	assert.Equal(
+		t,
+		&tracesRequest{td: ptrace.NewTraces(), sizes: request.NewSizeCache(), retryView: true},
+		mr.(request.ErrorHandler).OnError(traceErr),
+	)
 }

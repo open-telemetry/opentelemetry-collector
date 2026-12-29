@@ -27,6 +27,41 @@ func TestSizeCacheComputesOncePerDimension(t *testing.T) {
 	assert.Equal(t, 1, itemsCalls)
 }
 
+func TestSizeCacheMoveAndAppendTo(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		dst, src SizeCache
+		want     SizeCache
+	}{
+		{"both cached", SizeCache{3, 42}, SizeCache{2, 10}, SizeCache{5, 52}},
+		{"empty source", SizeCache{3, 42}, SizeCache{}, SizeCache{3, 42}},
+		{"empty destination", SizeCache{}, SizeCache{2, 10}, SizeCache{2, 10}},
+		{"missing bytes", SizeCache{3, 42}, SizeCache{2, uncachedSize}, SizeCache{5, uncachedSize}},
+		{"missing items", SizeCache{uncachedSize, 42}, SizeCache{2, 10}, SizeCache{uncachedSize, 52}},
+		{"disjoint", SizeCache{3, uncachedSize}, SizeCache{uncachedSize, 10}, NewSizeCache()},
+		{"neither cached", NewSizeCache(), NewSizeCache(), NewSizeCache()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.src.MoveAndAppendTo(&tc.dst)
+			assert.Equal(t, tc.want, tc.dst)
+			assert.Equal(t, SizeCache{}, tc.src)
+		})
+	}
+}
+
+func TestSizeCacheMoveAndAppendToSelf(t *testing.T) {
+	c := SizeCache{itemsSize: 3, bytesSize: 42}
+	before := c
+	c.MoveAndAppendTo(&c)
+	assert.Equal(t, before, c)
+}
+
+func TestSizeCacheInvalidateBytes(t *testing.T) {
+	c := SizeCache{itemsSize: 3, bytesSize: 42}
+	c.InvalidateBytes()
+	assert.Equal(t, SizeCache{itemsSize: 3, bytesSize: uncachedSize}, c)
+}
+
 func TestSizeCacheUpdateDropsOtherDimension(t *testing.T) {
 	c := NewSizeCache()
 	c.SizeOf(SizerTypeItems, func() int { return 7 })

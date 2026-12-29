@@ -38,8 +38,9 @@ var (
 )
 
 type logsRequest struct {
-	ld    plog.Logs
-	sizes request.SizeCache
+	ld        plog.Logs
+	sizes     request.SizeCache
+	retryView bool
 }
 
 func newLogsRequest(ld plog.Logs) request.Request {
@@ -81,7 +82,7 @@ func (logsReferenceCounter) Unref(req request.Request) {
 func (req *logsRequest) OnError(err error) request.Request {
 	if logError, ok := errors.AsType[consumererror.Logs](err); ok {
 		// TODO: Add logic to unref the new request created here.
-		return newLogsRequest(logError.Data())
+		return &logsRequest{ld: logError.Data(), sizes: request.NewSizeCache(), retryView: true}
 	}
 	return req
 }

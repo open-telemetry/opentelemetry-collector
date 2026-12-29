@@ -5,12 +5,15 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
+	"go.opentelemetry.io/collector/internal/testutil"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/pdata/ptrace"
@@ -25,7 +28,8 @@ import (
 type sizeCacheSignal struct {
 	name string
 	// newReq builds a request holding a generated payload of the given size.
-	newReq func(count int) request.Request
+	newReq     func(count int) request.Request
+	retryError func() error
 	// freshSizes returns the from-scratch item count and byte size for a
 	// request's current content, bypassing whatever the request has cached.
 	freshSizes func(request.Request) (items, bytes int)
@@ -51,8 +55,9 @@ type sizeCacheSignal struct {
 func sizeCacheSignals() []sizeCacheSignal {
 	return []sizeCacheSignal{
 		{
-			name:   "logs",
-			newReq: func(count int) request.Request { return newLogsRequest(testdata.GenerateLogs(count)) },
+			name:       "logs",
+			newReq:     func(count int) request.Request { return newLogsRequest(testdata.GenerateLogs(count)) },
+			retryError: func() error { return consumererror.NewLogs(errors.New("retry"), testdata.GenerateLogs(2)) },
 			freshSizes: func(r request.Request) (int, int) {
 				dst := plog.NewLogs()
 				r.(*logsRequest).ld.CopyTo(dst)
@@ -66,8 +71,9 @@ func sizeCacheSignals() []sizeCacheSignal {
 			exactByteSplitAccounting: true,
 		},
 		{
-			name:   "metrics",
-			newReq: func(count int) request.Request { return newMetricsRequest(testdata.GenerateMetrics(count)) },
+			name:       "metrics",
+			newReq:     func(count int) request.Request { return newMetricsRequest(testdata.GenerateMetrics(count)) },
+			retryError: func() error { return consumererror.NewMetrics(errors.New("retry"), testdata.GenerateMetrics(2)) },
 			freshSizes: func(r request.Request) (int, int) {
 				dst := pmetric.NewMetrics()
 				r.(*metricsRequest).md.CopyTo(dst)
@@ -80,8 +86,9 @@ func sizeCacheSignals() []sizeCacheSignal {
 			},
 		},
 		{
-			name:   "traces",
-			newReq: func(count int) request.Request { return newTracesRequest(testdata.GenerateTraces(count)) },
+			name:       "traces",
+			newReq:     func(count int) request.Request { return newTracesRequest(testdata.GenerateTraces(count)) },
+			retryError: func() error { return consumererror.NewTraces(errors.New("retry"), testdata.GenerateTraces(2)) },
 			freshSizes: func(r request.Request) (int, int) {
 				dst := ptrace.NewTraces()
 				r.(*tracesRequest).td.CopyTo(dst)
@@ -121,10 +128,209 @@ func TestRequestSizesAreCached(t *testing.T) {
 	}
 }
 
-// TestRequestSizeCacheCrossDimension asserts that after a merge that maintains
-// only one size dimension, reading the OTHER dimension reflects the merged
-// content rather than a value cached before the merge. A cache that fails to
-// invalidate the dimension the merge did not maintain returns a stale size here.
+func TestRequestMergePreservesCachedSizes(t *testing.T) {
+	for _, sig := range sizeCacheSignals() {
+		for _, szt := range []request.SizerType{request.SizerTypeItems, request.SizerTypeBytes} {
+			t.Run(sig.name+"/"+szt.String(), func(t *testing.T) {
+				batch, incoming := sig.newReq(5), sig.newReq(7)
+				// The queue measured both requests before batching.
+				wantItems := batch.ItemsCount() + incoming.ItemsCount()
+				wantBytes := batch.BytesSize() + incoming.BytesSize()
+
+				res, err := batch.MergeSplit(t.Context(), 0, szt, incoming)
+				require.NoError(t, err)
+				require.Len(t, res, 1)
+				merged := res[0]
+				items, bytes := sig.freshSizes(merged)
+				require.Equal(t, wantItems, items)
+				require.Equal(t, wantBytes, bytes)
+				assert.Zero(t, incoming.ItemsCount())
+				assert.Zero(t, incoming.BytesSize())
+
+				// Only a cache miss would see this out-of-band append.
+				sig.appendPayload(merged, 3)
+				assert.Equal(t, wantItems, merged.ItemsCount())
+				assert.Equal(t, wantBytes, merged.BytesSize())
+			})
+		}
+	}
+}
+
+func TestRetryRequestsSharePayload(t *testing.T) {
+	for _, sig := range sizeCacheSignals() {
+		for _, mergeBy := range []request.SizerType{request.SizerTypeItems, request.SizerTypeBytes} {
+			t.Run(sig.name+"/"+mergeBy.String(), func(t *testing.T) {
+				handler := sig.newReq(4).(request.ErrorHandler)
+				retry := sig.retryError()
+				dst, src := handler.OnError(retry), handler.OnError(retry)
+				require.NotSame(t, dst, src)
+				items, bytes := sig.freshSizes(dst)
+				checkSizes := func(r request.Request) {
+					t.Helper()
+					assert.Equal(t, items, r.ItemsCount())
+					assert.Equal(t, bytes, r.BytesSize())
+				}
+				// Warm both caches before moving the shared resource slice to itself.
+				checkSizes(dst)
+				checkSizes(src)
+				merged, err := dst.MergeSplit(t.Context(), 0, mergeBy, src)
+				require.NoError(t, err)
+				require.Len(t, merged, 1)
+				checkSizes(merged[0])
+				checkSizes(src)
+
+				splitBy, limit := request.SizerTypeBytes, bytes
+				if mergeBy == request.SizerTypeBytes {
+					splitBy, limit = request.SizerTypeItems, items
+				}
+				parts, err := merged[0].MergeSplit(t.Context(), limit, splitBy, nil)
+				require.NoError(t, err)
+				require.Len(t, parts, 1)
+				gotItems, gotBytes := sig.freshSizes(parts[0])
+				assert.Equal(t, items, gotItems)
+				assert.Equal(t, bytes, gotBytes)
+			})
+		}
+	}
+}
+
+func TestSequentialRetryViews(t *testing.T) {
+	for _, sig := range sizeCacheSignals() {
+		for _, tc := range []struct {
+			name    string
+			mergeBy request.SizerType
+			partial bool
+		}{
+			{"items", request.SizerTypeItems, false},
+			{"bytes", request.SizerTypeBytes, false},
+			{"partial", request.SizerTypeItems, true},
+		} {
+			t.Run(sig.name+"/"+tc.name, func(t *testing.T) {
+				dst := sig.newReq(2)
+				handler := dst.(request.ErrorHandler)
+				retry := sig.retryError()
+				a, b := handler.OnError(retry), handler.OnError(retry)
+				// Only warm the dimension the merge won't measure.
+				for _, r := range []request.Request{dst, a, b} {
+					if tc.mergeBy == request.SizerTypeItems {
+						r.BytesSize()
+					} else {
+						r.ItemsCount()
+					}
+				}
+
+				// Moving all or part of a changes b's payload behind its cache.
+				if tc.partial {
+					parts, err := a.MergeSplit(t.Context(), 1, tc.mergeBy, nil)
+					require.NoError(t, err)
+					require.Greater(t, len(parts), 1)
+				} else {
+					first, err := dst.MergeSplit(t.Context(), 0, tc.mergeBy, a)
+					require.NoError(t, err)
+					require.Len(t, first, 1)
+					dst = first[0]
+				}
+				merged, err := dst.MergeSplit(t.Context(), 0, tc.mergeBy, b)
+				require.NoError(t, err)
+				require.Len(t, merged, 1)
+				items, bytes := sig.freshSizes(merged[0])
+				assert.Equal(t, items, merged[0].ItemsCount())
+				assert.Equal(t, bytes, merged[0].BytesSize())
+
+				splitBy, limit := request.SizerTypeBytes, bytes
+				if tc.mergeBy == request.SizerTypeBytes {
+					splitBy, limit = request.SizerTypeItems, items
+				}
+				parts, err := merged[0].MergeSplit(t.Context(), limit, splitBy, nil)
+				require.NoError(t, err)
+				require.Len(t, parts, 1)
+			})
+		}
+	}
+}
+
+func TestMetricsByteSplitThenItemMerge(t *testing.T) {
+	measured := func() request.Request {
+		req := newMetricsRequest(testdata.GenerateMetrics(2))
+		req.BytesSize()
+		return req
+	}
+	tail := func(t *testing.T) request.Request {
+		t.Helper()
+		// Splitting inside a metric can leave the tail's cached byte size one byte high.
+		parts, err := measured().MergeSplit(t.Context(), 200, request.SizerTypeBytes, nil)
+		require.NoError(t, err)
+		require.Greater(t, len(parts), 1)
+		return parts[len(parts)-1]
+	}
+	failedSplit := func(t *testing.T) request.Request {
+		t.Helper()
+		// The empty resource fits, but there is no room for a data point.
+		md := pmetric.NewMetrics()
+		md.ResourceMetrics().AppendEmpty().SetSchemaUrl("meta")
+		testdata.GenerateMetrics(2).ResourceMetrics().MoveAndAppendTo(md.ResourceMetrics())
+		req := newMetricsRequest(md)
+		parts, err := req.MergeSplit(t.Context(), 16, request.SizerTypeBytes, nil)
+		require.Error(t, err)
+		require.Empty(t, parts)
+		return req
+	}
+	checkMerge := func(t *testing.T, dst, src request.Request, wantPoints int) {
+		t.Helper()
+		out, err := dst.MergeSplit(t.Context(), 0, request.SizerTypeItems, src)
+		require.NoError(t, err)
+		require.Len(t, out, 1)
+		wire, err := metricsMarshaler.MarshalMetrics(out[0].(*metricsRequest).md)
+		require.NoError(t, err)
+		assert.Equal(t, len(wire), out[0].BytesSize())
+
+		// At exactly the encoded size there must be no empty second request.
+		bounded, err := out[0].MergeSplit(t.Context(), len(wire), request.SizerTypeBytes, nil)
+		require.NoError(t, err)
+		require.Len(t, bounded, 1)
+		assert.Equal(t, wantPoints, bounded[0].(*metricsRequest).md.DataPointCount())
+		assert.Equal(t, wantPoints, bounded[0].ItemsCount())
+	}
+
+	t.Run("tail_as_destination", func(t *testing.T) { checkMerge(t, tail(t), measured(), 5) })
+	t.Run("tail_as_source", func(t *testing.T) { checkMerge(t, measured(), tail(t), 5) })
+	t.Run("tail_self", func(t *testing.T) {
+		req := tail(t)
+		checkMerge(t, req, req, 1)
+	})
+	t.Run("failed_split_destination", func(t *testing.T) { checkMerge(t, failedSplit(t), measured(), 8) })
+	t.Run("failed_split_source", func(t *testing.T) { checkMerge(t, measured(), failedSplit(t), 8) })
+}
+
+// BenchmarkRequestBatchSendSizeBytes measures enqueue and send size reporting
+// with item-based batching. Payload generation is excluded from the timing.
+func BenchmarkRequestBatchSendSizeBytes(b *testing.B) {
+	testutil.SkipGCHeavyBench(b)
+	for _, sig := range sizeCacheSignals() {
+		b.Run(sig.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				b.StopTimer()
+				batch, incoming := sig.newReq(128), sig.newReq(128)
+				b.StartTimer()
+
+				batch.ItemsCount()
+				batch.BytesSize()
+				incoming.ItemsCount()
+				incoming.BytesSize()
+				res, err := batch.MergeSplit(b.Context(), 0, request.SizerTypeItems, incoming)
+				if err != nil {
+					b.Fatal(err)
+				}
+				res[0].ItemsCount()
+				res[0].BytesSize()
+			}
+		})
+	}
+}
+
+// When the incoming request lacks the other dimension, the merged request
+// must compute it lazily. Appending before the first read exposes an eager computation.
 func TestRequestSizeCacheCrossDimension(t *testing.T) {
 	for _, sig := range sizeCacheSignals() {
 		t.Run(sig.name+"/merge_by_items_then_read_bytes", func(t *testing.T) {
@@ -137,8 +343,10 @@ func TestRequestSizeCacheCrossDimension(t *testing.T) {
 			require.NoError(t, err)
 			merged := res[len(res)-1]
 
-			wantItems, wantBytes := sig.freshSizes(merged)
+			wantItems, _ := sig.freshSizes(merged)
 			assert.Equal(t, wantItems, merged.ItemsCount(), "items after items-merge")
+			sig.appendPayload(merged, 3)
+			_, wantBytes := sig.freshSizes(merged)
 			assert.Equal(t, wantBytes, merged.BytesSize(), "bytes must be recomputed, not stale")
 		})
 
@@ -151,11 +359,11 @@ func TestRequestSizeCacheCrossDimension(t *testing.T) {
 			require.NoError(t, err)
 			merged := res[len(res)-1]
 
-			wantItems, wantBytes := sig.freshSizes(merged)
-			// A bytes-dimension merge does not maintain the item count, so
-			// ItemsCount must recompute instead of returning the pre-merge value.
-			assert.Equal(t, wantItems, merged.ItemsCount(), "items must be recomputed, not stale")
+			_, wantBytes := sig.freshSizes(merged)
 			assert.Equal(t, wantBytes, merged.BytesSize(), "bytes after bytes-merge")
+			sig.appendPayload(merged, 3)
+			wantItems, _ := sig.freshSizes(merged)
+			assert.Equal(t, wantItems, merged.ItemsCount(), "items must be recomputed, not stale")
 		})
 	}
 }

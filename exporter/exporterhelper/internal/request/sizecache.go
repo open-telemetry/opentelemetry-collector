@@ -35,6 +35,31 @@ func (c *SizeCache) SizeOf(szt SizerType, compute func() int) int {
 	}
 }
 
+// MoveAndAppendTo combines sizes when moving whole resources into dst.
+// Both item counts and protobuf sizes are additive for these appends.
+// Leave a dimension uncached if either input lacks it.
+func (c *SizeCache) MoveAndAppendTo(dst *SizeCache) {
+	if c == dst {
+		// Moving a pdata slice to itself leaves the data unchanged.
+		return
+	}
+	dst.itemsSize = addCachedSizes(dst.itemsSize, c.itemsSize)
+	dst.bytesSize = addCachedSizes(dst.bytesSize, c.bytesSize)
+	*c = SizeCache{} // The source is now empty in both dimensions.
+}
+
+func addCachedSizes(a, b int) int {
+	if a == uncachedSize || b == uncachedSize {
+		return uncachedSize
+	}
+	return a + b
+}
+
+// InvalidateBytes drops the byte size without disturbing the item count.
+func (c *SizeCache) InvalidateBytes() {
+	c.bytesSize = uncachedSize
+}
+
 // Update records the size for a SizerType after the request data changed, and drops
 // values of other types, which the caller did not maintain.
 func (c *SizeCache) Update(szt SizerType, size int) {
