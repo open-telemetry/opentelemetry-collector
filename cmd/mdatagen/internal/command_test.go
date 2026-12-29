@@ -52,6 +52,30 @@ func TestIsComponent(t *testing.T) {
 	}
 }
 
+func TestTemplateClassPredicates_NilStatus(t *testing.T) {
+	predicates := []string{
+		"isExporter",
+		"isProcessor",
+		"isReceiver",
+		"isExtension",
+		"isConnector",
+		"isScraper",
+		"isCommand",
+		"isComponent",
+	}
+
+	nilFns := getTemplateFuncMap(Metadata{Type: "subcomponent"}, "go.opentelemetry.io/collector")
+	for _, name := range predicates {
+		fn, ok := nilFns[name].(func() bool)
+		require.True(t, ok, "expected func() bool for %s", name)
+		assert.False(t, fn(), "expected %s() to be false when Status is nil", name)
+	}
+
+	exporterFns := getTemplateFuncMap(Metadata{Type: "test", Status: &Status{Class: "exporter"}}, "go.opentelemetry.io/collector")
+	assert.True(t, exporterFns["isExporter"].(func() bool)())
+	assert.False(t, exporterFns["isReceiver"].(func() bool)())
+}
+
 func TestCommandNoArgs(t *testing.T) {
 	cmd, err := NewCommand()
 	require.NoError(t, err)
