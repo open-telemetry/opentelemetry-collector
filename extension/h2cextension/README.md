@@ -34,13 +34,16 @@ receivers:
   otlp:
     protocols:
       http:
-        endpoint: 0.0.0.0:4318
+        endpoint: localhost:4318
         middlewares:
           - id: h2c
 
 service:
   extensions: [h2c]
 ```
+
+The examples bind to loopback for a proxy on the same host. If the proxy runs
+elsewhere, bind to an interface that only the proxy can reach, not `0.0.0.0`.
 
 The following diagram shows how `confighttp` uses the extension when it builds
 the HTTP server:
@@ -75,13 +78,13 @@ receivers:
   otlp/h2c:
     protocols:
       http:
-        endpoint: 0.0.0.0:4318
+        endpoint: localhost:4318
         middlewares:
           - id: h2c
   otlp/tls:
     protocols:
       http:
-        endpoint: 0.0.0.0:4319
+        endpoint: localhost:4319
         tls:
           cert_file: /path/to/server.crt
           key_file: /path/to/server.key
