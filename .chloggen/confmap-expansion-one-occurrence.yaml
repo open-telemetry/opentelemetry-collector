@@ -1,0 +1,14 @@
+change_type: bug_fix
+component: pkg/confmap
+note: Expand one URI occurrence per pass instead of every textual match
+issues: [16569, 16570]
+subtext: |
+  strings.ReplaceAll replaced every occurrence of a resolved URI, including
+  occurrences hidden behind an escape (`$${...}`), so an escaped reference was
+  expanded whenever the same URI appeared unescaped in the same string. It also
+  doubled the value size on every pass when an expansion reintroduced the same
+  URI, exhausting memory long before the recursive-expansion cap could stop it.
+  findURI now returns the byte offsets of the first unescaped URI and only that
+  occurrence is replaced; the expansion loop also stops early when the context
+  is canceled.
+change_logs: [user]
