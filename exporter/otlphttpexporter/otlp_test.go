@@ -465,7 +465,7 @@ func TestUserAgent(t *testing.T) {
 }
 
 func TestPartialSuccessInvalidBody(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)
@@ -499,7 +499,7 @@ func TestPartialSuccessInvalidBody(t *testing.T) {
 }
 
 func TestPartialSuccessUnsupportedContentType(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)
@@ -584,7 +584,7 @@ func TestPartialSuccess_logs(t *testing.T) {
 }
 
 func TestPartialResponse_missingHeaderButHasBody(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)
@@ -657,7 +657,7 @@ func TestPartialResponse_missingHeaderButHasBody(t *testing.T) {
 }
 
 func TestPartialResponse_missingHeaderAndBody(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)
@@ -710,7 +710,7 @@ func TestPartialResponse_missingHeaderAndBody(t *testing.T) {
 }
 
 func TestPartialResponse_nonErrUnexpectedEOFError(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)
@@ -725,7 +725,7 @@ func TestPartialResponse_nonErrUnexpectedEOFError(t *testing.T) {
 }
 
 func TestPartialSuccess_shortContentLengthHeader(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)
@@ -830,7 +830,7 @@ func TestPartialSuccess_longContentLengthHeader(t *testing.T) {
 	for _, ct := range contentTypes {
 		for _, tt := range telemetryTypes {
 			t.Run(tt.telemetryType+" "+ct.contentType, func(t *testing.T) {
-				cfg := createDefaultConfig()
+				cfg := createDefaultExporterConfig()
 				set := exportertest.NewNopSettings(metadata.Type)
 				logger, observed := observer.New(zap.DebugLevel)
 				set.Logger = zap.New(logger)
@@ -885,7 +885,7 @@ func TestPartialSuccess_longContentLengthHeader(t *testing.T) {
 }
 
 func TestPartialSuccessInvalidResponseBody(t *testing.T) {
-	cfg := createDefaultConfig()
+	cfg := createDefaultExporterConfig()
 	set := exportertest.NewNopSettings(metadata.Type)
 	exp, err := newExporter(cfg, set)
 	require.NoError(t, err)

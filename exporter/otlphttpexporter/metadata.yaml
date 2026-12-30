@@ -19,3 +19,53 @@ tests:
     # use an endpoint that does not resolve, to ensure
     # connection attempts fail quickly in tests
     endpoint: "https://testing.invalid:1234"
+
+config:
+  description: Config defines configuration for the OTLP/HTTP exporter.
+  go_struct:
+    custom_validator:
+      name: validateConfig
+  properties:
+    client_config:
+      $ref: /config/confighttp.client_config
+      embed: true
+      default:
+        timeout: 30s
+        compression: gzip
+        write_buffer_size: 524288 # 512 KiB
+    sending_queue:
+      $ref: /exporter/exporterhelper.queue_batch_config
+      optional: true
+      go_struct:
+        field_name: QueueConfig
+        custom_default:
+          name: exporterhelper.NewDefaultQueueConfig
+    retry_on_failure:
+      $ref: /config/configretry.back_off_config
+      go_struct:
+        field_name: RetryConfig
+    traces_endpoint:
+      type: string
+      default: ""
+      description: Is the URL to send traces to. If omitted the Endpoint + "/v1/traces" will be used.
+    metrics_endpoint:
+      type: string
+      default: ""
+      description: Is the URL to send metrics to. If omitted the Endpoint + "/v1/metrics" will be used.
+    logs_endpoint:
+      type: string
+      default: ""
+      description: Is the URL to send logs to. If omitted the Endpoint + "/v1/logs" will be used.
+    profiles_endpoint:
+      type: string
+      default: ""
+      description: Is the URL to send profiles to. If omitted the Endpoint + "/v1development/profiles" will be used.
+    encoding:
+      $ref: encoding_type
+      description: Is the encoding to export telemetry.
+      default: proto
+
+exported_configs:
+  encoding_type:
+    description: Defines the type for content encoding.
+    type: string
