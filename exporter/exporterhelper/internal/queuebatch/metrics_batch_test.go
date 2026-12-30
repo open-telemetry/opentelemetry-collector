@@ -519,9 +519,12 @@ func TestExtractGaugeDataPoints(t *testing.T) {
 			sz := &mockMetricsSizer{dpSize: 1}
 
 			destMetric := pmetric.NewMetric()
-			extractGaugeDataPoints(gauge, destMetric, tt.capacity, tt.capacity, sz)
+			removedSize := extractGaugeDataPoints(gauge, destMetric, tt.capacity, tt.capacity, sz)
 
 			assert.Equal(t, tt.expectedPoints, destMetric.Gauge().DataPoints().Len())
+			if tt.expectedPoints > 0 {
+				assert.Equal(t, tt.expectedPoints, removedSize)
+			}
 		})
 	}
 }
@@ -565,9 +568,12 @@ func TestExtractSumDataPoints(t *testing.T) {
 			sz := &mockMetricsSizer{dpSize: 1}
 
 			destMetric := pmetric.NewMetric()
-			extractSumDataPoints(sum, destMetric, tt.capacity, tt.capacity, sz)
+			removedSize := extractSumDataPoints(sum, destMetric, tt.capacity, tt.capacity, sz)
 
 			assert.Equal(t, tt.expectedPoints, destMetric.Sum().DataPoints().Len())
+			if tt.expectedPoints > 0 {
+				assert.Equal(t, tt.expectedPoints, removedSize)
+			}
 		})
 	}
 }
@@ -612,9 +618,12 @@ func TestExtractHistogramDataPoints(t *testing.T) {
 			sz := &mockMetricsSizer{dpSize: 1}
 
 			destMetric := pmetric.NewMetric()
-			extractHistogramDataPoints(histogram, destMetric, tt.capacity, tt.capacity, sz)
+			removedSize := extractHistogramDataPoints(histogram, destMetric, tt.capacity, tt.capacity, sz)
 
 			assert.Equal(t, tt.expectedPoints, destMetric.Histogram().DataPoints().Len())
+			if tt.expectedPoints > 0 {
+				assert.Equal(t, tt.expectedPoints, removedSize)
+			}
 		})
 	}
 }
@@ -658,9 +667,12 @@ func TestExtractExponentialHistogramDataPoints(t *testing.T) {
 			sz := &mockMetricsSizer{dpSize: 1}
 
 			destMetric := pmetric.NewMetric()
-			extractExponentialHistogramDataPoints(expHistogram, destMetric, tt.capacity, tt.capacity, sz)
+			removedSize := extractExponentialHistogramDataPoints(expHistogram, destMetric, tt.capacity, tt.capacity, sz)
 
 			assert.Equal(t, tt.expectedPoints, destMetric.ExponentialHistogram().DataPoints().Len())
+			if tt.expectedPoints > 0 {
+				assert.Equal(t, tt.expectedPoints, removedSize)
+			}
 		})
 	}
 }
@@ -704,9 +716,12 @@ func TestExtractSummaryDataPoints(t *testing.T) {
 			sz := &mockMetricsSizer{dpSize: 1}
 
 			destMetric := pmetric.NewMetric()
-			extractSummaryDataPoints(summary, destMetric, tt.capacity, tt.capacity, sz)
+			removedSize := extractSummaryDataPoints(summary, destMetric, tt.capacity, tt.capacity, sz)
 
 			assert.Equal(t, tt.expectedPoints, destMetric.Summary().DataPoints().Len())
+			if tt.expectedPoints > 0 {
+				assert.Equal(t, tt.expectedPoints, removedSize)
+			}
 		})
 	}
 }
