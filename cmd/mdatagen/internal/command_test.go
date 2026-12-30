@@ -2378,6 +2378,142 @@ func TestGenerateConfigGoStruct_TestFileContainsValidateTestWhenValidatorsPresen
 	require.Contains(t, string(content), "func TestPortValidate_MinimumPort(")
 }
 
+func TestGenerateConfigGoStruct_ArrayValidation(t *testing.T) {
+	root := t.TempDir()
+	outputDir := filepath.Join(root, "shortname")
+	require.NoError(t, os.MkdirAll(outputDir, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmodule\n\ngo 1.26.0\n"), 0o600))
+
+	md := Metadata{
+		Type:        "test",
+		PackageName: "testmodule/shortname",
+		Status:      &Status{Class: "pkg"},
+		ConfigsMetadata: &cfggen.ConfigsMetadata{
+			ExportedConfigs: map[string]*cfggen.ConfigMetadata{
+				"config": {
+					Type: cfggen.ObjectType,
+					Properties: map[string]*cfggen.ConfigMetadata{
+						"tags": {
+							Type:        cfggen.SliceType,
+							MinItems:    new(1),
+							MaxItems:    new(3),
+							UniqueItems: true,
+							Values:      &cfggen.ConfigMetadata{Type: cfggen.StringType},
+							GoStruct:    cfggen.GoStructConfig{FieldName: "tags"},
+						},
+						"empty_only": {
+							Type:     cfggen.SliceType,
+							MinItems: new(0),
+							MaxItems: new(0),
+							Values:   &cfggen.ConfigMetadata{Type: cfggen.StringType},
+							GoStruct: cfggen.GoStructConfig{FieldName: "empty_only"},
+						},
+						"matrix": {
+							Type:        cfggen.SliceType,
+							UniqueItems: true,
+							Values: &cfggen.ConfigMetadata{
+								Type:   cfggen.SliceType,
+								Values: &cfggen.ConfigMetadata{Type: cfggen.StringType},
+							},
+							GoStruct: cfggen.GoStructConfig{FieldName: "matrix"},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	require.NoError(t, generateConfigGoStruct(md, outputDir))
+
+	generated, err := os.ReadFile(filepath.Join(outputDir, "generated_config.go")) // #nosec G304
+	require.NoError(t, err)
+	generatedStr := string(generated)
+	require.Contains(t, generatedStr, `"errors"`)
+	require.Contains(t, generatedStr, `"reflect"`)
+	require.Contains(t, generatedStr, `len(c.Tags) < 1`)
+	require.Contains(t, generatedStr, `len(c.Tags) > 3`)
+	require.Contains(t, generatedStr, `"tags must have at least 1 items"`)
+	require.Contains(t, generatedStr, `"tags must have at most 3 items"`)
+	require.Contains(t, generatedStr, `"tags must contain unique items"`)
+	require.NotContains(t, generatedStr, `len(c.EmptyOnly) < 0`)
+	require.Contains(t, generatedStr, `len(c.EmptyOnly) > 0`)
+	require.Contains(t, generatedStr, `"matrix must contain unique items"`)
+
+	behaviorTest := `package shortname
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestGeneratedArrayValidation(t *testing.T) {
+	tests := []struct {
+		name    string
+		cfg     Config
+		wantErr string
+	}{
+		{
+			name: "valid boundary min",
+			cfg:  Config{Tags: []string{"a"}, Matrix: [][]string{{"x"}, {"y"}}},
+		},
+		{
+			name: "valid boundary max",
+			cfg:  Config{Tags: []string{"a", "b", "c"}},
+		},
+		{
+			name:    "empty violates minItems",
+			cfg:     Config{},
+			wantErr: "tags must have at least 1 items",
+		},
+		{
+			name:    "exceeds maxItems",
+			cfg:     Config{Tags: []string{"a", "b", "c", "d"}},
+			wantErr: "tags must have at most 3 items",
+		},
+		{
+			name:    "duplicate strings",
+			cfg:     Config{Tags: []string{"a", "b", "a"}},
+			wantErr: "tags must contain unique items",
+		},
+		{
+			name:    "maxItems zero rejects non-empty",
+			cfg:     Config{Tags: []string{"a"}, EmptyOnly: []string{"nope"}},
+			wantErr: "empty_only must have at most 0 items",
+		},
+		{
+			name:    "duplicate non-comparable slices",
+			cfg:     Config{Tags: []string{"a"}, Matrix: [][]string{{"x"}, {"x"}}},
+			wantErr: "matrix must contain unique items",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.cfg.Validate()
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("expected no error, got %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("expected error containing %q, got nil", tt.wantErr)
+			}
+			if !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("expected error containing %q, got %q", tt.wantErr, err.Error())
+			}
+		})
+	}
+}
+`
+	require.NoError(t, os.Remove(filepath.Join(outputDir, "generated_config_test.go")))
+	require.NoError(t, os.WriteFile(filepath.Join(outputDir, "array_validation_test.go"), []byte(behaviorTest), 0o600))
+
+	cmd := exec.Command("go", "test", "-v", "-run", "TestGeneratedArrayValidation", "./shortname")
+	cmd.Dir = root
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "go test output:\n%s", string(out))
+}
+
 func TestGenerateConfigGoStruct_RequiredObjectFieldOmitsEmptyValidate(t *testing.T) {
 	root := t.TempDir()
 	outputDir := filepath.Join(root, "shortname")

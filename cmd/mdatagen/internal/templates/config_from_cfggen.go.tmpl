@@ -246,6 +246,36 @@ import (
     }
 {{- end }}
 
+{{ define "minItemsValidator" -}}
+    {{ $minItems := .Rules.MinItems -}}
+    if len({{ template "fieldValue" . }}) < {{ $minItems }} {
+        err = errors.Join(err, errors.New({{ quote .FieldName " must have at least " $minItems " items" }}))
+    }
+{{- end }}
+
+{{ define "maxItemsValidator" -}}
+    {{ $maxItems := .Rules.MaxItems -}}
+    if len({{ template "fieldValue" . }}) > {{ $maxItems }} {
+        err = errors.Join(err, errors.New({{ quote .FieldName " must have at most " $maxItems " items" }}))
+    }
+{{- end }}
+
+{{ define "uniqueItemsValidator" -}}
+    {
+        items := {{ template "fieldValue" . }}
+        found := false
+        for i := 0; i < len(items) && !found; i++ {
+            for j := i + 1; j < len(items); j++ {
+                if reflect.DeepEqual(items[i], items[j]) {
+                    err = errors.Join(err, errors.New({{ quote .FieldName " must contain unique items" }}))
+                    found = true
+                    break
+                }
+            }
+        }
+    }
+{{- end }}
+
 {{ define "valueValidators" }}
     {{ if .Rules.MaxLength }}{{ template "maxLengthValidator" . }}{{ end }}
     {{ if .Rules.MinLength }}{{ template "minLengthValidator" . }}{{ end }}
@@ -254,6 +284,9 @@ import (
     {{ if .Rules.Maximum }}{{ template "maximumValidator" . }}{{ end }}
     {{ if .Rules.ExclusiveMinimum }}{{ template "exclusiveMinimumValidator" . }}{{ end }}
     {{ if .Rules.ExclusiveMaximum }}{{ template "exclusiveMaximumValidator" . }}{{ end }}
+    {{ if .Rules.MinItems }}{{ template "minItemsValidator" . }}{{ end }}
+    {{ if .Rules.MaxItems }}{{ template "maxItemsValidator" . }}{{ end }}
+    {{ if .Rules.UniqueItems }}{{ template "uniqueItemsValidator" . }}{{ end }}
     {{ if .Rules.Enum }}{{ template "enumValidator" . }}{{ end }}
     {{ if .Rules.ItemEnum }}{{ template "itemEnumValidator" . }}{{ end }}
 {{ end -}}
