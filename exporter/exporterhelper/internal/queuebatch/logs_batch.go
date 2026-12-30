@@ -70,7 +70,12 @@ func (req *logsRequest) split(maxSize int, sz sizer.LogsSizer, szt request.Sizer
 	}
 	// Splitting can leave nothing to export once oversized records and record-less resources are gone.
 	if req.ld.LogRecordCount() > 0 {
-		res = append(res, req)
+		// The leftover must not be the receiver: the receiver's done callback releases
+		// its pdata, which may still be referenced by the batching queue.
+		rest := &logsRequest{ld: plog.NewLogs(), sizes: req.sizes}
+		req.ld.MoveTo(rest.ld)
+		req.sizes = request.NewSizeCache()
+		res = append(res, rest)
 	}
 	if droppedItems > 0 {
 		return res, fmt.Errorf("single log record exceeds the max size limit, dropping items: %d", droppedItems)

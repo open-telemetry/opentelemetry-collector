@@ -70,7 +70,12 @@ func (req *tracesRequest) split(maxSize int, sz sizer.TracesSizer, szt request.S
 	}
 	// Splitting can leave nothing to export once oversized spans and span-less resources are gone.
 	if req.td.SpanCount() > 0 {
-		res = append(res, req)
+		// The leftover must not be the receiver: the receiver's done callback releases
+		// its pdata, which may still be referenced by the batching queue.
+		rest := &tracesRequest{td: ptrace.NewTraces(), sizes: req.sizes}
+		req.td.MoveTo(rest.td)
+		req.sizes = request.NewSizeCache()
+		res = append(res, rest)
 	}
 	if droppedItems > 0 {
 		return res, fmt.Errorf("single span exceeds the max size limit, dropping items: %d", droppedItems)

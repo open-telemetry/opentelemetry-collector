@@ -725,3 +725,147 @@ func TestMergeSplitProfilesDictionary(t *testing.T) {
 		})
 	}
 }
+
+// TestMergeSplitProfilesRemainderNotLeftInReceiver pins the ownership contract of
+// split: the leftover batch must be a new request holding its own pdata state,
+// never the receiver. Returning the receiver makes the batching queue release
+// data that is still queued when the earlier batch's done callback unrefs it.
+func TestMergeSplitProfilesRemainderNotLeftInReceiver(t *testing.T) {
+	first := []string{"a0", "a1", "a2", "a3", "a4"}
+	second := []string{"b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7"}
+	all := append(append([]string{}, first...), second...)
+
+	dictionaryLabels := make([]string, 12)
+	for i := range dictionaryLabels {
+		dictionaryLabels[i] = strings.Repeat("v", 40)
+	}
+	failureLabels := make([]string, 30)
+	for i := range failureLabels {
+		failureLabels[i] = fmt.Sprintf("profile-%02d", i)
+	}
+
+	withDictionary := func() pprofile.Profiles {
+		pd := newTestProfiles()
+		addDictionaryStrings(pd, 5, 20)
+		ps := pd.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles()
+		for range 12 {
+			addProfile(ps, strings.Repeat("v", 40))
+		}
+		return pd
+	}
+	withPruningFailure := func() pprofile.Profiles {
+		pd := newProfilesWithLabels(failureLabels...)
+		addDictionaryStrings(pd, 5, 5)
+		// Put the invalid index on the last profile so the earlier batches prune
+		// normally and the leftover is the one whose pruning fails.
+		pd.ResourceProfiles().At(0).ScopeProfiles().At(0).Profiles().At(len(failureLabels) - 1).Samples().At(0).AttributeIndices().Append(99)
+		return pd
+	}
+
+	tests := []struct {
+		name         string
+		szt          exporterhelper.RequestSizerType
+		maxSize      int
+		pr1          Request
+		pr2          Request
+		wantLabels   []string
+		wantSamples  int
+		wantPruned   bool
+		wantUnpruned bool
+	}{
+		{
+			name:        "items_5_plus_8_max_10",
+			szt:         exporterhelper.RequestSizerTypeItems,
+			maxSize:     10,
+			pr1:         newProfilesRequest(newProfilesWithLabels(first...)),
+			pr2:         newProfilesRequest(newProfilesWithLabels(second...)),
+			wantLabels:  all,
+			wantSamples: 13,
+		},
+		{
+			// A max size shaped like a ten-profile batch forces at least one split
+			// without pinning exact byte-boundary sample counts.
+			name:        "bytes_5_plus_8",
+			szt:         exporterhelper.RequestSizerTypeBytes,
+			maxSize:     profilesMarshaler.ProfilesSize(newProfilesWithLabels(all[:10]...)),
+			pr1:         newProfilesRequest(newProfilesWithLabels(first...)),
+			pr2:         newProfilesRequest(newProfilesWithLabels(second...)),
+			wantLabels:  all,
+			wantSamples: 13,
+		},
+		{
+			// The leftover keeps only the dictionary entries it references.
+			name:        "dictionary_pruned_remainder",
+			szt:         exporterhelper.RequestSizerTypeBytes,
+			maxSize:     300,
+			pr1:         newProfilesRequest(withDictionary()),
+			wantLabels:  dictionaryLabels,
+			wantSamples: 12,
+			wantPruned:  true,
+		},
+		{
+			// A sample pointing past the end of the attribute table makes dictionary
+			// pruning fail. The leftover must still be independent and unpruned.
+			name:         "pruning_failure_remainder_independent",
+			szt:          exporterhelper.RequestSizerTypeBytes,
+			maxSize:      300,
+			pr1:          newProfilesRequest(withPruningFailure()),
+			wantLabels:   failureLabels,
+			wantSamples:  30,
+			wantUnpruned: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pr1 := tt.pr1.(*profilesRequest)
+			totalDictionary := pr1.pd.Dictionary().StringTable().Len()
+
+			res, err := tt.pr1.MergeSplit(context.Background(), tt.maxSize, tt.szt, tt.pr2)
+			require.NoError(t, err)
+			require.GreaterOrEqual(t, len(res), 2, "split must produce a remainder batch")
+
+			last := res[len(res)-1].(*profilesRequest)
+			assert.NotSame(t, tt.pr1, last, "the remainder must not be the receiver")
+			assert.Zero(t, pr1.pd.SampleCount(), "the receiver must be left empty")
+			assert.Equal(t, tt.wantLabels, profileLabels(res), "every profile must survive in order")
+
+			survived := 0
+			for _, r := range res {
+				survived += r.(*profilesRequest).pd.SampleCount()
+			}
+			assert.Equal(t, tt.wantSamples, survived, "every sample must survive")
+
+			if tt.wantPruned {
+				assert.Less(t, last.pd.Dictionary().StringTable().Len(), totalDictionary,
+					"the remainder must drop unreferenced dictionary entries")
+			}
+			if tt.wantUnpruned {
+				assert.Equal(t, totalDictionary, last.pd.Dictionary().StringTable().Len(),
+					"a failed prune must leave the remainder's dictionary intact")
+			}
+
+			for i, r := range res {
+				pr := r.(*profilesRequest)
+				if tt.szt == exporterhelper.RequestSizerTypeBytes {
+					assert.LessOrEqual(t, profilesMarshaler.ProfilesSize(pr.pd), tt.maxSize, "batch %d must not exceed max size", i)
+					assert.Equal(t, profilesMarshaler.ProfilesSize(pr.pd), pr.size(&sizer.ProfilesBytesSizer{}),
+						"batch %d byte cache must match a recompute", i)
+					continue
+				}
+				assert.Equal(t, pr.pd.SampleCount(), pr.size(&sizer.ProfilesCountSizer{}),
+					"batch %d item cache must match a recompute", i)
+			}
+
+			if tt.szt == exporterhelper.RequestSizerTypeBytes {
+				dst := pprofile.NewProfiles()
+				pr1.pd.CopyTo(dst)
+				freshReceiver := newProfilesRequest(dst).(*profilesRequest)
+				assert.Equal(t, freshReceiver.size(&sizer.ProfilesBytesSizer{}), pr1.size(&sizer.ProfilesBytesSizer{}),
+					"receiver byte cache must match its emptied content")
+			} else {
+				assert.Zero(t, pr1.size(&sizer.ProfilesCountSizer{}), "receiver item cache must match its emptied content")
+			}
+		})
+	}
+}
