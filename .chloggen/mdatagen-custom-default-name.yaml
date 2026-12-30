@@ -16,7 +16,7 @@ issues: [16743]
 # These lines will be padded with 2 spaces and then inserted directly into the document.
 # Use pipe (|) for multiline entries.
 subtext: |
-  Package-qualified names such as `otherpkg.NewDefaultFoo` are no longer accepted.
+  Package-qualified names such as `pkg.NewDefaultFoo` are no longer accepted.
   Use `go_struct.custom_default.$ref` to call a function from another package instead.
   `custom_default` can also no longer be combined with `go_struct.ignore_default`.
 
