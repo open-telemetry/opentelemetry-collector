@@ -387,15 +387,18 @@ func assertProfilesReceiverSpan(t *testing.T, spans []sdktrace.ReadOnlySpan) {
 func assertProfilesReceiverObsMetrics(t *testing.T, tel *componenttest.Telemetry, sink *consumertest.ProfilesSink) {
 	// The sink accepts every consumed profile, so the receiver reports all of
 	// them as accepted, whatever the scrapers returned.
-	m, err := tel.GetMetric("otelcol_receiver_accepted_profile_samples")
-	require.NoError(t, err)
-	sum, ok := m.Data.(metricdata.Sum[int64])
-	require.True(t, ok)
-	var accepted int64
-	for _, dp := range sum.DataPoints {
-		accepted += dp.Value
-	}
-	assert.Equal(t, int64(sink.SampleCount()), accepted)
+	// The metric is recorded after ConsumeProfiles returns, so it can lag the sink.
+	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+		m, err := tel.GetMetric("otelcol_receiver_accepted_profile_samples")
+		require.NoError(c, err)
+		sum, ok := m.Data.(metricdata.Sum[int64])
+		require.True(c, ok)
+		var accepted int64
+		for _, dp := range sum.DataPoints {
+			accepted += dp.Value
+		}
+		assert.Equal(c, int64(sink.SampleCount()), accepted)
+	}, time.Second, time.Millisecond)
 }
 
 func assertProfilesScraperObsMetrics(t *testing.T, tel *componenttest.Telemetry, receiver, scraper component.ID, expectedErr error, sink *consumertest.ProfilesSink) {

@@ -515,8 +515,11 @@ func (c *Config) parseModules(mods []Module, usedNames map[string]int) ([]Module
 			}
 
 			// Check if the path exists using the absolute path
-			if _, err := os.Stat(absPath); os.IsNotExist(err) {
-				return mods, fmt.Errorf("filepath does not exist: %s", absPath)
+			if _, err := os.Stat(absPath); err != nil {
+				if os.IsNotExist(err) {
+					return mods, fmt.Errorf("filepath does not exist: %s", absPath)
+				}
+				return mods, fmt.Errorf("failed to check filepath %s: %w", absPath, err)
 			}
 		}
 

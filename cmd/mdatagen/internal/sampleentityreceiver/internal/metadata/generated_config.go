@@ -65,7 +65,7 @@ func (ms *K8sPodPhaseMetricConfig) Validate() error {
 		switch val {
 		case K8sPodPhaseMetricAttributeKeyPhase:
 		default:
-			return fmt.Errorf("metric k8s.pod.phase doesn't have an attribute %v, valid attributes: [phase]", val)
+			return fmt.Errorf("metric %s doesn't have an attribute %v, valid attributes: [%s]", "k8s.pod.phase", val, "phase")
 		}
 	}
 

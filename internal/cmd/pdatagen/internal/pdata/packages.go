@@ -31,6 +31,7 @@ var AllPackages = []*Package{
 	pmetric,
 	pmetricotlp,
 	ptrace,
+	xptrace,
 	ptraceotlp,
 	pprofile,
 	pprofileotlp,

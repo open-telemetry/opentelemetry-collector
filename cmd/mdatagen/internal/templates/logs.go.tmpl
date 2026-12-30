@@ -52,7 +52,7 @@ func (e *event{{ $name.Render }}) recordEvent(ctx context.Context, timestamp pco
 		return
 	}
 	dp := e.data.AppendEmpty()
-	dp.SetEventName("{{ $name }}")
+	dp.SetEventName({{ quote $name }})
 	dp.SetTimestamp(timestamp)
 
 	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
@@ -118,17 +118,17 @@ func NewLogsBuilder({{ if .Events }}lbc LogsBuilderConfig, {{ end }}settings {{ 
 	{{- range $name, $event := .Events }}
 	{{- if $event.Warnings.IfEnabled }}
 	if lbc.Events.{{ $name.Render }}.Enabled {
-		settings.Logger.Warn("[WARNING] `{{ $name }}` should not be enabled: {{ $event.Warnings.IfEnabled }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be enabled: " $event.Warnings.IfEnabled }})
 	}
 	{{- end }}
 	{{- if $event.Warnings.IfEnabledNotSet }}
 	if !lbc.Events.{{ $name.Render }}.enabledSetByUser {
-		settings.Logger.Warn("[WARNING] Please set `enabled` field explicitly for `{{ $name }}`: {{ $event.Warnings.IfEnabledNotSet }}")
+		settings.Logger.Warn({{ quote "[WARNING] Please set `enabled` field explicitly for `" $name "`: " $event.Warnings.IfEnabledNotSet }})
 	}
 	{{- end }}
 	{{- if $event.Warnings.IfConfigured }}
 	if lbc.Events.{{ $name.Render }}.enabledSetByUser {
-		settings.Logger.Warn("[WARNING] `{{ $name }}` should not be configured: {{ $event.Warnings.IfConfigured }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be configured: " $event.Warnings.IfConfigured }})
 	}
 	{{- end }}
 	{{- end }}
@@ -136,17 +136,17 @@ func NewLogsBuilder({{ if .Events }}lbc LogsBuilderConfig, {{ end }}settings {{ 
 	{{- range $name, $attr := .ResourceAttributes }}
 	{{- if $attr.Warnings.IfEnabled }}
 	if lbc.ResourceAttributes.{{ $name.Render }}.Enabled {
-		settings.Logger.Warn("[WARNING] `{{ $name }}` should not be enabled: {{ $attr.Warnings.IfEnabled }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be enabled: " $attr.Warnings.IfEnabled }})
 	}
 	{{- end }}
 	{{- if $attr.Warnings.IfEnabledNotSet }}
 	if !lbc.ResourceAttributes.{{ $name.Render }}.enabledSetByUser {
-		settings.Logger.Warn("[WARNING] Please set `enabled` field explicitly for `{{ $name }}`: {{ $attr.Warnings.IfEnabledNotSet }}")
+		settings.Logger.Warn({{ quote "[WARNING] Please set `enabled` field explicitly for `" $name "`: " $attr.Warnings.IfEnabledNotSet }})
 	}
 	{{- end }}
 	{{- if $attr.Warnings.IfConfigured }}
 	if lbc.ResourceAttributes.{{ $name.Render }}.enabledSetByUser || lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude != nil || lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude != nil {
-		settings.Logger.Warn("[WARNING] `{{ $name }}` should not be configured: {{ $attr.Warnings.IfConfigured }}")
+		settings.Logger.Warn({{ quote "[WARNING] `" $name "` should not be configured: " $attr.Warnings.IfConfigured }})
 	}
 	{{- end }}
 	{{- end }}
@@ -169,10 +169,10 @@ func NewLogsBuilder({{ if .Events }}lbc LogsBuilderConfig, {{ end }}settings {{ 
 	{{- if .Events }}
 	{{- range $name, $attr := .ResourceAttributes }}
 	if lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude != nil {
-		lb.resourceAttributeIncludeFilter["{{ $name }}"] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude)
+		lb.resourceAttributeIncludeFilter[{{ quote $name }}] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsInclude)
 	}
 	if lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude != nil {
-		lb.resourceAttributeExcludeFilter["{{ $name }}"] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude)
+		lb.resourceAttributeExcludeFilter[{{ quote $name }}] = strmatch.New(lbc.ResourceAttributes.{{ $name.Render }}.EventsExclude)
 	}
 	{{- end }}
 	{{- end }}

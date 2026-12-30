@@ -75,6 +75,8 @@ status:
   codeowners:
     active: [string]
     emeritus: [string]
+    # Optional: URL to the repository's codeowners documentation
+    url: string
   # Optional: A list of platforms supported by this component.
   supported_platforms: [string]
 
