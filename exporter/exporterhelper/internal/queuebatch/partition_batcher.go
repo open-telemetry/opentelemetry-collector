@@ -19,10 +19,18 @@ import (
 
 var _ Batcher[request.Request] = (*partitionBatcher)(nil)
 
+// streamingSplitter is optionally implemented by request types that can yield
+// merged and split chunks one at a time instead of materializing all chunks
+// before flushing.
+type streamingSplitter interface {
+	mergeSplitStream(maxSize int, szt request.SizerType, r2 request.Request, yield func(request.Request)) error
+}
+
 type batch struct {
-	ctx  context.Context
-	req  request.Request
-	done multiDone
+	ctx      context.Context
+	req      request.Request
+	done     multiDone
+	deadline time.Time
 }
 
 // partitionBatcher continuously batch incoming requests and flushes asynchronously if minimum size limit is met or on timeout.
@@ -42,6 +50,7 @@ type partitionBatcher struct {
 	idleTimeout    time.Duration // duration after which an empty partition is removed.
 	lastDataTime   time.Time     // tracks when data was last present
 	active         bool          // indicates if partition is still active i.e timer is running and shutdown is not called yet. If Consume is called on inactive partition then data is flushed sync because timer is not running.
+	activeStreams  int           // number of in-flight streaming splits owning batch data outside currentBatch.
 }
 
 func newPartitionBatcher(
@@ -74,11 +83,53 @@ func (qb *partitionBatcher) resetTimer() {
 	}
 }
 
+// setNewCurrentBatchLocked installs a new currentBatch with a fresh FlushTimeout deadline.
+// Caller must hold qb.currentBatchMu.
+func (qb *partitionBatcher) setNewCurrentBatchLocked(b *batch) {
+	if qb.cfg.FlushTimeout > 0 {
+		b.deadline = time.Now().Add(qb.cfg.FlushTimeout)
+	}
+	qb.currentBatch = b
+	qb.resetTimer()
+}
+
+// requeueBatchLocked attempts to install b as currentBatch while qb.currentBatchMu is held.
+// When preserveDeadline is true, it keeps b.deadline instead of starting a new FlushTimeout,
+// and returns false if that deadline has already elapsed so the caller flushes immediately.
+func (qb *partitionBatcher) requeueBatchLocked(b *batch, preserveDeadline bool, now time.Time) bool {
+	if !qb.active || qb.currentBatch != nil {
+		return false
+	}
+	if qb.cfg.FlushTimeout > 0 {
+		if preserveDeadline && !b.deadline.IsZero() {
+			remaining := b.deadline.Sub(now)
+			if remaining <= 0 {
+				return false
+			}
+			qb.timer.Reset(remaining)
+		} else {
+			b.deadline = now.Add(qb.cfg.FlushTimeout)
+			qb.resetTimer()
+		}
+	}
+	qb.currentBatch = b
+	return true
+}
+
 func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Request, done queue.Done) bool {
 	qb.currentBatchMu.Lock()
 	isActive := qb.active
 	qb.lastDataTime = time.Now()
 	if qb.currentBatch == nil {
+		if ss, ok := req.(streamingSplitter); ok {
+			qb.activeStreams++
+			if isActive {
+				qb.stopWG.Add(1)
+			}
+			qb.currentBatchMu.Unlock()
+			qb.runStreaming(ctx, nil, ss, nil, done, isActive)
+			return isActive
+		}
 		reqList, mergeSplitErr := req.MergeSplit(ctx, int(qb.cfg.MaxSize), qb.cfg.Sizer, nil)
 		if mergeSplitErr != nil {
 			// Do not return in case of error if there are data, try to export as much as possible.
@@ -110,12 +161,11 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 		if qb.sizer.Sizeof(lastReq) < qb.cfg.MinSize {
 			// Do not flush the last item and add it to the current batch.
 			reqList = reqList[:len(reqList)-1]
-			qb.currentBatch = &batch{
+			qb.setNewCurrentBatchLocked(&batch{
 				ctx:  ctx,
 				req:  lastReq,
 				done: multiDone{done},
-			}
-			qb.resetTimer()
+			})
 		}
 
 		qb.currentBatchMu.Unlock()
@@ -123,6 +173,18 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 			qb.flush(ctx, reqList[i], done)
 		}
 
+		return isActive
+	}
+
+	if ss, ok := qb.currentBatch.req.(streamingSplitter); ok {
+		existing := qb.currentBatch
+		qb.currentBatch = nil
+		qb.activeStreams++
+		if isActive {
+			qb.stopWG.Add(1)
+		}
+		qb.currentBatchMu.Unlock()
+		qb.runStreaming(ctx, existing, ss, req, done, isActive)
 		return isActive
 	}
 
@@ -184,12 +246,11 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 		if qb.sizer.Sizeof(lastReq) < qb.cfg.MinSize {
 			// Do not flush the last item and add it to the current batch.
 			reqList = reqList[:len(reqList)-1]
-			qb.currentBatch = &batch{
+			qb.setNewCurrentBatchLocked(&batch{
 				ctx:  ctx,
 				req:  lastReq,
 				done: multiDone{done},
-			}
-			qb.resetTimer()
+			})
 		}
 	}
 
@@ -201,6 +262,154 @@ func (qb *partitionBatcher) consumeInternal(ctx context.Context, req request.Req
 		qb.flush(ctx, reqList[i], done)
 	}
 	return isActive
+}
+
+func (qb *partitionBatcher) runStreaming(
+	ctx context.Context,
+	existing *batch,
+	target streamingSplitter,
+	incoming request.Request,
+	done queue.Done,
+	trackStopWG bool,
+) {
+	defer func() {
+		qb.currentBatchMu.Lock()
+		qb.activeStreams--
+		qb.lastDataTime = time.Now()
+		qb.currentBatchMu.Unlock()
+		if trackStopWG {
+			qb.stopWG.Done()
+		}
+	}()
+	qb.consumeStreaming(ctx, existing, target, incoming, done)
+}
+
+// consumeStreaming merges incoming into existing (if non-nil) and flushes split chunks
+// as they are produced, retaining at most one lookahead chunk in addition to the chunk
+// currently being handed to a worker. Caller must not hold qb.currentBatchMu.
+func (qb *partitionBatcher) consumeStreaming(
+	ctx context.Context,
+	existing *batch,
+	target streamingSplitter,
+	incoming request.Request,
+	done queue.Done,
+) {
+	var (
+		prev         request.Request
+		prevIsFirst  bool
+		firstCtx     context.Context
+		rcd          *refCountDone
+		existingGate *deferredDone
+		chunkDone    = done
+	)
+
+	if existing != nil {
+		mergedCtx := context.Background() //nolint:contextcheck
+		if qb.mergeCtx != nil {
+			mergedCtx = qb.mergeCtx(existing.ctx, ctx)
+		}
+		firstCtx = contextWithMergedLinks(mergedCtx, existing.ctx, ctx)
+	}
+
+	mergeSplitErr := target.mergeSplitStream(int(qb.cfg.MaxSize), qb.cfg.Sizer, incoming, func(chunk request.Request) {
+		if prev == nil {
+			prev = chunk
+			prevIsFirst = existing != nil
+			return
+		}
+
+		if rcd == nil {
+			// Initialize with 2 refs: one for prev (flushed below) and one for chunk.
+			rcd = newRefCountDone(done, 2).(*refCountDone)
+			chunkDone = rcd
+		} else {
+			rcd.addRef()
+		}
+
+		if prevIsFirst {
+			// Hold existing.done until both chunk 0 finishes exporting and mergeSplitStream
+			// returns, so an early callback (e.g. pdata.useProtoPooling Unref) cannot recycle
+			// existing.req while splitting continues.
+			existingGate = newDeferredDone(existing.done)
+			qb.flush(firstCtx, prev, multiDone{existingGate, chunkDone})
+			prevIsFirst = false
+		} else {
+			qb.flush(ctx, prev, chunkDone)
+		}
+		prev = chunk
+	})
+	if existingGate != nil {
+		existingGate.release()
+	}
+	if mergeSplitErr != nil {
+		// Do not return in case of error if there are data, try to export as much as possible.
+		qb.logger.Warn("Failed to split request.", zap.Error(mergeSplitErr))
+	}
+
+	if prev == nil {
+		if existing != nil {
+			qb.restoreBatch(existing)
+		}
+		done.OnDone(mergeSplitErr)
+		return
+	}
+
+	if mergeSplitErr != nil {
+		if rcd == nil {
+			// 2 refs: one for mergeSplitErr and one for prev.
+			rcd = newRefCountDone(done, 2).(*refCountDone)
+			chunkDone = rcd
+		} else {
+			rcd.addRef()
+		}
+		rcd.onSplitError(mergeSplitErr)
+	}
+
+	finalCtx := ctx
+	var finalDoneList multiDone
+	finalDone := chunkDone
+	if prevIsFirst {
+		finalCtx = firstCtx
+		existing.done = append(existing.done, chunkDone)
+		finalDoneList = existing.done
+		finalDone = finalDoneList
+	}
+
+	if qb.sizer.Sizeof(prev) < qb.cfg.MinSize {
+		qb.currentBatchMu.Lock()
+		if qb.active && qb.currentBatch == nil {
+			now := time.Now()
+			qb.lastDataTime = now
+			if finalDoneList == nil {
+				finalDoneList = multiDone{chunkDone}
+			}
+			b := &batch{
+				ctx:  finalCtx,
+				req:  prev,
+				done: finalDoneList,
+			}
+			if prevIsFirst {
+				b.deadline = existing.deadline
+			}
+			if qb.requeueBatchLocked(b, prevIsFirst, now) {
+				qb.currentBatchMu.Unlock()
+				return
+			}
+		}
+		qb.currentBatchMu.Unlock()
+	}
+
+	qb.flush(finalCtx, prev, finalDone)
+}
+
+func (qb *partitionBatcher) restoreBatch(existing *batch) {
+	qb.currentBatchMu.Lock()
+	if qb.requeueBatchLocked(existing, true, time.Now()) {
+		qb.currentBatchMu.Unlock()
+		return
+	}
+	qb.currentBatchMu.Unlock()
+	qb.flush(existing.ctx, existing.req, existing.done)
 }
 
 func (qb *partitionBatcher) Consume(ctx context.Context, req request.Request, done queue.Done) {
@@ -260,9 +469,10 @@ func (qb *partitionBatcher) flushCurrentBatchOrRemovePartition() {
 		// No data to flush - check if idle for too long AND no one holding a reference
 		idleDuration := time.Since(qb.lastDataTime)
 
-		if idleDuration >= qb.idleTimeout && qb.onEmpty != nil {
+		if qb.activeStreams == 0 && idleDuration >= qb.idleTimeout && qb.onEmpty != nil {
+			onEmpty := qb.onEmpty
 			qb.currentBatchMu.Unlock()
-			qb.onEmpty()
+			onEmpty()
 			return
 		}
 		if qb.timer != nil {
@@ -295,6 +505,7 @@ func (qb *partitionBatcher) flush(ctx context.Context, req request.Request, done
 
 type workerPool struct {
 	workers chan struct{}
+	wg      sync.WaitGroup
 }
 
 func newWorkerPool(maxWorkers int) *workerPool {
@@ -307,12 +518,18 @@ func newWorkerPool(maxWorkers int) *workerPool {
 
 func (wp *workerPool) execute(f func()) {
 	<-wp.workers
+	wp.wg.Add(1)
 	go func() {
 		defer func() {
 			wp.workers <- struct{}{}
+			wp.wg.Done()
 		}()
 		f()
 	}()
+}
+
+func (wp *workerPool) wait() {
+	wp.wg.Wait()
 }
 
 type multiDone []queue.Done
@@ -327,6 +544,7 @@ type refCountDone struct {
 	done     queue.Done
 	mu       sync.Mutex
 	refCount int64
+	splitErr error
 	err      error
 }
 
@@ -337,13 +555,69 @@ func newRefCountDone(done queue.Done, refCount int64) queue.Done {
 	}
 }
 
+func (rcd *refCountDone) addRef() {
+	rcd.mu.Lock()
+	rcd.refCount++
+	rcd.mu.Unlock()
+}
+
+func (rcd *refCountDone) onSplitError(err error) {
+	rcd.mu.Lock()
+	defer rcd.mu.Unlock()
+	rcd.splitErr = multierr.Append(rcd.splitErr, err)
+	rcd.decrementLocked()
+}
+
 func (rcd *refCountDone) OnDone(err error) {
 	rcd.mu.Lock()
 	defer rcd.mu.Unlock()
 	rcd.err = multierr.Append(rcd.err, err)
+	rcd.decrementLocked()
+}
+
+func (rcd *refCountDone) decrementLocked() {
 	rcd.refCount--
 	if rcd.refCount == 0 {
 		// No more references, call done.
-		rcd.done.OnDone(rcd.err)
+		rcd.done.OnDone(multierr.Append(rcd.splitErr, rcd.err))
+	}
+}
+
+// deferredDone holds inner.OnDone until both the primary export completes (OnDone)
+// and the active streaming split releases its hold (release). Only the primary
+// export's error is forwarded to inner.OnDone.
+type deferredDone struct {
+	inner      queue.Done
+	mu         sync.Mutex
+	refs       int64
+	primaryErr error
+}
+
+func newDeferredDone(inner queue.Done) *deferredDone {
+	return &deferredDone{
+		inner: inner,
+		refs:  2, // One for chunk 0 export, one for the active mergeSplitStream call.
+	}
+}
+
+func (dd *deferredDone) OnDone(err error) {
+	dd.mu.Lock()
+	dd.primaryErr = err
+	dd.refs--
+	ready := dd.refs == 0
+	dd.mu.Unlock()
+	if ready {
+		dd.inner.OnDone(err)
+	}
+}
+
+func (dd *deferredDone) release() {
+	dd.mu.Lock()
+	dd.refs--
+	ready := dd.refs == 0
+	err := dd.primaryErr
+	dd.mu.Unlock()
+	if ready {
+		dd.inner.OnDone(err)
 	}
 }

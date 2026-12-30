@@ -16,6 +16,14 @@ import (
 // MergeSplit splits and/or merges the provided logs request and the current request into one or more requests
 // conforming with the MaxSizeConfig.
 func (req *logsRequest) MergeSplit(_ context.Context, maxSize int, szt request.SizerType, r2 request.Request) ([]request.Request, error) {
+	var res []request.Request
+	err := req.mergeSplitStream(maxSize, szt, r2, func(chunk request.Request) {
+		res = append(res, chunk)
+	})
+	return res, err
+}
+
+func (req *logsRequest) mergeSplitStream(maxSize int, szt request.SizerType, r2 request.Request, yield func(request.Request)) error {
 	var sz sizer.LogsSizer
 	switch szt {
 	case request.SizerTypeItems:
@@ -23,22 +31,23 @@ func (req *logsRequest) MergeSplit(_ context.Context, maxSize int, szt request.S
 	case request.SizerTypeBytes:
 		sz = &sizer.LogsBytesSizer{}
 	default:
-		return nil, errors.New("unknown sizer type")
+		return errors.New("unknown sizer type")
 	}
 	if r2 != nil {
 		req2, ok := r2.(*logsRequest)
 		if !ok {
-			return nil, errors.New("invalid input type")
+			return errors.New("invalid input type")
 		}
 		req2.mergeTo(req, sz, szt)
 	}
 
 	// If no limit we can simply merge the new request into the current and return.
 	if maxSize == 0 {
-		return []request.Request{req}, nil
+		yield(req)
+		return nil
 	}
 
-	return req.split(maxSize, sz, szt)
+	return req.splitStream(maxSize, sz, szt, yield)
 }
 
 func (req *logsRequest) mergeTo(dst *logsRequest, sz sizer.LogsSizer, szt request.SizerType) {
@@ -49,33 +58,50 @@ func (req *logsRequest) mergeTo(dst *logsRequest, sz sizer.LogsSizer, szt reques
 	req.ld.ResourceLogs().MoveAndAppendTo(dst.ld.ResourceLogs())
 }
 
-func (req *logsRequest) split(maxSize int, sz sizer.LogsSizer, szt request.SizerType) ([]request.Request, error) {
+func (req *logsRequest) splitStream(maxSize int, sz sizer.LogsSizer, szt request.SizerType, yield func(request.Request)) error {
 	if req.size(sz, szt) <= maxSize {
-		return []request.Request{req}, nil
+		yield(req)
+		return nil
 	}
-	var res []request.Request
 	droppedItems := 0
+	yielded := false
 	for req.size(sz, szt) > maxSize {
 		recordsBefore := req.ld.LogRecordCount()
 		ld, removedSize := extractLogs(req.ld, maxSize, sz)
 		if removedSize == 0 {
 			// Nothing left the source, so no progress is possible. Stop rather than loop.
-			return res, fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.ld.LogRecordCount())
+			return fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.ld.LogRecordCount())
 		}
 		req.sizes.Update(szt, req.size(sz, szt)-removedSize)
 		droppedItems += recordsBefore - req.ld.LogRecordCount() - ld.LogRecordCount()
 		if ld.LogRecordCount() > 0 {
-			res = append(res, newLogsRequest(ld))
+			yielded = true
+			yield(newLogsRequest(ld))
 		}
 	}
 	// Splitting can leave nothing to export once oversized records and record-less resources are gone.
 	if req.ld.LogRecordCount() > 0 {
-		res = append(res, req)
+		if yielded {
+			// Move the remainder out of req so an earlier chunk's Done callback
+			// cannot recycle req's pooled protobuf container while the remainder is live.
+			yield(req.detachRemainder(szt))
+		} else {
+			yield(req)
+		}
 	}
 	if droppedItems > 0 {
-		return res, fmt.Errorf("single log record exceeds the max size limit, dropping items: %d", droppedItems)
+		return fmt.Errorf("single log record exceeds the max size limit, dropping items: %d", droppedItems)
 	}
-	return res, nil
+	return nil
+}
+
+func (req *logsRequest) detachRemainder(szt request.SizerType) request.Request {
+	rem := plog.NewLogs()
+	req.ld.ResourceLogs().MoveAndAppendTo(rem.ResourceLogs())
+	remReq := newLogsRequest(rem).(*logsRequest)
+	remReq.sizes = req.sizes
+	req.sizes.Update(szt, 0)
+	return remReq
 }
 
 // extractLogs extracts logs from the input logs and returns a new logs with the specified number of log records.

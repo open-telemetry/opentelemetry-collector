@@ -16,6 +16,14 @@ import (
 // MergeSplit splits and/or merges the provided traces request and the current request into one or more requests
 // conforming with the MaxSizeConfig.
 func (req *tracesRequest) MergeSplit(_ context.Context, maxSize int, szt request.SizerType, r2 request.Request) ([]request.Request, error) {
+	var res []request.Request
+	err := req.mergeSplitStream(maxSize, szt, r2, func(chunk request.Request) {
+		res = append(res, chunk)
+	})
+	return res, err
+}
+
+func (req *tracesRequest) mergeSplitStream(maxSize int, szt request.SizerType, r2 request.Request, yield func(request.Request)) error {
 	var sz sizer.TracesSizer
 	switch szt {
 	case request.SizerTypeItems:
@@ -23,22 +31,23 @@ func (req *tracesRequest) MergeSplit(_ context.Context, maxSize int, szt request
 	case request.SizerTypeBytes:
 		sz = &sizer.TracesBytesSizer{}
 	default:
-		return nil, errors.New("unknown sizer type")
+		return errors.New("unknown sizer type")
 	}
 
 	if r2 != nil {
 		req2, ok := r2.(*tracesRequest)
 		if !ok {
-			return nil, errors.New("invalid input type")
+			return errors.New("invalid input type")
 		}
 		req2.mergeTo(req, sz, szt)
 	}
 
 	// If no limit we can simply merge the new request into the current and return.
 	if maxSize == 0 {
-		return []request.Request{req}, nil
+		yield(req)
+		return nil
 	}
-	return req.split(maxSize, sz, szt)
+	return req.splitStream(maxSize, sz, szt, yield)
 }
 
 func (req *tracesRequest) mergeTo(dst *tracesRequest, sz sizer.TracesSizer, szt request.SizerType) {
@@ -49,33 +58,50 @@ func (req *tracesRequest) mergeTo(dst *tracesRequest, sz sizer.TracesSizer, szt 
 	req.td.ResourceSpans().MoveAndAppendTo(dst.td.ResourceSpans())
 }
 
-func (req *tracesRequest) split(maxSize int, sz sizer.TracesSizer, szt request.SizerType) ([]request.Request, error) {
+func (req *tracesRequest) splitStream(maxSize int, sz sizer.TracesSizer, szt request.SizerType, yield func(request.Request)) error {
 	if req.size(sz, szt) <= maxSize {
-		return []request.Request{req}, nil
+		yield(req)
+		return nil
 	}
-	var res []request.Request
 	droppedItems := 0
+	yielded := false
 	for req.size(sz, szt) > maxSize {
 		spansBefore := req.td.SpanCount()
 		td, removedSize := extractTraces(req.td, maxSize, sz)
 		if removedSize == 0 {
 			// Nothing left the source, so no progress is possible. Stop rather than loop.
-			return res, fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.td.SpanCount())
+			return fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.td.SpanCount())
 		}
 		req.sizes.Update(szt, req.size(sz, szt)-removedSize)
 		droppedItems += spansBefore - req.td.SpanCount() - td.SpanCount()
 		if td.SpanCount() > 0 {
-			res = append(res, newTracesRequest(td))
+			yielded = true
+			yield(newTracesRequest(td))
 		}
 	}
 	// Splitting can leave nothing to export once oversized spans and span-less resources are gone.
 	if req.td.SpanCount() > 0 {
-		res = append(res, req)
+		if yielded {
+			// Move the remainder out of req so an earlier chunk's Done callback
+			// cannot recycle req's pooled protobuf container while the remainder is live.
+			yield(req.detachRemainder(szt))
+		} else {
+			yield(req)
+		}
 	}
 	if droppedItems > 0 {
-		return res, fmt.Errorf("single span exceeds the max size limit, dropping items: %d", droppedItems)
+		return fmt.Errorf("single span exceeds the max size limit, dropping items: %d", droppedItems)
 	}
-	return res, nil
+	return nil
+}
+
+func (req *tracesRequest) detachRemainder(szt request.SizerType) request.Request {
+	rem := ptrace.NewTraces()
+	req.td.ResourceSpans().MoveAndAppendTo(rem.ResourceSpans())
+	remReq := newTracesRequest(rem).(*tracesRequest)
+	remReq.sizes = req.sizes
+	req.sizes.Update(szt, 0)
+	return remReq
 }
 
 // extractTraces extracts a new traces with a maximum number of spans.
