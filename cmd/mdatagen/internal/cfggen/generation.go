@@ -854,6 +854,11 @@ func clearedValueExpr(md *ConfigMetadata, name string, env GeneratorEnv) string 
 
 func FormatDefaultValue(md *ConfigMetadata, name string, defaultValue any, env GeneratorEnv) string {
 	validateOptionalMode(md)
+	if md.GoStruct.CustomDefault != nil && !md.GoStruct.IgnoreDefault {
+		// A custom default returns the field's exact Go type, including any
+		// pointer or configoptional wrapper, so use the call as-is.
+		return formatSimpleValue(md, name, defaultValue, env)
+	}
 	if md.IsOptional && md.GoStruct.OptionalMode == OptionalModeDefault {
 		return wrapOptionalValue(md, formatOptionalDefaultValue(md, name, defaultValue, env), "")
 	}
@@ -867,7 +872,7 @@ func FormatDefaultValue(md *ConfigMetadata, name string, defaultValue any, env G
 	}
 	if md.IsOptional {
 		typeArgs := ""
-		if IsPrimitiveSchema(md) && md.GoStruct.CustomDefault == nil {
+		if IsPrimitiveSchema(md) {
 			goType, err := resolveGoType(md, name, env)
 			if err != nil {
 				panic(err)
@@ -938,6 +943,9 @@ func FormatBaseValue(md *ConfigMetadata, name string, defaultValue any, env Gene
 // Use this to produce the final field assignment after mutation of the local variable.
 func WrapDefaultValue(md *ConfigMetadata, varName string) string {
 	exp := varName
+	if md.GoStruct.CustomDefault != nil && !md.GoStruct.IgnoreDefault {
+		return exp
+	}
 	if md.IsPointer {
 		return "&" + exp
 	}

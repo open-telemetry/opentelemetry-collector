@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: cmd/mdatagen
+note: Use a `custom_default` call result as the field's exact Go type without adding a pointer or `configoptional` wrapper.
+issues: [16743]
+change_logs: [user]

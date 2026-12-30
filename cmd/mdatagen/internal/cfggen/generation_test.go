@@ -2667,31 +2667,40 @@ func TestFormatDefaultValue_CustomDefault(t *testing.T) {
 			expected: "newProtocol()",
 		},
 		{
-			name: "custom_default takes precedence over a pointer wrapper",
+			name: "pointer custom_default is not wrapped again",
 			schema: &ConfigMetadata{
 				Type:      "string",
 				IsPointer: true,
 				GoStruct:  GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
-			expected: "&defaultProtocol()",
+			expected: "defaultProtocol()",
 		},
 		{
-			name: "custom_default takes precedence over an optional wrapper",
+			name: "optional custom_default is not wrapped again",
 			schema: &ConfigMetadata{
 				Type:       "string",
 				IsOptional: true,
 				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
-			expected: "configoptional.Some(defaultProtocol())",
+			expected: "defaultProtocol()",
 		},
 		{
-			name: "optional numeric custom_default uses the return type",
+			name: "optional numeric custom_default is not wrapped again",
 			schema: &ConfigMetadata{
 				Type:       Int64Type,
 				IsOptional: true,
 				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
 			},
-			expected: "configoptional.Some(defaultProtocol())",
+			expected: "defaultProtocol()",
+		},
+		{
+			name: "optional default mode custom_default is not wrapped again",
+			schema: &ConfigMetadata{
+				Type:       "object",
+				IsOptional: true,
+				GoStruct:   GoStructConfig{OptionalMode: OptionalModeDefault, CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "defaultProtocol()",
 		},
 	}
 
@@ -3022,6 +3031,24 @@ func TestWrapDefaultValue(t *testing.T) {
 				GoStruct:   GoStructConfig{OptionalMode: OptionalModeDefault},
 			},
 			expected: "configoptional.Default(defaultValue)",
+		},
+		{
+			name: "optional custom_default is not wrapped again",
+			metadata: &ConfigMetadata{
+				Type:       "object",
+				IsOptional: true,
+				GoStruct:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "defaultValue",
+		},
+		{
+			name: "pointer custom_default is not wrapped again",
+			metadata: &ConfigMetadata{
+				Type:      "object",
+				IsPointer: true,
+				GoStruct:  GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "defaultProtocol"}},
+			},
+			expected: "defaultValue",
 		},
 	}
 
