@@ -19,6 +19,11 @@ func (ms Profiles) MergeTo(dest Profiles) error {
 	// zero entries of the source, so an empty destination must hold its own.
 	otlp.EnsureProfilesDictionaryZeroEntries(&dest.getOrig().Dictionary)
 
+	// Validate first: switchDictionary rewrites the source in place.
+	if err := otlp.ValidateProfilesReferences(&ms.getOrig().Dictionary, ms.getOrig().ResourceProfiles); err != nil {
+		return err
+	}
+
 	if err := ms.switchDictionary(ms.Dictionary(), dest.Dictionary()); err != nil {
 		return err
 	}

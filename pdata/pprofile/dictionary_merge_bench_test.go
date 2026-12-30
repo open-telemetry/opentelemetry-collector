@@ -5,7 +5,10 @@ package pprofile
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"testing"
+
+	"go.opentelemetry.io/collector/pdata/internal/otlp"
 )
 
 // profileSizes describes the per-profile dictionary shape. Real CPU/heap
@@ -40,7 +43,7 @@ func realisticSizes(scale float64) profileSizes {
 	}
 }
 
-// fillRealisticProfile populates dict to model one profile in an exporter-queue
+// fillRealisticProfile populates p to model one profile in an exporter-queue
 // batch. A configurable fraction (overlap) of every table is drawn from a
 // shared, profile-independent corpus (the stdlib/runtime/common-app symbols
 // present in every profile of the deployment); the rest is a profile-specific
@@ -52,12 +55,16 @@ func realisticSizes(scale float64) profileSizes {
 // shared entries) so that, after index remapping into the destination, shared
 // entries are byte-identical across profiles and dedup. Unique entries carry
 // profileID in their content so they stay distinct and append.
-func fillRealisticProfile(dict ProfilesDictionary, sz profileSizes, overlap float64, profileID int) {
+func fillRealisticProfile(p Profiles, sz profileSizes, overlap float64, profileID int) {
 	const (
-		linesPerLoc  = 2
-		locsPerStack = 16
-		attrsPerLoc  = 2
+		linesPerLoc   = 2
+		minStackDepth = 8
+		maxStackDepth = 24
+		attrsPerLoc   = 2
 	)
+
+	dict := p.Dictionary()
+	otlp.EnsureProfilesDictionaryZeroEntries(&p.getOrig().Dictionary)
 
 	sharedOf := func(n int) int {
 		if n <= 1 {
@@ -102,13 +109,13 @@ func fillRealisticProfile(dict ProfilesDictionary, sz profileSizes, overlap floa
 	sFn := func(k int) int32 { return pick(k, fnShared, fnUnique, true) }
 	uFn := func(k int) int32 { return pick(k, fnShared, fnUnique, false) }
 	sMap := func(k int) int32 { return pick(k, mapShared, mapUnique, true) }
+	uMap := func(k int) int32 { return pick(k, mapShared, mapUnique, false) }
 	sLoc := func(k int) int32 { return pick(k, locShared, locUnique, true) }
 	uLoc := func(k int) int32 { return pick(k, locShared, locUnique, false) }
 	sAttr := func(k int) int32 { return pick(k, attrShared, attrUnique, true) }
 	uAttr := func(k int) int32 { return pick(k, attrShared, attrUnique, false) }
 
 	st := dict.StringTable()
-	st.Append("")
 	for i := 1; i <= strShared; i++ {
 		st.Append(fmt.Sprintf("sstr-%d", i))
 	}
@@ -117,37 +124,36 @@ func fillRealisticProfile(dict ProfilesDictionary, sz profileSizes, overlap floa
 	}
 
 	ft := dict.FunctionTable()
-	ft.AppendEmpty()
 	for i := 1; i <= fnShared; i++ {
 		fn := ft.AppendEmpty()
 		fn.SetNameStrindex(sStr(i))
-		fn.SetSystemNameStrindex(sStr(i + 1))
-		fn.SetFilenameStrindex(sStr(i + 2))
+		fn.SetSystemNameStrindex(sStr(i))
+		fn.SetFilenameStrindex(sStr(i + fnShared))
 		fn.SetStartLine(int64(i))
 	}
 	for i := 1; i <= fnUnique; i++ {
 		fn := ft.AppendEmpty()
 		fn.SetNameStrindex(uStr(i))
-		fn.SetSystemNameStrindex(uStr(i + 1))
-		fn.SetFilenameStrindex(sStr(i))
+		fn.SetSystemNameStrindex(uStr(i))
+		fn.SetFilenameStrindex(uStr(i + fnUnique))
 		fn.SetStartLine(int64(i))
 	}
 
 	mt := dict.MappingTable()
-	mt.AppendEmpty()
 	for i := 1; i <= mapShared; i++ {
 		m := mt.AppendEmpty()
 		m.SetFilenameStrindex(sStr(i))
 		m.SetMemoryStart(uint64(i))
+		m.SetMemoryLimit(uint64(i + 1))
 	}
 	for i := 1; i <= mapUnique; i++ {
 		m := mt.AppendEmpty()
 		m.SetFilenameStrindex(uStr(i))
 		m.SetMemoryStart(uint64(i))
+		m.SetMemoryLimit(uint64(i + 1))
 	}
 
 	lt := dict.LocationTable()
-	lt.AppendEmpty()
 	for i := 1; i <= locShared; i++ {
 		loc := lt.AppendEmpty()
 		loc.SetMappingIndex(sMap(i))
@@ -163,7 +169,7 @@ func fillRealisticProfile(dict ProfilesDictionary, sz profileSizes, overlap floa
 	}
 	for i := 1; i <= locUnique; i++ {
 		loc := lt.AppendEmpty()
-		loc.SetMappingIndex(sMap(i))
+		loc.SetMappingIndex(uMap(i))
 		loc.SetAddress(uint64(i))
 		loc.AttributeIndices().Append(uAttr(i))
 		for j := 1; j < attrsPerLoc; j++ {
@@ -179,24 +185,26 @@ func fillRealisticProfile(dict ProfilesDictionary, sz profileSizes, overlap floa
 		}
 	}
 
+	// The first frame makes sure every location is referenced. The callers are random, but
+	// seeded so that shared stacks are the same in every profile.
 	stkt := dict.StackTable()
-	stkt.AppendEmpty()
-	for i := 1; i <= stkShared; i++ {
-		stk := stkt.AppendEmpty()
-		for j := range locsPerStack {
-			stk.LocationIndices().Append(sLoc(i + j))
+	addStack := func(r *rand.Rand, leaf int32) {
+		locs := stkt.AppendEmpty().LocationIndices()
+		locs.Append(leaf)
+		for range minStackDepth + r.IntN(maxStackDepth-minStackDepth+1) - 1 {
+			locs.Append(sLoc(r.IntN(sz.locations)))
 		}
 	}
+	sharedRand := rand.New(rand.NewPCG(0, 0))
+	for i := 1; i <= stkShared; i++ {
+		addStack(sharedRand, sLoc(i))
+	}
+	uniqueRand := rand.New(rand.NewPCG(1, uint64(profileID)))
 	for i := 1; i <= stkUnique; i++ {
-		stk := stkt.AppendEmpty()
-		stk.LocationIndices().Append(uLoc(i))
-		for j := 1; j < locsPerStack; j++ {
-			stk.LocationIndices().Append(sLoc(i + j))
-		}
+		addStack(uniqueRand, uLoc(i))
 	}
 
 	at := dict.AttributeTable()
-	at.AppendEmpty()
 	for i := 1; i <= attrShared; i++ {
 		a := at.AppendEmpty()
 		a.SetKeyStrindex(sStr(i))
@@ -215,29 +223,44 @@ func fillRealisticProfile(dict ProfilesDictionary, sz profileSizes, overlap floa
 			a.Value().SetInt(int64(i))
 		}
 	}
+
+	prof := newBenchProfile(p, profileID)
+	prof.SampleType().SetTypeStrindex(sStr(1))
+	prof.SampleType().SetUnitStrindex(sStr(2))
+	prof.PeriodType().SetTypeStrindex(sStr(3))
+	prof.PeriodType().SetUnitStrindex(sStr(4))
+	for i := 1; i < stkt.Len(); i++ {
+		sample := prof.Samples().AppendEmpty()
+		sample.SetStackIndex(int32(i))
+		sample.Values().Append(int64(i))
+	}
+}
+
+// newBenchProfile appends an empty profile to p.
+func newBenchProfile(p Profiles, profileID int) Profile {
+	prof := p.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
+	prof.SetProfileID(ProfileID{byte(profileID + 1)})
+	prof.SetTime(1)
+	prof.SetDurationNano(1)
+	return prof
 }
 
 // fillHotKeyProfile models the dictionary shape a type-only value hash degrades
 // on: one hot attribute key (thread.name, k8s.pod.name, http.route) carrying
 // many distinct values. Every entry shares key and unit, so the value is the
 // only thing that can spread them across index buckets. Each attribute gets its
-// own location because only referenced attributes reach the merge path.
-func fillHotKeyProfile(dict ProfilesDictionary, attrs int, overlap float64, profileID int) {
+// own sample because only referenced attributes reach the merge path.
+func fillHotKeyProfile(p Profiles, attrs int, overlap float64, profileID int) {
 	shared := int(float64(attrs) * overlap)
 
-	st := dict.StringTable()
-	st.Append("")
-	st.Append("thread.name")
-	st.Append("by")
+	dict := p.Dictionary()
+	otlp.EnsureProfilesDictionaryZeroEntries(&p.getOrig().Dictionary)
+	dict.StringTable().Append("thread.name")
+	dict.StringTable().Append("by")
 
-	dict.MappingTable().AppendEmpty()
-	at := dict.AttributeTable()
-	at.AppendEmpty()
-	lt := dict.LocationTable()
-	lt.AppendEmpty()
-
+	prof := newBenchProfile(p, profileID)
 	for i := 1; i <= attrs; i++ {
-		a := at.AppendEmpty()
+		a := dict.AttributeTable().AppendEmpty()
 		a.SetKeyStrindex(1)
 		a.SetUnitStrindex(2)
 		if i <= shared {
@@ -246,25 +269,24 @@ func fillHotKeyProfile(dict ProfilesDictionary, attrs int, overlap float64, prof
 			a.Value().SetStr(fmt.Sprintf("p%d-worker-%d", profileID, i))
 		}
 
-		loc := lt.AppendEmpty()
-		loc.SetAddress(uint64(i))
-		loc.AttributeIndices().Append(int32(i))
+		sample := prof.Samples().AppendEmpty()
+		sample.AttributeIndices().Append(int32(i))
+		sample.Values().Append(int64(i))
 	}
 }
 
 // benchmarkFlush merges a batch of profiles into one initially-empty
 // destination, mirroring a single exporter-queue batch flush. fill populates the
-// dictionary of the profileID'th source.
-func benchmarkFlush(b *testing.B, batch int, fill func(dict ProfilesDictionary, profileID int)) {
+// profileID'th source.
+func benchmarkFlush(b *testing.B, batch int, fill func(p Profiles, profileID int)) {
 	b.ReportAllocs()
 	for b.Loop() {
 		b.StopTimer()
 		dst := NewProfiles()
 		srcs := make([]Profiles, batch)
 		for i := range srcs {
-			s := NewProfiles()
-			fill(s.Dictionary(), i)
-			srcs[i] = s
+			srcs[i] = NewProfiles()
+			fill(srcs[i], i)
 		}
 		b.StartTimer()
 
@@ -277,8 +299,8 @@ func benchmarkFlush(b *testing.B, batch int, fill func(dict ProfilesDictionary, 
 }
 
 func benchmarkRealisticFlush(b *testing.B, sz profileSizes, overlap float64, batch int) {
-	benchmarkFlush(b, batch, func(dict ProfilesDictionary, profileID int) {
-		fillRealisticProfile(dict, sz, overlap, profileID)
+	benchmarkFlush(b, batch, func(p Profiles, profileID int) {
+		fillRealisticProfile(p, sz, overlap, profileID)
 	})
 }
 
@@ -322,8 +344,20 @@ func BenchmarkDictionaryMerge(b *testing.B) {
 func BenchmarkDictionaryMergeHotKey(b *testing.B) {
 	for _, attrs := range []int{500, 2000, 8000} {
 		b.Run(fmt.Sprintf("attrs=%d", attrs), func(b *testing.B) {
-			benchmarkFlush(b, 10, func(dict ProfilesDictionary, profileID int) {
-				fillHotKeyProfile(dict, attrs, 0.9, profileID)
+			benchmarkFlush(b, 10, func(p Profiles, profileID int) {
+				fillHotKeyProfile(p, attrs, 0.9, profileID)
+			})
+		})
+	}
+}
+
+// BenchmarkMergeToRandomProfiles merges a batch of newRandomProfiles, sweeping the string table size.
+func BenchmarkMergeToRandomProfiles(b *testing.B) {
+	for _, nStrings := range []int{10, 100, 1000} {
+		b.Run(fmt.Sprintf("strings=%d", nStrings), func(b *testing.B) {
+			benchmarkFlush(b, 20, func(p Profiles, profileID int) {
+				r := rand.New(rand.NewPCG(7, uint64(profileID)))
+				newRandomProfiles(r, fmt.Sprintf("src%d", profileID), nStrings).CopyTo(p)
 			})
 		})
 	}
