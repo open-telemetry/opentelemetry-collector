@@ -446,7 +446,6 @@ SCHEMA_DIRS := $(shell find $(CURDIR) -path "*testdata*" -prune -o -path "*inter
 # lifecycle and aren't in scope. Add a dir here once it generates cleanly.
 SCHEMA_CHECK_DIRS := exporter/debugexporter \
                      exporter/otlpexporter \
-                     exporter/otlphttpexporter \
                      processor/memorylimiterprocessor \
                      extension/memorylimiterextension \
                      extension/zpagesextension \
