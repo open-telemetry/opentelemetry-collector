@@ -13,8 +13,17 @@ import (
 )
 
 func (cfg *Config) Unmarshal(conf *confmap.Conf) error {
+	if conf.IsSet("on_queue_full") && conf.IsSet("block_on_overflow") {
+		return errors.New("`on_queue_full` and `block_on_overflow` cannot be set together, use `on_queue_full` only")
+	}
+
 	if err := conf.Unmarshal(cfg); err != nil {
 		return err
+	}
+
+	// An explicit block_on_overflow overrides the component's default for on_queue_full.
+	if conf.IsSet("block_on_overflow") {
+		cfg.OnQueueFull = ""
 	}
 
 	// If all of the following hold:
@@ -35,6 +44,11 @@ func validateConfig(cfg *Config) error {
 	// Only support request sizer for persistent queue at this moment.
 	if cfg.StorageID.HasValue() && cfg.WaitForResult {
 		return errors.New("`wait_for_result` is not supported with a persistent queue configured with `storage`")
+	}
+
+	// The caller waits for the result, so it must learn that the request was dropped.
+	if cfg.WaitForResult && cfg.OnQueueFull == QueueFullActionDrop {
+		return errors.New("`wait_for_result` is not supported with `on_queue_full: drop`")
 	}
 
 	if cfg.Batch.HasValue() && cfg.Batch.Get().Sizer == cfg.Sizer {

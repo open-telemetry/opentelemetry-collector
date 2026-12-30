@@ -5,9 +5,11 @@ package queue // import "go.opentelemetry.io/collector/exporter/exporterhelper/i
 
 import (
 	"context"
+	"errors"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	"go.uber.org/zap"
 
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/metadata"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
@@ -28,6 +30,9 @@ type obsQueue[T request.Request] struct {
 	obsMetrics queuebatchtelemetry.ObsMetrics
 	tracer     trace.Tracer
 	spanAttrs  trace.SpanStartEventOption
+	logger     *zap.Logger
+	// dropOnOverflow hides overflow errors from the caller.
+	dropOnOverflow bool
 }
 
 func newObsQueue[T request.Request](
@@ -49,6 +54,8 @@ func newObsQueue[T request.Request](
 			attribute.String(exporterKey, set.ID.String()),
 			attribute.String(dataTypeKey, set.Signal.String()),
 		),
+		logger:         set.Telemetry.Logger,
+		dropOnOverflow: set.DropOnOverflow,
 	}, nil
 }
 
@@ -68,6 +75,11 @@ func (or *obsQueue[T]) Offer(ctx context.Context, req T) error {
 
 	if err != nil {
 		or.obsMetrics.RecordInt(ctx, queuebatchtelemetry.MetricEnqueueFailure, int64(numItems))
+		if or.dropOnOverflow && (errors.Is(err, ErrQueueIsFull) || errors.Is(err, errSizeTooLarge)) {
+			or.logger.Error("Request does not fit in the sending queue. Dropping data.",
+				zap.Error(err), zap.Int("dropped_items", numItems))
+			return nil
+		}
 	}
 	return err
 }

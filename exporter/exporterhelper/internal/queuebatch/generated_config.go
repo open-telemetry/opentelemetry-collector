@@ -84,7 +84,13 @@ type Config struct {
 
 	// BlockOnOverflow determines the behavior when the component's TotalSize limit is reached.
 	// If true, the component will wait for space; otherwise, operations will immediately return a retryable error.
+	// Superseded by on_queue_full, which takes precedence when set. The two cannot be set together.
 	BlockOnOverflow bool `mapstructure:"block_on_overflow,omitempty"`
+
+	// OnQueueFull determines what happens to a request that does not fit in the queue: "reject" returns an error to the caller,
+	// "block" waits for space, and "drop" drops the request and returns no error to the caller.
+	// If not set, block_on_overflow selects between "reject" and "block".
+	OnQueueFull QueueFullAction `mapstructure:"on_queue_full,omitempty"`
 
 	// StorageID if not empty, enables the persistent storage and uses the component specified
 	// as a storage extension for the persistent queue.

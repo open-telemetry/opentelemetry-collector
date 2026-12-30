@@ -1,0 +1,9 @@
+change_type: enhancement
+component: pkg/exporterhelper
+note: Add `sending_queue::on_queue_full` option to reject, block or drop data when the sending queue is full.
+issues: [16723]
+subtext: |
+  The new `drop` value drops the data without returning an error, so a full queue in one exporter
+  does not make the client resend data to the other exporters in the pipeline.
+  `on_queue_full` replaces `block_on_overflow`, which keeps working: use `block` instead of `true` and `reject` instead of `false`.
+change_logs: [user, api]
