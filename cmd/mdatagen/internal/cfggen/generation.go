@@ -412,6 +412,10 @@ func collectImports(md *ConfigMetadata, imports map[string]bool, env GeneratorEn
 		imports["slices"] = true
 	}
 
+	if md.Type == SliceType && md.UniqueItems {
+		imports["reflect"] = true
+	}
+
 	for _, prop := range md.Properties {
 		if err := collectImports(prop, imports, env); err != nil {
 			return err
@@ -468,6 +472,7 @@ func hasValidators(md *ConfigMetadata) bool {
 		len(md.Required) > 0 || // required validation
 		md.MinLength != nil || md.MaxLength != nil || md.Pattern != "" || // string validation
 		md.Minimum != nil || md.Maximum != nil || md.ExclusiveMinimum != nil || md.ExclusiveMaximum != nil || // numeric validation
+		(md.Type == SliceType && ((md.MinItems != nil && *md.MinItems > 0) || md.MaxItems != nil || md.UniqueItems)) || // array validation
 		len(md.Enum) > 0 // enum validation
 }
 
@@ -574,6 +579,9 @@ type ValidationRules struct {
 	Maximum          *float64
 	ExclusiveMinimum *float64
 	ExclusiveMaximum *float64
+	MinItems         *int
+	MaxItems         *int
+	UniqueItems      bool
 	Enum             []any
 	// ItemEnum is the set of allowed values for each item of a slice field.
 	ItemEnum []any
@@ -584,6 +592,7 @@ type ValidationRules struct {
 func (vr *ValidationRules) HasValueRule() bool {
 	return vr.MaxLength != nil || vr.MinLength != nil || vr.Pattern != nil ||
 		vr.Minimum != nil || vr.Maximum != nil || vr.ExclusiveMinimum != nil || vr.ExclusiveMaximum != nil ||
+		vr.MinItems != nil || vr.MaxItems != nil || vr.UniqueItems ||
 		len(vr.Enum) > 0 || len(vr.ItemEnum) > 0
 }
 
@@ -653,6 +662,13 @@ func createValidator(validators *[]Validator, fieldName string, md *ConfigMetada
 	if hasItemEnum(md) {
 		rules.ItemEnum = md.Values.Enum
 		rules.ItemType = md.Values.Type
+	}
+	if md.Type == SliceType {
+		if md.MinItems != nil && *md.MinItems > 0 {
+			rules.MinItems = md.MinItems
+		}
+		rules.MaxItems = md.MaxItems
+		rules.UniqueItems = md.UniqueItems
 	}
 	if rules.Enabled() {
 		*validators = append(*validators, Validator{

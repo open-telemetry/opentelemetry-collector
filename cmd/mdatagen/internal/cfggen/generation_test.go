@@ -1647,6 +1647,33 @@ func TestExtractImports_ErrorsImportForValidators(t *testing.T) {
 			},
 		},
 		{
+			name: "minItems triggers errors import",
+			metadata: &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"items": {Type: SliceType, MinItems: new(1), Values: &ConfigMetadata{Type: StringType}},
+				},
+			},
+		},
+		{
+			name: "maxItems triggers errors import",
+			metadata: &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"items": {Type: SliceType, MaxItems: new(5), Values: &ConfigMetadata{Type: StringType}},
+				},
+			},
+		},
+		{
+			name: "uniqueItems triggers errors import",
+			metadata: &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"items": {Type: SliceType, UniqueItems: true, Values: &ConfigMetadata{Type: StringType}},
+				},
+			},
+		},
+		{
 			name: "custom validator triggers errors import",
 			metadata: &ConfigMetadata{
 				Type:     "object",
@@ -1734,6 +1761,21 @@ func TestValidationRules_Enabled(t *testing.T) {
 		{
 			name:     "item enum only",
 			rules:    ValidationRules{ItemEnum: []any{"a", "b"}, ItemType: StringType},
+			expected: true,
+		},
+		{
+			name:     "minItems only",
+			rules:    ValidationRules{MinItems: new(1)},
+			expected: true,
+		},
+		{
+			name:     "maxItems only",
+			rules:    ValidationRules{MaxItems: new(5)},
+			expected: true,
+		},
+		{
+			name:     "uniqueItems only",
+			rules:    ValidationRules{UniqueItems: true},
 			expected: true,
 		},
 		{
@@ -1964,6 +2006,47 @@ func TestExtractValidators_StringValidators(t *testing.T) {
 			},
 			expected: []Validator{},
 		},
+		{
+			name: "array minItems, maxItems, uniqueItems on slice",
+			metadata: &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"tags": {
+						Type:        SliceType,
+						MinItems:    new(1),
+						MaxItems:    new(5),
+						UniqueItems: true,
+						Values:      &ConfigMetadata{Type: StringType},
+					},
+				},
+			},
+			expected: []Validator{
+				{
+					FieldName: "tags",
+					FieldType: SliceType,
+					Rules: ValidationRules{
+						MinItems:    new(1),
+						MaxItems:    new(5),
+						UniqueItems: true,
+					},
+				},
+			},
+		},
+		{
+			name: "array keywords ignored on non-slice field",
+			metadata: &ConfigMetadata{
+				Type: "object",
+				Properties: map[string]*ConfigMetadata{
+					"name": {
+						Type:        StringType,
+						MinItems:    new(1),
+						MaxItems:    new(5),
+						UniqueItems: true,
+					},
+				},
+			},
+			expected: []Validator{},
+		},
 	}
 
 	for _, tt := range tests {
@@ -1972,6 +2055,37 @@ func TestExtractValidators_StringValidators(t *testing.T) {
 			require.Equal(t, tt.expected, result)
 		})
 	}
+}
+
+func TestExtractImportsFromConfig_UniqueItemsIncludesReflect(t *testing.T) {
+	md := &ConfigMetadata{
+		Type: ObjectType,
+		Properties: map[string]*ConfigMetadata{
+			"tags": {
+				Type:        SliceType,
+				UniqueItems: true,
+				Values:      &ConfigMetadata{Type: StringType},
+			},
+		},
+	}
+	imports, err := ExtractImportsFromConfig(md, GeneratorEnv{})
+	require.NoError(t, err)
+	require.Contains(t, imports, "errors")
+	require.Contains(t, imports, "reflect")
+
+	nonSlice := &ConfigMetadata{
+		Type: ObjectType,
+		Properties: map[string]*ConfigMetadata{
+			"name": {
+				Type:        StringType,
+				UniqueItems: true,
+			},
+		},
+	}
+	imports, err = ExtractImportsFromConfig(nonSlice, GeneratorEnv{})
+	require.NoError(t, err)
+	require.NotContains(t, imports, "reflect")
+	require.NotContains(t, imports, "errors")
 }
 
 func TestExtractValidators_NumericValidators(t *testing.T) {
