@@ -42,9 +42,33 @@ func (req *metricsRequest) MergeSplit(_ context.Context, maxSize int, szt reques
 }
 
 func (req *metricsRequest) mergeTo(dst *metricsRequest, sz sizer.MetricsSizer, szt request.SizerType) {
+	// Distinct retries can share a payload. The move is a no-op and either cache may be stale.
+	if req != dst && req.md == dst.md {
+		req.sizes, dst.sizes = request.NewSizeCache(), request.NewSizeCache()
+		req.bytesEstimated, dst.bytesEstimated = false, false
+		return
+	}
+	// A different retry may have moved some or all of either payload.
+	for _, r := range []*metricsRequest{req, dst} {
+		if r.retryView {
+			r.sizes = request.NewSizeCache()
+			r.bytesEstimated = false
+		}
+	}
 	if sz != nil {
-		dst.sizes.Update(szt, dst.size(sz, szt)+req.size(sz, szt))
-		req.sizes.Update(szt, 0)
+		// Cache the active size of both inputs so the next flush check needn't rescan the batch.
+		dst.size(sz, szt)
+		req.size(sz, szt)
+	}
+	req.sizes.MoveAndAppendTo(&dst.sizes)
+	if req.bytesEstimated || dst.bytesEstimated {
+		// Keep estimates for byte-based batching only. An item merge must
+		// leave the next byte read to measure the merged payload.
+		req.bytesEstimated = false
+		dst.bytesEstimated = szt == request.SizerTypeBytes
+		if szt == request.SizerTypeItems {
+			dst.sizes.InvalidateBytes()
+		}
 	}
 	req.md.ResourceMetrics().MoveAndAppendTo(dst.md.ResourceMetrics())
 }
@@ -54,9 +78,15 @@ func (req *metricsRequest) split(maxSize int, sz sizer.MetricsSizer, szt request
 	for req.size(sz, szt) > maxSize {
 		md, rmSize := extractMetrics(req.md, maxSize, sz)
 		if md.DataPointCount() == 0 {
-			return res, fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", req.md.DataPointCount())
+			// Extraction may have moved empty resources. Only the point count is known.
+			remaining := req.md.DataPointCount()
+			req.sizes.Update(request.SizerTypeItems, remaining)
+			req.bytesEstimated = false
+			return res, fmt.Errorf("one datapoint size is greater than max size, dropping items: %d", remaining)
 		}
 		req.sizes.Update(szt, req.size(sz, szt)-rmSize)
+		// Removing data points can also shrink the enclosing protobuf length prefix.
+		req.bytesEstimated = szt == request.SizerTypeBytes
 		res = append(res, newMetricsRequest(md))
 	}
 	res = append(res, req)

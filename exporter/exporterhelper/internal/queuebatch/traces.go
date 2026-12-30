@@ -38,8 +38,9 @@ var (
 )
 
 type tracesRequest struct {
-	td    ptrace.Traces
-	sizes request.SizeCache
+	td        ptrace.Traces
+	sizes     request.SizeCache
+	retryView bool
 }
 
 func newTracesRequest(td ptrace.Traces) request.Request {
@@ -81,7 +82,7 @@ func (tracesReferenceCounter) Unref(req request.Request) {
 func (req *tracesRequest) OnError(err error) request.Request {
 	if traceError, ok := errors.AsType[consumererror.Traces](err); ok {
 		// TODO: Add logic to unref the new request created here.
-		return newTracesRequest(traceError.Data())
+		return &tracesRequest{td: traceError.Data(), sizes: request.NewSizeCache(), retryView: true}
 	}
 	return req
 }

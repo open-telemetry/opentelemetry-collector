@@ -35,8 +35,10 @@ var (
 )
 
 type metricsRequest struct {
-	md    pmetric.Metrics
-	sizes request.SizeCache
+	md             pmetric.Metrics
+	sizes          request.SizeCache
+	bytesEstimated bool
+	retryView      bool
 }
 
 func newMetricsRequest(md pmetric.Metrics) request.Request {
@@ -78,7 +80,7 @@ func (metricsReferenceCounter) Unref(req request.Request) {
 func (req *metricsRequest) OnError(err error) request.Request {
 	if metricsError, ok := errors.AsType[consumererror.Metrics](err); ok {
 		// TODO: Add logic to unref the new request created here.
-		return newMetricsRequest(metricsError.Data())
+		return &metricsRequest{md: metricsError.Data(), sizes: request.NewSizeCache(), retryView: true}
 	}
 	return req
 }

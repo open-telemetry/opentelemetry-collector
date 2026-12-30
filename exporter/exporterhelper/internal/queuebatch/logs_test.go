@@ -21,7 +21,7 @@ func TestLogsRequest(t *testing.T) {
 	logErr := consumererror.NewLogs(errors.New("some error"), plog.NewLogs())
 	assert.Equal(
 		t,
-		newLogsRequest(plog.NewLogs()),
+		&logsRequest{ld: plog.NewLogs(), sizes: request.NewSizeCache(), retryView: true},
 		lr.(request.ErrorHandler).OnError(logErr),
 	)
 }

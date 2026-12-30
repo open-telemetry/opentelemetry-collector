@@ -42,10 +42,23 @@ func (req *tracesRequest) MergeSplit(_ context.Context, maxSize int, szt request
 }
 
 func (req *tracesRequest) mergeTo(dst *tracesRequest, sz sizer.TracesSizer, szt request.SizerType) {
-	if sz != nil {
-		dst.sizes.Update(szt, dst.size(sz, szt)+req.size(sz, szt))
-		req.sizes.Update(szt, 0)
+	// Distinct retries can share a payload. The move is a no-op and either cache may be stale.
+	if req != dst && req.td == dst.td {
+		req.sizes, dst.sizes = request.NewSizeCache(), request.NewSizeCache()
+		return
 	}
+	// A different retry may have moved some or all of either payload.
+	for _, r := range []*tracesRequest{req, dst} {
+		if r.retryView {
+			r.sizes = request.NewSizeCache()
+		}
+	}
+	if sz != nil {
+		// Cache the active size of both inputs so the next flush check needn't rescan the batch.
+		dst.size(sz, szt)
+		req.size(sz, szt)
+	}
+	req.sizes.MoveAndAppendTo(&dst.sizes)
 	req.td.ResourceSpans().MoveAndAppendTo(dst.td.ResourceSpans())
 }
 

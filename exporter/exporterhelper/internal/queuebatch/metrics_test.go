@@ -21,7 +21,7 @@ func TestMetricsRequest(t *testing.T) {
 	metricsErr := consumererror.NewMetrics(errors.New("some error"), pmetric.NewMetrics())
 	assert.Equal(
 		t,
-		newMetricsRequest(pmetric.NewMetrics()),
+		&metricsRequest{md: pmetric.NewMetrics(), sizes: request.NewSizeCache(), retryView: true},
 		mr.(request.ErrorHandler).OnError(metricsErr),
 	)
 }
