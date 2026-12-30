@@ -38,21 +38,13 @@ $defs:
       block_on_overflow:
         description: BlockOnOverflow determines the behavior when the component's
           TotalSize limit is reached. If true, the component will wait for space;
-          otherwise, operations will immediately return a retryable error. Superseded
-          by on_queue_full, which takes precedence when set. The two cannot be set
-          together.
+          otherwise, operations will immediately return a retryable error.
         type: boolean
       num_consumers:
         description: NumConsumers is the maximum number of concurrent consumers from
           the queue. This applies across all different optional configurations from
           above (e.g. wait_for_result, block_on_overflow, storage, etc.).
         type: integer
-      on_queue_full:
-        description: 'OnQueueFull determines what happens to a request that does not
-          fit in the queue: "reject" returns an error to the caller, "block" waits
-          for space, and "drop" drops the request and returns no error to the caller.
-          If not set, block_on_overflow selects between "reject" and "block".'
-        $ref: queue_full_action
       queue_size:
         description: QueueSize represents the maximum data size allowed for concurrent
           storage and processing.
@@ -100,7 +92,3 @@ $defs:
         type: array
         items:
           type: string
-  queue_full_action:
-    description: QueueFullAction defines what happens to a request that does not fit
-      in the queue. Empty means not set.
-    type: string

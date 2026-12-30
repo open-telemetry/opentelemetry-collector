@@ -12,6 +12,15 @@ import (
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 )
 
+const (
+	// QueueFullActionReject returns an error to the caller.
+	QueueFullActionReject QueueFullAction = "reject"
+	// QueueFullActionBlock blocks the caller until there is space in the queue.
+	QueueFullActionBlock QueueFullAction = "block"
+	// QueueFullActionDrop drops the request and returns no error to the caller.
+	QueueFullActionDrop QueueFullAction = "drop"
+)
+
 func (cfg *Config) Unmarshal(conf *confmap.Conf) error {
 	if conf.IsSet("on_queue_full") && conf.IsSet("block_on_overflow") {
 		return errors.New("`on_queue_full` and `block_on_overflow` cannot be set together, use `on_queue_full` only")
@@ -31,6 +40,18 @@ func (cfg *Config) Unmarshal(conf *confmap.Conf) error {
 		cfg.Batch.Get().Sizer = cfg.Sizer
 	}
 	return nil
+}
+
+// queueFullAction resolves OnQueueFull, falling back to BlockOnOverflow if it is not set.
+func (cfg *Config) queueFullAction() QueueFullAction {
+	switch {
+	case cfg.OnQueueFull != "":
+		return cfg.OnQueueFull
+	case cfg.BlockOnOverflow:
+		return QueueFullActionBlock
+	default:
+		return QueueFullActionReject
+	}
 }
 
 // validateConfig implements Config validation that cannot
