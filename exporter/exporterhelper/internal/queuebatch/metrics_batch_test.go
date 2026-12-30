@@ -769,3 +769,62 @@ func (m *mockMetricsSizer) ScopeMetricsSize(_ pmetric.ScopeMetrics) int {
 func (m *mockMetricsSizer) DeltaSize(size int) int {
 	return size
 }
+
+func TestMergeSplitMetricsNeverExceedsMaxSize(t *testing.T) {
+	const dpCount = 200
+	// The length prefix of the nested data message grows with the number of data points in it.
+	setups := map[string]func(m pmetric.Metric){
+		"gauge": func(m pmetric.Metric) {
+			dps := m.SetEmptyGauge().DataPoints()
+			for range dpCount {
+				dps.AppendEmpty().SetIntValue(1)
+			}
+		},
+		"sum": func(m pmetric.Metric) {
+			sum := m.SetEmptySum()
+			sum.SetIsMonotonic(true)
+			sum.SetAggregationTemporality(pmetric.AggregationTemporalityCumulative)
+			for range dpCount {
+				sum.DataPoints().AppendEmpty().SetIntValue(1)
+			}
+		},
+		"histogram": func(m pmetric.Metric) {
+			histogram := m.SetEmptyHistogram()
+			histogram.SetAggregationTemporality(pmetric.AggregationTemporalityCumulative)
+			for range dpCount {
+				histogram.DataPoints().AppendEmpty().SetCount(1)
+			}
+		},
+		"exponential_histogram": func(m pmetric.Metric) {
+			histogram := m.SetEmptyExponentialHistogram()
+			histogram.SetAggregationTemporality(pmetric.AggregationTemporalityCumulative)
+			for range dpCount {
+				histogram.DataPoints().AppendEmpty().SetCount(1)
+			}
+		},
+		"summary": func(m pmetric.Metric) {
+			dps := m.SetEmptySummary().DataPoints()
+			for range dpCount {
+				dps.AppendEmpty().SetCount(1)
+			}
+		},
+	}
+	for name, setup := range setups {
+		t.Run(name, func(t *testing.T) {
+			for maxSize := 100; maxSize < 400; maxSize++ {
+				md := pmetric.NewMetrics()
+				setup(md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty())
+
+				res, err := newMetricsRequest(md).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
+				require.NoError(t, err)
+				got := 0
+				for _, r := range res {
+					split := r.(*metricsRequest).md
+					got += split.DataPointCount()
+					require.LessOrEqual(t, metricsMarshaler.MetricsSize(split), maxSize)
+				}
+				require.Equal(t, dpCount, got)
+			}
+		})
+	}
+}
