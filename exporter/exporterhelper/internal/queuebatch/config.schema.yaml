@@ -102,5 +102,5 @@ $defs:
           type: string
   queue_full_action:
     description: QueueFullAction defines what happens to a request that does not fit
-      in the queue.
+      in the queue. Empty means not set.
     type: string

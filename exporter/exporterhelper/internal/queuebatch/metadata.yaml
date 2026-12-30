@@ -32,14 +32,11 @@ exported_configs:
           If true, the component will wait for space; otherwise, operations will immediately return a retryable error.
           Superseded by on_queue_full, which takes precedence when set. The two cannot be set together.
       on_queue_full:
-        type: string
+        $ref: queue_full_action
         description: |
           Determines what happens to a request that does not fit in the queue: "reject" returns an error to the caller,
           "block" waits for space, and "drop" drops the request and returns no error to the caller.
           If not set, block_on_overflow selects between "reject" and "block".
-        enum: [reject, block, drop]
-        go_struct:
-          type: QueueFullAction
       storage:
         type: string
         optional: true
@@ -63,6 +60,10 @@ exported_configs:
     go_struct:
       custom_validator:
       ignore_default: true
+  queue_full_action:
+    type: string
+    description: Defines what happens to a request that does not fit in the queue. Empty means not set.
+    enum: ["", reject, block, drop]
   batch_config:
     description: Defines a configuration for batching requests based on a timeout and a minimum number of items.
     properties:

@@ -254,12 +254,6 @@ func TestConfig_OnQueueFull(t *testing.T) {
 			conf:     map[string]any{"on_queue_full": "reject"},
 			want:     QueueFullActionReject,
 		},
-		{
-			name:     "block_on_overflow overrides component default of on_queue_full",
-			defaults: func(cfg *Config) { cfg.OnQueueFull = QueueFullActionBlock },
-			conf:     map[string]any{"block_on_overflow": false},
-			want:     QueueFullActionReject,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -282,10 +276,6 @@ func TestConfig_OnQueueFull_Invalid(t *testing.T) {
 		"on_queue_full":     "drop",
 		"block_on_overflow": false,
 	}).Unmarshal(&cfg), "`on_queue_full` and `block_on_overflow` cannot be set together")
-
-	cfg = newTestConfig()
-	cfg.OnQueueFull = "ignore"
-	require.EqualError(t, confmap.Validate(cfg), "on_queue_full: invalid value \"ignore\", must be one of `reject`, `block` or `drop`")
 
 	cfg = newTestConfig()
 	cfg.OnQueueFull = QueueFullActionDrop

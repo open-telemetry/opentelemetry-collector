@@ -4,6 +4,7 @@ package queuebatch
 
 import (
 	"errors"
+	"slices"
 	"time"
 
 	"go.opentelemetry.io/collector/config/configoptional"
@@ -181,4 +182,19 @@ func NewDefaultPartitionConfig() PartitionConfig {
 		CacheSize:   10000,
 		IdleTimeout: 1*time.Minute + 30*time.Second,
 	}
+}
+
+// QueueFullAction defines what happens to a request that does not fit in the queue. Empty means not set.
+type QueueFullAction string
+
+// Validate validates the QueueFullAction fields according to schema annotations.
+// Called by confmap on config resolution. Don't call it explicitly to avoid duplicate errors.
+func (c QueueFullAction) Validate() error {
+	var err error
+
+	if !slices.Contains([]string{"", "reject", "block", "drop"}, string(c)) {
+		err = errors.Join(err, errors.New("queue_full_action must be one of [reject, block, drop]"))
+	}
+
+	return err
 }

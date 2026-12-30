@@ -161,6 +161,7 @@
           "type": "string",
           "description": "Determines what happens to a request that does not fit in the queue: \"reject\" returns an error to the caller,\n\"block\" waits for space, and \"drop\" drops the request and returns no error to the caller.\nIf not set, block_on_overflow selects between \"reject\" and \"block\".\n",
           "enum": [
+            "",
             "reject",
             "block",
             "drop"

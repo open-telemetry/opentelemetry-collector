@@ -21,11 +21,6 @@ func (cfg *Config) Unmarshal(conf *confmap.Conf) error {
 		return err
 	}
 
-	// An explicit block_on_overflow overrides the component's default for on_queue_full.
-	if conf.IsSet("block_on_overflow") {
-		cfg.OnQueueFull = ""
-	}
-
 	// If all of the following hold:
 	// 1. the sizer is set,
 	// 2. the batch sizer is not set,
