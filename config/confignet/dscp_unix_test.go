@@ -7,6 +7,7 @@ package confignet
 
 import (
 	"crypto/tls"
+	"errors"
 	"net"
 	"path/filepath"
 	"syscall"
@@ -111,4 +112,15 @@ func TestDSCPDialControlTCPFamiliesSucceed(t *testing.T) {
 		c.Close()
 		l.Close()
 	}
+}
+
+// controlErrRawConn is a syscall.RawConn whose Control always fails.
+type controlErrRawConn struct{ syscall.RawConn }
+
+func (controlErrRawConn) Control(func(uintptr)) error {
+	return errors.New("control failed")
+}
+
+func TestDSCPDialControlReportsControlError(t *testing.T) {
+	require.EqualError(t, DSCPDialControl(46)("tcp", "127.0.0.1:1", controlErrRawConn{}), "control failed")
 }

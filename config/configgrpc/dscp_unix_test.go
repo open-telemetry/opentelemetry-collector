@@ -8,6 +8,8 @@ package configgrpc
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -89,6 +91,27 @@ func TestClientDSCPWithDialerMiddleware(t *testing.T) {
 		called, _, err := run(t, true)
 		assert.True(t, called)
 		assert.Error(t, err, "request must fail rather than silently skip DSCP")
+	})
+
+	t.Run("middleware_dial_error_returned", func(t *testing.T) {
+		id := component.MustNewID("dialer")
+		dialErr := errors.New("middleware dial failed")
+		exts := map[component.ID]component.Component{id: newTestDialerExtension(func(context.Context, string, string) (net.Conn, error) {
+			return nil, dialErr
+		})}
+		cc := ClientConfig{
+			Endpoint:         "passthrough:///127.0.0.1:1",
+			TLS:              configtls.ClientConfig{Insecure: true},
+			DSCP:             46,
+			DialerMiddleware: configoptional.Some(configmiddleware.Config{ID: id}),
+		}
+		conn, err := cc.ToClientConn(context.Background(), exts, componenttest.NewNopTelemetrySettings())
+		require.NoError(t, err)
+		defer conn.Close()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_, err = ptraceotlp.NewGRPCClient(conn).Export(ctx, ptraceotlp.NewExportRequest())
+		require.ErrorContains(t, err, dialErr.Error())
 	})
 }
 
@@ -274,6 +297,124 @@ func TestDialWithDSCP_ThroughProxy(t *testing.T) {
 		_, err := dialWithDSCP(context.Background(), "127.0.0.1:1", 46, "ua", mustProxyURL(t, p.addr))
 		require.ErrorContains(t, err, "refused CONNECT")
 	})
+
+	t.Run("proxy_unreachable", func(t *testing.T) {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		require.NoError(t, err)
+		addr := l.Addr().String()
+		require.NoError(t, l.Close())
+		_, err = dialWithDSCP(context.Background(), target.Addr().String(), 46, "ua", mustProxyURL(t, addr))
+		require.ErrorContains(t, err, "failed to dial proxy")
+	})
+
+	t.Run("proxy_credentials_and_user_agent_sent", func(t *testing.T) {
+		reqs := make(chan *http.Request, 1)
+		addr := startFakeProxy(t, func(c net.Conn, req *http.Request) {
+			reqs <- req
+			_, _ = io.WriteString(c, "HTTP/1.1 200 OK\r\n\r\n")
+		})
+		proxyURL, err := url.Parse("http://user:secret@" + addr)
+		require.NoError(t, err)
+		conn, err := dialWithDSCP(context.Background(), "upstream.example:4317", 46, "test-agent", proxyURL)
+		require.NoError(t, err)
+		defer conn.Close()
+		req := <-reqs
+		assert.Equal(t, "upstream.example:4317", req.Host)
+		assert.Equal(t, "test-agent", req.Header.Get("User-Agent"))
+		assert.Equal(t, "Basic "+base64.StdEncoding.EncodeToString([]byte("user:secret")), req.Header.Get("Proxy-Authorization"))
+	})
+
+	t.Run("proxy_closes_without_response", func(t *testing.T) {
+		addr := startFakeProxy(t, func(net.Conn, *http.Request) {})
+		_, err := dialWithDSCP(context.Background(), "upstream.example:4317", 46, "ua", mustProxyURL(t, addr))
+		require.ErrorContains(t, err, "failed to read CONNECT response")
+	})
+
+	t.Run("context_canceled_during_handshake", func(t *testing.T) {
+		// The proxy never answers, so only the context can end the handshake.
+		addr := startFakeProxy(t, func(c net.Conn, _ *http.Request) { _, _ = io.Copy(io.Discard, c) })
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+		defer cancel()
+		_, err := dialWithDSCP(ctx, "upstream.example:4317", 46, "ua", mustProxyURL(t, addr))
+		require.ErrorContains(t, err, "failed to read CONNECT response")
+	})
+}
+
+// startFakeProxy accepts one connection, reads its request and passes both to
+// handle. The connection is closed when handle returns.
+func startFakeProxy(t *testing.T, handle func(net.Conn, *http.Request)) string {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	done := make(chan struct{})
+	t.Cleanup(func() {
+		_ = l.Close()
+		<-done
+	})
+	go func() {
+		defer close(done)
+		c, aerr := l.Accept()
+		if aerr != nil {
+			return
+		}
+		defer c.Close()
+		req, rerr := http.ReadRequest(bufio.NewReader(c))
+		if rerr != nil {
+			return
+		}
+		handle(c, req)
+	}()
+	return l.Addr().String()
+}
+
+func TestConnectThroughProxy_Errors(t *testing.T) {
+	proxyURL := mustProxyURL(t, "proxy.example:3128")
+
+	t.Run("write_fails", func(t *testing.T) {
+		client, server := net.Pipe()
+		require.NoError(t, server.Close())
+		defer client.Close()
+		_, err := connectThroughProxy(context.Background(), client, "upstream.example:4317", proxyURL, "")
+		require.ErrorContains(t, err, "failed to send CONNECT")
+	})
+
+	t.Run("context_canceled_after_response", func(t *testing.T) {
+		client, server := net.Pipe()
+		defer client.Close()
+		defer server.Close()
+		go func() {
+			if _, err := http.ReadRequest(bufio.NewReader(server)); err == nil {
+				_, _ = io.WriteString(server, "HTTP/1.1 200 OK\r\n\r\n")
+			}
+		}()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		// The context ends right after the proxy response arrives.
+		conn := &cancelOnReadConn{Conn: client, cancel: cancel}
+		_, err := connectThroughProxy(ctx, conn, "upstream.example:4317", proxyURL, "")
+		require.ErrorIs(t, err, context.Canceled)
+	})
+}
+
+// cancelOnReadConn cancels a context after each successful read.
+type cancelOnReadConn struct {
+	net.Conn
+	cancel context.CancelFunc
+}
+
+func (c *cancelOnReadConn) Read(b []byte) (int, error) {
+	n, err := c.Conn.Read(b)
+	c.cancel()
+	return n, err
+}
+
+func TestClientConfig_DSCP_ProxyLookupError(t *testing.T) {
+	useProxyFunc(t, func(*http.Request) (*url.URL, error) { return nil, errors.New("bad proxy config") })
+	cc := ClientConfig{Endpoint: "collector.example:4317", TLS: configtls.ClientConfig{Insecure: true}, DSCP: 46}
+
+	_, _, err := cc.dscpDialer()
+	require.ErrorContains(t, err, "failed to determine proxy")
+	_, err = cc.ToClientConn(context.Background(), nil, componenttest.NewNopTelemetrySettings())
+	require.ErrorContains(t, err, "bad proxy config")
 }
 
 func TestClientConfig_DSCP_ThroughProxy(t *testing.T) {
@@ -325,7 +466,7 @@ func TestClientConfig_DSCP_ThroughProxy(t *testing.T) {
 	}
 }
 
-func TestClientConfig_DSCPDialTarget(t *testing.T) {
+func TestClientConfig_DSCPDialer(t *testing.T) {
 	useProxy(t, "http://proxy.example:3128", "direct.example:4317")
 	for _, tt := range []struct{ endpoint, want string }{
 		{"collector.example:4317", "passthrough:///collector.example:4317"},
@@ -336,11 +477,14 @@ func TestClientConfig_DSCPDialTarget(t *testing.T) {
 		{"passthrough:///collector.example:4317", "passthrough:///collector.example:4317"},
 		{"passthrough:///direct.example:4317", "passthrough:///direct.example:4317"},
 		{"xds:///collector.example", "xds:///collector.example"},
+		// Not a valid URL: left to gRPC, which reports the error.
+		{"dns:///%zz:4317", "dns:///%zz:4317"},
 	} {
 		t.Run(tt.endpoint, func(t *testing.T) {
 			cc := ClientConfig{Endpoint: tt.endpoint, DSCP: 46}
-			got, err := cc.dscpDialTarget()
+			got, dialOpt, err := cc.dscpDialer()
 			require.NoError(t, err)
+			assert.NotNil(t, dialOpt)
 			assert.Equal(t, tt.want, got)
 		})
 	}

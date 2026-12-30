@@ -212,10 +212,13 @@ func (cc *ClientConfig) ToClientConn(
 	}
 	target := cc.grpcDialTarget()
 	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
-		// The DSCP dialer handles the proxy itself, see dscpDialTarget.
-		if target, err = cc.dscpDialTarget(); err != nil {
+		// A custom dialer disables gRPC's proxy support, so the DSCP dialer
+		// handles the proxy from the environment itself, see dscpDialer.
+		var dialOpt grpc.DialOption
+		if target, dialOpt, err = cc.dscpDialer(); err != nil {
 			return nil, err
 		}
+		grpcOpts = append(grpcOpts, dialOpt)
 	}
 	conn, err := grpc.NewClient(target, grpcOpts...)
 	if err != nil {
@@ -353,20 +356,6 @@ func (cc *ClientConfig) getGrpcDialOptions(
 
 	if cc.UserAgent != "" {
 		opts = append(opts, grpc.WithUserAgent(cc.UserAgent))
-	}
-
-	// Set DSCP marking on outgoing connections if configured. A custom dialer
-	// disables gRPC's proxy support, so dialWithDSCP honors the proxy from the
-	// environment. With a dialer middleware, DSCP is applied to the connection it
-	// returns (see ToClientConn).
-	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
-		proxyURL, _, err := cc.dscpProxy()
-		if err != nil {
-			return nil, err
-		}
-		opts = append(opts, grpc.WithContextDialer(func(ctx context.Context, addr string) (net.Conn, error) {
-			return dialWithDSCP(ctx, addr, cc.DSCP, cc.UserAgent, proxyURL)
-		}))
 	}
 
 	return opts, nil

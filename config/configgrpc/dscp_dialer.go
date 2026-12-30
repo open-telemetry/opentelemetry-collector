@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 
+	"google.golang.org/grpc"
+
 	"go.opentelemetry.io/collector/config/confignet"
 )
 
@@ -57,27 +59,32 @@ func (cc *ClientConfig) dscpProxy() (proxyURL *url.URL, hostPort string, err err
 	return proxyURL, hostPort, nil
 }
 
-// dscpDialTarget returns the target to pass to grpc.NewClient when DSCP marking
-// uses a custom dialer. A custom dialer disables gRPC's built-in proxy support,
+// dscpDialer returns the target to pass to grpc.NewClient and the dialer that
+// marks outgoing sockets with the DSCP value. The proxy is looked up once and
+// used for both. A custom dialer disables gRPC's built-in proxy support,
 // including its rule that a "dns" target is not resolved locally when a proxy
 // applies (the proxy resolves it). To keep that behavior, when a proxy applies
 // the target is rewritten to "passthrough" so the dialer receives the
 // unresolved host:port. Otherwise the target is returned unchanged.
-func (cc *ClientConfig) dscpDialTarget() (string, error) {
+func (cc *ClientConfig) dscpDialer() (string, grpc.DialOption, error) {
 	proxyURL, hostPort, err := cc.dscpProxy()
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	if proxyURL == nil {
-		return cc.grpcDialTarget(), nil
+	target := cc.grpcDialTarget()
+	if proxyURL != nil {
+		target = "passthrough:///" + hostPort
 	}
-	return "passthrough:///" + hostPort, nil
+	dscp, userAgent := cc.DSCP, cc.UserAgent
+	return target, grpc.WithContextDialer(func(ctx context.Context, addr string) (net.Conn, error) {
+		return dialWithDSCP(ctx, addr, dscp, userAgent, proxyURL)
+	}), nil
 }
 
 // dialWithDSCP dials addr with the DSCP value set on the socket. If proxyURL is
 // not nil, the socket to the proxy is marked and an HTTP CONNECT tunnel to addr
 // is opened through it, as gRPC does without a custom dialer. The proxy
-// decision is made by the caller, see dscpProxy, because addr may already be a
+// decision is made by the caller, see dscpDialer, because addr may already be a
 // resolved IP address here.
 func dialWithDSCP(ctx context.Context, addr string, dscp int, userAgent string, proxyURL *url.URL) (net.Conn, error) {
 	d := &net.Dialer{Control: confignet.DSCPDialControl(dscp)}

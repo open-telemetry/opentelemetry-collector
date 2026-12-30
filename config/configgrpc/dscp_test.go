@@ -66,50 +66,26 @@ func TestClientConfig_DSCP_ToClientConn(t *testing.T) {
 	assert.NoError(t, conn.Close())
 }
 
+// The DSCP dialer is added by ToClientConn, together with the dial target
+// that matches its proxy decision, so the shared dial options stay unchanged.
 func TestClientConfig_DSCP_GetGrpcDialOptions(t *testing.T) {
-	tests := []struct {
-		name      string
-		dscp      int
-		expectLen int // minimum number of options expected
-	}{
-		{
-			name: "no_dscp",
-			dscp: 0,
-		},
-		{
-			name: "with_dscp",
-			dscp: 46,
-		},
+	newCfg := func(dscp int) *ClientConfig {
+		return &ClientConfig{
+			Endpoint: "localhost:1234",
+			TLS:      configtls.ClientConfig{Insecure: true},
+			DSCP:     dscp,
+		}
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cfg := &ClientConfig{
-				Endpoint: "localhost:1234",
-				TLS: configtls.ClientConfig{
-					Insecure: true,
-				},
-				DSCP: tt.dscp,
-			}
+	opts, err := newCfg(46).getGrpcDialOptions(context.Background(), nil, componenttest.NewNopTelemetrySettings(), nil)
+	require.NoError(t, err)
+	optsNoDSCP, err := newCfg(0).getGrpcDialOptions(context.Background(), nil, componenttest.NewNopTelemetrySettings(), nil)
+	require.NoError(t, err)
+	assert.Len(t, opts, len(optsNoDSCP))
 
-			opts, err := cfg.getGrpcDialOptions(context.Background(), nil, componenttest.NewNopTelemetrySettings(), nil)
-			require.NoError(t, err)
-			require.NotEmpty(t, opts)
-
-			// When DSCP is set, we expect one more option (WithContextDialer)
-			if tt.dscp > 0 {
-				cfgNoDSCP := &ClientConfig{
-					Endpoint: "localhost:1234",
-					TLS: configtls.ClientConfig{
-						Insecure: true,
-					},
-					DSCP: 0,
-				}
-				optsNoDSCP, err := cfgNoDSCP.getGrpcDialOptions(context.Background(), nil, componenttest.NewNopTelemetrySettings(), nil)
-				require.NoError(t, err)
-				assert.Greater(t, len(opts), len(optsNoDSCP), "DSCP should add an extra dial option")
-			}
-		})
-	}
+	target, dialOpt, err := newCfg(46).dscpDialer()
+	require.NoError(t, err)
+	assert.NotNil(t, dialOpt)
+	assert.Equal(t, "localhost:1234", target)
 }
 
 func TestClientConfig_DSCP_EndToEnd(t *testing.T) {

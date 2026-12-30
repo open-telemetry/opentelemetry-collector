@@ -5,7 +5,9 @@ package confignet
 
 import (
 	"context"
+	"errors"
 	"net"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -32,4 +34,17 @@ func TestDSCPDialControl(t *testing.T) {
 	assert.NotNil(t, conn)
 	conn.Close()
 	<-done
+}
+
+// syscallConnErr is a connection whose socket cannot be accessed.
+type syscallConnErr struct{ net.Conn }
+
+func (syscallConnErr) SyscallConn() (syscall.RawConn, error) {
+	return nil, errors.New("no socket")
+}
+
+func TestApplyDSCPSyscallConnError(t *testing.T) {
+	err := ApplyDSCP(syscallConnErr{}, 46)
+	require.ErrorContains(t, err, "failed to access socket to set DSCP")
+	require.ErrorContains(t, err, "no socket")
 }

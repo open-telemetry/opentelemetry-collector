@@ -7,6 +7,7 @@ package confighttp
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -115,5 +116,15 @@ func TestClientDSCPWithDialerMiddleware(t *testing.T) {
 		}
 		_, err := doRequest(t, cc, dialerExts(opaque, &called))
 		assert.ErrorContains(t, err, "does not expose its socket")
+	})
+
+	t.Run("middleware_dial_error_returned", func(t *testing.T) {
+		var called bool
+		failing := func(context.Context, string, string) (net.Conn, error) {
+			return nil, errors.New("middleware dial failed")
+		}
+		_, err := doRequest(t, cc, dialerExts(failing, &called))
+		assert.True(t, called)
+		assert.ErrorContains(t, err, "middleware dial failed")
 	})
 }
