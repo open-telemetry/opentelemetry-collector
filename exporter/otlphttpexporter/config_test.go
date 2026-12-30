@@ -53,7 +53,7 @@ func TestUnmarshalConfig(t *testing.T) {
 				Sizer:        exporterhelper.RequestSizerTypeRequests,
 				NumConsumers: 2,
 				QueueSize:    10,
-				Batch:        configoptional.Default(exporterhelper.NewDefaultBatchConfig()),
+				Batch:        configoptional.Some(exporterhelper.NewDefaultBatchConfig()),
 			}),
 			Encoding: EncodingProto,
 			ClientConfig: confighttp.ClientConfig{

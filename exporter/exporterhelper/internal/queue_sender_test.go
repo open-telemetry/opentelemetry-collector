@@ -49,23 +49,23 @@ func TestNewQueueSenderFailedRequestDropped(t *testing.T) {
 }
 
 func TestNewDefaultQueueConfigBatchFeatureGate(t *testing.T) {
-	// The batch config is present but not enabled by default.
 	qCfg := NewDefaultQueueConfig()
-	require.False(t, qCfg.Batch.HasValue())
-	require.Equal(t, int64(8192), qCfg.Batch.GetOrInsertDefault().MinSize)
-
-	require.NoError(t, featuregate.GlobalRegistry().Set(metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.ID(), true))
-	defer func() {
-		require.NoError(t, featuregate.GlobalRegistry().Set(metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.ID(), false))
-	}()
-
-	qCfg = NewDefaultQueueConfig()
 	require.True(t, qCfg.Batch.HasValue())
 	require.Equal(t, int64(8192), qCfg.Batch.Get().MinSize)
 	require.Equal(t, 200*time.Millisecond, qCfg.Batch.Get().FlushTimeout)
 	require.Equal(t, request.SizerTypeItems, qCfg.Batch.Get().Sizer)
 	require.Equal(t, 10000, qCfg.Batch.Get().Partition.CacheSize)
 	require.Equal(t, 90*time.Second, qCfg.Batch.Get().Partition.IdleTimeout)
+
+	require.NoError(t, featuregate.GlobalRegistry().Set(metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.ID(), false))
+	defer func() {
+		require.NoError(t, featuregate.GlobalRegistry().Set(metadata.PkgExporterhelperQueueBatchEnabledFeatureGate.ID(), true))
+	}()
+
+	// The batch config is present but not enabled.
+	qCfg = NewDefaultQueueConfig()
+	require.False(t, qCfg.Batch.HasValue())
+	require.Equal(t, int64(8192), qCfg.Batch.GetOrInsertDefault().MinSize)
 }
 
 func TestQueueConfig_Validate(t *testing.T) {

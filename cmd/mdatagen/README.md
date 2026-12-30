@@ -95,7 +95,7 @@ sending_queue:
 > [!NOTE]
 > The default behavior uses the `pkg.exporterhelper.queueBatchEnabled`
 > feature flag to determine the `batch::enabled` value. This value is
-> changing to `true` as documented in the [batching migration RFC](../../docs/rfcs/batching-migration.md).
+> `true` unless the gate is disabled, as documented in the [batching migration RFC](../../docs/rfcs/batching-migration.md).
 
 #### has_overrides
 

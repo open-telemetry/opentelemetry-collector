@@ -23,8 +23,8 @@ import (
 // - concurrent exports limited to 10
 // - emits batches of 8192 items, timeout 200ms
 //
-// Batching is disabled by default, unless the
-// pkg.exporterhelper.queueBatchEnabled feature gate is enabled. See
+// Batching is enabled by default, unless the
+// pkg.exporterhelper.queueBatchEnabled feature gate is disabled. See
 // https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/rfcs/batching-migration.md.
 func NewDefaultQueueConfig() queuebatch.Config {
 	batchCfg := queuebatch.NewDefaultBatchConfig()

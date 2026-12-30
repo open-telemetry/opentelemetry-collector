@@ -332,7 +332,7 @@ func annotateSendingQueueLeaves(node *yaml.Node, path []string, sq *SendingQueue
 		}
 		switch {
 		case sq.Support == SendingQueueSupportDefault && slices.Equal(overridePath, []string{"batch", "enabled"}):
-			node.LineComment = "true if enabling the pkg.exporterhelper.queueBatchEnabled feature gate"
+			node.LineComment = "false if disabling the pkg.exporterhelper.queueBatchEnabled feature gate"
 		case hasOverride(sq.Overrides, overridePath):
 			node.LineComment = "OVERRIDE"
 		default:
