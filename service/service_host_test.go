@@ -6,6 +6,7 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -141,5 +142,36 @@ func TestService_Host_FatalErrorDoesNotDeadlockReporter(t *testing.T) {
 		require.ErrorIs(t, got, assert.AnError)
 	default:
 		t.Fatal("expected first fatal error to be buffered on AsyncErrorChannel")
+	}
+}
+
+func TestService_Host_FatalErrorUnbufferedDoesNotDropFirstError(t *testing.T) {
+	set := newNopSettings()
+	set.AsyncErrorChannel = make(chan error)
+
+	srv, err := New(context.Background(), set, newNopConfig())
+	require.NoError(t, err)
+
+	assert.NoError(t, srv.Start(context.Background()))
+	t.Cleanup(func() {
+		assert.NoError(t, srv.Shutdown(context.Background()))
+	})
+
+	id1 := &componentstatus.InstanceID{}
+	id2 := &componentstatus.InstanceID{}
+	id3 := &componentstatus.InstanceID{}
+
+	srv.host.Reporter.ReportStatus(id1, componentstatus.NewEvent(componentstatus.StatusStarting))
+	srv.host.Reporter.ReportStatus(id1, componentstatus.NewFatalErrorEvent(assert.AnError))
+
+	srv.host.Reporter.ReportStatus(id2, componentstatus.NewEvent(componentstatus.StatusStarting))
+	srv.host.Reporter.ReportStatus(id2, componentstatus.NewFatalErrorEvent(context.DeadlineExceeded))
+	srv.host.Reporter.ReportStatus(id3, componentstatus.NewEvent(componentstatus.StatusStarting))
+
+	select {
+	case got := <-srv.host.AsyncErrorChannel:
+		require.ErrorIs(t, got, assert.AnError)
+	case <-time.After(time.Second):
+		t.Fatal("expected first fatal error to be delivered on unbuffered AsyncErrorChannel")
 	}
 }
