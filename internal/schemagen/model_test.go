@@ -872,3 +872,84 @@ func TestConfigMetadata_MergeFrom(t *testing.T) {
 		assert.Equal(t, "theirs", other.Deprecated.Note)
 	})
 }
+
+func TestConfigMetadata_ValidateCustomDefault(t *testing.T) {
+	tests := []struct {
+		name    string
+		goCfg   GoStructConfig
+		wantErr string
+	}{
+		{name: "derived name", goCfg: GoStructConfig{CustomDefault: &CustomDefaultConfig{}}},
+		{name: "valid name", goCfg: GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "getDefaultTimeout"}}},
+		{name: "valid relative ref", goCfg: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "../samplepkg.NewDefaultTimeout"}}},
+		{name: "valid root relative ref", goCfg: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "/config/confighttp.NewDefaultTimeout"}}},
+		{name: "valid external ref", goCfg: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "example.com/mod/otherpkg.NewDefaultTimeout"}}},
+		{
+			name:    "qualified name",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "metadata.NewDefaultTimeout"}},
+			wantErr: "go_struct.custom_default.name must be a valid Go identifier",
+		},
+		{
+			name:    "name with path",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "../samplepkg.NewDefaultTimeout"}},
+			wantErr: "go_struct.custom_default.name must be a valid Go identifier",
+		},
+		{
+			name:    "name starting with digit",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "1default"}},
+			wantErr: "go_struct.custom_default.name must be a valid Go identifier",
+		},
+		{
+			name:    "name and ref",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "getDefaultTimeout", Ref: "../samplepkg.NewDefaultTimeout"}},
+			wantErr: "mutually exclusive",
+		},
+		{
+			name:    "ref without function name",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata"}},
+			wantErr: "go_struct.custom_default.$ref must have the form",
+		},
+		{
+			name:    "ref without package",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: ".NewDefaultTimeout"}},
+			wantErr: "go_struct.custom_default.$ref must have the form",
+		},
+		{
+			name:    "ref with function name only",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "getDefaultTimeout"}},
+			wantErr: "go_struct.custom_default.$ref must have the form",
+		},
+		{
+			name:    "ref with package name but no path",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "metadata.NewDefaultTimeout"}},
+			wantErr: "go_struct.custom_default.$ref must have the form",
+		},
+		{
+			name:    "external ref without function name",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "example.com/mod/otherpkg"}},
+			wantErr: "go_struct.custom_default.$ref must have the form",
+		},
+		{
+			name:    "ref with invalid function name",
+			goCfg:   GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "../samplepkg.New-Default"}},
+			wantErr: "go_struct.custom_default.$ref must have the form",
+		},
+		{
+			name:    "ignore_default",
+			goCfg:   GoStructConfig{IgnoreDefault: true, CustomDefault: &CustomDefaultConfig{}},
+			wantErr: "cannot be used with go_struct.ignore_default",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			md := &ConfigMetadata{Type: StringType, GoStruct: tt.goCfg}
+			err := md.Validate()
+			if tt.wantErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}

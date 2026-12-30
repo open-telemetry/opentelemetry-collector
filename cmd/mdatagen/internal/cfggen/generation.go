@@ -375,6 +375,16 @@ func collectImports(md *ConfigMetadata, imports map[string]bool, env GeneratorEn
 		}
 	}
 
+	if md.GoStruct.CustomDefault != nil && md.GoStruct.CustomDefault.Ref != "" {
+		ref, err := ResolveGoTypeRef(md.GoStruct.CustomDefault.Ref, env.rootPackage, env.componentPackage)
+		if err != nil {
+			return fmt.Errorf("failed to resolve import for custom default constructor %q: %w", md.GoStruct.CustomDefault.Ref, err)
+		}
+		if ref.ImportPath != "" {
+			imports[ref.ImportPath] = true
+		}
+	}
+
 	if md.Type == StringType && strings.HasPrefix(md.GoStruct.Type, "time.") {
 		imports["time"] = true
 	}
@@ -745,6 +755,14 @@ func generateValidatorName(propName string, desc *CustomValidatorConfig) string 
 }
 
 func generateDefaultCall(md *ConfigMetadata, name string, env GeneratorEnv) string {
+	if md.GoStruct.CustomDefault.Ref != "" {
+		ref, err := ResolveGoTypeRef(md.GoStruct.CustomDefault.Ref, env.rootPackage, env.componentPackage)
+		if err != nil {
+			panic(err)
+		}
+		return ref.String() + "()"
+	}
+
 	baseName := md.GoStruct.CustomDefault.Name
 	qualifier := ""
 
@@ -768,7 +786,7 @@ func generateDefaultCall(md *ConfigMetadata, name string, env GeneratorEnv) stri
 		}
 	}
 
-	if qualifier != "" && !strings.Contains(baseName, ".") {
+	if qualifier != "" {
 		return qualifier + "." + baseName + "()"
 	}
 	return baseName + "()"

@@ -96,6 +96,9 @@ func TestLoadMetadata(t *testing.T) {
 								Description: "Timeout for scraping metrics.",
 								Type:        "duration",
 								Default:     "10s",
+								GoStruct: cfggen.GoStructConfig{
+									CustomDefault: &cfggen.CustomDefaultConfig{Ref: "../samplepkg.NewDefaultTimeout"},
+								},
 							},
 							"max_results": {
 								Description: "Maximum number of results to return per scrape.",

@@ -6,6 +6,7 @@ package schemagen // import "go.opentelemetry.io/collector/internal/schemagen"
 import (
 	"errors"
 	"fmt"
+	"go/token"
 
 	"go.opentelemetry.io/collector/confmap"
 )
@@ -103,6 +104,10 @@ type CustomValidatorConfig struct {
 
 type CustomDefaultConfig struct {
 	Name string `mapstructure:"name,omitempty" json:"-" yaml:"name,omitempty"`
+	Ref  string `mapstructure:"$ref,omitempty" json:"-" yaml:"$ref,omitempty"`
+
+	// rebased prevents rebasing Ref again further up a $ref chain.
+	rebased bool
 }
 
 func (g *GoStructConfig) Unmarshal(parser *confmap.Conf) error {
@@ -375,6 +380,8 @@ func cloneAny(v any) any {
 func (md *ConfigMetadata) Validate() error {
 	var errs error
 
+	errs = errors.Join(errs, validateCustomDefaults(md))
+
 	switch md.GoStruct.OptionalMode {
 	case "":
 		// The empty value preserves the existing Some behavior.
@@ -420,6 +427,34 @@ func (md *ConfigMetadata) Validate() error {
 		}
 		if md.Deprecated.Note == "" {
 			errs = errors.Join(errs, errors.New("deprecated.note must be set"))
+		}
+	}
+	return errs
+}
+
+func isValidGoID(s string) bool {
+	return s != "_" && token.IsIdentifier(s)
+}
+
+func validateCustomDefaults(md *ConfigMetadata) error {
+	cd := md.GoStruct.CustomDefault
+	if cd == nil {
+		return nil
+	}
+	var errs error
+	if md.GoStruct.IgnoreDefault {
+		errs = errors.Join(errs, errors.New("go_struct.custom_default cannot be used with go_struct.ignore_default: true"))
+	}
+	if cd.Name != "" && cd.Ref != "" {
+		errs = errors.Join(errs, errors.New("go_struct.custom_default.name and go_struct.custom_default.$ref are mutually exclusive"))
+	}
+	if cd.Name != "" && !isValidGoID(cd.Name) {
+		errs = errors.Join(errs, fmt.Errorf("go_struct.custom_default.name must be a valid Go identifier, got %q", cd.Name))
+	}
+	if cd.Ref != "" {
+		ref := NewRef(cd.Ref)
+		if ref.Validate() != nil || ref.IsInternal() || ref.SchemaID() == "" || !isValidGoID(ref.ConfigName()) {
+			errs = errors.Join(errs, fmt.Errorf("go_struct.custom_default.$ref must have the form <package path>.<function name>, got %q", cd.Ref))
 		}
 	}
 	return errs

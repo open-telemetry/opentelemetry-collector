@@ -983,3 +983,166 @@ func TestResolver_ResolveSchema_ExtendedType_UnknownAlias_PassThrough(t *testing
 	require.NoError(t, err)
 	assert.Equal(t, SchemaType("not_a_known_alias"), result.Config.Properties["custom"].Type)
 }
+
+func TestResolver_ResolveSchema_RebasesCustomDefaultRef(t *testing.T) {
+	definition := func(customDefaultRef string) *ConfigsMetadata {
+		return &ConfigsMetadata{
+			ExportedConfigs: map[string]*ConfigMetadata{
+				"protocol": {
+					Type:     "string",
+					GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: customDefaultRef}},
+				},
+			},
+		}
+	}
+
+	tests := []struct {
+		name             string
+		propRef          string
+		customDefaultRef string
+		expected         string
+	}{
+		{
+			name:             "sibling package, relative to definition",
+			propRef:          "../samplepkg.protocol",
+			customDefaultRef: "./internal/metadata.NewDefaultProtocol",
+			expected:         "../samplepkg/internal/metadata.NewDefaultProtocol",
+		},
+		{
+			name:             "sibling package, parent relative",
+			propRef:          "../samplepkg.protocol",
+			customDefaultRef: "../otherpkg.NewDefaultProtocol",
+			expected:         "../otherpkg.NewDefaultProtocol",
+		},
+		{
+			name:             "subpackage keeps relative prefix",
+			propRef:          "./sub.protocol",
+			customDefaultRef: "./internal/metadata.NewDefaultProtocol",
+			expected:         "./sub/internal/metadata.NewDefaultProtocol",
+		},
+		{
+			name:             "local definition, root relative",
+			propRef:          "../samplepkg.protocol",
+			customDefaultRef: "/config/confighttp.NewDefaultProtocol",
+			expected:         "/config/confighttp.NewDefaultProtocol",
+		},
+		{
+			name:             "external definition, relative to definition",
+			propRef:          "go.opentelemetry.io/collector/config/confighttp.protocol",
+			customDefaultRef: "./internal/metadata.NewDefaultProtocol",
+			expected:         "go.opentelemetry.io/collector/config/confighttp/internal/metadata.NewDefaultProtocol",
+		},
+		{
+			name:             "external definition, root relative",
+			propRef:          "go.opentelemetry.io/collector/config/confighttp.protocol",
+			customDefaultRef: "/config/configauth.NewDefaultProtocol",
+			expected:         "go.opentelemetry.io/collector/config/configauth.NewDefaultProtocol",
+		},
+		{
+			name:             "full import path",
+			propRef:          "go.opentelemetry.io/collector/config/confighttp.protocol",
+			customDefaultRef: "example.com/mod/otherpkg.NewDefaultProtocol",
+			expected:         "example.com/mod/otherpkg.NewDefaultProtocol",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resolver := &Resolver{loader: &mockLoader{schemas: map[string]*ConfigsMetadata{
+				tt.propRef: definition(tt.customDefaultRef),
+			}}}
+			src := &ConfigsMetadata{Config: &ConfigMetadata{
+				Type:       "object",
+				Properties: map[string]*ConfigMetadata{"proto": {Ref: tt.propRef}},
+			}}
+
+			result, err := resolver.ResolveSchema(src)
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, result.Config.Properties["proto"].GoStruct.CustomDefault.Ref)
+		})
+	}
+}
+
+func TestResolver_ResolveSchema_RebasesCustomDefaultRefOnceThroughRefChain(t *testing.T) {
+	samplepkg := &ConfigsMetadata{
+		ExportedConfigs: map[string]*ConfigMetadata{
+			"protocol": {Ref: "base_protocol"},
+			"base_protocol": {
+				Type:     "string",
+				GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultProtocol"}},
+			},
+		},
+	}
+	resolver := &Resolver{loader: &mockLoader{schemas: map[string]*ConfigsMetadata{"./sub.protocol": samplepkg}}}
+	src := &ConfigsMetadata{Config: &ConfigMetadata{
+		Type:       "object",
+		Properties: map[string]*ConfigMetadata{"proto": {Ref: "./sub.protocol"}},
+	}}
+
+	result, err := resolver.ResolveSchema(src)
+	require.NoError(t, err)
+	assert.Equal(t, "./sub/internal/metadata.NewDefaultProtocol", result.Config.Properties["proto"].GoStruct.CustomDefault.Ref)
+	assert.Equal(t, "./internal/metadata.NewDefaultProtocol", samplepkg.ExportedConfigs["base_protocol"].GoStruct.CustomDefault.Ref)
+}
+
+func TestResolver_ResolveSchema_RebasesCustomDefaultRefOnceThroughCrossPackageRefChain(t *testing.T) {
+	sub := &ConfigsMetadata{
+		ExportedConfigs: map[string]*ConfigMetadata{"protocol": {Ref: "./nested.base_protocol"}},
+	}
+	nested := &ConfigsMetadata{
+		ExportedConfigs: map[string]*ConfigMetadata{
+			"base_protocol": {
+				Type:     "string",
+				GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultProtocol"}},
+			},
+		},
+	}
+	resolver := &Resolver{loader: &mockLoader{schemas: map[string]*ConfigsMetadata{
+		"./sub.protocol":           sub,
+		"sub/nested.base_protocol": nested,
+	}}}
+	src := &ConfigsMetadata{Config: &ConfigMetadata{
+		Type:       "object",
+		Properties: map[string]*ConfigMetadata{"proto": {Ref: "./sub.protocol"}},
+	}}
+
+	result, err := resolver.ResolveSchema(src)
+	require.NoError(t, err)
+	assert.Equal(t, "./sub/nested/internal/metadata.NewDefaultProtocol", result.Config.Properties["proto"].GoStruct.CustomDefault.Ref)
+	assert.Equal(t, "./internal/metadata.NewDefaultProtocol", nested.ExportedConfigs["base_protocol"].GoStruct.CustomDefault.Ref)
+}
+
+func TestResolver_ResolveSchema_DoesNotRebaseCustomDefaultRef(t *testing.T) {
+	samplepkg := &ConfigsMetadata{
+		ExportedConfigs: map[string]*ConfigMetadata{
+			"protocol": {
+				Type:     "string",
+				GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultProtocol"}},
+			},
+		},
+	}
+	resolver := &Resolver{loader: &mockLoader{schemas: map[string]*ConfigsMetadata{"../samplepkg.protocol": samplepkg}}}
+	src := &ConfigsMetadata{
+		Config: &ConfigMetadata{
+			Type: "object",
+			Properties: map[string]*ConfigMetadata{
+				"internal": {Ref: "local_protocol"},
+				"own": {
+					Ref:      "../samplepkg.protocol",
+					GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewOwnProtocol"}},
+				},
+			},
+		},
+		ExportedConfigs: map[string]*ConfigMetadata{
+			"local_protocol": {
+				Type:     "string",
+				GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultProtocol"}},
+			},
+		},
+	}
+
+	result, err := resolver.ResolveSchema(src)
+	require.NoError(t, err)
+	assert.Equal(t, "./internal/metadata.NewDefaultProtocol", result.Config.Properties["internal"].GoStruct.CustomDefault.Ref)
+	assert.Equal(t, "./internal/metadata.NewOwnProtocol", result.Config.Properties["own"].GoStruct.CustomDefault.Ref)
+}

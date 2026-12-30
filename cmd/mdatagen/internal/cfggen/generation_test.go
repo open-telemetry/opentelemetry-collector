@@ -2746,19 +2746,103 @@ func TestFormatDefaultValue_CustomDefaultExplicitNameIsQualifiedForExternalRef(t
 	)
 }
 
-func TestFormatDefaultValue_CustomDefaultExplicitlyQualifiedNameIsNotDoubleQualified(t *testing.T) {
-	// If the author already wrote a fully qualified name themselves, don't prepend the resolved
-	// $ref qualifier on top of it.
-	md := &ConfigMetadata{
-		Type:     "object",
-		Ref:      "go.opentelemetry.io/collector/config/confighttp.ClientConfig",
-		GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Name: "otherpkg.NewCustomClientConfig"}},
+func TestFormatDefaultValue_CustomDefaultRef(t *testing.T) {
+	env := GeneratorEnv{rootPackage: "go.opentelemetry.io/collector", componentPackage: "go.opentelemetry.io/collector/exporter/debugexporter"}
+	tests := []struct {
+		name     string
+		schema   *ConfigMetadata
+		expected string
+	}{
+		{
+			name:     "relative path",
+			schema:   &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultTimeout"}}},
+			expected: "metadata.NewDefaultTimeout()",
+		},
+		{
+			name:     "absolute path",
+			schema:   &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "/config/confighttp.NewDefaultTimeout"}}},
+			expected: "confighttp.NewDefaultTimeout()",
+		},
+		{
+			name:     "full import path",
+			schema:   &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "example.com/mod/otherpkg.NewDefaultTimeout"}}},
+			expected: "otherpkg.NewDefaultTimeout()",
+		},
+		{
+			name:     "function name is formatted like a type name",
+			schema:   &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "example.com/mod/otherpkg.new_default_timeout"}}},
+			expected: "otherpkg.NewDefaultTimeout()",
+		},
+		{
+			name: "ref takes precedence over the $ref qualifier",
+			schema: &ConfigMetadata{
+				Type:     "object",
+				Ref:      "/exporter/exporterhelper.queue_batch_config",
+				GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultSendingQueueConfig"}},
+			},
+			expected: "metadata.NewDefaultSendingQueueConfig()",
+		},
 	}
 
-	require.Equal(t,
-		"otherpkg.NewCustomClientConfig()",
-		FormatDefaultValue(md, "client", nil, GeneratorEnv{rootPackage: "go.opentelemetry.io/collector", componentPackage: "go.opentelemetry.io/collector/cmd/mdatagen/internal/samplescraper"}),
-	)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.expected, FormatDefaultValue(tt.schema, "field", nil, env))
+		})
+	}
+}
+
+func TestFormatDefaultValue_CustomDefaultInvalidRefPanics(t *testing.T) {
+	md := &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: "./internal/metadata."}}}
+	require.Panics(t, func() { FormatDefaultValue(md, "field", nil, GeneratorEnv{}) })
+}
+
+func TestExtractImports_CustomDefault(t *testing.T) {
+	env := GeneratorEnv{rootPackage: "go.opentelemetry.io/collector", componentPackage: "go.opentelemetry.io/collector/exporter/debugexporter"}
+	tests := []struct {
+		name          string
+		customDefault *CustomDefaultConfig
+		expected      []string
+	}{
+		{
+			name:          "relative path",
+			customDefault: &CustomDefaultConfig{Ref: "./internal/metadata.NewDefaultTimeout"},
+			expected:      []string{"go.opentelemetry.io/collector/exporter/debugexporter/internal/metadata"},
+		},
+		{
+			name:          "absolute path",
+			customDefault: &CustomDefaultConfig{Ref: "/config/confighttp.NewDefaultTimeout"},
+			expected:      []string{"go.opentelemetry.io/collector/config/confighttp"},
+		},
+		{
+			name:          "full import path",
+			customDefault: &CustomDefaultConfig{Ref: "example.com/mod/otherpkg.NewDefaultTimeout"},
+			expected:      []string{"example.com/mod/otherpkg"},
+		},
+		{
+			name:          "name",
+			customDefault: &CustomDefaultConfig{Name: "getDefaultTimeout"},
+		},
+		{
+			name:          "derived name",
+			customDefault: &CustomDefaultConfig{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			imports, err := ExtractImportsFromConfig(&ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: tt.customDefault}}, env)
+			require.NoError(t, err)
+			require.ElementsMatch(t, tt.expected, imports)
+		})
+	}
+}
+
+func TestExtractImports_CustomDefaultInvalidRef(t *testing.T) {
+	for _, ref := range []string{"./internal/metadata.", "/config/confighttp.", "example.com/mod/otherpkg."} {
+		md := &ConfigMetadata{Type: "string", GoStruct: GoStructConfig{CustomDefault: &CustomDefaultConfig{Ref: ref}}}
+		_, err := ExtractImportsFromConfig(md, GeneratorEnv{})
+		require.ErrorContains(t, err, "failed to resolve import for custom default constructor", ref)
+	}
 }
 
 func TestRenderDurationExpr_InvalidInputs(t *testing.T) {
