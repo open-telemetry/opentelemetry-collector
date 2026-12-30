@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"sync"
 
@@ -23,7 +24,6 @@ import (
 
 const (
 	zapKey           = "key"
-	zapErrorCount    = "errorCount"
 	zapNumberOfItems = "numberOfItems"
 
 	// metadataKey is the single key for all queue metadata.
@@ -74,12 +74,13 @@ type persistentQueue[T request.Request] struct {
 	signal      pipeline.Signal
 
 	// mu guards everything declared below.
-	mu              sync.Mutex
-	hasMoreElements *sync.Cond
-	hasMoreSpace    *cond
-	metadata        PersistentMetadata
-	refClient       int64
-	stopped         bool
+	mu                sync.Mutex
+	hasMoreElements   *sync.Cond
+	hasMoreSpace      *cond
+	metadata          PersistentMetadata
+	pendingDispatched []uint64
+	refClient         int64
+	stopped           bool
 
 	blockOnOverflow bool
 }
@@ -148,8 +149,7 @@ func (pq *persistentQueue[T]) initClient(ctx context.Context, client storage.Cli
 	err := pq.loadQueueMetadata(ctx)
 	switch {
 	case err == nil:
-		pq.enqueueNotDispatchedReqs(ctx, pq.metadata.CurrentlyDispatchedItems)
-		pq.metadata.CurrentlyDispatchedItems = nil
+		pq.restoreNotDispatchedReqs(ctx)
 	case !errors.Is(err, errValueNotSet):
 		pq.logger.Error("Failed getting metadata, starting with new ones", zap.Error(err))
 		pq.metadata = PersistentMetadata{}
@@ -270,7 +270,7 @@ func (pq *persistentQueue[T]) Read(ctx context.Context) (context.Context, T, Don
 		}
 
 		// Read until either a successful retrieved element or no more elements in the storage.
-		for pq.metadata.ReadIndex != pq.metadata.WriteIndex {
+		for len(pq.pendingDispatched) > 0 || pq.metadata.ReadIndex != pq.metadata.WriteIndex {
 			index, req, reqCtx, consumed := pq.getNextItem(ctx)
 			// Ensure the used size are in sync when queue is drained.
 			if pq.requestSize() == 0 {
@@ -296,22 +296,45 @@ func (pq *persistentQueue[T]) Read(ctx context.Context) (context.Context, T, Don
 // finished, the index should be called with onDone to clean up the storage. If no new item is available,
 // returns false.
 func (pq *persistentQueue[T]) getNextItem(ctx context.Context) (uint64, T, context.Context, bool) {
-	index := pq.metadata.ReadIndex
-	// Increase here, so even if errors happen below, it always iterates
-	pq.metadata.ReadIndex++
-	pq.metadata.CurrentlyDispatchedItems = append(pq.metadata.CurrentlyDispatchedItems, index)
+	var (
+		index uint64
+		val   []byte
+		err   error
+	)
+	if len(pq.pendingDispatched) > 0 {
+		index = pq.pendingDispatched[0]
+		pq.pendingDispatched = pq.pendingDispatched[1:]
+		if len(pq.pendingDispatched) == 0 {
+			pq.pendingDispatched = nil
+		}
+		// Recovered in-flight items are already tracked in CurrentlyDispatchedItems in storage,
+		// so read directly from their original key without requiring a storage write.
+		val, err = pq.client.Get(ctx, getItemKey(index))
+		if err == nil && val == nil {
+			err = errValueNotSet
+		}
+	} else {
+		index = pq.metadata.ReadIndex
+		// Increase here, so even if errors happen below, it always iterates
+		pq.metadata.ReadIndex++
+		pq.metadata.CurrentlyDispatchedItems = append(pq.metadata.CurrentlyDispatchedItems, index)
+
+		var metadataBytes []byte
+		metadataBytes, err = proto.Marshal(&pq.metadata)
+		if err != nil {
+			var req T
+			return 0, req, context.Background(), false
+		}
+
+		getOp := storage.GetOperation(getItemKey(index))
+		err = pq.client.Batch(ctx, storage.SetOperation(metadataKey, metadataBytes), getOp)
+		val = getOp.Value
+	}
 
 	var req T
 	restoredCtx := context.Background()
-	metadataBytes, err := proto.Marshal(&pq.metadata)
-	if err != nil {
-		return 0, req, restoredCtx, false
-	}
-
-	getOp := storage.GetOperation(getItemKey(index))
-	err = pq.client.Batch(ctx, storage.SetOperation(metadataKey, metadataBytes), getOp)
 	if err == nil {
-		restoredCtx, req, err = pq.encoding.Unmarshal(getOp.Value)
+		restoredCtx, req, err = pq.encoding.Unmarshal(val)
 	}
 
 	if err != nil {
@@ -366,57 +389,48 @@ func (pq *persistentQueue[T]) onDone(index uint64, itemsSize, bytesSize int64, c
 	pq.hasMoreSpace.Signal()
 }
 
-func (pq *persistentQueue[T]) enqueueNotDispatchedReqs(ctx context.Context, dispatchedItems []uint64) {
-	if len(dispatchedItems) == 0 {
+// restoreNotDispatchedReqs validates items that were in-flight before restart and queues their
+// original keys for direct re-dispatch without deleting or rewriting them in storage.
+func (pq *persistentQueue[T]) restoreNotDispatchedReqs(ctx context.Context) {
+	if len(pq.metadata.CurrentlyDispatchedItems) == 0 {
 		pq.logger.Debug("No items left for dispatch by consumers")
 		return
 	}
 
+	dispatchedItems := slices.Clone(pq.metadata.CurrentlyDispatchedItems)
 	pq.logger.Info("Fetching items left for dispatch by consumers", zap.Int(zapNumberOfItems,
 		len(dispatchedItems)))
 	retrieveBatch := make([]*storage.Operation, len(dispatchedItems))
-	cleanupBatch := make([]*storage.Operation, len(dispatchedItems))
 	for i, it := range dispatchedItems {
-		key := getItemKey(it)
-		retrieveBatch[i] = storage.GetOperation(key)
-		cleanupBatch[i] = storage.DeleteOperation(key)
+		retrieveBatch[i] = storage.GetOperation(getItemKey(it))
 	}
-	retrieveErr := pq.client.Batch(ctx, retrieveBatch...)
-	cleanupErr := pq.client.Batch(ctx, cleanupBatch...)
-
-	if cleanupErr != nil {
-		pq.logger.Debug("Failed cleaning items left by consumers", zap.Error(cleanupErr))
-	}
-
-	if retrieveErr != nil {
-		pq.logger.Warn("Failed retrieving items left by consumers", zap.Error(retrieveErr))
+	if err := pq.client.Batch(ctx, retrieveBatch...); err != nil {
+		pq.logger.Warn("Failed retrieving items left by consumers", zap.Error(err))
+		pq.pendingDispatched = dispatchedItems
 		return
 	}
 
-	errCount := 0
-	for _, op := range retrieveBatch {
+	for i, op := range retrieveBatch {
+		idx := dispatchedItems[i]
 		if op.Value == nil {
 			pq.logger.Warn("Failed retrieving item", zap.String(zapKey, op.Key), zap.Error(errValueNotSet))
+			if err := pq.itemDispatchingFinish(ctx, idx); err != nil {
+				pq.logger.Error("Error deleting item from queue", zap.Error(err))
+			}
 			continue
 		}
-		reqCtx, req, err := pq.encoding.Unmarshal(op.Value)
-		// If error happened or item is nil, it will be efficiently ignored
-		if err != nil {
+		if _, _, err := pq.encoding.Unmarshal(op.Value); err != nil {
 			pq.logger.Warn("Failed unmarshalling item", zap.String(zapKey, op.Key), zap.Error(err))
+			if finishErr := pq.itemDispatchingFinish(ctx, idx); finishErr != nil {
+				pq.logger.Error("Error deleting item from queue", zap.Error(finishErr))
+			}
 			continue
 		}
-		if pq.putInternal(reqCtx, req) != nil { //nolint:contextcheck
-			errCount++
-		}
+		pq.pendingDispatched = append(pq.pendingDispatched, idx)
 	}
 
-	if errCount > 0 {
-		pq.logger.Error("Errors occurred while moving items for dispatching back to queue",
-			zap.Int(zapNumberOfItems, len(retrieveBatch)), zap.Int(zapErrorCount, errCount))
-	} else {
-		pq.logger.Info("Moved items for dispatching back to queue",
-			zap.Int(zapNumberOfItems, len(retrieveBatch)))
-	}
+	pq.logger.Info("Restored items left for dispatch by consumers",
+		zap.Int(zapNumberOfItems, len(pq.pendingDispatched)))
 }
 
 // itemDispatchingFinish removes the item from the list of currently dispatched items and deletes it from the persistent queue
