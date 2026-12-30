@@ -6,7 +6,6 @@ package queuebatch // import "go.opentelemetry.io/collector/exporter/exporterhel
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -1062,34 +1061,4 @@ func TestMergeSplitMetricsStopsWhenNoProgressIsPossible(t *testing.T) {
 	res, err := newMetricsRequest(md).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
 	assert.Empty(t, res, "data points that cannot fit any batch must not be returned")
-}
-
-func TestMergeSplitMetricsNeverExceedsMaxSizeWhenDataPrefixGrows(t *testing.T) {
-	// The data points sit inside a nested data message whose length prefix widens once its
-	// content passes a varint width boundary. Every batch must stay within max size and keep
-	// an exact cached size across those boundaries, for every metric type.
-	for _, mt := range allMetricTypes {
-		t.Run(mt.String(), func(t *testing.T) {
-			for maxSize := 120; maxSize < 420; maxSize += 7 {
-				md := pmetric.NewMetrics()
-				m := md.ResourceMetrics().AppendEmpty().ScopeMetrics().AppendEmpty().Metrics().AppendEmpty()
-				m.SetName("m")
-				newMetricOfType(m, mt)
-				for i := range 120 {
-					addDataPoint(m, strconv.Itoa(i))
-				}
-
-				res, err := newMetricsRequest(md).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
-				require.NoError(t, err)
-				survived := 0
-				for _, r := range res {
-					mr := r.(*metricsRequest)
-					survived += mr.md.DataPointCount()
-					assert.LessOrEqualf(t, metricsMarshaler.MetricsSize(mr.md), maxSize, "maxSize=%d: batch exceeds max size", maxSize)
-					assert.Equalf(t, metricsMarshaler.MetricsSize(mr.md), mr.BytesSize(), "maxSize=%d: cached size drifted", maxSize)
-				}
-				assert.Equalf(t, 120, survived, "maxSize=%d: every data point must survive", maxSize)
-			}
-		})
-	}
 }

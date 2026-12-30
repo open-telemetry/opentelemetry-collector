@@ -213,9 +213,6 @@ func extractMetricDataPoints(srcMetric pmetric.Metric, srcSize, capacity, maxMet
 	destMetric.SetUnit(srcMetric.Unit())
 	srcMetric.Metadata().CopyTo(destMetric.Metadata())
 
-	// Data points are nested in a data message (Gauge, Sum, etc.) with its own length prefix, reserve space for it to grow.
-	capacity -= sz.DeltaSize(capacity) - capacity - sz.DeltaSize(0)
-	maxMetricSize -= sz.DeltaSize(maxMetricSize) - maxMetricSize - sz.DeltaSize(0)
 	// Everything in the source metric except the header is the delta size of the data message.
 	dataSize := srcSize - sz.MetricSize(destMetric)
 	removedSize := 0
@@ -224,10 +221,14 @@ func extractMetricDataPoints(srcMetric pmetric.Metric, srcSize, capacity, maxMet
 		removedSize = extractGaugeDataPoints(srcMetric.Gauge(), destMetric, capacity, maxMetricSize, sz)
 	case pmetric.MetricTypeSum:
 		removedSize = extractSumDataPoints(srcMetric.Sum(), destMetric, capacity, maxMetricSize, sz)
+		destMetric.Sum().SetIsMonotonic(srcMetric.Sum().IsMonotonic())
+		destMetric.Sum().SetAggregationTemporality(srcMetric.Sum().AggregationTemporality())
 	case pmetric.MetricTypeHistogram:
 		removedSize = extractHistogramDataPoints(srcMetric.Histogram(), destMetric, capacity, maxMetricSize, sz)
+		destMetric.Histogram().SetAggregationTemporality(srcMetric.Histogram().AggregationTemporality())
 	case pmetric.MetricTypeExponentialHistogram:
 		removedSize = extractExponentialHistogramDataPoints(srcMetric.ExponentialHistogram(), destMetric, capacity, maxMetricSize, sz)
+		destMetric.ExponentialHistogram().SetAggregationTemporality(srcMetric.ExponentialHistogram().AggregationTemporality())
 	case pmetric.MetricTypeSummary:
 		removedSize = extractSummaryDataPoints(srcMetric.Summary(), destMetric, capacity, maxMetricSize, sz)
 	}
@@ -290,8 +291,6 @@ func extractGaugeDataPoints(srcGauge pmetric.Gauge, destMetric pmetric.Metric, c
 
 func extractSumDataPoints(srcSum pmetric.Sum, destMetric pmetric.Metric, capacity, maxMetricSize int, sz sizer.MetricsSizer) int {
 	destSum := destMetric.SetEmptySum()
-	destSum.SetIsMonotonic(srcSum.IsMonotonic())
-	destSum.SetAggregationTemporality(srcSum.AggregationTemporality())
 	// Take into account that this can have max "capacity", so when added to the parent will need space for the extra delta size.
 	capacityLeft := capacity - (sz.DeltaSize(capacity) - capacity) - sz.MetricSize(destMetric)
 	maxDataPointSize := maxMetricSize - (sz.DeltaSize(maxMetricSize) - maxMetricSize) - sz.MetricSize(destMetric)
@@ -324,7 +323,6 @@ func extractSumDataPoints(srcSum pmetric.Sum, destMetric pmetric.Metric, capacit
 
 func extractHistogramDataPoints(srcHistogram pmetric.Histogram, destMetric pmetric.Metric, capacity, maxMetricSize int, sz sizer.MetricsSizer) int {
 	destHistogram := destMetric.SetEmptyHistogram()
-	destHistogram.SetAggregationTemporality(srcHistogram.AggregationTemporality())
 	// Take into account that this can have max "capacity", so when added to the parent will need space for the extra delta size.
 	capacityLeft := capacity - (sz.DeltaSize(capacity) - capacity) - sz.MetricSize(destMetric)
 	maxDataPointSize := maxMetricSize - (sz.DeltaSize(maxMetricSize) - maxMetricSize) - sz.MetricSize(destMetric)
@@ -357,7 +355,6 @@ func extractHistogramDataPoints(srcHistogram pmetric.Histogram, destMetric pmetr
 
 func extractExponentialHistogramDataPoints(srcExponentialHistogram pmetric.ExponentialHistogram, destMetric pmetric.Metric, capacity, maxMetricSize int, sz sizer.MetricsSizer) int {
 	destExponentialHistogram := destMetric.SetEmptyExponentialHistogram()
-	destExponentialHistogram.SetAggregationTemporality(srcExponentialHistogram.AggregationTemporality())
 	// Take into account that this can have max "capacity", so when added to the parent will need space for the extra delta size.
 	capacityLeft := capacity - (sz.DeltaSize(capacity) - capacity) - sz.MetricSize(destMetric)
 	maxDataPointSize := maxMetricSize - (sz.DeltaSize(maxMetricSize) - maxMetricSize) - sz.MetricSize(destMetric)
