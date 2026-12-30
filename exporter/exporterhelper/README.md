@@ -32,7 +32,11 @@ The following configuration options can be modified:
   - `enabled` (default = true)
   - `num_consumers` (default = 10): Number of consumers that dequeue batches; ignored if `enabled` is `false`
   - `wait_for_result` (default = false): determines if incoming requests are blocked until the request is processed or not.
-  - `block_on_overflow` (default = false): If true, blocks the request until the queue has space otherwise rejects the data immediately; ignored if `enabled` is `false`
+  - `on_queue_full` (default = reject): What to do with a request that does not fit in the queue; ignored if `enabled` is `false`. Available options:
+    - `reject`: return an error to the caller, which may retry;
+    - `block`: block the caller until the queue has space;
+    - `drop`: drop the data and return no error to the caller. Not supported with `wait_for_result`.
+  - `block_on_overflow` (default = false): Deprecated, use `on_queue_full`. `true` is the same as `on_queue_full: block`, `false` is the same as `on_queue_full: reject`. Cannot be set together with `on_queue_full`.
   - `sizer` (default = requests): How the queue and batching is measured. Available options:
     - `requests`: number of incoming batches of metrics, logs, traces (the most performant option);
     - `items`: number of the smallest parts of each signal (spans, metric data points, log records);
@@ -42,7 +46,9 @@ The following configuration options can be modified:
 
 **Failure behavior**: If data cannot be added to the sending queue, it is typically dropped. This occurs when the queue has reached its configured capacity or, for persistent queues, when the underlying storage cannot accept additional data (for example, due to insufficient disk space or I/O errors).
 
-When `block_on_overflow` is enabled, the caller may instead wait until space becomes available, and the request may still be enqueued if capacity frees up before the timeout.
+With `on_queue_full: block`, the caller may instead wait until space becomes available, and the request may still be enqueued if capacity frees up before the timeout.
+
+With `on_queue_full: drop`, the caller is not told that the queue is full. Use it when a pipeline has several exporters and a full queue in one of them should not make the receiver return an error: the client would resend the data, and the other exporters would send it twice. Storage errors of a persistent queue are still returned to the caller.
 
 If data is rejected before entering the queue, it does not reach the exporter retry logic. Such enqueue failures are reported by the `otelcol_exporter_enqueue_failed_*` metrics.
 

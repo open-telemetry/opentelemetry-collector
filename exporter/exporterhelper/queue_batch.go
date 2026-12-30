@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queue"
+	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/queuebatch"
 )
 
 // WithQueue overrides the default QueueBatchConfig for an exporter.
@@ -29,6 +30,18 @@ type QueueBatchEncoding[T any] interface {
 }
 
 var ErrQueueIsFull = queue.ErrQueueIsFull
+
+// QueueFullAction defines what happens to a request that does not fit in the queue.
+type QueueFullAction = queuebatch.QueueFullAction
+
+const (
+	// QueueFullActionReject returns an error to the caller.
+	QueueFullActionReject = queuebatch.QueueFullActionReject
+	// QueueFullActionBlock blocks the caller until there is space in the queue.
+	QueueFullActionBlock = queuebatch.QueueFullActionBlock
+	// QueueFullActionDrop drops the request and returns no error to the caller.
+	QueueFullActionDrop = queuebatch.QueueFullActionDrop
+)
 
 // NewDefaultQueueConfig returns the default config for QueueBatchConfig.
 // By default, the queue stores 1000 requests of telemetry and is non-blocking when full.

@@ -75,6 +75,7 @@ type Settings[T request.Request] struct {
 	NumConsumers     int
 	WaitForResult    bool
 	BlockOnOverflow  bool
+	DropOnOverflow   bool
 	Signal           pipeline.Signal
 	StorageID        configoptional.Optional[configstorage.ID]
 	ReferenceCounter ReferenceCounter[T]

@@ -235,3 +235,50 @@ func TestUnmarshal(t *testing.T) {
 		})
 	}
 }
+
+func TestConfig_OnQueueFull(t *testing.T) {
+	tests := []struct {
+		name     string
+		defaults func(*Config)
+		conf     map[string]any
+		want     QueueFullAction
+	}{
+		{name: "default", want: QueueFullActionReject},
+		{name: "reject", conf: map[string]any{"on_queue_full": "reject"}, want: QueueFullActionReject},
+		{name: "block", conf: map[string]any{"on_queue_full": "block"}, want: QueueFullActionBlock},
+		{name: "drop", conf: map[string]any{"on_queue_full": "drop"}, want: QueueFullActionDrop},
+		{name: "block_on_overflow", conf: map[string]any{"block_on_overflow": true}, want: QueueFullActionBlock},
+		{
+			name:     "overrides component default of block_on_overflow",
+			defaults: func(cfg *Config) { cfg.BlockOnOverflow = true },
+			conf:     map[string]any{"on_queue_full": "reject"},
+			want:     QueueFullActionReject,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := newTestConfig()
+			cfg.WaitForResult = false
+			cfg.BlockOnOverflow = false
+			if tt.defaults != nil {
+				tt.defaults(&cfg)
+			}
+			require.NoError(t, confmap.NewFromStringMap(tt.conf).Unmarshal(&cfg))
+			require.NoError(t, confmap.Validate(cfg))
+			assert.Equal(t, tt.want, cfg.queueFullAction())
+		})
+	}
+}
+
+func TestConfig_OnQueueFull_Invalid(t *testing.T) {
+	cfg := newTestConfig()
+	require.ErrorContains(t, confmap.NewFromStringMap(map[string]any{
+		"on_queue_full":     "drop",
+		"block_on_overflow": false,
+	}).Unmarshal(&cfg), "`on_queue_full` and `block_on_overflow` cannot be set together")
+
+	cfg = newTestConfig()
+	cfg.OnQueueFull = QueueFullActionDrop
+	cfg.WaitForResult = true
+	require.EqualError(t, confmap.Validate(cfg), "`wait_for_result` is not supported with `on_queue_full: drop`")
+}

@@ -4,6 +4,7 @@ package queuebatch
 
 import (
 	"errors"
+	"slices"
 	"time"
 
 	"go.opentelemetry.io/collector/config/configoptional"
@@ -84,7 +85,13 @@ type Config struct {
 
 	// BlockOnOverflow determines the behavior when the component's TotalSize limit is reached.
 	// If true, the component will wait for space; otherwise, operations will immediately return a retryable error.
+	// Superseded by on_queue_full, which takes precedence when set. The two cannot be set together.
 	BlockOnOverflow bool `mapstructure:"block_on_overflow,omitempty"`
+
+	// OnQueueFull determines what happens to a request that does not fit in the queue: "reject" returns an error to the caller,
+	// "block" waits for space, and "drop" drops the request and returns no error to the caller.
+	// If not set, block_on_overflow selects between "reject" and "block".
+	OnQueueFull QueueFullAction `mapstructure:"on_queue_full,omitempty"`
 
 	// StorageID if not empty, enables the persistent storage and uses the component specified
 	// as a storage extension for the persistent queue.
@@ -175,4 +182,19 @@ func NewDefaultPartitionConfig() PartitionConfig {
 		CacheSize:   10000,
 		IdleTimeout: 1*time.Minute + 30*time.Second,
 	}
+}
+
+// QueueFullAction defines what happens to a request that does not fit in the queue. Empty means not set.
+type QueueFullAction string
+
+// Validate validates the QueueFullAction fields according to schema annotations.
+// Called by confmap on config resolution. Don't call it explicitly to avoid duplicate errors.
+func (c QueueFullAction) Validate() error {
+	var err error
+
+	if !slices.Contains([]string{"", "reject", "block", "drop"}, string(c)) {
+		err = errors.Join(err, errors.New("queue_full_action must be one of [reject, block, drop]"))
+	}
+
+	return err
 }

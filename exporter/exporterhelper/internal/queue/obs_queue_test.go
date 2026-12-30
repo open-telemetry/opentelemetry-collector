@@ -12,6 +12,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata/metricdatatest"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
@@ -415,6 +417,51 @@ func TestObsQueueEnqueueSpanAttributes(t *testing.T) {
 					}, spans[0].Attributes())
 				})
 			}
+		})
+	}
+}
+
+func TestObsQueueDropOnOverflow(t *testing.T) {
+	storageErr := errors.New("storage error")
+	tests := []struct {
+		name     string
+		offerErr error
+		wantErr  error
+	}{
+		{name: "queue_is_full", offerErr: ErrQueueIsFull},
+		{name: "request_larger_than_queue", offerErr: errSizeTooLarge},
+		{name: "other_error", offerErr: storageErr, wantErr: storageErr},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tel := componenttest.NewTelemetry()
+			t.Cleanup(func() { require.NoError(t, tel.Shutdown(context.Background())) })
+			core, logs := observer.New(zap.ErrorLevel)
+			telSet := tel.NewTelemetrySettings()
+			telSet.Logger = zap.New(core)
+
+			q, err := newTestObsQueue[request.Request](t, Settings[request.Request]{
+				Signal:         pipeline.SignalLogs,
+				ID:             exporterID,
+				Telemetry:      telSet,
+				DropOnOverflow: true,
+			}, newFakeQueue[request.Request](tt.offerErr, 7, 9))
+			require.NoError(t, err)
+			require.ErrorIs(t, q.Offer(context.Background(), &requesttest.FakeRequest{Items: 2}), tt.wantErr)
+
+			if tt.wantErr == nil {
+				require.Equal(t, 1, logs.Len())
+				require.Equal(t, int64(2), logs.All()[0].ContextMap()["dropped_items"])
+			} else {
+				require.Zero(t, logs.Len())
+			}
+			metadatatest.AssertEqualExporterEnqueueFailedLogRecords(t, tel,
+				[]metricdata.DataPoint[int64]{
+					{
+						Attributes: attribute.NewSet(attribute.String(exporterKey, exporterID.String())),
+						Value:      int64(2),
+					},
+				}, metricdatatest.IgnoreTimestamp(), metricdatatest.IgnoreExemplars())
 		})
 	}
 }

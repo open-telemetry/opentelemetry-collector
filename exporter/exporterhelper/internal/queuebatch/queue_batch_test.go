@@ -6,6 +6,7 @@ package queuebatch
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -618,5 +619,49 @@ func newTestConfig() Config {
 			MinSize:      2048,
 			Partition:    NewDefaultPartitionConfig(),
 		}),
+	}
+}
+
+func TestQueueBatchDropOnQueueFull(t *testing.T) {
+	storageID := component.MustNewIDWithName("file_storage", "storage")
+	for _, persistent := range []bool{false, true} {
+		t.Run(fmt.Sprintf("persistent=%v", persistent), func(t *testing.T) {
+			cfg := newTestConfig()
+			cfg.WaitForResult = false
+			cfg.OnQueueFull = QueueFullActionDrop
+			cfg.Sizer = request.SizerTypeItems
+			cfg.QueueSize = 10
+			cfg.NumConsumers = 1
+			cfg.Batch = configoptional.None[BatchConfig]()
+			if persistent {
+				cfg.StorageID = configoptional.Some(configstorage.ID(storageID))
+			}
+
+			// Hold the first request in flight, so that it keeps occupying the queue.
+			release := make(chan struct{})
+			exported := &atomic.Int64{}
+			set := newFakeRequestSettings()
+			set.Encoding = newFakeEncoding(&requesttest.FakeRequest{Items: 8})
+			qb, err := NewQueueBatch(set, cfg, func(_ context.Context, req request.Request) error {
+				<-release
+				exported.Add(int64(req.ItemsCount()))
+				return nil
+			})
+			require.NoError(t, err)
+			require.NoError(t, qb.Start(context.Background(), hosttest.NewHost(map[component.ID]component.Component{
+				storageID: storagetest.NewMockStorageExtension(nil),
+			})))
+
+			require.NoError(t, qb.Send(context.Background(), &requesttest.FakeRequest{Items: 8}))
+			// Does not fit now, and never fits.
+			require.NoError(t, qb.Send(context.Background(), &requesttest.FakeRequest{Items: 5}))
+			require.NoError(t, qb.Send(context.Background(), &requesttest.FakeRequest{Items: 11}))
+			assert.Equal(t, int64(8), qb.queue.Size())
+
+			close(release)
+			require.Eventually(t, func() bool { return qb.queue.Size() == 0 }, time.Second, time.Millisecond)
+			require.NoError(t, qb.Shutdown(context.Background()))
+			assert.Equal(t, int64(8), exported.Load())
+		})
 	}
 }

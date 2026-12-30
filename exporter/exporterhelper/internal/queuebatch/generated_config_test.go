@@ -56,3 +56,9 @@ func TestPartitionConfigValidate_ExclusiveMinimumIdleTimeout(t *testing.T) {
 
 	require.ErrorContains(t, cfg.Validate(), "idle_timeout value must be greater than 0")
 }
+
+func TestQueueFullActionValidate_InvalidEnumQueueFullAction(t *testing.T) {
+	cfg := QueueFullAction("__invalid__")
+
+	require.ErrorContains(t, cfg.Validate(), "queue_full_action must be one of")
+}
