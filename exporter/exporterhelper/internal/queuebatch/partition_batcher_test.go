@@ -226,13 +226,13 @@ func TestPartitionBatcher_NoSplit_WithTimeout(t *testing.T) {
 			ba.Consume(context.Background(), &requesttest.FakeRequest{Items: 13, Bytes: 13}, done)
 			ba.Consume(context.Background(), &requesttest.FakeRequest{Items: 35, Bytes: 35}, done)
 			ba.Consume(context.Background(), &requesttest.FakeRequest{Items: 2, Bytes: 2}, done)
-			assert.Eventually(t, func() bool {
-				return sink.RequestsCount() == 1 && (sink.ItemsCount() == 75 || sink.BytesCount() == 75)
+			assert.EventuallyWithT(t, func(c *assert.CollectT) {
+				assert.Equal(c, 1, sink.RequestsCount())
+				assert.True(c, sink.ItemsCount() == 75 || sink.BytesCount() == 75)
+				// Check that done callback is called for the right number of times.
+				assert.EqualValues(c, 1, done.errors.Load())
+				assert.EqualValues(c, 5, done.success.Load())
 			}, 1*time.Second, 10*time.Millisecond)
-
-			// Check that done callback is called for the right number of times.
-			assert.EqualValues(t, 1, done.errors.Load())
-			assert.EqualValues(t, 5, done.success.Load())
 		})
 	}
 }
@@ -303,12 +303,12 @@ func TestPartitionBatcher_Split_TimeoutDisabled(t *testing.T) {
 			}, 1*time.Second, 10*time.Millisecond)
 
 			ba.Consume(context.Background(), &requesttest.FakeRequest{Items: 900, Bytes: 900}, done)
-			assert.Eventually(t, func() bool {
-				return sink.RequestsCount() == 10 && (sink.ItemsCount() == 1000 || sink.BytesCount() == 1000)
+			assert.EventuallyWithT(t, func(c *assert.CollectT) {
+				assert.Equal(c, 10, sink.RequestsCount())
+				assert.True(c, sink.ItemsCount() == 1000 || sink.BytesCount() == 1000)
+				// At this point the 7th not failing request is still pending.
+				assert.EqualValues(c, 6, done.success.Load())
 			}, 1*time.Second, 10*time.Millisecond)
-
-			// At this point the 7th not failing request is still pending.
-			assert.EqualValues(t, 6, done.success.Load())
 
 			require.NoError(t, ba.Shutdown(context.Background()))
 
