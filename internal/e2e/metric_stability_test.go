@@ -101,6 +101,21 @@ func TestMetricStability(t *testing.T) {
 				"otelcol_exporter_sent_log_records":          false,
 				"otelcol_exporter_send_failed_log_records":   false,
 
+				// Exporter sending queue metrics
+				"otelcol_exporter_enqueue_failed_log_records":   false,
+				"otelcol_exporter_enqueue_failed_metric_points": false,
+				"otelcol_exporter_enqueue_failed_spans":         false,
+				"otelcol_exporter_enqueue_size":                 false,
+				"otelcol_exporter_enqueue_size_bytes":           false,
+				"otelcol_exporter_queue_capacity":               false,
+				"otelcol_exporter_queue_size":                   false,
+
+				// Exporter batching metrics
+				"otelcol_exporter_queue_batch_partition_cache_capacity": false,
+				"otelcol_exporter_queue_batch_partition_cache_size":     false,
+				"otelcol_exporter_queue_batch_send_size":                false,
+				"otelcol_exporter_queue_batch_send_size_bytes":          false,
+
 				// Receiver metrics
 				"otelcol_receiver_accepted_metric_points": false,
 				"otelcol_receiver_refused_metric_points":  false,
@@ -150,6 +165,21 @@ func TestMetricStability(t *testing.T) {
 				// Exporter metrics - Logs
 				"otelcol_exporter_sent_log_records":        false,
 				"otelcol_exporter_send_failed_log_records": false,
+
+				// Exporter sending queue metrics
+				"otelcol_exporter_enqueue_failed_log_records":   false,
+				"otelcol_exporter_enqueue_failed_metric_points": false,
+				"otelcol_exporter_enqueue_failed_spans":         false,
+				"otelcol_exporter_enqueue_size":                 false,
+				"otelcol_exporter_enqueue_size_bytes":           false,
+				"otelcol_exporter_queue_capacity":               false,
+				"otelcol_exporter_queue_size":                   false,
+
+				// Exporter batching metrics
+				"otelcol_exporter_queue_batch_partition_cache_capacity": false,
+				"otelcol_exporter_queue_batch_partition_cache_size":     false,
+				"otelcol_exporter_queue_batch_send_size":                false,
+				"otelcol_exporter_queue_batch_send_size_bytes":          false,
 
 				// Receiver metrics
 				"otelcol_receiver_accepted_metric_points": false,
