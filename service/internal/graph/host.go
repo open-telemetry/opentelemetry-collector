@@ -48,6 +48,10 @@ type Host struct {
 	// exportersExposed is set once a component has been handed the exporters
 	// by GetExporters, and stays set for the life of the host.
 	exportersExposed atomic.Bool
+
+	// fatalErrorSent tracks whether a fatal error has already been sent or
+	// queued asynchronously for an unbuffered AsyncErrorChannel.
+	fatalErrorSent atomic.Bool
 }
 
 func (host *Host) GetFactory(kind component.Kind, componentType component.Type) component.Factory {
@@ -88,7 +92,22 @@ func (host *Host) GetExporters() map[pipeline.Signal]map[component.ID]component.
 func (host *Host) NotifyComponentStatusChange(source *componentstatus.InstanceID, event *componentstatus.Event) {
 	host.ServiceExtensions.NotifyComponentStatusChange(source, event)
 	if event.Status() == componentstatus.StatusFatalError {
-		host.AsyncErrorChannel <- event.Err()
+		err := event.Err()
+		select {
+		case host.AsyncErrorChannel <- err:
+			host.fatalErrorSent.Store(true)
+		default:
+			// Avoid blocking while holding status.reporter.mu if no reader is active
+			// yet (e.g. during startup) or another fatal error is already queued.
+			// For unbuffered channels, deliver the first fatal error asynchronously so
+			// direct service.New callers do not lose it when no receiver is ready yet.
+			if host.AsyncErrorChannel != nil && cap(host.AsyncErrorChannel) == 0 &&
+				host.fatalErrorSent.CompareAndSwap(false, true) {
+				go func() {
+					host.AsyncErrorChannel <- err
+				}()
+			}
+		}
 	}
 }
 
