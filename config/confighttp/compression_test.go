@@ -378,6 +378,79 @@ func TestHTTPContentDecompressionHandler(t *testing.T) {
 	}
 }
 
+func TestHTTPContentDecompressionHandlerCaseInsensitive(t *testing.T) {
+	t.Parallel()
+
+	testBody := []byte("uncompressed_text")
+	customDecoders := map[string]func(io.ReadCloser) (io.ReadCloser, error){
+		"Custom": func(io.ReadCloser) (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(testBody)), nil
+		},
+	}
+	srv := httptest.NewServer(httpContentDecompressor(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		assert.NoError(t, err)
+		assert.Equal(t, testBody, body)
+		w.WriteHeader(http.StatusOK)
+	}), defaultMaxRequestBodySize, defaultErrorHandler, defaultCompressionAlgorithms(), customDecoders))
+	t.Cleanup(srv.Close)
+
+	for _, tt := range []struct {
+		encoding string
+		body     *bytes.Buffer
+		respCode int
+	}{
+		{encoding: "GZIP", body: compressGzip(t, testBody), respCode: http.StatusOK},
+		{encoding: "Gzip", body: compressGzip(t, testBody), respCode: http.StatusOK},
+		{encoding: "ZSTD", body: compressZstd(t, testBody), respCode: http.StatusOK},
+		{encoding: "Identity", body: bytes.NewBuffer(testBody), respCode: http.StatusOK},
+		// Decoders registered with upper case letters in their name keep working.
+		{encoding: "Custom", body: bytes.NewBuffer(testBody), respCode: http.StatusOK},
+		{encoding: "NoSuchCompression", body: bytes.NewBuffer(testBody), respCode: http.StatusBadRequest},
+	} {
+		t.Run(tt.encoding, func(t *testing.T) {
+			t.Parallel()
+
+			req, err := http.NewRequest(http.MethodPost, srv.URL, tt.body)
+			require.NoError(t, err)
+			req.Header.Set("Content-Encoding", tt.encoding)
+
+			res, err := srv.Client().Do(req)
+			require.NoError(t, err)
+			require.NoError(t, res.Body.Close())
+			assert.Equal(t, tt.respCode, res.StatusCode)
+		})
+	}
+}
+
+func TestHTTPContentDecompressionHandlerNotEnabled(t *testing.T) {
+	t.Parallel()
+
+	// "br" is not a supported algorithm and "gzip" is not enabled.
+	srv := httptest.NewServer(httpContentDecompressor(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}), defaultMaxRequestBodySize, defaultErrorHandler, []string{"", "zstd", "br"}, nil))
+	t.Cleanup(srv.Close)
+
+	for _, encoding := range []string{"gzip", "GZIP", "br", "BR"} {
+		t.Run(encoding, func(t *testing.T) {
+			t.Parallel()
+
+			req, err := http.NewRequest(http.MethodPost, srv.URL, compressGzip(t, []byte("test")))
+			require.NoError(t, err)
+			req.Header.Set("Content-Encoding", encoding)
+
+			res, err := srv.Client().Do(req)
+			require.NoError(t, err)
+			body, err := io.ReadAll(res.Body)
+			require.NoError(t, err)
+			require.NoError(t, res.Body.Close())
+			assert.Equal(t, http.StatusBadRequest, res.StatusCode)
+			assert.Equal(t, "unsupported Content-Encoding: "+encoding+"\n", string(body))
+		})
+	}
+}
+
 // TestEmptyCompressionAlgorithmsAllowsUncompressed verifies that when CompressionAlgorithms
 // is set to an empty array, requests without Content-Encoding header are accepted.
 func TestEmptyCompressionAlgorithmsAllowsUncompressed(t *testing.T) {
