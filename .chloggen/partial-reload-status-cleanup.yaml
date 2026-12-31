@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: pkg/service
+note: Notify status watchers when partial reload removes component instances and release their status state machines.
+issues: [16186, 16262]
+subtext: Adds graph-only StatusRemoved; status watchers should discard the removed instance.
+change_logs: [user, api]

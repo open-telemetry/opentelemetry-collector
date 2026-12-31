@@ -21,6 +21,7 @@ import (
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/service/internal/builders"
+	"go.opentelemetry.io/collector/service/internal/status"
 )
 
 // UpdateRequest holds the receiver and processor changes to apply.
@@ -272,12 +273,12 @@ func (g *Graph) Update(ctx context.Context, set Settings, req UpdateRequest, hos
 		return true, err
 	}
 
-	g.removeReceiverNodes(toRemove)
-	g.removeReceiverNodes(toRebuild)
-	g.removeExporterNodes(toRemoveExporters)
-	g.removeExporterNodes(toRebuildExporters)
+	g.removeReceiverNodes(toRemove, host.Reporter)
+	g.removeReceiverNodes(toRebuild, host.Reporter)
+	g.removeExporterNodes(toRemoveExporters, host.Reporter)
+	g.removeExporterNodes(toRebuildExporters, host.Reporter)
 	for _, reload := range reloads {
-		g.replaceProcessorNodes(reload)
+		g.replaceProcessorNodes(reload, host.Reporter)
 	}
 
 	// Build downstream first so each component gets its next consumer.
@@ -438,11 +439,12 @@ func (g *Graph) identifyProcessorChanges(pipelineID pipeline.ID, pipe *pipelineN
 	return reload
 }
 
-// replaceProcessorNodes swaps in the new processor nodes and rewires the pipeline.
-func (g *Graph) replaceProcessorNodes(reload *processorReload) {
+// replaceProcessorNodes removes the old processor nodes and their instances
+// (see removeInstance), swaps in the new nodes and rewires the pipeline.
+func (g *Graph) replaceProcessorNodes(reload *processorReload, reporter status.Reporter) {
 	for _, pn := range reload.oldProcessors {
 		g.componentGraph.RemoveNode(pn.ID())
-		delete(g.instanceIDs, pn.ID())
+		g.removeInstance(pn.ID(), reporter)
 	}
 
 	pipe := reload.pipe
@@ -544,10 +546,10 @@ func (g *Graph) shutdownExporterNodes(ctx context.Context, nodes map[int64]*expo
 
 // removeExporterNodes removes the given exporter nodes, their edges and their
 // instance IDs from the graph and from every pipeline that lists them.
-func (g *Graph) removeExporterNodes(nodes map[int64]*exporterNode) {
+func (g *Graph) removeExporterNodes(nodes map[int64]*exporterNode, reporter status.Reporter) {
 	for nodeID := range nodes {
 		g.componentGraph.RemoveNode(nodeID)
-		delete(g.instanceIDs, nodeID)
+		g.removeInstance(nodeID, reporter)
 		for _, pipe := range g.pipelines {
 			delete(pipe.exporters, nodeID)
 		}
