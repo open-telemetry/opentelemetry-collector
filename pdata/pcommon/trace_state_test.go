@@ -4,6 +4,7 @@
 package pcommon
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,6 +41,9 @@ func TestTraceState_FromRaw_AsRaw(t *testing.T) {
 }
 
 func TestInvalidTraceState(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("skipping on Windows: recovered nil-pointer panics can crash the Go runtime on AMX hosts, see golang/go#81238")
+	}
 	v := TraceState{}
 
 	assert.Panics(t, func() { v.AsRaw() })

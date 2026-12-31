@@ -5,6 +5,7 @@ package pcommon
 
 import (
 	"fmt"
+	"runtime"
 	"strconv"
 	"testing"
 
@@ -617,6 +618,9 @@ func generateTestBytesMap(t *testing.T) Map {
 }
 
 func TestInvalidMap(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("skipping on Windows: recovered nil-pointer panics can crash the Go runtime on AMX hosts, see golang/go#81238")
+	}
 	v := Map{}
 
 	testFunc := func(string, Value) bool {
