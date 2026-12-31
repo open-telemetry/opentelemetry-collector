@@ -260,9 +260,10 @@ func (qb *partitionBatcher) flushCurrentBatchOrRemovePartition() {
 		// No data to flush - check if idle for too long AND no one holding a reference
 		idleDuration := time.Since(qb.lastDataTime)
 
-		if idleDuration >= qb.idleTimeout && qb.onEmpty != nil {
+		// Read onEmpty under the lock: shutdownInternal clears it concurrently.
+		if onEmpty := qb.onEmpty; idleDuration >= qb.idleTimeout && onEmpty != nil {
 			qb.currentBatchMu.Unlock()
-			qb.onEmpty()
+			onEmpty()
 			return
 		}
 		if qb.timer != nil {
