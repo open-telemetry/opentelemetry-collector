@@ -279,19 +279,20 @@ $ git push fork feature
 
 ### Commit Messages
 
-Use descriptive commit messages. Here are [some recommendations](https://cbea.ms/git-commit/)
-on how to write good commit messages.
-When creating PRs GitHub will automatically copy commit messages into the PR description,
-so it is a useful habit to write good commit messages before the PR is created.
-Also, unless you actually want to tell a story with multiple commits make sure to squash
-into a single commit before creating the PR.
+Pull requests in this repository are squash-merged through GitHub Merge Queues using the pull
+request title as the commit title and the pull request description as the commit message. Because
+of this:
 
-When maintainers merge PRs with multiple commits, they will be squashed and GitHub will
-concatenate all commit messages right before you hit the "Confirm squash and merge"
-button. Maintainers must make sure to edit this concatenated message to make it right before merging.
-In some cases, if the commit messages are lacking the easiest approach to have at
-least something useful is copy/pasting the PR description into the commit message box
-before merging (but see the above paragraph about writing good commit messages in the first place).
+- Write a clear, descriptive PR title following the `[<scope>] <summary>` convention (for example,
+  `[cmd/mdatagen] ...` or `[chore] ...`).
+- Fill out the relevant sections in the
+  [pull request template](.github/pull_request_template.md) so the resulting commit message stays
+  informative.
+- Use descriptive commit messages (see [these recommendations](https://cbea.ms/git-commit/)), and
+  avoid force-pushing after opening a PR so reviewers can follow incremental changes between review
+  rounds.
+- You do not need to merge `main` into your branch unless there are merge conflicts; GitHub Merge
+  Queues handle syncing with `main` before merge.
 
 ### AI-assisted contributions
 
@@ -304,7 +305,7 @@ full set of rules that apply to AI-assisted contributions.
 
 ## General Notes
 
-This project uses Go 1.25.x and [Github Actions.](https://github.com/features/actions) The exact minimum supported patch version is defined by the repository's `go.mod` files and may increase over time within a supported Go minor version.
+This project uses Go and [GitHub Actions](https://github.com/features/actions). The minimum supported Go version is defined by the repository's `go.mod` files and may increase over time.
 
 It is recommended to run `make gofmt all` before submitting your PR.
 
@@ -404,7 +405,7 @@ If you would like to help and become a Code Owner, you must meet the following r
 
 #### How to become a Code Owner
 
-To become a Code Owner, open a PR that adds you to the [.github/CODEOWNERS](.github/CODEOWNERS) file. Make sure to ping existing code owners for the package you want to own to get their approval.
+To become a Code Owner for a component or package that has a `metadata.yaml` file, open a PR that adds your GitHub username under `status.codeowners.active` in its `metadata.yaml` and run `make generate-codeowners` to update [.github/CODEOWNERS](.github/CODEOWNERS). If the package's `README.md` has an `mdatagen`-generated status table, also run `make gogenerate`. For paths not managed via `metadata.yaml` or `distributions.yaml`, edit [.github/CODEOWNERS](.github/CODEOWNERS) directly outside the generated sections. Make sure to ping existing code owners for the package you want to own to get their approval.
 
 ## Release
 

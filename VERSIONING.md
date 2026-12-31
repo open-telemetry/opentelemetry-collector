@@ -95,16 +95,16 @@ on its intended usage (e.g. when calling a method or when passed to any method o
 * Versioning of this project will be idiomatic of a Go project using [Go
   modules](https://golang.org/ref/mod#versions).
     * [Semantic import
-      versioning](https://github.com/golang/go/wiki/Modules#semantic-import-versioning)
+      versioning](https://go.dev/wiki/Modules#semantic-import-versioning)
       will be used.
         * Versions will comply with [semver 2.0](https://semver.org/spec/v2.0.0.html).
         * If a module is version `v2` or higher, the major version of the module
           must be included as a `/vN` at the end of the module paths used in
-          `go.mod` files (e.g., `module go.opentelemetry.io/collector/v2`, `require
-          go.opentelemetry.io/collector/v2 v2.0.1`) and in the package import path
-          (e.g., `import "go.opentelemetry.io/collector/v2/component"`). This includes the
+          `go.mod` files (e.g., `module go.opentelemetry.io/collector/component/v2`, `require
+          go.opentelemetry.io/collector/component/v2 v2.0.1`) and in the package import path
+          (e.g., `import "go.opentelemetry.io/collector/component/v2"`). This includes the
           paths used in `go get` commands (e.g., `go get
-          go.opentelemetry.io/collector/v2@v2.0.1`.  Note there is both a `/v2` and a
+          go.opentelemetry.io/collector/component/v2@v2.0.1`.  Note there is both a `/v2` and a
           `@v2.0.1` in that example. One way to think about it is that the module
           name now includes the `/v2`, so include `/v2` whenever you are using the
           module name).
@@ -114,11 +114,12 @@ on its intended usage (e.g. when calling a method or when passed to any method o
           import path to enable concurrent use of multiple convention versions in a single
           application. This identifies the version of the specification used to generate
           the package and is not related to the version of the module containing the package.
-    * A single module should exist, rooted at the top level of this repository,
-      that contains all packages provided for use outside this repository.
-    * Additional modules may be created in this repository to provide for
-      isolation of build-time tools, other commands or independent libraries. Such modules should be
-      versioned in sync with the `go.opentelemetry.io/collector` module.
+    * This repository is organized as multiple Go modules, with each top-level
+      library and component in its own module (see
+      [Module organization](docs/coding-guidelines.md#module-organization)).
+    * Released modules are grouped into module sets in
+      [`versions.yaml`](versions.yaml) (for example, `stable` at `v1.x.y` and
+      `beta` at `v0.x.y`), and modules within the same set are versioned in sync.
     * Experimental modules still under active development will be versioned with a major
       version of `v0` to imply the stability guarantee defined by
       [semver](https://semver.org/spec/v2.0.0.html#spec-item-4).
@@ -130,7 +131,7 @@ on its intended usage (e.g. when calling a method or when passed to any method o
   this project will be idiomatic of a Go project using [Go
   modules](https://golang.org/ref/mod#versions).
     * [Semantic import
-      versioning](https://github.com/golang/go/wiki/Modules#semantic-import-versioning)
+      versioning](https://go.dev/wiki/Modules#semantic-import-versioning)
       will be used.
         * Versions will comply with [semver 2.0](https://semver.org/spec/v2.0.0.html).
         * If a module is version `v2` or higher, the
