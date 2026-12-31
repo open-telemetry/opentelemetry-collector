@@ -36,6 +36,7 @@ import (
 	"go.opentelemetry.io/collector/config/configgrpc/internal/grpccompression/snappy"
 	"go.opentelemetry.io/collector/config/configgrpc/internal/grpccompression/zstd"
 	"go.opentelemetry.io/collector/config/configmiddleware"
+	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/extension/extensionauth"
@@ -56,6 +57,9 @@ func validateClientConfig(cc *ClientConfig) error {
 	if after, ok := strings.CutPrefix(cc.Endpoint, "unix://"); ok {
 		if after == "" {
 			return errors.New("unix socket path cannot be empty")
+		}
+		if cc.DSCP != 0 {
+			return errors.New("dscp is not supported for unix socket endpoints")
 		}
 		return nil
 	}
@@ -194,10 +198,29 @@ func (cc *ClientConfig) ToClientConn(
 			return nil, rerr
 		}
 		grpcOpts = append(grpcOpts, grpc.WithContextDialer(func(ctx context.Context, address string) (net.Conn, error) {
-			return fn(ctx, "tcp", address)
+			conn, derr := fn(ctx, "tcp", address)
+			if derr != nil {
+				return nil, derr
+			}
+			// The middleware owns dialing, so DSCP is applied to the connection it returns.
+			if derr = confignet.ApplyDSCP(conn, cc.DSCP); derr != nil {
+				_ = conn.Close()
+				return nil, derr
+			}
+			return conn, nil
 		}))
 	}
-	conn, err := grpc.NewClient(cc.grpcDialTarget(), grpcOpts...)
+	target := cc.grpcDialTarget()
+	if cc.DSCP > 0 && !cc.DialerMiddleware.HasValue() {
+		// A custom dialer disables gRPC's proxy support, so the DSCP dialer
+		// handles the proxy from the environment itself, see dscpDialer.
+		var dialOpt grpc.DialOption
+		if target, dialOpt, err = cc.dscpDialer(); err != nil {
+			return nil, err
+		}
+		grpcOpts = append(grpcOpts, dialOpt)
+	}
+	conn, err := grpc.NewClient(target, grpcOpts...)
 	if err != nil {
 		return nil, err
 	}
