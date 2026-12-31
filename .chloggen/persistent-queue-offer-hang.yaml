@@ -16,8 +16,9 @@ issues: [16571]
 # These lines will be padded with 2 spaces and then inserted directly into the document.
 # Use pipe (|) to create a new paragraph or a new line.
 subtext: |
-  Such a request is now rejected immediately with `element size too large`, as the in-memory queue already does.
-  This also applies when `block_on_overflow` is disabled, where it was previously rejected with `sending queue is full`.
+  Such a request is now rejected immediately with the permanent error `element size too large`, as the in-memory queue already does.
+  This also applies when `block_on_overflow` is disabled, where it was previously rejected with the retryable error `sending queue is full`.
+  Receivers such as `otlpreceiver` therefore respond with `Internal`/500 instead of the retryable `Unavailable`/503 in that case.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]' or '[user, api]'
