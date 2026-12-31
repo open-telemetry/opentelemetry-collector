@@ -10,9 +10,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -668,5 +670,56 @@ func TestResolverUnexpandedConf(t *testing.T) {
 				"host":  "${env:HOST}",
 			},
 		}, pre.ToStringMap())
+	})
+}
+
+func TestResolverOnChangeAfterShutdown(t *testing.T) {
+	var watcher WatcherFunc
+	done := make(chan struct{})
+	pf := newFakeProvider("watch", func(_ context.Context, _ string, w WatcherFunc) (*Retrieved, error) {
+		watcher = w
+		return NewRetrieved(map[string]any{}, WithRetrievedClose(func(context.Context) error {
+			select {
+			case <-done:
+				return nil
+			case <-time.After(5 * time.Second):
+				return errors.New("timed out waiting for onChange to unblock")
+			}
+		}))
+	})
+
+	r, err := NewResolver(ResolverSettings{
+		URIs:              []string{"watch:"},
+		ProviderFactories: []ProviderFactory{pf},
+	})
+	require.NoError(t, err)
+
+	_, err = r.Resolve(context.Background())
+	require.NoError(t, err)
+	require.NotNil(t, watcher)
+
+	// Fill the buffered watcher channel and start a second blocked send,
+	// then shut down once the goroutine holds watcherMu (blocked in select).
+	watcher(&ChangeEvent{})
+	go func() {
+		defer close(done)
+		watcher(&ChangeEvent{})
+	}()
+	for r.watcherMu.TryLock() {
+		r.watcherMu.Unlock()
+		runtime.Gosched()
+	}
+
+	require.NoError(t, r.Shutdown(context.Background()))
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for onChange to unblock")
+	}
+
+	// Subsequent watcher calls and repeated Shutdown calls must not panic.
+	require.NotPanics(t, func() {
+		watcher(&ChangeEvent{})
+		require.NoError(t, r.Shutdown(context.Background()))
 	})
 }

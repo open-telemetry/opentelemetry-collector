@@ -197,6 +197,8 @@ Example event enabled by default.
 | enum_attr | Attribute with a known set of string values. | Str: ``red``, ``green``, ``blue`` | - |
 | slice_attr | Attribute with a slice value. | Any Slice | - |
 | map_attr | Attribute with a map value. | Any Map | - |
+| bytes_attr | Attribute with a byte slice value. | Any Bytes | - |
+| double_attr | Attribute with a double value. | Any Double | - |
 | conditional_int_attr | A conditional attribute with an integer value | Any Int | - |
 | conditional_string_attr | A conditional attribute with any string value | Any Str | - |
 | opt_in_bool_attr | An opt-in attribute with a boolean value | Any Bool | - |

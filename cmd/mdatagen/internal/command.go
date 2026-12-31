@@ -12,10 +12,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime/debug"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -321,13 +323,44 @@ func uniqueMigrationGates(md Metadata, sel func(MigrationGates) FeatureGateID) [
 	return gates
 }
 
+// quote renders its arguments, concatenated, as a Go string literal, so a metadata value cannot end the
+// literal it is placed in. Pointers are dereferenced, and a nil pointer is rendered as the empty string.
+func quote(vs ...any) string {
+	var sb strings.Builder
+	for _, v := range vs {
+		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer {
+			if rv.IsNil() {
+				continue
+			}
+			v = rv.Elem().Interface()
+		}
+		if s, ok := v.(fmt.Stringer); ok {
+			sb.WriteString(s.String())
+			continue
+		}
+		fmt.Fprint(&sb, v)
+	}
+	return strconv.Quote(sb.String())
+}
+
 func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
+	isClass := func(class string) func() bool {
+		return func() bool {
+			return md.Status != nil && md.Status.Class == class
+		}
+	}
 	return template.FuncMap{
 		"publicVar": func(s string) (string, error) {
 			return helpers.FormatIdentifier(s, true)
 		},
 		"attributeInfo": func(an AttributeName) Attribute {
 			return md.Attributes[an]
+		},
+		"attributeAssertion": func(attr Attribute, valueVar string) map[string]any {
+			return map[string]any{
+				"Attr":     attr,
+				"ValueVar": valueVar,
+			}
 		},
 		"convertValue": func(fromType, toType ValueType, valueName string) string {
 			if fromType.ValueType == toType.ValueType {
@@ -484,6 +517,8 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 			}
 			return false
 		},
+		"quote":        quote,
+		"contains":     strings.Contains,
 		"stringsJoin":  strings.Join,
 		"stringsSplit": strings.Split,
 		"trimRight":    strings.TrimRight,
@@ -512,29 +547,15 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"schemaRef": func(ref string) string {
 			return cfggen.LocalizeRef(ref, importRootPath)
 		},
-		"inc":       func(i int) int { return i + 1 },
-		"distroURL": distroURL,
-		"isExporter": func() bool {
-			return md.Status.Class == "exporter"
-		},
-		"isProcessor": func() bool {
-			return md.Status.Class == "processor"
-		},
-		"isReceiver": func() bool {
-			return md.Status.Class == "receiver"
-		},
-		"isExtension": func() bool {
-			return md.Status.Class == "extension"
-		},
-		"isConnector": func() bool {
-			return md.Status.Class == "connector"
-		},
-		"isScraper": func() bool {
-			return md.Status.Class == "scraper"
-		},
-		"isCommand": func() bool {
-			return md.Status.Class == "cmd"
-		},
+		"inc":                        func(i int) int { return i + 1 },
+		"distroURL":                  distroURL,
+		"isExporter":                 isClass("exporter"),
+		"isProcessor":                isClass("processor"),
+		"isReceiver":                 isClass("receiver"),
+		"isExtension":                isClass("extension"),
+		"isConnector":                isClass("connector"),
+		"isScraper":                  isClass("scraper"),
+		"isCommand":                  isClass("cmd"),
 		"isComponent":                func() bool { return isComponent(md.Status) },
 		"supportsLogs":               func() bool { return md.supportsSignal("logs") },
 		"supportsMetrics":            func() bool { return md.supportsSignal("metrics") },

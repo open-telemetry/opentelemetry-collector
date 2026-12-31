@@ -12,6 +12,16 @@ $defs:
       Set "enabled: false" on a gatherer to disable it.'
     type: object
     properties:
+      build_info:
+        description: BuildInfo collects the Go module versions of the collector build.
+          (default = enabled)
+        x-optional: true
+        $ref: build_info_config
+      feature_gates:
+        description: FeatureGates collects the state of each feature gate. (default
+          = enabled)
+        x-optional: true
+        $ref: feature_gates_config
       pprof:
         description: PProf collects point-in-time heap and goroutine profiles. (default
           = enabled)

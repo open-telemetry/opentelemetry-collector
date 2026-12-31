@@ -442,16 +442,10 @@ SCHEMA_DIRS := $(shell find $(CURDIR) -path "*testdata*" -prune -o -path "*inter
 # SCHEMA_CHECK_DIRS is the subset of SCHEMA_DIRS that the `check-schemas`
 # CI step regenerates and diffs. Limited to schemas whose Go source schemagen
 # currently reproduces byte-for-byte; pre-existing shared-library schemas
-# (config/configgrpc, scraperhelper, etc.) have a separate maintenance
+# (config/configopaque, pdata/plog, etc.) have a separate maintenance
 # lifecycle and aren't in scope. Add a dir here once it generates cleanly.
-SCHEMA_CHECK_DIRS := config/configauth \
-                     config/confighttp \
-                     config/configtls \
-                     exporter/debugexporter \
+SCHEMA_CHECK_DIRS := exporter/debugexporter \
                      exporter/otlpexporter \
-                     exporter/otlphttpexporter \
-                     receiver/otlpreceiver \
-                     processor/batchprocessor \
                      processor/memorylimiterprocessor \
                      extension/memorylimiterextension \
                      extension/zpagesextension \

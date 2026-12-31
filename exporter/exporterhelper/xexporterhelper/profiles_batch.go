@@ -75,6 +75,12 @@ func (req *profilesRequest) split(maxSize int, sz sizer.ProfilesSizer) ([]Reques
 	}
 	// Splitting can leave nothing to export once oversized profiles and sample-less resources are gone.
 	if req.pd.SampleCount() > 0 {
+		// The leftover also keeps only the dictionary entries it references.
+		pruned := pprofile.NewProfiles()
+		if err := req.pd.MergeTo(pruned); err == nil {
+			req.pd = pruned
+			req.setCachedSize(-1)
+		}
 		res = append(res, req)
 	}
 	if droppedItems > 0 {
@@ -86,13 +92,12 @@ func (req *profilesRequest) split(maxSize int, sz sizer.ProfilesSizer) ([]Reques
 // extractProfiles extracts a new profiles with a maximum number of samples.
 func extractProfiles(srcProfiles pprofile.Profiles, capacity int, sz sizer.ProfilesSizer) (pprofile.Profiles, int) {
 	destProfiles := pprofile.NewProfiles()
+	srcProfiles.Dictionary().CopyTo(destProfiles.Dictionary())
 	capacityLeft := capacity - sz.ProfilesSize(destProfiles)
 	removedSize := 0
-
-	srcProfiles.Dictionary().CopyTo(destProfiles.Dictionary())
 	srcProfiles.ResourceProfiles().RemoveIf(func(srcRP pprofile.ResourceProfiles) bool {
 		// If the no more capacity left just return.
-		if capacityLeft == 0 {
+		if capacityLeft <= 0 {
 			return false
 		}
 		rawRpSize := sz.ResourceProfilesSize(srcRP)
@@ -122,7 +127,12 @@ func extractProfiles(srcProfiles pprofile.Profiles, capacity int, sz sizer.Profi
 		srcRP.MoveTo(destProfiles.ResourceProfiles().AppendEmpty())
 		return true
 	})
-	return destProfiles, removedSize
+	// Keep only the dictionary entries the batch references.
+	pruned := pprofile.NewProfiles()
+	if err := destProfiles.MergeTo(pruned); err != nil {
+		return destProfiles, removedSize
+	}
+	return pruned, removedSize
 }
 
 // extractResourceProfiles extracts profiles and returns a new resource profiles with the specified number of profiles.

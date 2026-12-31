@@ -5,6 +5,7 @@ processors:
         otlp:
           protocol: http/protobuf
           endpoint: https://127.0.0.1:4317
+          headers_list: "[REDACTED]"
           headers:
           - name: "key1"
             value: "[REDACTED]"

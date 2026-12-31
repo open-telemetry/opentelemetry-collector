@@ -5,6 +5,7 @@ readers:
         otlp:
           protocol: http/protobuf
           endpoint: 127.0.0.1:4317
+          headers_list: "key2=value2"
           headers:
           - name: "key1"
             value: "value1"

@@ -1,5 +1,0 @@
-change_type: bug_fix
-component: cmd/mdatagen
-note: Render unlisted distributions as plain text in generated READMEs instead of generating empty reference link definitions.
-issues: [16333]
-change_logs: [user]

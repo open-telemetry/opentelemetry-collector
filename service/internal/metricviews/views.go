@@ -4,6 +4,8 @@
 package metricviews // import "go.opentelemetry.io/collector/service/internal/metricviews"
 
 import (
+	"os"
+
 	config "go.opentelemetry.io/contrib/otelconf/v0.3.0"
 
 	"go.opentelemetry.io/collector/config/configtelemetry"
@@ -12,6 +14,14 @@ import (
 // DefaultViews builds the default metric views used by the service.
 func DefaultViews(level configtelemetry.Level) []config.View {
 	views := []config.View{}
+
+	if level == configtelemetry.LevelDetailed {
+		_ = os.Setenv(
+			"OTEL_GO_X_HTTP_METRICS_OPTIN",
+			"http.server.request.body.size,http.server.response.body.size",
+		)
+		return views
+	}
 
 	if level < configtelemetry.LevelDetailed {
 		// Drop all otelhttp and otelgrpc metrics if the level is not detailed.
@@ -171,8 +181,8 @@ func DefaultViews(level configtelemetry.Level) []config.View {
 	}
 
 	// Internal graph metrics
-	graphScope := new("go.opentelemetry.io/collector/service")
 	if level < configtelemetry.LevelDetailed {
+		graphScope := new("go.opentelemetry.io/collector/service")
 		views = append(views,
 			dropViewOption(&config.ViewSelector{
 				MeterName:      graphScope,

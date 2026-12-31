@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: pkg/confmap
+note: Prevent panic and deadlock when provider watcher fires during or after Resolver.Shutdown
+issues: [16554]
+subtext:
+change_logs: [user]

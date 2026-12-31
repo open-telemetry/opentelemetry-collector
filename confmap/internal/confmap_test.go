@@ -1081,6 +1081,34 @@ func TestExpandedValueNil(t *testing.T) {
 	assert.Nil(t, cfgMapStrPtr["key"])
 }
 
+func TestSubDoesNotExposeValues(t *testing.T) {
+	const secret = "test-secret"
+	const originalSecret = "original-secret"
+	tests := []struct {
+		name     string
+		value    any
+		wantKind string
+	}{
+		{name: "string", value: secret, wantKind: "string"},
+		{name: "slice", value: []any{map[string]any{"token": secret}}, wantKind: "slice"},
+		{name: "expanded string", value: ExpandedValue{Value: secret, Original: originalSecret}, wantKind: "string"},
+		{name: "expanded slice", value: ExpandedValue{Value: []any{map[string]any{"token": secret}}, Original: originalSecret}, wantKind: "slice"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cm := NewFromStringMap(map[string]any{"auth": tt.value})
+			sub, err := cm.Sub("auth")
+			require.Error(t, err)
+			assert.Nil(t, sub)
+			require.ErrorContains(t, err, "unexpected sub-config value kind")
+			require.ErrorContains(t, err, "key:auth")
+			require.ErrorContains(t, err, "kind:"+tt.wantKind)
+			assert.NotContains(t, err.Error(), secret)
+			assert.NotContains(t, err.Error(), originalSecret)
+		})
+	}
+}
+
 func TestSubExpandedValue(t *testing.T) {
 	cm := NewFromStringMap(map[string]any{
 		"key": map[string]any{
@@ -1256,6 +1284,12 @@ func TestConfIsNil(t *testing.T) {
 		{
 			name:         "nil subkey",
 			input:        map[string]any{subKey: nil},
+			expectIsNil:  false,
+			subExpectNil: true,
+		},
+		{
+			name:         "expanded nil subkey",
+			input:        map[string]any{subKey: ExpandedValue{Value: nil, Original: "null"}},
 			expectIsNil:  false,
 			subExpectNil: true,
 		},

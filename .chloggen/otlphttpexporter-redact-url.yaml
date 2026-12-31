@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: exporter/otlp_http
+note: "Cut the endpoint URL in exporter errors and debug logs, and URLs in transport errors, to scheme and host."
+issues: [11564]
+change_logs: [user]

@@ -17,7 +17,9 @@ func TestEntityBuilders(t *testing.T) {
 	start := pcommon.Timestamp(1_000_000_000)
 	ts := pcommon.Timestamp(1_000_001_000)
 	settings := connectortest.NewNopSettings(connectortest.NopType)
-	mb := NewMetricsBuilder(NewDefaultMetricsBuilderConfig(), settings, WithStartTime(start))
+	defaultCfg := NewDefaultMetricsBuilderConfig()
+	defaultCfg.Entities.TestEntity.Enabled = true
+	mb := NewMetricsBuilder(defaultCfg, settings, WithStartTime(start))
 
 	t.Run("test.entity", func(t *testing.T) {
 		e := NewTestEntityEntity("string.resource.attr-val")
@@ -49,10 +51,55 @@ func TestEntityBuilders(t *testing.T) {
 		ms := rm.ScopeMetrics().At(0).Metrics()
 		assert.Equal(t, 4, ms.Len())
 	})
+	t.Run("test.entity/disabled_entity", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.TestEntity.Enabled = false
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewTestEntityEntity("string.resource.attr-val")
+
+		eb := mb.ForTestEntity(e)
+		eb.RecordDefaultMetricDataPoint(ts, 1, "string_attr-val", 19, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"})
+		eb.RecordDefaultMetricToBeRemovedDataPoint(ts, 1)
+		eb.RecordMetricInputTypeDataPoint(ts, "1", "string_attr-val", 19, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"})
+		eb.RecordOptionalMetricDataPoint(ts, 1, "string_attr-val", true, false)
+		eb.RecordOptionalMetricEmptyUnitDataPoint(ts, 1, "string_attr-val", true)
+		eb.RecordReaggregateMetricDataPoint(ts, 1, "string_attr-val", true)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("test.entity")
+		assert.False(t, ok)
+	})
+
+	t.Run("test.entity/enabled_entity", func(t *testing.T) {
+		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.TestEntity.Enabled = true
+		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
+
+		e := NewTestEntityEntity("string.resource.attr-val")
+
+		eb := mb.ForTestEntity(e)
+		eb.RecordDefaultMetricDataPoint(ts, 1, "string_attr-val", 19, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"})
+		eb.RecordDefaultMetricToBeRemovedDataPoint(ts, 1)
+		eb.RecordMetricInputTypeDataPoint(ts, "1", "string_attr-val", 19, []any{"slice_attr-item1", "slice_attr-item2"}, map[string]any{"key1": "map_attr-val1", "key2": "map_attr-val2"})
+		eb.RecordOptionalMetricDataPoint(ts, 1, "string_attr-val", true, false)
+		eb.RecordOptionalMetricEmptyUnitDataPoint(ts, 1, "string_attr-val", true)
+		eb.RecordReaggregateMetricDataPoint(ts, 1, "string_attr-val", true)
+		eb.Emit()
+		metrics := mb.Emit()
+
+		require.Equal(t, 1, metrics.ResourceMetrics().Len())
+		_, ok := entity.ResourceEntities(metrics.ResourceMetrics().At(0).Resource()).Get("test.entity")
+		assert.True(t, ok)
+	})
+
 	t.Run("test.entity/disabled_identity_attr", func(t *testing.T) {
 		// When an identity attribute is disabled, the entity is not produced but
 		// other enabled attributes are still added to the resource directly.
 		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.TestEntity.Enabled = true
 		cfg.ResourceAttributes.StringResourceAttr.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 
@@ -82,6 +129,7 @@ func TestEntityBuilders(t *testing.T) {
 		// When a descriptive attribute is disabled, the entity is still produced
 		// with its identity but the disabled attribute is not added.
 		cfg := NewDefaultMetricsBuilderConfig()
+		cfg.Entities.TestEntity.Enabled = true
 		cfg.ResourceAttributes.MapResourceAttr.Enabled = false
 		mb := NewMetricsBuilder(cfg, settings, WithStartTime(start))
 

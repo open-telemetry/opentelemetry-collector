@@ -9,15 +9,13 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"go.opentelemetry.io/otel/attribute"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 
 	"go.opentelemetry.io/collector/component"
-	"go.opentelemetry.io/collector/config/configcompression"
 	"go.opentelemetry.io/collector/config/confighttp"
-	"go.opentelemetry.io/collector/config/configretry"
+	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/exporter"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
@@ -27,11 +25,14 @@ import (
 	"go.opentelemetry.io/collector/pdata/pprofile/pprofileotlp"
 )
 
+// defaultMaxResponseBodySize is the default for max_response_body_size.
+const defaultMaxResponseBodySize = 64 * 1024 // 64KiB
+
 // NewFactory creates a factory for OTLP exporter.
 func NewFactory() exporter.Factory {
 	return xexporter.NewFactory(
 		metadata.Type,
-		createDefaultConfig,
+		createDefaultExporterConfig,
 		xexporter.WithDeprecatedTypeAlias(metadata.DeprecatedType),
 		xexporter.WithTraces(createTraces, metadata.TracesStability),
 		xexporter.WithMetrics(createMetrics, metadata.MetricsStability),
@@ -40,20 +41,13 @@ func NewFactory() exporter.Factory {
 	)
 }
 
-func createDefaultConfig() component.Config {
-	clientConfig := confighttp.NewDefaultClientConfig()
-	clientConfig.Timeout = 30 * time.Second
-	// Default to gzip compression
-	clientConfig.Compression = configcompression.TypeGzip
-	// We almost read 0 bytes, so no need to tune ReadBufferSize.
-	clientConfig.WriteBufferSize = 512 * 1024
-
-	return &Config{
-		RetryConfig:  configretry.NewDefaultBackOffConfig(),
-		QueueConfig:  metadata.NewDefaultSendingQueueConfig(),
-		Encoding:     EncodingProto,
-		ClientConfig: clientConfig,
-	}
+func createDefaultExporterConfig() component.Config {
+	cfg := createDefaultConfig().(*Config)
+	// mdatagen cannot yet override fields inside an optional response body.
+	cfg.ClientConfig.ResponseBody = configoptional.Some(confighttp.ResponseBody{
+		MaxSize: defaultMaxResponseBodySize,
+	})
+	return cfg
 }
 
 // composeSignalURL composes the final URL for the signal (traces, metrics, logs) based on the configuration.

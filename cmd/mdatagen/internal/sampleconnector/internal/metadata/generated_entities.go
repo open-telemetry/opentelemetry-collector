@@ -29,21 +29,29 @@ func (e *TestEntityEntity) SetMapResourceAttr(val map[string]any) {
 	e.mapResourceAttr = val
 }
 
+// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
+func (e *TestEntityEntity) isEnabled(cfg MetricsBuilderConfig) bool {
+	ents := cfg.Entities
+	attrs := cfg.ResourceAttributes
+	return ents.TestEntity.Enabled && attrs.StringResourceAttr.Enabled
+}
+
 // copyToResource populates res with the entity's attributes according to cfg.
-// If all identity attributes are enabled, an entity ref is produced; otherwise
-// the enabled attributes are written directly as plain resource attributes.
-func (e *TestEntityEntity) copyToResource(cfg ResourceAttributesConfig, res pcommon.Resource) {
-	if cfg.StringResourceAttr.Enabled {
+// If entity and all identity attributes are enabled, an entity ref is produced;
+// otherwise the enabled attributes are written directly as plain resource attributes.
+func (e *TestEntityEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
+	resCfg := cfg.ResourceAttributes
+	if e.isEnabled(cfg) {
 		ent := entity.ResourceEntities(res).PutEmpty("test.entity")
 		ent.IdentifyingAttributes().PutStr("string.resource.attr", e.stringResourceAttr)
-		if cfg.MapResourceAttr.Enabled {
+		if resCfg.MapResourceAttr.Enabled {
 			ent.DescriptiveAttributes().PutEmpty("map.resource.attr").SetEmptyMap().FromRaw(e.mapResourceAttr)
 		}
 	} else {
-		if cfg.StringResourceAttr.Enabled {
+		if resCfg.StringResourceAttr.Enabled {
 			res.Attributes().PutStr("string.resource.attr", e.stringResourceAttr)
 		}
-		if cfg.MapResourceAttr.Enabled {
+		if resCfg.MapResourceAttr.Enabled {
 			res.Attributes().PutEmptyMap("map.resource.attr").FromRaw(e.mapResourceAttr)
 		}
 	}
