@@ -87,6 +87,37 @@ type CollectorSettings struct {
 
 	// SkipSettingGRPCLogger avoids setting the grpc logger
 	SkipSettingGRPCLogger bool
+
+	// SecretReferencePatterns declares additional syntaxes of configuration values
+	// that are a reference to a secret rather than the secret itself, such as a
+	// distribution's own secret-backend handle (for example `ENC\[[^\]]*\]`) resolved
+	// by a confmap.Converter. They add to the ${...} provider references, which keep
+	// their rules whatever the patterns: a whole ${...} reference stays visible in the
+	// pre-expansion view unless it embeds an env-provider literal default such as
+	// ${env:NAME:-literal}. Each pattern is a regular expression describing the
+	// reference token alone; NewCollector rejects one that does not compile, is
+	// anchored, or matches the empty string. The patterns only change the
+	// configuration views reported to extensions through
+	// extensioncapabilities.ConfigSnapshot, whose effective view print-config's
+	// redacted mode also prints, never the configuration that components receive:
+	//
+	//   - The pre-expansion view also keeps visible a value it would otherwise mask
+	//     when the value is a single reference: one match spans all of it and no other
+	//     match starts inside it. A management plane can then read the field back and
+	//     rewrite it without ever holding the secret, while an interpolated value such
+	//     as "Bearer ENC[token]" stays masked. Values that contain ${ are decided by
+	//     the ${...} rules alone, so no pattern can expose an env-provider default.
+	//   - The effective view masks every value, of any type, whose authored or
+	//     ${...}-expanded form contains a match.
+	//
+	// Values that a converter or a component adds, moves or reorders, references in
+	// map keys, references nested in the value of another reference (such as
+	// ${vault:...} held in an environment variable or an included file), and secrets
+	// resolved before the configuration is read are not traced; keep such values in
+	// configopaque fields.
+	//
+	// Experimental: this field may change or be removed without notice.
+	SecretReferencePatterns []string
 }
 
 // (Internal note) Collector Lifecycle:
@@ -106,6 +137,13 @@ type Collector struct {
 	buildZapLogger func(zap.Config, ...zap.Option) (*zap.Logger, error)
 
 	configProvider *ConfigProvider
+
+	// redactor masks the configuration views reported to extensions through
+	// extensioncapabilities.ConfigSnapshot.
+	redactor redactor
+	// expandedConf captures the configuration after ${...} expansion and before
+	// any other converter runs. It is nil unless SecretReferencePatterns is set.
+	expandedConf *expandedConfCapture
 
 	service *service.Service
 	state   *atomic.Int64
@@ -131,6 +169,12 @@ type Collector struct {
 
 // NewCollector creates and returns a new instance of Collector.
 func NewCollector(set CollectorSettings) (*Collector, error) {
+	red, expandedConf, providerSettings, err := withSecretReferences(set.SecretReferencePatterns, set.ConfigProviderSettings)
+	if err != nil {
+		return nil, err
+	}
+	set.ConfigProviderSettings = providerSettings
+
 	bc := newBufferedCore(zapcore.DebugLevel)
 	cc := newCollectorCore(bc)
 	options := append([]zap.Option{zap.WithCaller(true)}, set.LoggingOptions...)
@@ -155,6 +199,8 @@ func NewCollector(set CollectorSettings) (*Collector, error) {
 		signalsChannel:             make(chan os.Signal, 3),
 		asyncErrorChannel:          make(chan error),
 		configProvider:             configProvider,
+		redactor:                   red,
+		expandedConf:               expandedConf,
 		bc:                         bc,
 		updateConfigProviderLogger: cc.SetCore,
 	}, nil
@@ -219,8 +265,14 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 	}
 
 	// Build a pre-expansion view of the configuration (with provider references
-	// such as ${env:FOO} still intact and configopaque.String fields redacted).
-	unexpandedConf := redactByMirroring(col.configProvider.mapResolver.UnexpandedConf(), conf)
+	// such as ${env:FOO} still intact and configopaque.String fields redacted),
+	// and mask the values of the effective view that were resolved from a
+	// reference declared in SecretReferencePatterns. The pre-expansion view is
+	// mirrored against the effective view before that masking: it only ever holds
+	// authored text, so further masking would hide references, not secrets.
+	authoredConf := col.configProvider.mapResolver.UnexpandedConf()
+	unexpandedConf := col.redactor.redactByMirroring(authoredConf, conf)
+	effectiveConf := col.redactor.maskReferencedValues(conf, authoredConf, col.expandedConf.last())
 
 	// Wrap the buildZapLogger to append LoggingOptions from collector settings,
 	// since service.Settings.LoggingOptions is deprecated.
@@ -235,7 +287,7 @@ func (col *Collector) setupConfigurationComponents(ctx context.Context) error {
 
 	col.service, err = service.New(ctx, service.Settings{
 		BuildInfo:      col.set.BuildInfo,
-		ConfigSnapshot: extensioncapabilities.NewConfigSnapshot(conf, unexpandedConf),
+		ConfigSnapshot: extensioncapabilities.NewConfigSnapshot(effectiveConf, unexpandedConf),
 
 		ReceiversConfigs:    cfg.Receivers,
 		ReceiversFactories:  factories.Receivers,

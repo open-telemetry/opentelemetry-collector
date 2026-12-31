@@ -43,6 +43,12 @@ type PipelineWatcher interface {
 // configuration.
 type ConfigSnapshot interface {
 	// Effective returns the Collector's current effective configuration.
+	// Sensitive values are masked: configopaque values, and, in a distribution
+	// that sets otelcol.CollectorSettings.SecretReferencePatterns, any value
+	// resolved from a declared secret reference, whatever its type. A masked
+	// value can therefore replace a number, a list or a map, so the returned
+	// configuration is meant for reporting and may not decode into component
+	// configurations.
 	// The returned configuration is owned by the caller.
 	Effective() *confmap.Conf
 

@@ -111,33 +111,33 @@ func (pctx *printContext) printConfigData(data map[string]any) error {
 	return fmt.Errorf("unrecognized print format: %s", format)
 }
 
-func (pctx *printContext) getPrintableConfig() (any, error) {
+func (pctx *printContext) getPrintableConfig(set ConfigProviderSettings) (any, *ConfigProvider, error) {
 	var factories Factories
 	if pctx.set.Factories != nil {
 		var err error
 		factories, err = pctx.set.Factories()
 		if err != nil {
-			return nil, fmt.Errorf("failed to get factories: %w", err)
+			return nil, nil, fmt.Errorf("failed to get factories: %w", err)
 		}
 	}
 
-	configProvider, err := NewConfigProvider(pctx.set.ConfigProviderSettings)
+	configProvider, err := NewConfigProvider(set)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create config provider: %w", err)
+		return nil, nil, fmt.Errorf("failed to create config provider: %w", err)
 	}
 
 	cfg, err := configProvider.Get(pctx.cmd.Context(), factories)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get config: %w", err)
+		return nil, nil, fmt.Errorf("failed to get config: %w", err)
 	}
-	return cfg, nil
+	return cfg, configProvider, nil
 }
 
 // printUnredactedConfig prints the resolved configuration before interpreting
 // with the intended types for each component. It uses unredacted mode to
 // reveal the full configuration including opaque values. Use with caution.
 func (pctx *printContext) printUnredactedConfig() error {
-	cfg, err := pctx.getPrintableConfig()
+	cfg, _, err := pctx.getPrintableConfig(pctx.set.ConfigProviderSettings)
 	if err != nil {
 		return err
 	}
@@ -158,8 +158,15 @@ func (pctx *printContext) printUnredactedConfig() error {
 	return pctx.printConfigData(confMap.ToStringMap())
 }
 
+// printRedactedConfig prints the configuration with opaque values masked, and,
+// like the effective view reported to extensions, the values resolved from a
+// reference declared in CollectorSettings.SecretReferencePatterns.
 func (pctx *printContext) printRedactedConfig() error {
-	cfg, err := pctx.getPrintableConfig()
+	red, expandedConf, providerSettings, err := withSecretReferences(pctx.set.SecretReferencePatterns, pctx.set.ConfigProviderSettings)
+	if err != nil {
+		return err
+	}
+	cfg, configProvider, err := pctx.getPrintableConfig(providerSettings)
 	if err != nil {
 		return err
 	}
@@ -174,5 +181,6 @@ func (pctx *printContext) printRedactedConfig() error {
 	if err := confMap.Marshal(cfg); err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
-	return pctx.printConfigData(confMap.ToStringMap())
+	masked := red.maskReferencedValues(confMap, configProvider.mapResolver.UnexpandedConf(), expandedConf.last())
+	return pctx.printConfigData(masked.ToStringMap())
 }
