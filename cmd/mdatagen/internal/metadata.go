@@ -427,6 +427,11 @@ func (md *Metadata) validateEntities() error {
 
 func (md *Metadata) validateMetricsAndEvents() error {
 	var errs error
+	for name, metric := range md.Metrics {
+		if metric.Histogram != nil {
+			errs = errors.Join(errs, fmt.Errorf(`metric "%v": histogram is only supported in telemetry.metrics`, name))
+		}
+	}
 	usedAttrs := map[AttributeName]bool{}
 	errs = errors.Join(errs,
 		validateMetrics(md.Metrics, md.Attributes, usedAttrs, md.SemConvVersion),

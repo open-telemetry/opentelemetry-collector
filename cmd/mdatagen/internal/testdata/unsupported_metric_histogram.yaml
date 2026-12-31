@@ -1,0 +1,13 @@
+type: test
+status:
+  class: receiver
+  stability:
+    development: [metrics]
+metrics:
+  test.duration:
+    description: Request duration.
+    enabled: true
+    stability: development
+    unit: s
+    histogram:
+      value_type: double
