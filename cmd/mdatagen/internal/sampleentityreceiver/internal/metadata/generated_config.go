@@ -517,11 +517,13 @@ func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 type LogsBuilderConfig struct {
 	Events             EventsConfig             `mapstructure:"events"`
 	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
+	Entities           EntitiesConfig           `mapstructure:"entities"`
 }
 
 func DefaultLogsBuilderConfig() LogsBuilderConfig {
 	return LogsBuilderConfig{
 		Events:             DefaultEventsConfig(),
 		ResourceAttributes: DefaultResourceAttributesConfig(),
+		Entities:           DefaultEntitiesConfig(),
 	}
 }

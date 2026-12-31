@@ -25,7 +25,7 @@ func (eb *K8sReplicasetMetricsBuilder) RecordK8sReplicasetDesiredDataPoint(ts pc
 func (eb *K8sReplicasetMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
 	cfg := eb.mb.config
-	eb.entity.copyToResource(cfg, res)
+	eb.entity.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 	cfg.ResourceAttributes.applyOverrideValues(res)
 	eb.mb.EmitForResource(withResourceMoved(res))
 }
@@ -54,13 +54,13 @@ func (eb *K8sPodMetricsBuilder) RecordK8sPodPhaseDataPoint(ts pcommon.Timestamp,
 func (eb *K8sPodMetricsBuilder) Emit() {
 	res := pcommon.NewResource()
 	cfg := eb.mb.config
-	eb.entity.copyToResource(cfg, res)
+	eb.entity.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 	if cfg.Entities.K8sPod.Enabled {
 		if eb.entity.controlledByK8sReplicaset != nil && cfg.Entities.K8sReplicaset.Enabled {
-			eb.entity.controlledByK8sReplicaset.copyToResource(cfg, res)
+			eb.entity.controlledByK8sReplicaset.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 		}
 		if eb.entity.runsOnK8sNode != nil && cfg.Entities.K8sNode.Enabled {
-			eb.entity.runsOnK8sNode.copyToResource(cfg, res)
+			eb.entity.runsOnK8sNode.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 		}
 	}
 	cfg.ResourceAttributes.applyOverrideValues(res)

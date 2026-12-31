@@ -79,12 +79,12 @@ func (eb *{{ $builderType }}) Record{{ $name.Render }}DataPoint(ts pcommon.Times
 func (eb *{{ $builderType }}) Emit() {
 	res := pcommon.NewResource()
 	cfg := eb.mb.config
-	eb.entity.copyToResource(cfg, res)
+	eb.entity.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 	{{- if $ent.Relationships }}
 	if cfg.Entities.{{ $entityType | publicVar }}.Enabled {
 		{{- range $rel := $ent.Relationships }}
 		if eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }} != nil && cfg.Entities.{{ publicVar $rel.Target }}.Enabled {
-			eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }}.copyToResource(cfg, res)
+			eb.entity.{{ toLowerCamelCase $rel.Type }}{{ publicVar $rel.Target }}.copyToResource(cfg.Entities, cfg.ResourceAttributes, res)
 		}
 		{{- end }}
 	}

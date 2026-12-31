@@ -318,7 +318,7 @@ type MetricsBuilderConfig struct {
 	{{- if .ResourceAttributes }}
 	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
 	{{- end }}
-	{{- if .Entities }}
+	{{- if .MetricEntities }}
 	Entities EntitiesConfig  `mapstructure:"entities"`
 	{{- end }}
 }
@@ -329,7 +329,7 @@ func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 		{{- if .ResourceAttributes }}
 		ResourceAttributes: DefaultResourceAttributesConfig(),
 		{{- end }}
-        {{- if .Entities }}
+        {{- if .MetricEntities }}
         Entities: DefaultEntitiesConfig(),
         {{- end }}
 	}
@@ -344,6 +344,9 @@ type LogsBuilderConfig struct {
 	{{- if .ResourceAttributes }}
 	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
 	{{- end }}
+	{{- if .EventEntities }}
+	Entities EntitiesConfig  `mapstructure:"entities"`
+	{{- end }}
 }
 
 func DefaultLogsBuilderConfig() LogsBuilderConfig {
@@ -351,6 +354,9 @@ func DefaultLogsBuilderConfig() LogsBuilderConfig {
 		Events: DefaultEventsConfig(),
 		{{- if .ResourceAttributes }}
 		ResourceAttributes: DefaultResourceAttributesConfig(),
+		{{- end }}
+		{{- if .EventEntities }}
+		Entities: DefaultEntitiesConfig(),
 		{{- end }}
 	}
 }

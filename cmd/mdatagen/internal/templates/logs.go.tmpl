@@ -260,6 +260,10 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 // Emit returns all the logs accumulated by the logs builder and updates the internal state to be ready for
 // recording another set of logs. This function will be responsible for applying all the transformations required to
 // produce logs representation defined in metadata and user config.
+{{- if .EventEntities }}
+//
+// Record entity-associated events through the For<EntityType> builders and call their Emit() before this one.
+{{- end }}
 func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	lb.EmitForResource(options...)
 	logs := lb.logsBuffer
@@ -267,8 +271,23 @@ func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	return logs
 }
 
+{{ range $ent := .EventEntities }}
+{{ $entityType := $ent.Type }}
+{{ $entityStructType := printf "%sEntity" (publicVar $entityType) }}
+{{ $builderType := printf "%sLogsBuilder" (publicVar $entityType) }}
+// For{{ publicVar $entityType }} returns a {{ $builderType }} that restricts event recording
+// to events belonging to the {{ $entityType }} entity.
+func (lb *LogsBuilder) For{{ publicVar $entityType }}(e *{{ $entityStructType }}) *{{ $builderType }} {
+	return &{{ $builderType }}{lb: lb, entity: e}
+}
+{{ end }}
+
 {{ range $name, $event := .Events -}}
 // Record{{ $name.Render }}Event adds a log record of {{ $name }} event.
+{{- if $event.Entity }}
+//
+// Deprecated: Use lb.For{{ publicVar $event.Entity }}(entity).Record{{ $name.Render }}Event(...) instead.
+{{- end }}
 func (lb *LogsBuilder) Record{{ $name.Render }}Event(ctx context.Context, timestamp pcommon.Timestamp
 	{{- range $event.Attributes -}}
 	{{- if not (attributeInfo .).IsConditional -}}
@@ -289,3 +308,11 @@ func (lb *LogsBuilder) Record{{ $name.Render }}Event(ctx context.Context, timest
 		{{- end -}})
 }
 {{ end }}
+
+{{ if .EventEntities -}}
+func withResourceLogsMoved(res pcommon.Resource) ResourceLogsOption {
+	return resourceLogsOptionFunc(func(rl plog.ResourceLogs) {
+		res.MoveTo(rl.Resource())
+	})
+}
+{{- end }}

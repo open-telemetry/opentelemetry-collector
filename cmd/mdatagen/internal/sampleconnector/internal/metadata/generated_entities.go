@@ -8,7 +8,7 @@ import (
 )
 
 // TestEntityEntity represents a test.entity entity.
-// Create one with NewTestEntityEntity and pass it to ForTestEntity on the MetricsBuilder.
+// Create one with NewTestEntityEntity and pass it to ForTestEntity on the MetricsBuilder or LogsBuilder.
 type TestEntityEntity struct {
 	stringResourceAttr string
 	mapResourceAttr    map[string]any
@@ -29,29 +29,27 @@ func (e *TestEntityEntity) SetMapResourceAttr(val map[string]any) {
 	e.mapResourceAttr = val
 }
 
-// isEnabled reports whether the entity and all its identity attributes are enabled in cfg.
-func (e *TestEntityEntity) isEnabled(cfg MetricsBuilderConfig) bool {
-	ents := cfg.Entities
-	attrs := cfg.ResourceAttributes
-	return ents.TestEntity.Enabled && attrs.StringResourceAttr.Enabled
+// isEnabled reports whether the entity and all its identity attributes are enabled
+// in entities and resource attributes configuration.
+func (e *TestEntityEntity) isEnabled(ec EntitiesConfig, rac ResourceAttributesConfig) bool {
+	return ec.TestEntity.Enabled && rac.StringResourceAttr.Enabled
 }
 
-// copyToResource populates res with the entity's attributes according to cfg.
+// copyToResource populates res with the entity's attributes according to entities and resource attributes configuration.
 // If entity and all identity attributes are enabled, an entity ref is produced;
 // otherwise the enabled attributes are written directly as plain resource attributes.
-func (e *TestEntityEntity) copyToResource(cfg MetricsBuilderConfig, res pcommon.Resource) {
-	resCfg := cfg.ResourceAttributes
-	if e.isEnabled(cfg) {
+func (e *TestEntityEntity) copyToResource(ec EntitiesConfig, rac ResourceAttributesConfig, res pcommon.Resource) {
+	if e.isEnabled(ec, rac) {
 		ent := entity.ResourceEntities(res).PutEmpty("test.entity")
 		ent.IdentifyingAttributes().PutStr("string.resource.attr", e.stringResourceAttr)
-		if resCfg.MapResourceAttr.Enabled {
+		if rac.MapResourceAttr.Enabled {
 			ent.DescriptiveAttributes().PutEmpty("map.resource.attr").SetEmptyMap().FromRaw(e.mapResourceAttr)
 		}
 	} else {
-		if resCfg.StringResourceAttr.Enabled {
+		if rac.StringResourceAttr.Enabled {
 			res.Attributes().PutStr("string.resource.attr", e.stringResourceAttr)
 		}
-		if resCfg.MapResourceAttr.Enabled {
+		if rac.MapResourceAttr.Enabled {
 			res.Attributes().PutEmptyMap("map.resource.attr").FromRaw(e.mapResourceAttr)
 		}
 	}

@@ -191,10 +191,18 @@ func TestLogsBuilder(t *testing.T) {
 
 			defaultEventsCount := 0
 			allEventsCount := 0
+			{{- range $ent := .EventEntities }}
+			eb{{ publicVar $ent.Type }} := lb.For{{ publicVar $ent.Type }}(New{{ publicVar $ent.Type }}Entity(
+				{{- range $i, $idAttr := $ent.Identity -}}
+				{{- $attr := index $.ResourceAttributes $idAttr.Ref -}}
+				{{- if $i }}, {{ end -}}{{ $attr.TestValue }}
+				{{- end -}}
+			))
+			{{- end }}
 			{{- range $name, $event := .Events }}
 				{{ if $event.Enabled }}defaultEventsCount++{{ end }}
 				allEventsCount++
-				lb.Record{{ $name.Render }}Event(ctx, timestamp
+				{{ if $event.Entity }}eb{{ publicVar $event.Entity }}{{ else }}lb{{ end }}.Record{{ $name.Render }}Event(ctx, timestamp
 				{{- range $event.Attributes -}}
 				{{- if not (attributeInfo .).IsConditional -}}
 					, {{- template "getAttributeValue" . -}}

@@ -96,6 +96,21 @@
         {{- end }}
     {{- end }}
 {{- end }}
+{{- if or .MetricEntities .EventEntities }}
+  entities_config:
+    description: EntitiesConfig provides config for entities associated with {{ .Type }} resource.
+    type: object
+    properties:
+    {{- range $entity := .Entities }}
+      {{ $entity.Type }}:
+        description: {{ $entity.ID }}EntityConfig provides config for the {{ $entity.Type }} entity.
+        type: object
+        properties:
+          enabled:
+            type: bool
+            default: {{ $entity.Enabled }}
+    {{- end }}
+{{- end }}
 {{- if .Metrics }}
   metrics_builder_config:
     description: MetricsBuilderConfig is a configuration for {{ .Type }} metrics builder.
@@ -106,6 +121,10 @@
     {{- if .ResourceAttributes }}
       resource_attributes:
         $ref: resource_attributes_config
+    {{- end }}
+    {{- if .MetricEntities }}
+      entities:
+        $ref: entities_config
     {{- end }}
 {{- end }}
 {{- if .Events }}
@@ -118,5 +137,9 @@
     {{- if .ResourceAttributes }}
       resource_attributes:
         $ref: resource_attributes_config
+    {{- end }}
+    {{- if .EventEntities }}
+      entities:
+        $ref: entities_config
     {{- end }}
 {{- end }}

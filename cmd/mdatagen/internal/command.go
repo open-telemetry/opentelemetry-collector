@@ -259,8 +259,8 @@ func run(ymlPath string) error {
 		toGenerate[filepath.Join(tmplDir, "metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_metrics_test.go")
 	}
 
-	if md.supportsSignal("logs") &&
-		(md.Status.Class == "receiver" || md.Status.Class == "scraper") {
+	supportLogs := md.supportsSignal("logs") && (md.Status.Class == "receiver" || md.Status.Class == "scraper")
+	if supportLogs {
 		toGenerate[filepath.Join(tmplDir, "logs.go.tmpl")] = filepath.Join(codeDir, "generated_logs.go")
 		toGenerate[filepath.Join(tmplDir, "logs_test.go.tmpl")] = filepath.Join(codeDir, "generated_logs_test.go")
 	}
@@ -276,10 +276,18 @@ func run(ymlPath string) error {
 		}
 	}
 
-	if len(md.Entities) > 0 && len(md.Metrics) > 0 { // only generate entity code if entities are defined and used by metrics
+	// only generate entity code if entities are defined and used by metrics or events
+	hasEntities := len(md.Entities) > 0 && (len(md.Metrics) > 0 || (len(md.Events) > 0 && supportLogs))
+	if hasEntities {
 		toGenerate[filepath.Join(tmplDir, "entities.go.tmpl")] = filepath.Join(codeDir, "generated_entities.go")
-		toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
-		toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
+		if len(md.Metrics) > 0 {
+			toGenerate[filepath.Join(tmplDir, "entity_metrics.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics.go")
+			toGenerate[filepath.Join(tmplDir, "entity_metrics_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_metrics_test.go")
+		}
+		if len(md.Events) > 0 && supportLogs {
+			toGenerate[filepath.Join(tmplDir, "entity_logs.go.tmpl")] = filepath.Join(codeDir, "generated_entity_logs.go")
+			toGenerate[filepath.Join(tmplDir, "entity_logs_test.go.tmpl")] = filepath.Join(codeDir, "generated_entity_logs_test.go")
+		}
 	}
 
 	// If at least one file to generate, will need the codeDir

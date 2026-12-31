@@ -194,6 +194,8 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 // Emit returns all the logs accumulated by the logs builder and updates the internal state to be ready for
 // recording another set of logs. This function will be responsible for applying all the transformations required to
 // produce logs representation defined in metadata and user config.
+//
+// Record entity-associated events through the For<EntityType> builders and call their Emit() before this one.
 func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	lb.EmitForResource(options...)
 	logs := lb.logsBuffer
@@ -201,7 +203,21 @@ func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	return logs
 }
 
+// ForK8sNode returns a K8sNodeLogsBuilder that restricts event recording
+// to events belonging to the k8s.node entity.
+func (lb *LogsBuilder) ForK8sNode(e *K8sNodeEntity) *K8sNodeLogsBuilder {
+	return &K8sNodeLogsBuilder{lb: lb, entity: e}
+}
+
 // RecordK8sNodeConditionChangedEvent adds a log record of k8s.node.condition_changed event.
+//
+// Deprecated: Use lb.ForK8sNode(entity).RecordK8sNodeConditionChangedEvent(...) instead.
 func (lb *LogsBuilder) RecordK8sNodeConditionChangedEvent(ctx context.Context, timestamp pcommon.Timestamp, conditionAttributeValue AttributeCondition) {
 	lb.eventK8sNodeConditionChanged.recordEvent(ctx, timestamp, conditionAttributeValue.String())
+}
+
+func withResourceLogsMoved(res pcommon.Resource) ResourceLogsOption {
+	return resourceLogsOptionFunc(func(rl plog.ResourceLogs) {
+		res.MoveTo(rl.Resource())
+	})
 }
