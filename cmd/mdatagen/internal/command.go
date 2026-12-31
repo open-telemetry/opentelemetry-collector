@@ -344,6 +344,11 @@ func quote(vs ...any) string {
 }
 
 func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
+	isClass := func(class string) func() bool {
+		return func() bool {
+			return md.Status != nil && md.Status.Class == class
+		}
+	}
 	return template.FuncMap{
 		"publicVar": func(s string) (string, error) {
 			return helpers.FormatIdentifier(s, true)
@@ -542,29 +547,15 @@ func getTemplateFuncMap(md Metadata, importRootPath string) template.FuncMap {
 		"schemaRef": func(ref string) string {
 			return cfggen.LocalizeRef(ref, importRootPath)
 		},
-		"inc":       func(i int) int { return i + 1 },
-		"distroURL": distroURL,
-		"isExporter": func() bool {
-			return md.Status.Class == "exporter"
-		},
-		"isProcessor": func() bool {
-			return md.Status.Class == "processor"
-		},
-		"isReceiver": func() bool {
-			return md.Status.Class == "receiver"
-		},
-		"isExtension": func() bool {
-			return md.Status.Class == "extension"
-		},
-		"isConnector": func() bool {
-			return md.Status.Class == "connector"
-		},
-		"isScraper": func() bool {
-			return md.Status.Class == "scraper"
-		},
-		"isCommand": func() bool {
-			return md.Status.Class == "cmd"
-		},
+		"inc":                        func(i int) int { return i + 1 },
+		"distroURL":                  distroURL,
+		"isExporter":                 isClass("exporter"),
+		"isProcessor":                isClass("processor"),
+		"isReceiver":                 isClass("receiver"),
+		"isExtension":                isClass("extension"),
+		"isConnector":                isClass("connector"),
+		"isScraper":                  isClass("scraper"),
+		"isCommand":                  isClass("cmd"),
 		"isComponent":                func() bool { return isComponent(md.Status) },
 		"supportsLogs":               func() bool { return md.supportsSignal("logs") },
 		"supportsMetrics":            func() bool { return md.supportsSignal("metrics") },
