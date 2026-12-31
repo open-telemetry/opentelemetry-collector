@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -628,4 +629,34 @@ func TestPartitionBatcher_OnEmptyNotCalledWithActiveData(t *testing.T) {
 	assert.Equal(t, int64(0), onEmptyCalled.Load())
 	// But data should have been flushed
 	assert.GreaterOrEqual(t, sink.RequestsCount(), 1)
+}
+
+func TestPartitionBatcher_ConsumeShutdownRace(t *testing.T) {
+	for range 50 {
+		cfg := BatchConfig{
+			FlushTimeout: 5 * time.Millisecond,
+			Sizer:        request.SizerTypeItems,
+			MinSize:      0,
+		}
+		sink := requesttest.NewSink()
+		ba := newPartitionBatcher(cfg, request.NewItemsSizer(), nil, newWorkerPool(2), sink.Export, zap.NewNop(), nil)
+		require.NoError(t, ba.Start(context.Background(), componenttest.NewNopHost()))
+
+		done := newFakeDone()
+		var wg sync.WaitGroup
+		const numProducers = 4
+		const reqsPerProducer = 5
+		for range numProducers {
+			wg.Go(func() {
+				for range reqsPerProducer {
+					ba.Consume(context.Background(), &requesttest.FakeRequest{Items: 1}, done)
+				}
+			})
+		}
+
+		require.NoError(t, ba.Shutdown(context.Background()))
+		wg.Wait()
+
+		assert.EqualValues(t, numProducers*reqsPerProducer, done.success.Load())
+	}
 }
