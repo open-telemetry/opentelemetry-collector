@@ -6,6 +6,14 @@ import (
 	"go.opentelemetry.io/collector/featuregate"
 )
 
+var PkgExporterhelperRequestMiddlewareFeatureGate = featuregate.GlobalRegistry().MustRegister(
+	"pkg.exporterhelper.RequestMiddleware",
+	featuregate.StageAlpha,
+	featuregate.WithRegisterDescription("Enables experimental exporter request middleware extensions."),
+	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/14080"),
+	featuregate.WithRegisterFromVersion("v0.168.0"),
+)
+
 var PkgExporterhelperQueueBatchEnabledFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"pkg.exporterhelper.queueBatchEnabled",
 	featuregate.StageAlpha,

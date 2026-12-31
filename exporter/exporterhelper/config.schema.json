@@ -162,6 +162,13 @@
           "description": "Represents the maximum data size allowed for concurrent storage and processing.",
           "exclusiveMinimum": 0
         },
+        "request_middlewares": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ordered list of request middleware extension IDs. The first middleware is outermost.\nRequires the alpha pkg.exporterhelper.RequestMiddleware feature gate.\n"
+        },
         "sizer": {
           "type": "string",
           "description": "Determines the type of size measurement used by this component.\nIt accepts \"requests\", \"items\", or \"bytes\".\n"

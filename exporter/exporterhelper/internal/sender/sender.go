@@ -16,6 +16,13 @@ type Sender[T any] interface {
 
 type SendFunc[T any] func(ctx context.Context, data T) error
 
+func (f SendFunc[T]) Send(ctx context.Context, data T) error {
+	if f == nil {
+		return nil
+	}
+	return f(ctx, data)
+}
+
 func NewSender[T any](consFunc SendFunc[T]) Sender[T] {
 	return &sender[T]{consFunc: consFunc}
 }

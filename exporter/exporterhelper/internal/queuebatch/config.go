@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"strings"
 
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/metadata"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 )
 
@@ -32,6 +34,16 @@ func (cfg *Config) Unmarshal(conf *confmap.Conf) error {
 // validateConfig implements Config validation that cannot
 // be expressed with config schema rules
 func validateConfig(cfg *Config) error {
+	if len(cfg.RequestMiddlewares) > 0 && !metadata.PkgExporterhelperRequestMiddlewareFeatureGate.IsEnabled() {
+		return errors.New("request_middlewares requires the pkg.exporterhelper.RequestMiddleware feature gate")
+	}
+	seen := make(map[component.ID]struct{}, len(cfg.RequestMiddlewares))
+	for _, id := range cfg.RequestMiddlewares {
+		if _, exists := seen[id]; exists {
+			return fmt.Errorf("duplicate request middleware ID %q", id)
+		}
+		seen[id] = struct{}{}
+	}
 	// Only support request sizer for persistent queue at this moment.
 	if cfg.StorageID.HasValue() && cfg.WaitForResult {
 		return errors.New("`wait_for_result` is not supported with a persistent queue configured with `storage`")
