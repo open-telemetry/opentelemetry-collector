@@ -6,6 +6,9 @@
 package proctelemetry
 
 import (
+	"os"
+	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -39,4 +42,27 @@ func TestProcessTelemetryWithHostProc(t *testing.T) {
 
 	metadatatest.AssertEqualProcessMemoryRss(t, tel,
 		[]metricdata.DataPoint[int64]{{}}, metricdatatest.IgnoreTimestamp(), metricdatatest.IgnoreValue())
+}
+
+func TestProcessTelemetryPIDNamespace(t *testing.T) {
+	// Model a proc mount where self resolves to a different, live PID.
+	root := t.TempDir()
+	pid := strconv.Itoa(os.Getppid())
+	require.NoError(t, os.Symlink(pid, filepath.Join(root, "self")))
+	require.NoError(t, os.Symlink("/proc/self", filepath.Join(root, pid)))
+
+	t.Setenv("HOST_PROC", root)
+	tel := componenttest.NewTelemetry()
+	require.NoError(t, RegisterProcessMetrics(tel.NewTelemetrySettings()))
+	metadatatest.AssertEqualProcessMemoryRss(t, tel,
+		[]metricdata.DataPoint[int64]{{}}, metricdatatest.IgnoreTimestamp(), metricdatatest.IgnoreValue())
+}
+
+func TestProcessPIDFallback(t *testing.T) {
+	root := t.TempDir()
+	want := int32(os.Getpid())
+	require.Equal(t, want, processPID(root))
+
+	require.NoError(t, os.Symlink("not-a-pid", filepath.Join(root, "self")))
+	require.Equal(t, want, processPID(root))
 }
