@@ -1011,14 +1011,16 @@ func (mb *MetricsBuilder) EmitForResource(options ...ResourceMetricsOption) {
 	for _, op := range options {
 		op.apply(rm)
 	}
-	for attr, filter := range mb.resourceAttributeIncludeFilter {
-		if val, ok := rm.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
-			return
+	if strmatch.ResourceAttrFilterFeatureGate.IsEnabled() {
+		for attr, filter := range mb.resourceAttributeIncludeFilter {
+			if val, ok := rm.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
+				return
+			}
 		}
-	}
-	for attr, filter := range mb.resourceAttributeExcludeFilter {
-		if val, ok := rm.Resource().Attributes().Get(attr); ok && filter.Matches(val.AsString()) {
-			return
+		for attr, filter := range mb.resourceAttributeExcludeFilter {
+			if val, ok := rm.Resource().Attributes().Get(attr); ok && filter.Matches(val.AsString()) {
+				return
+			}
 		}
 	}
 

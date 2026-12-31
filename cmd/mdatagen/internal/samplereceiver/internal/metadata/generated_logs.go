@@ -333,14 +333,16 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 		lb.logRecordsBuffer = plog.NewLogRecordSlice()
 	}
 
-	for attr, filter := range lb.resourceAttributeIncludeFilter {
-		if val, ok := rl.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
-			return
+	if strmatch.ResourceAttrFilterFeatureGate.IsEnabled() {
+		for attr, filter := range lb.resourceAttributeIncludeFilter {
+			if val, ok := rl.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
+				return
+			}
 		}
-	}
-	for attr, filter := range lb.resourceAttributeExcludeFilter {
-		if val, ok := rl.Resource().Attributes().Get(attr); ok && filter.Matches(val.AsString()) {
-			return
+		for attr, filter := range lb.resourceAttributeExcludeFilter {
+			if val, ok := rl.Resource().Attributes().Get(attr); ok && filter.Matches(val.AsString()) {
+				return
+			}
 		}
 	}
 
