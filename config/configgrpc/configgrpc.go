@@ -526,7 +526,8 @@ func (sc *ServerConfig) getGrpcServerOptions(
 		opts = append(opts, grpc.MaxRecvMsgSize(sc.MaxRecvMsgSizeMiB*1024*1024))
 		// The zstd decoder allocates a window as large as the frame declares
 		// before it produces any output, so it has to know what this server
-		// accepts.
+		// accepts. Because grpc/encoding registers compressors globally, this
+		// window bound is process-wide and tracks the largest configured value.
 		zstd.SetMaxRecvMsgSize(sc.MaxRecvMsgSizeMiB * 1024 * 1024)
 	}
 
