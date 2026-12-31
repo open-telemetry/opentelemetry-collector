@@ -8,6 +8,7 @@ import (
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
+	"go.opentelemetry.io/collector/exporter/xexporter"
 )
 
 var (
@@ -25,5 +26,9 @@ const (
 
 // NewDefaultSendingQueueConfig returns the sending queue default declared in metadata.yaml.
 func NewDefaultSendingQueueConfig() configoptional.Optional[exporterhelper.QueueBatchConfig] {
-	return configoptional.Some(exporterhelper.NewDefaultQueueConfig())
+	cfg := exporterhelper.NewDefaultQueueConfig()
+	if !xexporter.QueueBatchEnabledFeatureGate.IsEnabled() {
+		cfg.Batch = configoptional.Default(*cfg.Batch.GetOrInsertDefault())
+	}
+	return configoptional.Some(cfg)
 }

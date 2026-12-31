@@ -136,9 +136,9 @@ func (sq *SendingQueue) Validate() error {
 		return nil
 	}
 
-	base := exporterhelper.NewDefaultQueueConfig()
+	base := newPreMigrationDefaultQueueConfig()
 	if sq.HasOverrides() {
-		base = newPostMigrationDefaultQueueConfig()
+		base = exporterhelper.NewDefaultQueueConfig()
 	}
 	cfg, err := sq.Overrides.Apply(base)
 	if err != nil {
@@ -212,9 +212,9 @@ func (sq *SendingQueue) HasOverride(path ...string) bool {
 }
 
 func (sq *SendingQueue) TemplateData() (SendingQueueTemplateData, error) {
-	base := exporterhelper.NewDefaultQueueConfig()
+	base := newPreMigrationDefaultQueueConfig()
 	if sq.HasOverrides() {
-		base = newPostMigrationDefaultQueueConfig()
+		base = exporterhelper.NewDefaultQueueConfig()
 	}
 	optionalCfg, err := sq.Overrides.Apply(base)
 	if err != nil {
@@ -404,10 +404,9 @@ func (overrides SendingQueueOverrides) Apply(cfg exporterhelper.QueueBatchConfig
 	return configoptional.Default(cfg), nil
 }
 
-func newPostMigrationDefaultQueueConfig() exporterhelper.QueueBatchConfig {
+func newPreMigrationDefaultQueueConfig() exporterhelper.QueueBatchConfig {
 	cfg := exporterhelper.NewDefaultQueueConfig()
-	batchCfg := *cfg.Batch.GetOrInsertDefault()
-	cfg.Batch = configoptional.Some(batchCfg)
+	cfg.Batch = configoptional.Default(*cfg.Batch.GetOrInsertDefault())
 	return cfg
 }
 

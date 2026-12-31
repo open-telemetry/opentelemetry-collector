@@ -9,7 +9,7 @@ import (
 var PkgExporterhelperQueueBatchEnabledFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"pkg.exporterhelper.queueBatchEnabled",
 	featuregate.StageAlpha,
-	featuregate.WithRegisterDescription("Enables exporterhelper batching by default in NewDefaultQueueConfig, as described in the batching migration RFC."),
+	featuregate.WithRegisterDescription("Enables exporterhelper batching by default in the default sending queue configuration, as described in the batching migration RFC."),
 	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/15047"),
 	featuregate.WithRegisterFromVersion("v0.158.0"),
 )

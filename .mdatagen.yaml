@@ -5,6 +5,12 @@ exclusions:
         validation:
           enabled: false
 
+  - component: go.opentelemetry.io/collector/exporter/xexporter
+    feature_gates:
+      - name: pkg.exporterhelper.queueBatchEnabled
+        validation:
+          enabled: false
+
   - component: go.opentelemetry.io/collector/pdata
     feature_gates:
       - name: pdata.useProtoPooling

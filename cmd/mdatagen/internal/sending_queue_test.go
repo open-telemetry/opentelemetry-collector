@@ -4,7 +4,6 @@
 package internal
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +13,6 @@ import (
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
-	"go.opentelemetry.io/collector/internal/testutil"
 )
 
 func TestSendingQueueValidate(t *testing.T) {
@@ -487,21 +485,14 @@ func TestDisabledBatchCanBeEnabledWithPreservedDefaults(t *testing.T) {
 	require.NotZero(t, queueConfig.Batch.Get().FlushTimeout)
 }
 
-func TestSendingQueueOverridesPreserveFeatureGateDefaults(t *testing.T) {
-	const queueBatchFeatureGate = "pkg.exporterhelper.queueBatchEnabled"
+func TestSendingQueueOverridesPreserveDefaults(t *testing.T) {
+	standard := exporterhelper.NewDefaultQueueConfig()
 
-	for _, enabled := range []bool{false, true} {
-		t.Run(strconv.FormatBool(enabled), func(t *testing.T) {
-			testutil.SetFeatureGate(t, queueBatchFeatureGate, enabled)
-			standard := exporterhelper.NewDefaultQueueConfig()
+	actual, err := (SendingQueueOverrides{}).Apply(exporterhelper.NewDefaultQueueConfig())
+	require.NoError(t, err)
+	require.Equal(t, configoptional.Some(standard), actual)
 
-			actual, err := (SendingQueueOverrides{}).Apply(exporterhelper.NewDefaultQueueConfig())
-			require.NoError(t, err)
-			require.Equal(t, configoptional.Some(standard), actual)
-
-			actual, err = (SendingQueueOverrides{"enabled": false}).Apply(exporterhelper.NewDefaultQueueConfig())
-			require.NoError(t, err)
-			require.Equal(t, configoptional.Default(standard), actual)
-		})
-	}
+	actual, err = (SendingQueueOverrides{"enabled": false}).Apply(exporterhelper.NewDefaultQueueConfig())
+	require.NoError(t, err)
+	require.Equal(t, configoptional.Default(standard), actual)
 }

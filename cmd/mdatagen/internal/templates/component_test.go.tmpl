@@ -33,6 +33,7 @@ import (
 	"go.opentelemetry.io/collector/exporter/exporterhelper"
 	{{- if not .SendingQueue.IsOmitted }}
 	internalmetadata "{{ .PackageName }}/internal/{{ .GeneratedPackageName }}"
+	"go.opentelemetry.io/collector/exporter/xexporter"
 	"go.opentelemetry.io/collector/featuregate"
 	{{- end }}
 	{{- end }}
@@ -149,16 +150,8 @@ func TestComponentDefaultQueueBatchSender(t *testing.T) {
 	{{- if .SendingQueue.IsOmitted }}
 	checkConfig(t)
 	{{- else }}
-	const queueBatchFeatureGate = "pkg.exporterhelper.queueBatchEnabled"
-
-	var queueBatchGate *featuregate.Gate
-	featuregate.GlobalRegistry().VisitAll(func(gate *featuregate.Gate) {
-		if gate.ID() == queueBatchFeatureGate {
-			queueBatchGate = gate
-		}
-	})
-	require.NotNil(t, queueBatchGate)
-	initialValue := queueBatchGate.IsEnabled()
+	queueBatchFeatureGate := xexporter.QueueBatchEnabledFeatureGate.ID()
+	initialValue := xexporter.QueueBatchEnabledFeatureGate.IsEnabled()
 	t.Cleanup(func() {
 		require.NoError(t, featuregate.GlobalRegistry().Set(queueBatchFeatureGate, initialValue))
 	})

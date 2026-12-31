@@ -32,4 +32,6 @@ var ErrQueueIsFull = queue.ErrQueueIsFull
 
 // NewDefaultQueueConfig returns the default config for QueueBatchConfig.
 // By default, the queue stores 1000 requests of telemetry and is non-blocking when full.
+// Batching is enabled. Exporters should use the mdatagen-generated NewDefaultSendingQueueConfig
+// instead, which follows the pkg.exporterhelper.queueBatchEnabled feature gate.
 var NewDefaultQueueConfig = internal.NewDefaultQueueConfig
