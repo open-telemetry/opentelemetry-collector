@@ -60,8 +60,7 @@ type Queue[T any] interface {
 	component.Component
 	// Offer inserts the specified element into this queue if it is possible to do so immediately
 	// without violating capacity restrictions. If success returns no error.
-	// It returns ErrQueueIsFull if no space is currently available, and an error if the element is larger
-	// than the queue capacity or the queue was stopped while waiting for space.
+	// It returns ErrQueueIsFull if no space is currently available.
 	Offer(ctx context.Context, item T) error
 	// Size returns the current Size of the queue
 	Size() int64

@@ -30,10 +30,7 @@ const (
 	metadataKey = "qmv0"
 )
 
-var (
-	errValueNotSet  = errors.New("value not set")
-	errQueueStopped = errors.New("sending queue is stopped")
-)
+var errValueNotSet = errors.New("value not set")
 
 var indexDonePool = sync.Pool{
 	New: func() any {
@@ -197,8 +194,6 @@ func (pq *persistentQueue[T]) Shutdown(ctx context.Context) error {
 	// Mark this queue as stopped, so consumer don't start any more work.
 	pq.stopped = true
 	pq.hasMoreElements.Broadcast()
-	// Wake up producers blocked on overflow, so they see the queue is stopped instead of waiting forever.
-	pq.hasMoreSpace.Broadcast()
 	return pq.unrefClient(ctx)
 }
 
@@ -229,17 +224,8 @@ func (pq *persistentQueue[T]) Offer(ctx context.Context, req T) error {
 		if !pq.blockOnOverflow {
 			return ErrQueueIsFull
 		}
-		// No more space is freed for new requests once the queue is stopped, so waiting could never end.
-		if pq.stopped {
-			return errQueueStopped
-		}
 		if err := pq.hasMoreSpace.Wait(ctx); err != nil {
 			return err
-		}
-		// The space may have been freed by a request that finished after Shutdown, which can also have
-		// closed the storage client, so do not write once the queue is stopped.
-		if pq.stopped {
-			return errQueueStopped
 		}
 	}
 
