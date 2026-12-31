@@ -65,6 +65,10 @@ type GatherersConfig struct {
 	// BuildInfo collects the Go module versions of the collector build.
 	// (default = enabled)
 	BuildInfo configoptional.Optional[BuildInfoConfig] `mapstructure:"build_info"`
+	// Config collects the collector config before the collector expands
+	// provider references, with sensitive fields redacted.
+	// (default = enabled)
+	Config configoptional.Optional[ConfigGathererConfig] `mapstructure:"config"`
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
@@ -83,6 +87,12 @@ type FeatureGatesConfig struct {
 
 // BuildInfoConfig has the configuration for the build_info gatherer.
 type BuildInfoConfig struct {
+	// prevent unkeyed literal initialization
+	_ struct{}
+}
+
+// ConfigGathererConfig has the configuration for the config gatherer.
+type ConfigGathererConfig struct {
 	// prevent unkeyed literal initialization
 	_ struct{}
 }

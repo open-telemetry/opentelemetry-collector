@@ -25,6 +25,8 @@ import (
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/confignet"
 	"go.opentelemetry.io/collector/config/configoptional"
+	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/extension/extensioncapabilities"
 	"go.opentelemetry.io/collector/internal/testutil"
 )
 
@@ -228,6 +230,10 @@ func TestZPagesSupportBundle(t *testing.T) {
 	zpagesExt := newServer(cfg, set, buildInfo)
 	require.NoError(t, zpagesExt.Start(context.Background(), newZPagesHost()))
 	t.Cleanup(func() { require.NoError(t, zpagesExt.Shutdown(context.Background())) })
+	require.NoError(t, zpagesExt.NotifyConfigSnapshot(context.Background(), extensioncapabilities.NewConfigSnapshot(
+		confmap.NewFromStringMap(map[string]any{"exporters": map[string]any{"otlp": map[string]any{"endpoint": "expanded-secret"}}}),
+		confmap.NewFromStringMap(map[string]any{"exporters": map[string]any{"otlp": map[string]any{"endpoint": "${env:ENDPOINT}"}}}),
+	)))
 
 	resp, err := http.Get("http://" + addr + "/debug/v1/supportbundle")
 	require.NoError(t, err)
@@ -251,12 +257,17 @@ func TestZPagesSupportBundle(t *testing.T) {
 		"my-bundle/pprof/goroutine.pprof",
 		"my-bundle/feature_gates.yaml",
 		"my-bundle/build_info.txt",
+		"my-bundle/config/unexpanded.yaml",
 	}, names)
 
 	manifest := readZipFile(t, zr, "my-bundle/manifest.yaml")
 	assert.Contains(t, manifest, "version: 1.2.3")
 	assert.Contains(t, manifest, "service.instance.id: instance-1")
 	assert.NotContains(t, manifest, "skipped:")
+
+	config := readZipFile(t, zr, "my-bundle/config/unexpanded.yaml")
+	assert.Contains(t, config, "${env:ENDPOINT}")
+	assert.NotContains(t, config, "expanded-secret")
 }
 
 func readZipFile(t *testing.T, zr *zip.Reader, name string) string {
@@ -282,6 +293,32 @@ func TestZPagesSupportBundleDisabled(t *testing.T) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+}
+
+func TestZPagesSupportBundleConfigWatcher(t *testing.T) {
+	disabled := defaultGatherers()
+	disabled.Config = configoptional.None[ConfigGathererConfig]()
+	tests := []struct {
+		name    string
+		bundle  configoptional.Optional[SupportBundleConfig]
+		watched bool
+	}{
+		{name: "enabled", bundle: configoptional.Some(SupportBundleConfig{Gatherers: defaultGatherers()}), watched: true},
+		{name: "gatherer disabled", bundle: configoptional.Some(SupportBundleConfig{Gatherers: disabled})},
+		{name: "bundle off", bundle: createDefaultConfig().(*Config).SupportBundle},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := createDefaultConfig().(*Config)
+			cfg.SupportBundle = tt.bundle
+			zpe := newServer(cfg, newZpagesTelemetrySettings(), component.NewDefaultBuildInfo())
+
+			// The host can send the config before Start.
+			require.NoError(t, zpe.NotifyConfigSnapshot(context.Background(),
+				extensioncapabilities.NewConfigSnapshot(confmap.New(), confmap.New())))
+			assert.Equal(t, tt.watched, zpe.configGatherer != nil)
+		})
+	}
 }
 
 func TestArchiveName(t *testing.T) {
