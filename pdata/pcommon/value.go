@@ -152,6 +152,7 @@ func (v Value) getState() *internal.State {
 // FromRaw sets the value from the given raw value.
 // Calling this function on zero-initialized Value will cause a panic.
 func (v Value) FromRaw(iv any) error {
+	v.getState().AssertMutable()
 	switch tv := iv.(type) {
 	case nil:
 		v.getOrig().Value = nil

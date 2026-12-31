@@ -68,6 +68,9 @@ func TestValueReadOnly(t *testing.T) {
 	assert.Panics(t, func() { v.SetEmptyBytes() })
 	assert.Panics(t, func() { v.SetEmptyMap() })
 	assert.Panics(t, func() { v.SetEmptySlice() })
+	assert.Panics(t, func() { _ = v.FromRaw(nil) })
+	assert.Equal(t, ValueTypeStr, v.Type())
+	assert.Equal(t, "v", v.Str())
 
 	v2 := NewValueEmpty()
 	v.CopyTo(v2)
