@@ -1267,3 +1267,45 @@ func TestMarshalRedactsSecrets(t *testing.T) {
 	assert.Equal(t, "[REDACTED]", conf.Get("tpm::owner_auth"))
 	assert.Equal(t, "/dev/tpmrm0", conf.Get("tpm::path"))
 }
+
+func TestConfigValidateCipherSuitesCurvePreferencesAndReloadInterval(t *testing.T) {
+	tests := []struct {
+		name string
+		config Config
+		expectError string
+	}{
+		{
+			name: "invalid cipher suite",
+			config: Config{CipherSuites: []string{"FOO"}},
+			expectError: "invalid TLS cipher suite",
+		},
+		{
+			name: "invalid curve preference",
+			config: Config{CurvePreferences: []string{"bogus-curve"}},
+			expectError: "invalid curve type",
+		},
+		{
+			name: "negative reload interval",
+			config: Config{ReloadInterval: -time.Second},
+			expectError: "reload_interval cannot be negative",
+		},
+		{
+			name: "valid values",
+			config: Config{
+				CipherSuites: []string{"TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"},
+				CurvePreferences: []string{"P256"},
+				ReloadInterval: time.Minute,
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.config.Validate()
+			if tt.expectError != "" {
+				require.ErrorContains(t, err, tt.expectError)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
