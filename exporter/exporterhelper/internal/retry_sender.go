@@ -128,15 +128,20 @@ func (rs *retrySender) Send(ctx context.Context, req request.Request) error {
 		}
 
 		backoffDelayStr := backoffDelay.String()
+		// retryMessage explains that the failure is expected to be transient so
+		// that the log does not alarm users: no data is dropped unless the retries
+		// are exhausted. Common causes are documented in the exporterhelper README.
+		const retryMessage = "Export failed; retrying after the backoff interval. " +
+			"This is usually transient and no data is dropped unless the retries are exhausted."
 		span.AddEvent(
-			"Exporting failed. Will retry the request after interval.",
+			retryMessage,
 			trace.WithAttributes(
 				attribute.String("interval", backoffDelayStr),
 				attribute.String("error", err.Error()),
 			),
 		)
 		rs.logger.Info(
-			"Exporting failed. Will retry the request after interval.",
+			retryMessage,
 			zap.Error(err),
 			zap.String("interval", backoffDelayStr),
 		)
