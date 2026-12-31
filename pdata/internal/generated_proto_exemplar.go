@@ -441,6 +441,9 @@ func (orig *Exemplar) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.FilteredAttributes); n > 0 && n == cap(orig.FilteredAttributes) {
+				orig.FilteredAttributes = proto.GrowSlice(orig.FilteredAttributes, proto.CountRepeatedLen(buf, pos, 7, 64)+1)
+			}
 			orig.FilteredAttributes = append(orig.FilteredAttributes, KeyValue{})
 			err = orig.FilteredAttributes[len(orig.FilteredAttributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

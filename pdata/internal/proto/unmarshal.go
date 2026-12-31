@@ -126,6 +126,36 @@ func ConsumeTag(buf []byte, pos int) (int32, WireType, int, error) {
 	return fieldNum, WireType(wireType), pos, nil
 }
 
+// CountRepeatedLen counts contiguous values of fieldNum with wire type WireTypeLen starting at pos.
+// It stops at the first different field, at a different wire type, at malformed input, or after limit
+// values. The result is only a capacity hint for the decoder; the caller still parses every value.
+func CountRepeatedLen(buf []byte, pos int, fieldNum int32, limit int) int {
+	count := 0
+	for count < limit && pos < len(buf) {
+		nextField, wireType, nextPos, err := ConsumeTag(buf, pos)
+		if err != nil || nextField != fieldNum || wireType != WireTypeLen {
+			break
+		}
+		_, nextPos, err = ConsumeLen(buf, nextPos)
+		if err != nil {
+			break
+		}
+		count++
+		pos = nextPos
+	}
+	return count
+}
+
+// GrowSlice grows s to hold extra more elements when s has no spare capacity.
+func GrowSlice[S ~[]E, E any](s S, extra int) S {
+	if extra <= 0 || len(s) < cap(s) {
+		return s
+	}
+	grown := make(S, len(s), len(s)+extra)
+	copy(grown, s)
+	return grown
+}
+
 // ConsumeVarint parses buf starting at pos as a varint-encoded uint64, reporting the new position.
 func ConsumeVarint(buf []byte, pos int) (uint64, int, error) {
 	l := len(buf)

@@ -205,6 +205,9 @@ func (orig *Gauge) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.DataPoints); n > 0 && n == cap(orig.DataPoints) {
+				orig.DataPoints = proto.GrowSlice(orig.DataPoints, proto.CountRepeatedLen(buf, pos, 1, 64)+1)
+			}
 			orig.DataPoints = append(orig.DataPoints, NewNumberDataPoint())
 			err = orig.DataPoints[len(orig.DataPoints)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

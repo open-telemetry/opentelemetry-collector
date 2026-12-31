@@ -290,6 +290,9 @@ func (orig *InstrumentationScope) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Attributes); n > 0 && n == cap(orig.Attributes) {
+				orig.Attributes = proto.GrowSlice(orig.Attributes, proto.CountRepeatedLen(buf, pos, 3, 64)+1)
+			}
 			orig.Attributes = append(orig.Attributes, KeyValue{})
 			err = orig.Attributes[len(orig.Attributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

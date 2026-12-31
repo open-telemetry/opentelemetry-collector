@@ -290,6 +290,9 @@ const unmarshalProtoMessage = `
 		}
 		orig.{{ .oneOfGroup }} = ov
 {{- else if .repeated -}}
+		if n := len(orig.{{ .fieldName }}); n > 0 && n == cap(orig.{{ .fieldName }}) {
+			orig.{{ .fieldName }} = proto.GrowSlice(orig.{{ .fieldName }}, proto.CountRepeatedLen(buf, pos, {{ .protoFieldID }}, 64)+1)
+		}
 		orig.{{ .fieldName }} = append(orig.{{ .fieldName }}, {{ if .nullable }}New{{ .messageName }}(){{ else }}{{ .defaultValue }}{{ end }})
 		err = orig.{{ .fieldName }}[len(orig.{{ .fieldName }})-1].{{ if .generatedMessage }}unmarshalProto(buf[startPos:pos], depth){{ else }}UnmarshalProto(buf[startPos:pos]){{ end }}
 		if err != nil {

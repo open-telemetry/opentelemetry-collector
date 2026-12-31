@@ -656,6 +656,9 @@ func (orig *Span) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Attributes); n > 0 && n == cap(orig.Attributes) {
+				orig.Attributes = proto.GrowSlice(orig.Attributes, proto.CountRepeatedLen(buf, pos, 9, 64)+1)
+			}
 			orig.Attributes = append(orig.Attributes, KeyValue{})
 			err = orig.Attributes[len(orig.Attributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -683,6 +686,9 @@ func (orig *Span) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Events); n > 0 && n == cap(orig.Events) {
+				orig.Events = proto.GrowSlice(orig.Events, proto.CountRepeatedLen(buf, pos, 11, 64)+1)
+			}
 			orig.Events = append(orig.Events, NewSpanEvent())
 			err = orig.Events[len(orig.Events)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -710,6 +716,9 @@ func (orig *Span) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.Links); n > 0 && n == cap(orig.Links) {
+				orig.Links = proto.GrowSlice(orig.Links, proto.CountRepeatedLen(buf, pos, 13, 64)+1)
+			}
 			orig.Links = append(orig.Links, NewSpanLink())
 			err = orig.Links[len(orig.Links)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

@@ -402,6 +402,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.MappingTable); n > 0 && n == cap(orig.MappingTable) {
+				orig.MappingTable = proto.GrowSlice(orig.MappingTable, proto.CountRepeatedLen(buf, pos, 1, 64)+1)
+			}
 			orig.MappingTable = append(orig.MappingTable, NewMapping())
 			err = orig.MappingTable[len(orig.MappingTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -418,6 +421,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.LocationTable); n > 0 && n == cap(orig.LocationTable) {
+				orig.LocationTable = proto.GrowSlice(orig.LocationTable, proto.CountRepeatedLen(buf, pos, 2, 64)+1)
+			}
 			orig.LocationTable = append(orig.LocationTable, NewLocation())
 			err = orig.LocationTable[len(orig.LocationTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -434,6 +440,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.FunctionTable); n > 0 && n == cap(orig.FunctionTable) {
+				orig.FunctionTable = proto.GrowSlice(orig.FunctionTable, proto.CountRepeatedLen(buf, pos, 3, 64)+1)
+			}
 			orig.FunctionTable = append(orig.FunctionTable, NewFunction())
 			err = orig.FunctionTable[len(orig.FunctionTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -450,6 +459,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.LinkTable); n > 0 && n == cap(orig.LinkTable) {
+				orig.LinkTable = proto.GrowSlice(orig.LinkTable, proto.CountRepeatedLen(buf, pos, 4, 64)+1)
+			}
 			orig.LinkTable = append(orig.LinkTable, NewLink())
 			err = orig.LinkTable[len(orig.LinkTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -478,6 +490,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.AttributeTable); n > 0 && n == cap(orig.AttributeTable) {
+				orig.AttributeTable = proto.GrowSlice(orig.AttributeTable, proto.CountRepeatedLen(buf, pos, 6, 64)+1)
+			}
 			orig.AttributeTable = append(orig.AttributeTable, NewKeyValueAndUnit())
 			err = orig.AttributeTable[len(orig.AttributeTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -494,6 +509,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if n := len(orig.StackTable); n > 0 && n == cap(orig.StackTable) {
+				orig.StackTable = proto.GrowSlice(orig.StackTable, proto.CountRepeatedLen(buf, pos, 7, 64)+1)
+			}
 			orig.StackTable = append(orig.StackTable, NewStack())
 			err = orig.StackTable[len(orig.StackTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
