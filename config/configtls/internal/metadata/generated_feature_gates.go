@@ -6,6 +6,14 @@ import (
 	"go.opentelemetry.io/collector/featuregate"
 )
 
+var PkgConfigtlsReloadCAFileFeatureGate = featuregate.GlobalRegistry().MustRegister(
+	"pkg.configtls.ReloadCAFile",
+	featuregate.StageBeta,
+	featuregate.WithRegisterDescription("When enabled, client TLS configurations can set ca_file_reload to reload ca_file when it is modified."),
+	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-collector/issues/11265"),
+	featuregate.WithRegisterFromVersion("v0.167.0"),
+)
+
 var PkgConfigtlsValidateServerCAFileFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"pkg.configtls.ValidateServerCAFile",
 	featuregate.StageBeta,

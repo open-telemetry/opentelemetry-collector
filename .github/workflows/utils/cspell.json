@@ -472,6 +472,7 @@
     "receivertest",
     "redisstorageextension",
     "replicaset",
+    "reloadable",
     "renovatebot",
     "resourcedetection",
     "resourcedetectionprocessor",

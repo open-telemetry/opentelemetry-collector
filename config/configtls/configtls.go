@@ -335,7 +335,18 @@ func (c Config) loadCert(caPath string) (*x509.CertPool, error) {
 }
 
 // LoadTLSConfig loads the TLS configuration.
+//
+// It returns an error if ca_file_reload is set, since the returned config
+// cannot pick up a reloaded CA pool. Components that support CA reloading
+// must call LoadReloadableTLSConfig instead.
 func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
+	if c.ReloadCAFile {
+		return nil, errors.New("ca_file_reload is set, but this component does not support reloading the CA file")
+	}
+	return c.loadClientTLSConfig()
+}
+
+func (c ClientConfig) loadClientTLSConfig() (*tls.Config, error) {
 	if c.Insecure && !c.hasCA() {
 		return nil, nil
 	}
@@ -347,6 +358,76 @@ func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 	tlsCfg.ServerName = c.ServerName
 	tlsCfg.InsecureSkipVerify = c.InsecureSkipVerify
 	return tlsCfg, nil
+}
+
+// Validate checks that ca_file_reload is only set together with ca_file and
+// while the pkg.configtls.ReloadCAFile feature gate is enabled.
+func (c ClientConfig) Validate() error {
+	if !c.ReloadCAFile {
+		return nil
+	}
+	if !metadata.PkgConfigtlsReloadCAFileFeatureGate.IsEnabled() {
+		return errors.New("ca_file_reload requires the pkg.configtls.ReloadCAFile feature gate to be enabled")
+	}
+	if !c.hasCAFile() {
+		return errors.New("ca_file_reload requires ca_file to be set")
+	}
+	return nil
+}
+
+// RootCAsFunc returns the CA pool to verify a server certificate against when
+// establishing a new connection.
+//
+// RootCAsFunc is experimental and may change or be removed in a future release,
+// together with the pkg.configtls.ReloadCAFile feature gate.
+type RootCAsFunc func() *x509.CertPool
+
+// LoadReloadableTLSConfig loads the TLS configuration, like LoadTLSConfig,
+// and a function that reports the current CA pool loaded from ca_file,
+// reloading the file when it is modified. The function is nil if
+// ca_file_reload is not enabled or no ca_file is set, in which case the RootCAs
+// of the returned config never change. Validate rejects ca_file_reload while
+// the pkg.configtls.ReloadCAFile feature gate is disabled.
+//
+// crypto/tls cannot change RootCAs on a *tls.Config that is in use, so callers
+// apply the returned pool to a clone of the config for each new connection.
+// Server certificate verification is left to crypto/tls.
+//
+// LoadReloadableTLSConfig is experimental and may change or be removed in a
+// future release, together with the pkg.configtls.ReloadCAFile feature gate.
+func (c ClientConfig) LoadReloadableTLSConfig(_ context.Context) (*tls.Config, RootCAsFunc, error) {
+	// Load the reloadable CA pool first, so that an unloadable CA file is
+	// reported as a CA file error.
+	rootCAsFunc, err := c.loadRootCAsFunc()
+	if err != nil {
+		return nil, nil, err
+	}
+	tlsCfg, err := c.loadClientTLSConfig()
+	if err != nil {
+		return nil, nil, err
+	}
+	return tlsCfg, rootCAsFunc, nil
+}
+
+func (c ClientConfig) loadRootCAsFunc() (RootCAsFunc, error) {
+	if !c.ReloadCAFile || !c.hasCAFile() {
+		return nil, nil
+	}
+	reloader, err := newClientCAsReloader(c.CAFile, caFileLoader{c.Config})
+	if err != nil {
+		return nil, fmt.Errorf("failed to load CA file: %w", err)
+	}
+	return reloader.getCertPool, nil
+}
+
+// caFileLoader loads the CA pool from ca_file, including the system pool if
+// include_system_ca_certs_pool is set, the same way LoadTLSConfig does.
+type caFileLoader struct {
+	cfg Config
+}
+
+func (l caFileLoader) loadClientCAFile() (*x509.CertPool, error) {
+	return l.cfg.loadCertFile(l.cfg.CAFile)
 }
 
 // LoadTLSConfig loads the TLS configuration.
