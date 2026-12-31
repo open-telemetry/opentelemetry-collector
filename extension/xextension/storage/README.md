@@ -56,3 +56,12 @@ Operations returned by `WalkFunc` are collected during the walk and applied in o
 All operation types (`Get`, `Set`, `Delete`) are valid in the returned slice. `Get` operations work as usual — the result is stored in the `Operation` instance.
 
 If `WalkFunc` returns the `SkipAll` error, the walk stops early and all collected operations are still applied. If `WalkFunc` returns any other non-nil error, or if the walk encounters an internal error, the walk stops and no collected operations are applied.
+
+## Removing the data of a component
+
+A `storage.Extension` may optionally implement the `storage.ClientRemover` interface to delete the data stored for a component:
+```
+RemoveClients(context.Context, component.Kind, component.ID) error
+```
+
+It deletes the data stored for the component under every storage name, and returns nil if there is none. It returns an error if a client of the component is still open. It is meant for components that are created at runtime and later removed for good, such as the receivers started by the `receiver_creator`, whose data would otherwise stay in the storage forever.
