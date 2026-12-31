@@ -295,6 +295,9 @@ func (orig *ResourceLogs) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.ScopeLogs); l > 0 && l == cap(orig.ScopeLogs) {
+				orig.ScopeLogs = proto.GrowRepeated(orig.ScopeLogs, buf, pos, 2, proto.WireTypeLen)
+			}
 			orig.ScopeLogs = append(orig.ScopeLogs, NewScopeLogs())
 			err = orig.ScopeLogs[len(orig.ScopeLogs)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -323,6 +326,9 @@ func (orig *ResourceLogs) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.DeprecatedScopeLogs); l > 0 && l == cap(orig.DeprecatedScopeLogs) {
+				orig.DeprecatedScopeLogs = proto.GrowRepeated(orig.DeprecatedScopeLogs, buf, pos, 1000, proto.WireTypeLen)
+			}
 			orig.DeprecatedScopeLogs = append(orig.DeprecatedScopeLogs, NewScopeLogs())
 			err = orig.DeprecatedScopeLogs[len(orig.DeprecatedScopeLogs)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

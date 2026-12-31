@@ -217,6 +217,9 @@ func (orig *ArrayValue) unmarshalProto(buf []byte, depth int) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Values); l > 0 && l == cap(orig.Values) {
+				orig.Values = proto.GrowRepeated(orig.Values, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.Values = append(orig.Values, AnyValue{})
 			err = orig.Values[len(orig.Values)-1].unmarshalProto(buf[startPos:pos], depth)
 			if err != nil {

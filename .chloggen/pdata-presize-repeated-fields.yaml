@@ -1,0 +1,25 @@
+# Use this changelog template to create an entry for release notes.
+
+# One of 'breaking', 'deprecation', 'new_component', 'enhancement', 'bug_fix'
+change_type: enhancement
+
+# The name of the component, or a single word describing the area of concern, (e.g. receiver/otlp)
+component: pkg/pdata
+
+# A brief description of the change. Surround your text with quotes ("") if it needs to start with a backtick (`).
+note: Reduce allocations when unmarshaling OTLP protobuf messages with repeated fields such as attributes.
+
+# One or more tracking issues or pull requests related to the change
+issues: [16742]
+
+# (Optional) One or more lines of additional information to render under the main note that will be printed in a new line.
+# Use pipe (|) for multiline entries.
+subtext: |
+  The decoder now sizes a repeated field once it sees its second value, instead of growing the slice by doubling.
+
+# Optional: The change log or logs in which this entry should be included.
+# e.g. '[user]' or '[user, api]'
+# Include 'user' if the change is relevant to end users.
+# Include 'api' if there is a change to a library API.
+# Default: '[user]'
+change_logs: [user]

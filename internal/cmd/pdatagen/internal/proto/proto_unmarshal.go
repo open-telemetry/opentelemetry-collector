@@ -290,6 +290,9 @@ const unmarshalProtoMessage = `
 		}
 		orig.{{ .oneOfGroup }} = ov
 {{- else if .repeated -}}
+		if l := len(orig.{{ .fieldName }}); l > 0 && l == cap(orig.{{ .fieldName }}) {
+			orig.{{ .fieldName }} = proto.GrowRepeated(orig.{{ .fieldName }}, buf, pos, {{ .protoFieldID }}, proto.WireTypeLen)
+		}
 		orig.{{ .fieldName }} = append(orig.{{ .fieldName }}, {{ if .nullable }}New{{ .messageName }}(){{ else }}{{ .defaultValue }}{{ end }})
 		err = orig.{{ .fieldName }}[len(orig.{{ .fieldName }})-1].{{ if .generatedMessage }}unmarshalProto(buf[startPos:pos], depth){{ else }}UnmarshalProto(buf[startPos:pos]){{ end }}
 		if err != nil {

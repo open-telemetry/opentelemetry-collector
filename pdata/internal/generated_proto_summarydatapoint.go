@@ -327,6 +327,9 @@ func (orig *SummaryDataPoint) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Attributes); l > 0 && l == cap(orig.Attributes) {
+				orig.Attributes = proto.GrowRepeated(orig.Attributes, buf, pos, 7, proto.WireTypeLen)
+			}
 			orig.Attributes = append(orig.Attributes, KeyValue{})
 			err = orig.Attributes[len(orig.Attributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -390,6 +393,9 @@ func (orig *SummaryDataPoint) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.QuantileValues); l > 0 && l == cap(orig.QuantileValues) {
+				orig.QuantileValues = proto.GrowRepeated(orig.QuantileValues, buf, pos, 6, proto.WireTypeLen)
+			}
 			orig.QuantileValues = append(orig.QuantileValues, NewSummaryDataPointValueAtQuantile())
 			err = orig.QuantileValues[len(orig.QuantileValues)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

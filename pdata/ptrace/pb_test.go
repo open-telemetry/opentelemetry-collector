@@ -101,6 +101,56 @@ func BenchmarkTracesFromProto2k(b *testing.B) {
 	}
 }
 
+func BenchmarkTracesFromProtoAttributes(b *testing.B) {
+	marshaler := &ProtoMarshaler{}
+	unmarshaler := &ProtoUnmarshaler{}
+	baseTraces := generateBenchmarkTracesWithAttributes(1_000)
+	buf, err := marshaler.MarshalTraces(baseTraces)
+	require.NoError(b, err)
+
+	b.SetBytes(int64(len(buf)))
+	b.ReportAllocs()
+	for b.Loop() {
+		traces, err := unmarshaler.UnmarshalTraces(buf)
+		require.NoError(b, err)
+		assert.Equal(b, baseTraces.SpanCount(), traces.SpanCount())
+	}
+}
+
+// generateBenchmarkTracesWithAttributes builds spans with the attribute shape of typical HTTP server spans.
+func generateBenchmarkTracesWithAttributes(spanCount int) Traces {
+	td := NewTraces()
+	rs := td.ResourceSpans().AppendEmpty()
+	ra := rs.Resource().Attributes()
+	ra.PutStr("service.name", "checkout")
+	ra.PutStr("service.namespace", "shop")
+	ra.PutStr("k8s.pod.name", "checkout-7d9f8b6c5-x2x9z")
+	ra.PutStr("k8s.namespace.name", "production")
+	ra.PutStr("host.name", "ip-10-0-1-23")
+	ss := rs.ScopeSpans().AppendEmpty()
+	ss.Scope().SetName("io.opentelemetry.instrumentation.http")
+	for i := range spanCount {
+		sp := ss.Spans().AppendEmpty()
+		sp.SetTraceID(pcommon.TraceID([16]byte{byte(i), byte(i >> 8), 1}))
+		sp.SetSpanID(pcommon.SpanID([8]byte{byte(i), byte(i >> 8), 1}))
+		sp.SetName("GET /api/v1/orders/{id}")
+		sp.SetKind(SpanKindServer)
+		sp.SetStartTimestamp(pcommon.Timestamp(1_700_000_000_000_000_000 + i))
+		sp.SetEndTimestamp(pcommon.Timestamp(1_700_000_000_050_000_000 + i))
+		a := sp.Attributes()
+		a.PutStr("http.request.method", "GET")
+		a.PutStr("url.path", "/api/v1/orders/123")
+		a.PutInt("http.response.status_code", 200)
+		a.PutStr("server.address", "orders.production.svc.cluster.local")
+		a.PutInt("server.port", 8080)
+		a.PutStr("user_agent.original", "Mozilla/5.0 (X11; Linux x86_64)")
+		a.PutStr("network.protocol.version", "1.1")
+		a.PutDouble("app.cart.total", 123.45)
+		sp.Status().SetCode(StatusCodeOk)
+	}
+	return td
+}
+
 func generateBenchmarkTraces(metricsCount int) Traces {
 	now := time.Now()
 	startTime := pcommon.NewTimestampFromTime(now.Add(-10 * time.Second))

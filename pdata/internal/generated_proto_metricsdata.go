@@ -207,6 +207,9 @@ func (orig *MetricsData) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.ResourceMetrics); l > 0 && l == cap(orig.ResourceMetrics) {
+				orig.ResourceMetrics = proto.GrowRepeated(orig.ResourceMetrics, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.ResourceMetrics = append(orig.ResourceMetrics, NewResourceMetrics())
 			err = orig.ResourceMetrics[len(orig.ResourceMetrics)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

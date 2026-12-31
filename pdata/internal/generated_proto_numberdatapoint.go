@@ -468,6 +468,9 @@ func (orig *NumberDataPoint) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Attributes); l > 0 && l == cap(orig.Attributes) {
+				orig.Attributes = proto.GrowRepeated(orig.Attributes, buf, pos, 7, proto.WireTypeLen)
+			}
 			orig.Attributes = append(orig.Attributes, KeyValue{})
 			err = orig.Attributes[len(orig.Attributes)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -534,6 +537,9 @@ func (orig *NumberDataPoint) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.Exemplars); l > 0 && l == cap(orig.Exemplars) {
+				orig.Exemplars = proto.GrowRepeated(orig.Exemplars, buf, pos, 5, proto.WireTypeLen)
+			}
 			orig.Exemplars = append(orig.Exemplars, Exemplar{})
 			err = orig.Exemplars[len(orig.Exemplars)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {

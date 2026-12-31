@@ -402,6 +402,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.MappingTable); l > 0 && l == cap(orig.MappingTable) {
+				orig.MappingTable = proto.GrowRepeated(orig.MappingTable, buf, pos, 1, proto.WireTypeLen)
+			}
 			orig.MappingTable = append(orig.MappingTable, NewMapping())
 			err = orig.MappingTable[len(orig.MappingTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -418,6 +421,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.LocationTable); l > 0 && l == cap(orig.LocationTable) {
+				orig.LocationTable = proto.GrowRepeated(orig.LocationTable, buf, pos, 2, proto.WireTypeLen)
+			}
 			orig.LocationTable = append(orig.LocationTable, NewLocation())
 			err = orig.LocationTable[len(orig.LocationTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -434,6 +440,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.FunctionTable); l > 0 && l == cap(orig.FunctionTable) {
+				orig.FunctionTable = proto.GrowRepeated(orig.FunctionTable, buf, pos, 3, proto.WireTypeLen)
+			}
 			orig.FunctionTable = append(orig.FunctionTable, NewFunction())
 			err = orig.FunctionTable[len(orig.FunctionTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -450,6 +459,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.LinkTable); l > 0 && l == cap(orig.LinkTable) {
+				orig.LinkTable = proto.GrowRepeated(orig.LinkTable, buf, pos, 4, proto.WireTypeLen)
+			}
 			orig.LinkTable = append(orig.LinkTable, NewLink())
 			err = orig.LinkTable[len(orig.LinkTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -478,6 +490,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.AttributeTable); l > 0 && l == cap(orig.AttributeTable) {
+				orig.AttributeTable = proto.GrowRepeated(orig.AttributeTable, buf, pos, 6, proto.WireTypeLen)
+			}
 			orig.AttributeTable = append(orig.AttributeTable, NewKeyValueAndUnit())
 			err = orig.AttributeTable[len(orig.AttributeTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
@@ -494,6 +509,9 @@ func (orig *ProfilesDictionary) UnmarshalProto(buf []byte) error {
 				return err
 			}
 			startPos := pos - length
+			if l := len(orig.StackTable); l > 0 && l == cap(orig.StackTable) {
+				orig.StackTable = proto.GrowRepeated(orig.StackTable, buf, pos, 7, proto.WireTypeLen)
+			}
 			orig.StackTable = append(orig.StackTable, NewStack())
 			err = orig.StackTable[len(orig.StackTable)-1].UnmarshalProto(buf[startPos:pos])
 			if err != nil {
