@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: pkg/configtls
+note: Preserve all `tls.Config` fields (including `CipherSuites`, `CurvePreferences`, and verification callbacks) when `client_ca_file_reload` is enabled.
+issues: [16273]
+change_logs: [user]

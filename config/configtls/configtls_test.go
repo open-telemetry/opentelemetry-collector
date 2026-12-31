@@ -5,14 +5,22 @@ package configtls
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -437,6 +445,182 @@ func TestLoadTLSServerConfigFailing(t *testing.T) {
 	firstClient, err = tlsCfg.GetConfigForClient(nil)
 	require.NoError(t, err)
 	assert.NotNil(t, firstClient)
+}
+
+func generateTestCA(t *testing.T, commonName string) (*x509.Certificate, *ecdsa.PrivateKey, []byte) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: commonName},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+		BasicConstraintsValid: true,
+		IsCA:                  true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+	cert, err := x509.ParseCertificate(der)
+	require.NoError(t, err)
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	return cert, key, certPEM
+}
+
+func generateSignedCert(
+	t *testing.T,
+	commonName string,
+	serial int64,
+	caCert *x509.Certificate,
+	caKey *ecdsa.PrivateKey,
+	extKeyUsage x509.ExtKeyUsage,
+	dnsNames []string,
+	ips []net.IP,
+) tls.Certificate {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(serial),
+		Subject:      pkix.Name{CommonName: commonName},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{extKeyUsage},
+		DNSNames:     dnsNames,
+		IPAddresses:  ips,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, caCert, &key.PublicKey, caKey)
+	require.NoError(t, err)
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	require.NoError(t, err)
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
+	pair, err := tls.X509KeyPair(certPEM, keyPEM)
+	require.NoError(t, err)
+	return pair
+}
+
+func writeCertKeyFiles(t *testing.T, dir, prefix string, cert tls.Certificate) (string, string) {
+	t.Helper()
+	certPath := filepath.Join(dir, prefix+".crt")
+	keyPath := filepath.Join(dir, prefix+".key")
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]})
+	ecKey, ok := cert.PrivateKey.(*ecdsa.PrivateKey)
+	require.True(t, ok)
+	keyDER, err := x509.MarshalECPrivateKey(ecKey)
+	require.NoError(t, err)
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
+	require.NoError(t, os.WriteFile(certPath, certPEM, 0o600))
+	require.NoError(t, os.WriteFile(keyPath, keyPEM, 0o600))
+	return certPath, keyPath
+}
+
+func TestLoadTLSServerConfigReloadPreservesPolicy(t *testing.T) {
+	tmpDir := t.TempDir()
+	ca1Cert, ca1Key, ca1PEM := generateTestCA(t, "test-ca-1")
+	ca2Cert, ca2Key, ca2PEM := generateTestCA(t, "test-ca-2")
+
+	serverCert := generateSignedCert(
+		t,
+		"localhost",
+		2,
+		ca1Cert,
+		ca1Key,
+		x509.ExtKeyUsageServerAuth,
+		[]string{"localhost"},
+		[]net.IP{net.IPv4(127, 0, 0, 1)},
+	)
+	client1Cert := generateSignedCert(t, "client-1", 3, ca1Cert, ca1Key, x509.ExtKeyUsageClientAuth, nil, nil)
+	client2Cert := generateSignedCert(t, "client-2", 4, ca2Cert, ca2Key, x509.ExtKeyUsageClientAuth, nil, nil)
+
+	serverCertPath, serverKeyPath := writeCertKeyFiles(t, tmpDir, "server", serverCert)
+	tmpCaPath := filepath.Join(tmpDir, "client-ca.crt")
+	require.NoError(t, os.WriteFile(tmpCaPath, ca1PEM, 0o600))
+
+	tlsSetting := ServerConfig{
+		Config: Config{
+			CertFile:         serverCertPath,
+			KeyFile:          serverKeyPath,
+			MinVersion:       "1.2",
+			MaxVersion:       "1.2",
+			CipherSuites:     []string{"TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"},
+			CurvePreferences: []string{"P256"},
+		},
+		ClientCAFile:       tmpCaPath,
+		ReloadClientCAFile: true,
+	}
+
+	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	require.NoError(t, err)
+
+	var verifyCalls atomic.Int32
+	tlsCfg.VerifyConnection = func(tls.ConnectionState) error {
+		verifyCalls.Add(1)
+		return nil
+	}
+
+	rootPool := x509.NewCertPool()
+	require.True(t, rootPool.AppendCertsFromPEM(ca1PEM))
+
+	newClientCfg := func(clientCert tls.Certificate, cipherSuite uint16, curve tls.CurveID) *tls.Config {
+		return &tls.Config{
+			RootCAs:          rootPool,
+			ServerName:       "localhost",
+			Certificates:     []tls.Certificate{clientCert},
+			MinVersion:       tls.VersionTLS12,
+			MaxVersion:       tls.VersionTLS12,
+			CipherSuites:     []uint16{cipherSuite},
+			CurvePreferences: []tls.CurveID{curve},
+		}
+	}
+
+	doHandshake := func(clientCfg *tls.Config) (tls.ConnectionState, error) {
+		serverRaw, clientRaw := net.Pipe()
+		serverErrCh := make(chan error, 1)
+		go func() {
+			serverConn := tls.Server(serverRaw, tlsCfg)
+			hsErr := serverConn.Handshake()
+			// Close the underlying net.Pipe directly so concurrent close_notify
+			// writes on the synchronous unbuffered pipe cannot deadlock.
+			_ = serverRaw.Close()
+			serverErrCh <- hsErr
+		}()
+		clientConn := tls.Client(clientRaw, clientCfg)
+		clientErr := clientConn.Handshake()
+		state := clientConn.ConnectionState()
+		_ = clientRaw.Close()
+		serverErr := <-serverErrCh
+		return state, errors.Join(clientErr, serverErr)
+	}
+
+	// Disallowed TLS 1.2 cipher suite must be rejected.
+	_, err = doHandshake(newClientCfg(client1Cert, tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, tls.CurveP256))
+	require.Error(t, err)
+
+	// Disallowed curve (P-384) must be rejected.
+	_, err = doHandshake(newClientCfg(client1Cert, tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, tls.CurveP384))
+	require.Error(t, err)
+
+	// Allowed cipher suite, allowed curve, and valid client cert must succeed and invoke VerifyConnection.
+	state, err := doHandshake(newClientCfg(client1Cert, tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, tls.CurveP256))
+	require.NoError(t, err)
+	assert.Equal(t, tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, state.CipherSuite)
+	assert.Equal(t, int32(1), verifyCalls.Load())
+
+	// After rotating the client CA file, client-2 succeeds while policy restrictions and VerifyConnection remain active.
+	require.NoError(t, os.WriteFile(tmpCaPath, ca2PEM, 0o600))
+	assert.EventuallyWithT(t, func(ct *assert.CollectT) {
+		st, hsErr := doHandshake(newClientCfg(client2Cert, tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, tls.CurveP256))
+		if assert.NoError(ct, hsErr) {
+			assert.Equal(ct, tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, st.CipherSuite)
+		}
+	}, 5*time.Second, 50*time.Millisecond)
+	assert.GreaterOrEqual(t, verifyCalls.Load(), int32(2))
+
+	_, err = doHandshake(newClientCfg(client2Cert, tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, tls.CurveP256))
+	require.Error(t, err)
 }
 
 func overwriteClientCA(t *testing.T, targetFilePath, testdataFileName string) {
