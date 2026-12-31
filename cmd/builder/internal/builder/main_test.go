@@ -23,6 +23,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"go.opentelemetry.io/collector/internal/schemagen"
+	"go.opentelemetry.io/collector/internal/testutil"
 )
 
 const (
@@ -332,7 +333,7 @@ func TestVersioning(t *testing.T) {
 			// X25519 curves are not supported when GODEBUG=fips140=only is set, so we
 			// detect if it is and conditionally also add the tlsmklem=0 flag to disable
 			// these curves. See: https://pkg.go.dev/crypto/tls#Config.CurvePreferences
-			if strings.Contains(os.Getenv("GODEBUG"), "fips140=only") {
+			if testutil.IsFIPS140Only(os.Getenv("GODEBUG")) {
 				t.Setenv("GODEBUG", os.Getenv("GODEBUG")+",tlsmlkem=0")
 			}
 

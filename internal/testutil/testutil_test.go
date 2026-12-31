@@ -29,6 +29,34 @@ func TestGetAvailableLocalAddress(t *testing.T) {
 	require.Nil(t, ln1)
 }
 
+func TestIsFIPS140Only(t *testing.T) {
+	tests := []struct {
+		godebug string
+		want    bool
+	}{
+		{godebug: "", want: false},
+		{godebug: "fips140=only", want: true},
+		{godebug: "asyncpreemptoff=1,fips140=only", want: true},
+		{godebug: "notfips140=only", want: false},
+		{godebug: "fips140=onlyish", want: false},
+		{godebug: "fips140=on", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.godebug, func(t *testing.T) {
+			assert.Equal(t, tt.want, IsFIPS140Only(tt.godebug))
+		})
+	}
+}
+
+func TestSkipIfFIPSOnly(t *testing.T) {
+	t.Setenv("GODEBUG", "fips140=only")
+	t.Run("skips", func(t *testing.T) {
+		SkipIfFIPSOnly(t, "test requires non-FIPS algorithms")
+		t.Fatal("SkipIfFIPSOnly did not skip the test")
+	})
+}
+
 func TestGetAvailableLocalIpv6Address(t *testing.T) {
 	endpoint := GetAvailableLocalIPv6Address(t)
 
