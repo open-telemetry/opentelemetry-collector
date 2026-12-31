@@ -329,6 +329,48 @@ func TestLoadTLSServerConfig(t *testing.T) {
 	assert.NotNil(t, tlsCfg)
 }
 
+func TestLoadTLSServerConfigClientCAPem(t *testing.T) {
+	tlsSetting := ServerConfig{
+		ClientCAPem:        readFilePanics("testdata/ca-1.crt"),
+		ReloadClientCAFile: true,
+	}
+	tlsCfg, err := tlsSetting.LoadTLSConfig(context.Background())
+	require.NoError(t, err)
+	require.NotNil(t, tlsCfg)
+	assert.NotNil(t, tlsCfg.ClientCAs)
+	assert.Equal(t, tls.RequireAndVerifyClientCert, tlsCfg.ClientAuth)
+	// Reloading only applies to client_ca_file.
+	assert.Nil(t, tlsCfg.GetConfigForClient)
+}
+
+func TestLoadTLSServerConfigClientCAPemError(t *testing.T) {
+	tests := []struct {
+		name       string
+		tlsSetting ServerConfig
+	}{
+		{
+			name: "invalid client CA PEM",
+			tlsSetting: ServerConfig{
+				ClientCAPem: "not a PEM",
+			},
+		},
+		{
+			name: "both client CA file and client CA PEM",
+			tlsSetting: ServerConfig{
+				ClientCAFile: filepath.Join("testdata", "ca-1.crt"),
+				ClientCAPem:  readFilePanics("testdata/ca-1.crt"),
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			tlsCfg, err := test.tlsSetting.LoadTLSConfig(context.Background())
+			require.Error(t, err)
+			assert.Nil(t, tlsCfg)
+		})
+	}
+}
+
 func TestLoadTLSServerConfigReload(t *testing.T) {
 	tmpCaPath := createTempClientCaFile(t)
 
@@ -1044,7 +1086,7 @@ func TestServerConfigValidate(t *testing.T) {
 					KeyFile:  "key.pem",
 				},
 			},
-			errorTxt: "ca_file/ca_pem are not used by server connections; set client_ca_file to verify client certificates",
+			errorTxt: "ca_file/ca_pem are not used by server connections; set client_ca_file or client_ca_pem to verify client certificates",
 		},
 		{
 			name: "server config with CA PEM but no client CA file",
@@ -1055,7 +1097,7 @@ func TestServerConfigValidate(t *testing.T) {
 					KeyPem:  "key-pem",
 				},
 			},
-			errorTxt: "ca_file/ca_pem are not used by server connections; set client_ca_file to verify client certificates",
+			errorTxt: "ca_file/ca_pem are not used by server connections; set client_ca_file or client_ca_pem to verify client certificates",
 		},
 		{
 			name: "valid server config with cert and key files",
@@ -1094,6 +1136,29 @@ func TestServerConfigValidate(t *testing.T) {
 				},
 				ClientCAFile: "client-ca.pem",
 			},
+		},
+		{
+			name: "valid server config with CA file and client CA PEM",
+			serverConfig: ServerConfig{
+				Config: Config{
+					CAFile:   "ca.pem",
+					CertFile: "cert.pem",
+					KeyFile:  "key.pem",
+				},
+				ClientCAPem: "client-ca-pem",
+			},
+		},
+		{
+			name: "server config with client CA file and client CA PEM",
+			serverConfig: ServerConfig{
+				Config: Config{
+					CertFile: "cert.pem",
+					KeyFile:  "key.pem",
+				},
+				ClientCAFile: "client-ca.pem",
+				ClientCAPem:  "client-ca-pem",
+			},
+			errorTxt: "provide either a client CA file or the PEM-encoded string, but not both",
 		},
 	}
 

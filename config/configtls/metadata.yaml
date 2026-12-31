@@ -109,6 +109,12 @@ exported_configs:
           This sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig. 
           Please refer to https://godoc.org/crypto/tls#Config for more information. (optional)
         type: string
+      client_ca_pem:
+        description: |
+          In memory PEM encoded TLS cert to use by the server to verify a client certificate. (optional)
+          This sets the ClientCAs and ClientAuth to RequireAndVerifyClientCert in the TLSConfig.
+          Please refer to https://godoc.org/crypto/tls#Config for more information. (optional)
+        type: opaque_string
       client_ca_file_reload:
         description: Reload the ClientCAs file when it is modified (optional, default false)
         type: bool
@@ -136,7 +142,7 @@ exported_configs:
 
 feature_gates:
   - id: pkg.configtls.ValidateServerCAFile
-    description: When enabled, a server TLS configuration that sets ca_file or ca_pem without client_ca_file is rejected at config validation. When disabled, ca_file and ca_pem are silently ignored by servers.
+    description: When enabled, a server TLS configuration that sets ca_file or ca_pem without client_ca_file or client_ca_pem is rejected at config validation. When disabled, ca_file and ca_pem are silently ignored by servers.
     stage: beta
     from_version: v0.167.0
     reference_url: https://github.com/open-telemetry/opentelemetry-collector/issues/16445
