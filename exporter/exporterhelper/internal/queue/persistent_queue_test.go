@@ -21,6 +21,7 @@ import (
 	"go.opentelemetry.io/collector/component/componenttest"
 	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/config/configstorage"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/experr"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/hosttest"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
@@ -400,6 +401,51 @@ func TestPersistentQueue_ConsumersProducers(t *testing.T) {
 
 			require.NoError(t, aq.Shutdown(context.Background()))
 		})
+	}
+}
+
+func TestPersistentQueueRejectOverCapacityElements(t *testing.T) {
+	tests := []struct {
+		name      string
+		sizerType request.SizerType
+		capacity  int64
+	}{
+		{
+			name:      "items_based",
+			sizerType: request.SizerTypeItems,
+			capacity:  7,
+		},
+		{
+			name:      "bytes_based",
+			sizerType: request.SizerTypeBytes,
+			capacity:  70,
+		},
+	}
+
+	for _, tt := range tests {
+		for _, blockOnOverflow := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/block_on_overflow=%v", tt.name, blockOnOverflow), func(t *testing.T) {
+				set := newSettingsWithStorage(tt.sizerType, tt.capacity)
+				set.BlockOnOverflow = blockOnOverflow
+				pq := newPersistentQueue[intRequest](set)
+				require.NoError(t, pq.Start(context.Background(), hosttest.NewHost(map[component.ID]component.Component{
+					{}: storagetest.NewMockStorageExtension(nil),
+				})))
+
+				// The element can never fit, even in an empty queue, so it must be rejected without waiting.
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				err := pq.Offer(ctx, intRequest(8))
+				require.ErrorIs(t, err, errSizeTooLarge)
+				assert.True(t, consumererror.IsPermanent(err))
+				assert.Equal(t, int64(0), pq.Size())
+
+				// An element that fits exactly is still accepted.
+				require.NoError(t, pq.Offer(ctx, intRequest(7)))
+				assert.Equal(t, tt.capacity, pq.Size())
+				require.NoError(t, pq.Shutdown(context.Background()))
+			})
+		}
 	}
 }
 

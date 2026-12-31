@@ -209,12 +209,17 @@ func (pq *persistentQueue[T]) unrefClient(ctx context.Context) error {
 
 // Offer inserts the specified element into this queue if it is possible to do so immediately
 // without violating capacity restrictions. If success returns no error.
-// It returns ErrQueueIsFull if no space is currently available.
+// It returns ErrQueueIsFull if no space is currently available, or errSizeTooLarge if the element
+// is larger than the queue capacity and could therefore never be added.
 func (pq *persistentQueue[T]) Offer(ctx context.Context, req T) error {
 	pq.mu.Lock()
 	defer pq.mu.Unlock()
 
 	size := pq.activeSizer.Sizeof(req)
+	// An element larger than the capacity can never be added, so reject it instead of waiting forever.
+	if size > pq.capacity {
+		return errSizeTooLarge
+	}
 	for pq.internalSize()+size > pq.capacity {
 		if !pq.blockOnOverflow {
 			return ErrQueueIsFull
