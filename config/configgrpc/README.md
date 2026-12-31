@@ -185,6 +185,7 @@ README](../confignet/README.md).
 | ------- | ---- | ------- | -------- | ----------- |
 | `auth` | object (see [server_config.auth](#exported_configs.server_config.auth)) |  | no | Authentication for this receiver |
 | `include_metadata` | bool |  | no | Propagates the incoming connection's metadata to downstream consumers. |
+| `connection_timeout` | duration |  | no | Sets the maximum time a new connection has to complete its TLS and HTTP/2 handshakes. A connection that is still handshaking delays a shutdown until the handshake completes or times out. When set to 0, the gRPC library default (120s) applies. |
 | `keepalive` | object (see [keepalive_server_config](#exported_configs.keepalive_server_config)) | {} | no | Anchor for all the settings related to keepalive. |
 | `listener_middleware` | object (see [server_config.listener_middleware](#exported_configs.server_config.listener_middleware)) |  | no | Listener middleware is a handler customizing how the server will listen for connections over TCP. |
 | `max_concurrent_streams` | uint32 |  | no | Sets the limit on the number of concurrent streams to each ServerTransport. It has effect only for streaming RPCs. See https://godoc.org/google.golang.org/grpc#MaxConcurrentStreams. |
