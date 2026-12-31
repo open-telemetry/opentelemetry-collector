@@ -103,6 +103,18 @@ func (c Config) Validate() error {
 		return fmt.Errorf("invalid TLS max_version: %w", err)
 	}
 
+	if _, err := convertCipherSuites(c.CipherSuites, c.IncludeInsecureCipherSuites); err != nil {
+		return err
+	}
+
+	if _, err := convertCurvePreferences(c.CurvePreferences); err != nil {
+		return err
+	}
+
+	if c.ReloadInterval < 0 {
+		return errors.New("invalid TLS configuration: reload_interval cannot be negative")
+	}
+
 	if maxTLS < minTLS && maxTLS != defaultMaxTLSVersion {
 		return errors.New("invalid TLS configuration: min_version cannot be greater than max_version")
 	}
@@ -158,21 +170,16 @@ func (c Config) loadTLSConfig() (*tls.Config, error) {
 		return nil, err
 	}
 
-	allowedCurves := slices.Collect(maps.Values(tlsCurveTypes))
-	curvePreferences := make([]tls.CurveID, 0, len(c.CurvePreferences))
-	for _, curve := range c.CurvePreferences {
-		curveID, ok := tlsCurveTypes[curve]
-		if !ok {
-			return nil, fmt.Errorf("invalid curve type: %s. Expected values are %s", curve, allowedCurves)
-		}
-		curvePreferences = append(curvePreferences, curveID)
+	curvePreferences, err := convertCurvePreferences(c.CurvePreferences)
+	if err != nil {
+		return nil, err
 	}
 
 	// If no curve preferences were explicitly specified in the configuration, use
 	// the ones we allow. This helps in particular with FIPS builds where not all curves
 	// are allowed.
 	if len(curvePreferences) == 0 {
-		curvePreferences = allowedCurves
+		curvePreferences = slices.Collect(maps.Values(tlsCurveTypes))
 	}
 
 	return &tls.Config{
@@ -184,6 +191,19 @@ func (c Config) loadTLSConfig() (*tls.Config, error) {
 		CipherSuites:         cipherSuites,
 		CurvePreferences:     curvePreferences,
 	}, nil
+}
+
+func convertCurvePreferences(curvePreferences []string) ([]tls.CurveID, error) {
+	allowedCurves := slices.Collect(maps.Values(tlsCurveTypes))
+	result := make([]tls.CurveID, 0, len(curvePreferences))
+	for _, curve := range curvePreferences {
+		curveID, ok := tlsCurveTypes[curve]
+		if !ok {
+			return nil, fmt.Errorf("invalid curve type: %s. Expected values are %s", curve, allowedCurves)
+		}
+		result = append(result, curveID)
+	}
+	return result, nil
 }
 
 func convertCipherSuites(cipherSuites []string, includeInsecure bool) ([]uint16, error) {
