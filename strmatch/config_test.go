@@ -111,3 +111,46 @@ func readTestdataConfigYamls(t *testing.T, filename string) map[string][]Config 
 	require.NoErrorf(t, v.Unmarshal(&cfgs, confmap.WithIgnoreUnused()), "unable to unmarshal yaml from file %v", testFile)
 	return cfgs
 }
+
+func TestConfigValidateErrorMessages(t *testing.T) {
+	tests := []struct {
+		name   string
+		config Config
+		errMsg string
+	}{
+		{
+			name:   "neither strict nor regexp",
+			config: Config{},
+			errMsg: "must specify either strict or regexp",
+		},
+		{
+			name:   "both strict and regexp",
+			config: Config{Strict: "a", Regex: "b"},
+			errMsg: "strict and regexp cannot be used together",
+		},
+		{
+			name:   "regexp does not compile",
+			config: Config{Regex: "(.*["},
+			errMsg: "error parsing regexp",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.ErrorContains(t, tt.config.Validate(), tt.errMsg)
+		})
+	}
+}
+
+func TestNewPanicsOnUnvalidatedRegexp(t *testing.T) {
+	defer func() {
+		recovered := recover()
+		require.NotNil(t, recovered, "New should panic when a regexp was not validated")
+		msg, ok := recovered.(string)
+		require.True(t, ok, "panic value should be a string, got %T", recovered)
+		assert.Contains(t, msg, `invalid regexp "(.*["`)
+		assert.Contains(t, msg, "call Config.Validate before New")
+	}()
+
+	New([]Config{{Regex: "(.*["}})
+}

@@ -5,6 +5,7 @@ package strmatch // import "go.opentelemetry.io/collector/strmatch"
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 )
 
@@ -19,10 +20,10 @@ type Config struct {
 // Validate checks that exactly one of Strict or Regex is set and that Regex compiles
 func (c Config) Validate() error {
 	if c.Strict == "" && c.Regex == "" {
-		return errors.New("must specify either strict or regex")
+		return errors.New("must specify either strict or regexp")
 	}
 	if c.Strict != "" && c.Regex != "" {
-		return errors.New("strict and regex cannot be used together")
+		return errors.New("strict and regexp cannot be used together")
 	}
 
 	if c.Regex != "" {
@@ -41,6 +42,10 @@ type combinedMatcher struct {
 }
 
 // New creates a Matcher out of a set of Config configuration objects.
+//
+// Each Config must be validated with Config.Validate before it is passed to New. New
+// compiles the regexp of every Config and panics if one of them does not compile, since
+// Validate is what reports that error to the user.
 func New(configs []Config) Matcher {
 	cf := &combinedMatcher{
 		stricts: make(map[any]struct{}),
@@ -51,8 +56,13 @@ func New(configs []Config) Matcher {
 		}
 
 		if config.Regex != "" {
-			// Validate() call above ensures that the regex is valid.
-			re := regexp.MustCompile(config.Regex)
+			re, err := regexp.Compile(config.Regex)
+			if err != nil {
+				// Config.Validate reports this error to the user, so getting here means the
+				// caller skipped it. Panic with the pattern and the reason, which the bare
+				// regexp panic does not say.
+				panic(fmt.Sprintf("strmatch: invalid regexp %q, call Config.Validate before New: %v", config.Regex, err))
+			}
 			cf.regexes = append(cf.regexes, re)
 		}
 	}
