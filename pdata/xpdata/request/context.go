@@ -62,23 +62,35 @@ func encodeClientMetadata(ctx context.Context, rc *internal.RequestContext) {
 func encodeClientAddress(ctx context.Context, rc *internal.RequestContext) {
 	switch a := client.FromContext(ctx).Addr.(type) {
 	case *net.IPAddr:
+		if a == nil {
+			return
+		}
 		rc.ClientAddress = &internal.RequestContext_IP{IP: &internal.IPAddr{
 			IP:   a.IP,
 			Zone: a.Zone,
 		}}
 	case *net.TCPAddr:
+		if a == nil {
+			return
+		}
 		rc.ClientAddress = &internal.RequestContext_TCP{TCP: &internal.TCPAddr{
 			IP:   a.IP,
 			Port: int64(a.Port),
 			Zone: a.Zone,
 		}}
 	case *net.UDPAddr:
+		if a == nil {
+			return
+		}
 		rc.ClientAddress = &internal.RequestContext_UDP{UDP: &internal.UDPAddr{
 			IP:   a.IP,
 			Port: int64(a.Port),
 			Zone: a.Zone,
 		}}
 	case *net.UnixAddr:
+		if a == nil {
+			return
+		}
 		rc.ClientAddress = &internal.RequestContext_Unix{Unix: &internal.UnixAddr{
 			Name: a.Name,
 			Net:  a.Net,
