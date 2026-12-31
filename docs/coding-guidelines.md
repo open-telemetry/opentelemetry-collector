@@ -573,10 +573,13 @@ around, deprecated, until it is removed. The replacement of the `loggingexporter
 1. Current version `v0.N` has the module `go.opentelemetry.io/collector/exporter/fooexporter`.
 1. On `v0.N+1`, in the same PR:
    - Add the new module `go.opentelemetry.io/collector/exporter/barexporter`, following the steps in [Module
-     organization](#module-organization). Code that both modules need can temporarily live in an `internal` package.
+     organization](#module-organization), and run `make generate-codeowners` and `make generate-chloggen-components`
+     to update `.github/CODEOWNERS` and `.chloggen/config.yaml`. Code that both modules need can temporarily live in
+     an `internal` package.
    - Deprecate the old module by adding a `// Deprecated: [v0.N+1] Use barexporter instead.` comment above the
      `module` line of its `go.mod` and, for components, setting the stability level to `deprecated` in its
-     `metadata.yaml`.
+     `metadata.yaml`. Keep the old module's `metadata.yaml` until the module is removed so its
+     `.github/CODEOWNERS` entry stays intact.
    - Add a `deprecation` changelog entry for the old module and a `new_component` entry for the new one, both
      referencing the same tracking issue.
 1. Modules that are not user-configurable components (for example internal or library-only modules) MAY be removed
@@ -589,8 +592,10 @@ around, deprecated, until it is removed. The replacement of the `loggingexporter
      in advance, so references to the old module are updated before it is removed.
    - Do not remove the module before the announced removal date has passed.
 1. Removing the old module:
-   - Delete the module directory and remove it from `versions.yaml`, the Makefile, the otelcorecol manifest and
-     `components.go`, the builder defaults and tests, and any `replace` directives.
+   - Delete the module directory, remove it from `versions.yaml`, the Makefile, the otelcorecol manifest and
+     `components.go`, the builder defaults and tests, and any `replace` directives, and run
+     `make generate-codeowners` and `make generate-chloggen-components` to update `.github/CODEOWNERS` and
+     `.chloggen/config.yaml`.
    - Add a `breaking` changelog entry referencing the replacement.
    - For components that end users configure, make the error for the removed type in the configuration loader mention
      the replacement instead of reporting a generic "unknown type" error.
@@ -695,8 +700,14 @@ beta to stable:
 ## Specification Tracking
 
 The [OpenTelemetry Specification](https://github.com/open-telemetry/opentelemetry-specification) can be a rapidly
-moving target at times.  While it may seem efficient to get an early start on implementing new features or
+moving target at times. While it may seem efficient to get an early start on implementing new features or
 functionality under development in the specification, this can also lead to significant churn and a risk that
-changes in the specification can result in breaking changes to the implementation.  For this reason, it is the
-policy of the Collector SIG to not implement, or accept implementations of, new or changed specification language
-prior to inclusion in a stable release of the specification.
+changes in the specification can result in breaking changes to the implementation. For this reason, the Collector
+SIG does not accept implementations of specification changes before they are included in a specification release.
+
+Development-stability specification features are not exposed as stable APIs or enabled by default. When agreed upon
+by the Collector SIG, they may be implemented in separate experimental (`v0`) modules (see
+[Module organization](#module-organization)), behind optional interfaces in an experimental module (see
+[VERSIONING.md](../VERSIONING.md#general-go-api-considerations)), or behind alpha feature gates (see
+[End-user impacting changes](#end-user-impacting-changes) and
+[Experimental fields on stable configuration structs](#experimental-fields-on-stable-configuration-structs)).
