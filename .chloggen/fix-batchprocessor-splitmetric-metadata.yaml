@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: processor/batch
+note: Preserve metric `Metadata` when splitting a metric's data points across batches
+issues: []
+subtext:
+change_logs: [user]

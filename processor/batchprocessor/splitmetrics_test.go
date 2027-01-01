@@ -329,3 +329,17 @@ func TestSplitMetricsPreserveSchemaURLOnPartialSplit(t *testing.T) {
 	assert.Equal(t, resourceSchemaURL, split.ResourceMetrics().At(0).SchemaUrl())
 	assert.Equal(t, scopeSchemaURL, split.ResourceMetrics().At(0).ScopeMetrics().At(0).SchemaUrl())
 }
+
+func TestSplitMetricsPreserveMetadataOnPartialSplit(t *testing.T) {
+	md := testdata.GenerateMetrics(1)
+	metric := md.ResourceMetrics().At(0).ScopeMetrics().At(0).Metrics().At(0)
+	metric.Metadata().PutStr("k", "v")
+	want := map[string]any{"k": "v"}
+
+	splitSize := 1
+	split := splitMetrics(splitSize, md, md.DataPointCount())
+	assert.Equal(t, 1, split.DataPointCount())
+	assert.Equal(t, 1, md.DataPointCount())
+	splitMetric := split.ResourceMetrics().At(0).ScopeMetrics().At(0).Metrics().At(0)
+	assert.Equal(t, want, splitMetric.Metadata().AsRaw())
+}
