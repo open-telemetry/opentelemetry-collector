@@ -19,6 +19,9 @@ func TestConfmapMarshalConfigHTTP(t *testing.T) {
 	conf := confmap.New()
 	require.NoError(t, conf.Marshal(confighttp.NewDefaultClientConfig()))
 	assert.Equal(t, map[string]any{
+		"compression_params": map[string]any{
+			"max_bytes": map[string]any(nil),
+		},
 		"keepalive": map[string]any{
 			"idle_conn_timeout": 90 * time.Second,
 			"max_idle_conns":    100,

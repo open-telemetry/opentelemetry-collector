@@ -45,6 +45,10 @@ func (ct *Type) UnmarshalText(in []byte) error {
 }
 
 func (ct *Type) ValidateParams(p CompressionParams) error {
+	if maxBytes := p.MaxBytes.Get(); maxBytes != nil && *maxBytes <= 0 {
+		return fmt.Errorf("max_bytes value must be greater than 0, currently %d", *maxBytes)
+	}
+
 	switch *ct {
 	case TypeGzip, TypeZlib, TypeDeflate:
 		if p.Level == zlib.DefaultCompression ||
