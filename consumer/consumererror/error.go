@@ -171,5 +171,5 @@ func ToGRPCStatus(err error) *status.Status {
 	if st, ok := status.FromError(err); ok {
 		return st
 	}
-	return status.New(codes.Unknown, e.Error())
+	return status.New(codes.Unknown, err.Error())
 }

@@ -288,6 +288,11 @@ func TestStatus_ToGRPCStatus(t *testing.T) {
 	require.Equal(t, st, ToGRPCStatus(st.Err()))
 }
 
+func TestPlainError_ToGRPCStatus(t *testing.T) {
+	want := status.New(codes.Unknown, errTest.Error())
+	require.Equal(t, want, ToGRPCStatus(errTest))
+}
+
 func TestError_Retryable(t *testing.T) {
 	retryableCodes := []codes.Code{codes.Canceled, codes.DeadlineExceeded, codes.Aborted, codes.OutOfRange, codes.Unavailable, codes.DataLoss}
 	retryableStatuses := []*status.Status{}
