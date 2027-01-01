@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 	"go.opentelemetry.io/collector/internal/testutil"
@@ -462,6 +463,7 @@ func TestMergeSplitMetricsBasedOnByteSize(t *testing.T) {
 			res, err := tt.mr1.MergeSplit(context.Background(), tt.maxSize, tt.szt, tt.mr2)
 			if tt.expectSplitError {
 				require.ErrorContains(t, err, "one datapoint size is greater than max size, dropping items:")
+				assert.True(t, consumererror.IsPermanent(err))
 			} else {
 				require.NoError(t, err)
 			}

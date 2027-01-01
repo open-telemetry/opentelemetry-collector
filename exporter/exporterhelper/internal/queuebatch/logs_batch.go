@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 	"go.opentelemetry.io/collector/pdata/plog"
@@ -60,7 +61,7 @@ func (req *logsRequest) split(maxSize int, sz sizer.LogsSizer, szt request.Sizer
 		ld, removedSize := extractLogs(req.ld, maxSize, sz)
 		if removedSize == 0 {
 			// Nothing left the source, so no progress is possible. Stop rather than loop.
-			return res, fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.ld.LogRecordCount())
+			return res, consumererror.NewPermanent(fmt.Errorf("request size is greater than max size and cannot be split further, dropping items: %d", droppedItems+req.ld.LogRecordCount()))
 		}
 		req.sizes.Update(szt, req.size(sz, szt)-removedSize)
 		droppedItems += recordsBefore - req.ld.LogRecordCount() - ld.LogRecordCount()
@@ -73,7 +74,7 @@ func (req *logsRequest) split(maxSize int, sz sizer.LogsSizer, szt request.Sizer
 		res = append(res, req)
 	}
 	if droppedItems > 0 {
-		return res, fmt.Errorf("single log record exceeds the max size limit, dropping items: %d", droppedItems)
+		return res, consumererror.NewPermanent(fmt.Errorf("single log record exceeds the max size limit, dropping items: %d", droppedItems))
 	}
 	return res, nil
 }

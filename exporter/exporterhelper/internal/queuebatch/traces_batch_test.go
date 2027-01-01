@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 	"go.opentelemetry.io/collector/internal/testutil"
@@ -274,6 +275,7 @@ func TestMergeSplitTracesBasedOnByteSize(t *testing.T) {
 			res, err := tt.lr1.MergeSplit(context.Background(), tt.maxSize, tt.szt, tt.lr2)
 			if tt.expectPartialError {
 				require.ErrorContains(t, err, "single span exceeds the max size limit, dropping items:")
+				assert.True(t, consumererror.IsPermanent(err))
 			} else {
 				require.NoError(t, err)
 			}
@@ -464,6 +466,7 @@ func TestMergeSplitTracesDropsOnlyOversizedSpan(t *testing.T) {
 
 			wantErr := fmt.Sprintf("single span exceeds the max size limit, dropping items: %d", tt.wantDropped)
 			require.ErrorContains(t, err, wantErr)
+			assert.True(t, consumererror.IsPermanent(err))
 			assert.Equal(t, tt.wantSurvived, spanNames(res),
 				"spans other than the oversized ones must survive")
 
@@ -482,6 +485,7 @@ func TestMergeSplitTracesAllSpansOversized(t *testing.T) {
 
 	res, err := req.MergeSplit(context.Background(), 100, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "single span exceeds the max size limit, dropping items: 2")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.Empty(t, spanNames(res), "nothing can be exported when every span is oversized")
 }
 
@@ -511,6 +515,7 @@ func TestMergeSplitTracesDropsOnlyOversizedAcrossResourcesAndScopes(t *testing.T
 
 	res, err := newTracesRequest(td).MergeSplit(context.Background(), 100, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "single span exceeds the max size limit, dropping items: 1")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.ElementsMatch(t, []string{"second_scope", "second_resource"}, spanNames(res),
 		"spans in the other scope and resource must survive")
 }
@@ -604,5 +609,6 @@ func TestMergeSplitTracesStopsWhenNoProgressIsPossible(t *testing.T) {
 
 	res, err := newTracesRequest(td).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.Empty(t, res, "spans that cannot fit any batch must not be returned")
 }

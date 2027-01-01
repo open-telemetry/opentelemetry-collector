@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/sizer"
 	"go.opentelemetry.io/collector/internal/testutil"
@@ -261,6 +262,7 @@ func TestMergeSplitLogsBasedOnByteSize(t *testing.T) {
 			res, err := tt.lr1.MergeSplit(context.Background(), tt.maxSize, tt.szt, tt.lr2)
 			if tt.expectPartialError {
 				require.ErrorContains(t, err, "single log record exceeds the max size limit, dropping")
+				assert.True(t, consumererror.IsPermanent(err))
 			} else {
 				require.NoError(t, err)
 			}
@@ -520,6 +522,7 @@ func TestMergeSplitLogsDropsOnlyOversizedRecord(t *testing.T) {
 
 			wantErr := fmt.Sprintf("single log record exceeds the max size limit, dropping items: %d", tt.wantDropped)
 			require.ErrorContains(t, err, wantErr)
+			assert.True(t, consumererror.IsPermanent(err))
 			assert.Equal(t, tt.wantSurvived, logBodies(res),
 				"records other than the oversized ones must survive")
 
@@ -539,6 +542,7 @@ func TestMergeSplitLogsAllRecordsOversized(t *testing.T) {
 
 	res, err := req.MergeSplit(context.Background(), 100, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "single log record exceeds the max size limit, dropping items: 2")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.Empty(t, logBodies(res), "nothing can be exported when every record is oversized")
 }
 
@@ -568,6 +572,7 @@ func TestMergeSplitLogsDropsOnlyOversizedAcrossResourcesAndScopes(t *testing.T) 
 
 	res, err := newLogsRequest(ld).MergeSplit(context.Background(), 100, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "single log record exceeds the max size limit, dropping items: 1")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.ElementsMatch(t, []string{"second_scope", "second_resource"}, logBodies(res),
 		"records in the other scope and resource must survive")
 }
@@ -664,5 +669,6 @@ func TestMergeSplitLogsStopsWhenNoProgressIsPossible(t *testing.T) {
 
 	res, err := newLogsRequest(ld).MergeSplit(context.Background(), maxSize, request.SizerTypeBytes, nil)
 	require.ErrorContains(t, err, "request size is greater than max size and cannot be split further, dropping items: 2")
+	assert.True(t, consumererror.IsPermanent(err))
 	assert.Empty(t, res, "records that cannot fit any batch must not be returned")
 }
