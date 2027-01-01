@@ -100,7 +100,7 @@ func (sc *ServerConfig) ToListenerWithOptions(ctx context.Context, opts ...ToLis
 		var tlsCfg *tls.Config
 		tlsCfg, err = sc.TLS.Get().LoadTLSConfig(ctx)
 		if err != nil {
-			return nil, err
+			return nil, errors.Join(err, listener.Close())
 		}
 		tlsCfg.NextProtos = []string{http2.NextProtoTLS, "http/1.1"}
 		listener = tls.NewListener(listener, tlsCfg)
