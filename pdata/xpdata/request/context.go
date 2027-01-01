@@ -110,7 +110,7 @@ func decodeSpanContext(ctx context.Context, sc *internal.SpanContext) context.Co
 	traceID := trace.TraceID(sc.TraceID)
 	spanID := trace.SpanID(sc.SpanID)
 	traceState, _ := trace.ParseTraceState(sc.TraceState)
-	return trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{
+	return trace.ContextWithSpanContext(ctx, trace.NewSpanContext(trace.SpanContextConfig{
 		TraceID:    traceID,
 		SpanID:     spanID,
 		TraceFlags: trace.TraceFlags(sc.TraceFlags),

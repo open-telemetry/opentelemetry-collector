@@ -92,3 +92,28 @@ func TestEncodeDecodeContext(t *testing.T) {
 	// Decode a nil context
 	assert.Equal(t, context.Background(), decodeContext(context.Background(), nil))
 }
+
+func TestDecodeSpanContextPreservesParentContext(t *testing.T) {
+	type ctxKey struct{}
+	parentCtx, cancel := context.WithCancel(context.WithValue(context.Background(), ctxKey{}, "val"))
+	defer cancel()
+
+	spanCtx := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID:    [16]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16},
+		SpanID:     [8]byte{1, 2, 3, 4, 5, 6, 7, 8},
+		TraceFlags: trace.FlagsSampled,
+		Remote:     true,
+	})
+	reqCtx := encodeContext(trace.ContextWithSpanContext(context.Background(), spanCtx))
+	buf := make([]byte, reqCtx.SizeProto())
+	reqCtx.MarshalProto(buf)
+
+	gotReqCtx := internal.RequestContext{}
+	require.NoError(t, gotReqCtx.UnmarshalProto(buf))
+	gotCtx := decodeContext(parentCtx, &gotReqCtx)
+
+	assert.Equal(t, spanCtx, trace.SpanContextFromContext(gotCtx))
+	assert.Equal(t, "val", gotCtx.Value(ctxKey{}))
+	cancel()
+	assert.ErrorIs(t, gotCtx.Err(), context.Canceled)
+}

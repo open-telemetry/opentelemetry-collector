@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: pdata/xpdata
+note: Preserve parent context values and cancellation in `decodeSpanContext` when decoding a request with a `SpanContext`
+issues: []
+subtext:
+change_logs: [api]
