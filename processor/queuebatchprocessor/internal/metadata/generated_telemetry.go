@@ -37,6 +37,7 @@ type TelemetryBuilder struct {
 	ProcessorQueuebatchPartitionCacheCapacity metric.Int64ObservableGauge
 	ProcessorQueuebatchPartitionCacheSize     metric.Int64ObservableGauge
 	ProcessorQueuebatchQueueCapacity          metric.Int64ObservableGauge
+	ProcessorQueuebatchQueueDroppedRequests   metric.Int64Counter
 	ProcessorQueuebatchQueueSize              metric.Int64ObservableGauge
 	ProcessorQueuebatchSendFailedItems        metric.Int64Counter
 	ProcessorQueuebatchSentItems              metric.Int64Counter
@@ -197,6 +198,12 @@ func NewTelemetryBuilder(settings component.TelemetrySettings, options ...Teleme
 		"otelcol_processor_queuebatch_queue_capacity",
 		metric.WithDescription("Fixed capacity of the queue, expressed in units selected by the sizer attribute. [Development]"),
 		metric.WithUnit("{unit}"),
+	)
+	errs = errors.Join(errs, err)
+	builder.ProcessorQueuebatchQueueDroppedRequests, err = builder.meter.Int64Counter(
+		"otelcol_processor_queuebatch_queue_dropped_requests",
+		metric.WithDescription("Number of requests dropped by the persistent queue because they could not be read from storage or decoded during dispatch. [Development]"),
+		metric.WithUnit("{request}"),
 	)
 	errs = errors.Join(errs, err)
 	builder.ProcessorQueuebatchQueueSize, err = builder.meter.Int64ObservableGauge(

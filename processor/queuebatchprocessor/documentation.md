@@ -78,6 +78,14 @@ Fixed capacity of the queue, expressed in units selected by the sizer attribute.
 | ---- | ----------- | ---------- | --------- |
 | {unit} | Gauge | Int | Development |
 
+### otelcol_processor_queuebatch_queue_dropped_requests
+
+Number of requests dropped by the persistent queue because they could not be read from storage or decoded during dispatch.
+
+| Unit | Metric Type | Value Type | Monotonic | Stability |
+| ---- | ----------- | ---------- | --------- | --------- |
+| {request} | Sum | Int | true | Development |
+
 ### otelcol_processor_queuebatch_queue_size
 
 Current size of the queue, expressed in units selected by the sizer attribute.

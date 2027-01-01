@@ -61,6 +61,8 @@ func newObsMetrics(
 				return tb.ProcessorQueuebatchBatchSendSizeBytes.Enabled(ctx)
 			case queuebatchtelemetry.MetricInFlight:
 				return tb.ProcessorQueuebatchInFlightRequests.Enabled(ctx)
+			case queuebatchtelemetry.MetricQueueDropped:
+				return tb.ProcessorQueuebatchQueueDroppedRequests.Enabled(ctx)
 			case queuebatchtelemetry.MetricSent:
 				return tb.ProcessorQueuebatchSentItems.Enabled(ctx)
 			case queuebatchtelemetry.MetricSendFailure:
@@ -82,6 +84,8 @@ func newObsMetrics(
 				tb.ProcessorQueuebatchBatchSendSizeBytes.Record(ctx, value, attrs)
 			case queuebatchtelemetry.MetricInFlight:
 				tb.ProcessorQueuebatchInFlightRequests.Add(ctx, value, attrs)
+			case queuebatchtelemetry.MetricQueueDropped:
+				tb.ProcessorQueuebatchQueueDroppedRequests.Add(ctx, value, attrs)
 			case queuebatchtelemetry.MetricSent:
 				tb.ProcessorQueuebatchSentItems.Add(ctx, value, attrs)
 			case queuebatchtelemetry.MetricSendFailure:
