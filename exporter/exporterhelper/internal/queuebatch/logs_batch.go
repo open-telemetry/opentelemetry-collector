@@ -70,12 +70,23 @@ func (req *logsRequest) split(maxSize int, sz sizer.LogsSizer, szt request.Sizer
 	}
 	// Splitting can leave nothing to export once oversized records and record-less resources are gone.
 	if req.ld.LogRecordCount() > 0 {
-		res = append(res, req)
+		res = append(res, req.moveRemainder())
 	}
 	if droppedItems > 0 {
 		return res, fmt.Errorf("single log record exceeds the max size limit, dropping items: %d", droppedItems)
 	}
 	return res, nil
+}
+
+// moveRemainder moves what is left in req into a new request. req stays with the
+// caller that holds its references, which can release req.ld before the remainder
+// is exported, so the remainder must not live in req.ld.
+func (req *logsRequest) moveRemainder() request.Request {
+	ld := plog.NewLogs()
+	req.ld.ResourceLogs().MoveAndAppendTo(ld.ResourceLogs())
+	rem := &logsRequest{ld: ld, sizes: req.sizes}
+	req.sizes = request.NewSizeCache()
+	return rem
 }
 
 // extractLogs extracts logs from the input logs and returns a new logs with the specified number of log records.

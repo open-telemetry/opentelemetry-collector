@@ -725,3 +725,18 @@ func TestMergeSplitProfilesDictionary(t *testing.T) {
 		})
 	}
 }
+
+// The request that opened a pending batch is released with its own done, which can
+// happen before a split remainder is exported, so the remainder must not live in it.
+func TestMergeSplitProfilesRemainderIsANewRequest(t *testing.T) {
+	r1 := newProfilesRequest(testdata.GenerateProfiles(5))
+	r2 := newProfilesRequest(testdata.GenerateProfiles(8))
+	total := r1.ItemsCount() + r2.ItemsCount()
+	res, err := r1.MergeSplit(context.Background(), total-1, exporterhelper.RequestSizerTypeItems, r2)
+	require.NoError(t, err)
+	require.Len(t, res, 2)
+	assert.Equal(t, total-1, res[0].ItemsCount())
+	assert.Equal(t, 1, res[1].ItemsCount())
+	assert.NotSame(t, r1, res[1])
+	assert.Equal(t, 0, r1.(*profilesRequest).pd.SampleCount())
+}
