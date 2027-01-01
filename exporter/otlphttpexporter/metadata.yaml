@@ -39,7 +39,7 @@ config:
       go_struct:
         field_name: QueueConfig
         custom_default:
-          name: exporterhelper.NewDefaultQueueConfig
+          $ref: /exporter/exporterhelper.NewDefaultQueueConfig
     retry_on_failure:
       $ref: /config/configretry.back_off_config
       go_struct:
