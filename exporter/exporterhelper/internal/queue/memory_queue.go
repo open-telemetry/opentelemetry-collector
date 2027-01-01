@@ -9,12 +9,13 @@ import (
 	"sync"
 
 	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 )
 
 var (
 	errInvalidSize  = errors.New("invalid element size")
-	errSizeTooLarge = errors.New("element size too large")
+	errSizeTooLarge = consumererror.NewPermanent(errors.New("element size too large"))
 )
 
 // memoryQueue is an in-memory implementation of a Queue.

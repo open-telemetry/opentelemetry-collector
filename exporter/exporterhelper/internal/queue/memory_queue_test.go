@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"go.opentelemetry.io/collector/component/componenttest"
+	"go.opentelemetry.io/collector/consumer/consumererror"
 	"go.opentelemetry.io/collector/exporter/exporterhelper/internal/request"
 )
 
@@ -103,12 +104,35 @@ func TestMemoryQueueOfferInvalidSize(t *testing.T) {
 }
 
 func TestMemoryQueueRejectOverCapacityElements(t *testing.T) {
-	set := newSettings(request.SizerTypeItems, 1)
-	set.BlockOnOverflow = true
-	q := newMemoryQueue[intRequest](set)
-	require.NoError(t, q.Start(context.Background(), componenttest.NewNopHost()))
-	require.ErrorIs(t, q.Offer(context.Background(), 8), errSizeTooLarge)
-	require.NoError(t, q.Shutdown(context.Background()))
+	tests := []struct {
+		name            string
+		blockOnOverflow bool
+	}{
+		{
+			name:            "non_blocking",
+			blockOnOverflow: false,
+		},
+		{
+			name:            "blocking",
+			blockOnOverflow: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			set := newSettings(request.SizerTypeItems, 1)
+			set.BlockOnOverflow = tt.blockOnOverflow
+			q := newMemoryQueue[intRequest](set)
+			require.NoError(t, q.Start(t.Context(), componenttest.NewNopHost()))
+
+			err := q.Offer(t.Context(), 8)
+			require.ErrorIs(t, err, errSizeTooLarge)
+			assert.True(t, consumererror.IsPermanent(err))
+			assert.Zero(t, q.Size())
+
+			require.NoError(t, q.Shutdown(t.Context()))
+		})
+	}
 }
 
 func TestMemoryQueueOfferZeroSize(t *testing.T) {

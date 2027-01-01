@@ -19,13 +19,14 @@ import (
 	"go.opentelemetry.io/collector/config/configcompression"
 	"go.opentelemetry.io/collector/config/confighttp"
 	"go.opentelemetry.io/collector/config/configopaque"
+	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/exporter/exportertest"
 	"go.opentelemetry.io/collector/exporter/xexporter"
 	"go.opentelemetry.io/collector/internal/testutil"
 )
 
-func TestCreateDefaultConfig(t *testing.T) {
+func TestFactoryDefaults(t *testing.T) {
 	factory := NewFactory()
 	cfg := factory.CreateDefaultConfig()
 	assert.NotNil(t, cfg, "failed to create default config")
@@ -41,6 +42,8 @@ func TestCreateDefaultConfig(t *testing.T) {
 	assert.True(t, ocfg.QueueConfig.HasValue(), "default sending queue is enabled")
 	assert.Equal(t, EncodingProto, ocfg.Encoding)
 	assert.Equal(t, configcompression.TypeGzip, ocfg.ClientConfig.Compression)
+	assert.Equal(t, 512*1024, ocfg.ClientConfig.WriteBufferSize)
+	assert.Equal(t, configoptional.Some(confighttp.ResponseBody{MaxSize: 64 * 1024}), ocfg.ClientConfig.ResponseBody)
 }
 
 func TestCreateMetrics(t *testing.T) {
