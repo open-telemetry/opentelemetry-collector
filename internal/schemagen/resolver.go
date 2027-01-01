@@ -5,6 +5,7 @@ package schemagen // import "go.opentelemetry.io/collector/internal/schemagen"
 
 import (
 	"fmt"
+	"strings"
 )
 
 type Resolver struct {
@@ -56,8 +57,12 @@ func (r *Resolver) resolveSchema(root *ConfigsMetadata, target *ConfigMetadata, 
 			return fmt.Errorf("failed to resolve $ref %q: %w", ref, err)
 		}
 
+		inheritsCustomDefault := target.GoStruct.CustomDefault == nil
 		// merge resolved node
 		target.mergeResolvedRef(resolved)
+		if inheritsCustomDefault && target.GoStruct.CustomDefault != nil {
+			target.GoStruct.CustomDefault.rebase(definitionLocation(ref, origin))
+		}
 
 		return nil
 	}
@@ -144,4 +149,30 @@ func (r *Resolver) loadExternalRef(ref *Ref) (*ConfigMetadata, error) {
 	}
 
 	return nil, fmt.Errorf("type %q not found in loaded schema for reference %s", ref.ConfigName(), ref)
+}
+
+func definitionLocation(refPath string, origin *Ref) *Ref {
+	loc := WithOrigin(refPath, origin)
+	if loc.IsInternal() {
+		return origin
+	}
+	return loc
+}
+
+// rebase rewrites a relative Ref from the declaring schema's location to the referencing schema's.
+func (cd *CustomDefaultConfig) rebase(loc *Ref) {
+	if cd.rebased || loc == nil || loc.IsInternal() || !isRelativeRefPath(cd.Ref) {
+		return
+	}
+	rebased := WithOrigin(cd.Ref, loc)
+	refPath := rebased.String()
+	if rebased.IsLocal() && !isRelativeRefPath(refPath) {
+		refPath = "./" + refPath
+	}
+	cd.Ref = refPath
+	cd.rebased = true
+}
+
+func isRelativeRefPath(refPath string) bool {
+	return strings.HasPrefix(refPath, "/") || strings.HasPrefix(refPath, "./") || strings.HasPrefix(refPath, "../")
 }

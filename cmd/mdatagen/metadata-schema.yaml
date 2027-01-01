@@ -188,14 +188,29 @@ config:
           name: string
         # Optional: Custom default-value provider for the generated Go field. Use when the
         # "default" value cannot be rendered as a Go literal (e.g. a GoType-overridden enum).
-        # If "name" is omitted: on an object schema, or a definition referenced via $ref, the
-        # generator calls "NewDefault<TypeName>" (so every property referencing the same shared
-        # definition calls the same function); on an inline scalar property with no $ref, it
-        # calls "getDefault<PropName>". Either way, an external $ref gets the target package
-        # prepended automatically (e.g. "samplepkg.NewDefaultProtocol()") - including when "name"
-        # is set explicitly, so write the name unqualified.
+        # The function takes no arguments and returns the field's Go type.
+        # If neither "name" nor "$ref" is set: on an object schema, or a definition referenced
+        # via $ref, the generator calls "NewDefault<TypeName>" ("newDefault<TypeName>" for a
+        # component's own types), so every property referencing the same shared definition calls
+        # the same function; on an inline scalar property with no $ref, it calls
+        # "getDefault<PropName>".
+        # Cannot be combined with ignore_default.
         custom_default:
+          # Optional: Name of the function, as a plain Go identifier (e.g. "getDefaultTimeout").
+          # If the property has an external $ref, the target package is prepended automatically
+          # (e.g. "samplepkg.NewDefaultProtocol()").
+          # Mutually exclusive with $ref.
           name: string
+          # Optional: Function from another package, as "<package path>.<function name>". The
+          # package path takes the same forms as the property's $ref:
+          # - Relative to the component: "./internal/metadata.NewDefaultFoo"
+          # - Relative to the root module: "/config/confighttp.NewDefaultFoo"
+          # - Full import path: "go.opentelemetry.io/collector/config/confighttp.NewDefaultFoo"
+          # The generator imports the package and calls the function, formatting its name like a
+          # type name in $ref; the property's own $ref package is not prepended. Relative paths stay relative to the
+          # package declaring the definition when another component references it via $ref.
+          # Mutually exclusive with name.
+          $ref: string
         # Optional: Constructor used for an optional field with an object type.
         # Omitted and "some" use configoptional.Some; "default" uses configoptional.Default.
         optional_mode: <some|default>

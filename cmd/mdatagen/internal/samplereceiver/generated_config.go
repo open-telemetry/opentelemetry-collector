@@ -55,7 +55,7 @@ func (c *Config) Validate() error {
 func createDefaultConfig() component.Config {
 	return &Config{
 		Endpoint:   "localhost:12345",
-		Timeout:    10 * time.Second,
+		Timeout:    samplepkg.NewDefaultTimeout(),
 		MaxResults: 100,
 		SamplePkg:  samplepkg.NewDefaultSampleConfig(),
 	}

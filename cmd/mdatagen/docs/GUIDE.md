@@ -634,6 +634,22 @@ func getDefaultRetryDelay() int {
 You implement the function yourself, in a regular (non-generated) file in the same package. It
 takes no arguments and returns the field's own Go type.
 
+`name` must be a plain Go identifier. To call a function from a different package, set `$ref`
+instead, using the same path forms as a property's `$ref`: relative to the component
+(`./internal/metadata.NewDefaultFoo`), relative to the root module
+(`/config/confighttp.NewDefaultFoo`), or as a full import path. `mdatagen` adds the import and
+calls the function with the package's name as the qualifier. A relative path stays relative to
+the package that declares the definition, also when another component references that
+definition via `$ref`. `name` and `$ref` are mutually exclusive:
+
+```yaml
+timeout:
+  type: duration
+  go_struct:
+    custom_default:
+      $ref: ../samplepkg.NewDefaultTimeout  # calls samplepkg.NewDefaultTimeout()
+```
+
 The literal `default` in the YAML (if present) is unaffected and still appears as-is in
 `config.schema.json` and generated docs — `custom_default` only changes how the Go default
 *expression* is rendered, the same way `custom_validator` only changes `Validate()`.

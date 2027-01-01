@@ -53,6 +53,9 @@ config:
       description: Timeout for scraping metrics.
       type: duration
       default: 10s
+      go_struct:
+        custom_default:
+          $ref: ../samplepkg.NewDefaultTimeout
     max_results:
       description: Maximum number of results to return per scrape.
       type: int64
