@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: consumererror
+note: Fix nil pointer dereference in `ToGRPCStatus` when given an error that is neither a `*consumererror.Error` nor a gRPC status error
+issues: []
+subtext:
+change_logs: [api]
