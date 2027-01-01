@@ -1,0 +1,10 @@
+change_type: bug_fix
+component: pkg/configretry
+note: Reject NaN and infinite backoff multiplier and randomization factor values during validation.
+issues: [16816]
+subtext:
+
+
+
+
+
