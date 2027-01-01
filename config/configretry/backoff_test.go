@@ -4,6 +4,7 @@
 package configretry
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -23,6 +24,24 @@ func TestNewDefaultBackOffSettings(t *testing.T) {
 			MaxInterval:         30 * time.Second,
 			MaxElapsedTime:      5 * time.Minute,
 		}, cfg)
+}
+
+func TestNonFiniteBackOffConfig(t *testing.T) {
+	cfg := NewDefaultBackOffConfig()
+	cfg.Multiplier = math.NaN()
+	require.ErrorContains(t, cfg.Validate(), "multiplier")
+
+	cfg = NewDefaultBackOffConfig()
+	cfg.Multiplier = math.Inf(1)
+	require.ErrorContains(t, cfg.Validate(), "multiplier")
+
+	cfg = NewDefaultBackOffConfig()
+	cfg.RandomizationFactor = math.NaN()
+	require.ErrorContains(t, cfg.Validate(), "randomization_factor")
+
+	cfg = NewDefaultBackOffConfig()
+	cfg.RandomizationFactor = math.Inf(1)
+	require.ErrorContains(t, cfg.Validate(), "randomization_factor")
 }
 
 func TestInvalidInitialInterval(t *testing.T) {
