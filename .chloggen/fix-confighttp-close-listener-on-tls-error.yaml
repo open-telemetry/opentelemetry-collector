@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: config/confighttp
+note: Close the created `net.Listener` when `ServerConfig.ToListenerWithOptions` fails to load TLS configuration
+issues: []
+subtext:
+change_logs: [user, api]
