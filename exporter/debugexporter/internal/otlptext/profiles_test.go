@@ -142,6 +142,40 @@ func TestProfilesTextInvalidDictionaryIndex(t *testing.T) {
 			}(),
 			expectedContains: "[Missing Dictionary Key String Item #99]",
 		},
+		{
+			name: "negative_attribute_index",
+			in: func() pprofile.Profiles {
+				profiles := pprofile.NewProfiles()
+				dic := profiles.Dictionary()
+				dic.StringTable().Append("")
+
+				profile := profiles.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
+				sample := profile.Samples().AppendEmpty()
+				sample.Values().Append(100)
+				sample.AttributeIndices().Append(-1)
+				return profiles
+			}(),
+			expectedContains: "[Missing Dictionary AttributeTable Item #-1]",
+		},
+		{
+			name: "negative_string_index",
+			in: func() pprofile.Profiles {
+				profiles := pprofile.NewProfiles()
+				dic := profiles.Dictionary()
+				dic.StringTable().Append("")
+
+				a := dic.AttributeTable().AppendEmpty()
+				a.SetKeyStrindex(-1)
+				a.Value().SetStr("value1")
+
+				profile := profiles.ResourceProfiles().AppendEmpty().ScopeProfiles().AppendEmpty().Profiles().AppendEmpty()
+				sample := profile.Samples().AppendEmpty()
+				sample.Values().Append(100)
+				sample.AttributeIndices().Append(0)
+				return profiles
+			}(),
+			expectedContains: "[Missing Dictionary Key String Item #-1]",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

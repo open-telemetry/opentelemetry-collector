@@ -48,14 +48,14 @@ func (normalProfilesMarshaler) MarshalProfiles(pd pprofile.Profiles) ([]byte, er
 					attrs := []string{}
 					for _, i := range profile.AttributeIndices().AsRaw() {
 						attrIdx := int(i)
-						if attrIdx >= dic.AttributeTable().Len() {
+						if attrIdx < 0 || attrIdx >= dic.AttributeTable().Len() {
 							attrs = append(attrs, fmt.Sprintf("[Missing Dictionary AttributeTable Item #%d]", attrIdx))
 							continue
 						}
 						a := dic.AttributeTable().At(attrIdx)
 						keyIdx := int(a.KeyStrindex())
 						key := fmt.Sprintf("[Missing Dictionary Key String Item #%d]", keyIdx)
-						if keyIdx < dic.StringTable().Len() {
+						if keyIdx >= 0 && keyIdx < dic.StringTable().Len() {
 							key = dic.StringTable().At(keyIdx)
 						}
 						attrs = append(attrs, fmt.Sprintf("%s=%s", key, a.Value().AsString()))
