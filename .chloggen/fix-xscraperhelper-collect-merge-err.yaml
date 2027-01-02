@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: scraper/scraperhelper
+note: Return `MergeTo` errors in `xscraperhelper.scrapeProfiles` instead of silently discarding them
+issues: []
+subtext:
+change_logs: [user, api]

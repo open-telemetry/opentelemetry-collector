@@ -133,6 +133,7 @@ func scrapeProfiles(ctx context.Context, c *controller.Controller[xscraper.Profi
 			}
 		}
 		if mergeErr := md.MergeTo(profiles); mergeErr != nil {
+			errs = append(errs, mergeErr)
 			continue
 		}
 	}

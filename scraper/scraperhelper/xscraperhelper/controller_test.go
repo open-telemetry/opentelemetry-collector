@@ -24,10 +24,12 @@ import (
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/pdata/pprofile"
 	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/receiver/receiverhelper"
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	"go.opentelemetry.io/collector/scraper"
 	"go.opentelemetry.io/collector/scraper/scrapererror"
 	"go.opentelemetry.io/collector/scraper/scraperhelper"
+	"go.opentelemetry.io/collector/scraper/scraperhelper/internal/controller"
 	"go.opentelemetry.io/collector/scraper/scraperhelper/internal/testhelper"
 	"go.opentelemetry.io/collector/scraper/scraperhelper/xscraperhelper/internal/metadatatest"
 	"go.opentelemetry.io/collector/scraper/xscraper"
@@ -591,4 +593,30 @@ func TestNewProfilesControllerTelemetryError(t *testing.T) {
 	// The error should be from wrapObsProfiles failing due to telemetry builder creation
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "counter creation error")
+}
+
+func TestScrapeProfilesMergeError(t *testing.T) {
+	scp, err := xscraper.NewProfiles(func(context.Context) (pprofile.Profiles, error) {
+		md := pprofile.NewProfiles()
+		md.Dictionary().StringTable().Append("")
+		md.Dictionary().AttributeTable().AppendEmpty()
+		md.Dictionary().AttributeTable().AppendEmpty().SetKeyStrindex(99)
+		return md, nil
+	})
+	require.NoError(t, err)
+
+	rSet := receivertest.NewNopSettings(component.MustNewType("receiver"))
+	obsrecv, err := receiverhelper.NewObsReport(receiverhelper.ObsReportSettings{
+		ReceiverID:             rSet.ID,
+		ReceiverCreateSettings: rSet,
+	})
+	require.NoError(t, err)
+
+	c := &controller.Controller[xscraper.Profiles]{
+		Scrapers: []xscraper.Profiles{scp},
+		Obsrecv:  obsrecv,
+	}
+
+	err = scrapeProfiles(context.Background(), c, new(consumertest.ProfilesSink))
+	require.ErrorContains(t, err, "invalid key index")
 }
