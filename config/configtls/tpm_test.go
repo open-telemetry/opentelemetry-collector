@@ -102,15 +102,21 @@ func TestTPM_loadCertificate_error(t *testing.T) {
 	require.NotNil(t, tlsCertificate)
 }
 
+type closeTrackingTPM struct {
+	transport.TPMCloser
+	closed bool
+}
+
+func (c *closeTrackingTPM) Close() error {
+	c.closed = true
+	return nil
+}
+
 func TestTPM_tpmCertificate_errors(t *testing.T) {
 	testutil.SkipIfFIPSOnly(t, "use of CFB is not allowed in FIPS 140-only mode")
 	tpm, err := simulator.OpenSimulator()
 	require.NoError(t, err)
 	defer tpm.Close()
-
-	openTPMFunc := func() (transport.TPMCloser, error) {
-		return tpm, nil
-	}
 
 	key, _ := createTPMKeyCert(t, tpm)
 
@@ -119,39 +125,53 @@ VGhpcyBpcyBub3QgYSBjZXJ0aWZpY2F0ZS4=
 -----END CERTIFICATE-----`)
 
 	tests := []struct {
-		name    string
-		key     string
-		openTPM func() (transport.TPMCloser, error)
-		cert    string
-		err     string
+		name      string
+		key       string
+		openFail  error
+		cert      string
+		err       string
+		wantClose bool
 	}{
 		{
-			name:    "invalid key",
-			key:     "invalid",
-			openTPM: openTPMFunc,
-			err:     "failed to load TPM key: not an armored key",
+			name:      "invalid key",
+			key:       "invalid",
+			err:       "failed to load TPM key: not an armored key",
+			wantClose: true,
 		},
 		{
-			name:    "invalid cert",
-			key:     string(key),
-			cert:    string(invalidCert),
-			openTPM: openTPMFunc,
-			err:     "failed to parse certificate: x509: malformed certificate",
+			name:      "non-pem cert",
+			key:       string(key),
+			cert:      "not valid pem",
+			err:       "failed to decode certificate PEM",
+			wantClose: true,
 		},
 		{
-			name: "failed to open TPM",
-			openTPM: func() (transport.TPMCloser, error) {
-				return nil, errors.New("failed to open TPM")
-			},
-			err: "failed to open TPM",
+			name:      "invalid cert",
+			key:       string(key),
+			cert:      string(invalidCert),
+			err:       "failed to parse certificate: x509: malformed certificate",
+			wantClose: true,
+		},
+		{
+			name:     "failed to open TPM",
+			openFail: errors.New("failed to open TPM"),
+			err:      "failed to open TPM",
 		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			tracker := &closeTrackingTPM{TPMCloser: tpm}
+			openTPMFunc := func() (transport.TPMCloser, error) {
+				if test.openFail != nil {
+					return nil, test.openFail
+				}
+				return tracker, nil
+			}
 			tpmCfg := &TPMConfig{}
-			_, err = tpmCfg.tpmCertificate([]byte(test.key), []byte(test.cert), test.openTPM)
+			_, err = tpmCfg.tpmCertificate([]byte(test.key), []byte(test.cert), openTPMFunc)
 			assert.EqualError(t, err, test.err)
+			assert.Equal(t, test.wantClose, tracker.closed)
 		})
 	}
 }
