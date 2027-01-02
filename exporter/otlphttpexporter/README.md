@@ -45,6 +45,11 @@ The following settings can be optionally configured:
 - `write_buffer_size` (default = 512 * 1024): WriteBufferSize for HTTP client.
 - `encoding` (default = proto): The encoding to use for the messages (valid options: `proto`, `json`)
 - `retry_on_failure`:  see [Retry on Failure](../exporterhelper/README.md#retry-on-failure) for the full set of available options.
+  - `retryable_statuses` (default = `[429, 502, 503, 504]`): A list of HTTP response status codes that should trigger a retry. Each status code must be in the range 100-599. Note that `Retry-After` header handling only applies to 429 and 503 responses.
+    ```yaml
+    retry_on_failure:
+      retryable_statuses: [429, 502, 503, 504, 530]
+    ```
 - `sending_queue`: see [Sending Queue](../exporterhelper/README.md#sending-queue) for the full set of available options.
 
 Example:

@@ -1,0 +1,6 @@
+change_type: enhancement
+component: exporter/otlp_http
+note: "Add `retry_on_failure.retryable_statuses` to configure which HTTP response status codes the OTLP/HTTP exporter treats as retryable."
+issues: [15382, 14228]
+subtext: "Defaults to [429, 502, 503, 504] per the OTLP specification. This allows retrying custom non-standard 5xx status codes returned by intermediate proxies or disabling automatic retries for specific status codes."
+change_logs: [user]

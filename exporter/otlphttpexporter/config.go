@@ -43,5 +43,10 @@ func validateConfig(cfg *Config) error {
 	if cfg.ClientConfig.Endpoint == "" && cfg.TracesEndpoint == "" && cfg.MetricsEndpoint == "" && cfg.LogsEndpoint == "" && cfg.ProfilesEndpoint == "" {
 		return errors.New("at least one endpoint must be specified")
 	}
+	for _, code := range cfg.RetryConfig.RetryableStatuses {
+		if code < 100 || code > 599 {
+			return fmt.Errorf("invalid HTTP status code in retry_on_failure.retryable_statuses: %d (must be in range 100-599)", code)
+		}
+	}
 	return nil
 }

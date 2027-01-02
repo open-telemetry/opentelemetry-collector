@@ -5,6 +5,7 @@ package otlphttpexporter
 
 import (
 	"context"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"testing"
@@ -39,6 +40,12 @@ func TestFactoryDefaults(t *testing.T) {
 	assert.Equal(t, 300*time.Second, ocfg.RetryConfig.MaxElapsedTime, "default retry MaxElapsedTime")
 	assert.Equal(t, 5*time.Second, ocfg.RetryConfig.InitialInterval, "default retry InitialInterval")
 	assert.Equal(t, 30*time.Second, ocfg.RetryConfig.MaxInterval, "default retry MaxInterval")
+	assert.Equal(t, []int{
+		http.StatusTooManyRequests,
+		http.StatusBadGateway,
+		http.StatusServiceUnavailable,
+		http.StatusGatewayTimeout,
+	}, ocfg.RetryConfig.RetryableStatuses)
 	assert.True(t, ocfg.QueueConfig.HasValue(), "default sending queue is enabled")
 	assert.Equal(t, EncodingProto, ocfg.Encoding)
 	assert.Equal(t, configcompression.TypeGzip, ocfg.ClientConfig.Compression)

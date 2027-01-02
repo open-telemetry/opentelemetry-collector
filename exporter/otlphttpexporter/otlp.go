@@ -51,6 +51,8 @@ type baseExporter struct {
 	settings    component.TelemetrySettings
 	// Default user-agent header.
 	userAgent string
+
+	retryableStatuses map[int]struct{}
 }
 
 const (
@@ -74,12 +76,22 @@ func newExporter(cfg component.Config, set exporter.Settings) (*baseExporter, er
 	userAgent := fmt.Sprintf("%s/%s (%s/%s)",
 		set.BuildInfo.Description, set.BuildInfo.Version, runtime.GOOS, runtime.GOARCH)
 
+	statuses := oCfg.RetryConfig.RetryableStatuses
+	if statuses == nil {
+		statuses = newDefaultRetryConfig().RetryableStatuses
+	}
+	retryableStatuses := make(map[int]struct{}, len(statuses))
+	for _, code := range statuses {
+		retryableStatuses[code] = struct{}{}
+	}
+
 	// client construction is deferred to start
 	return &baseExporter{
-		config:    oCfg,
-		logger:    set.Logger,
-		userAgent: userAgent,
-		settings:  set.TelemetrySettings,
+		config:            oCfg,
+		logger:            set.Logger,
+		userAgent:         userAgent,
+		settings:          set.TelemetrySettings,
+		retryableStatuses: retryableStatuses,
 	}, nil
 }
 
@@ -355,7 +367,7 @@ func (e *baseExporter) export(ctx context.Context, requestURL string, request []
 	}
 	formattedErr = statusutil.NewStatusFromMsgAndHTTPCode(errString, resp.StatusCode).Err()
 
-	if !isRetryableStatusCode(resp.StatusCode) {
+	if !e.isRetryableStatusCode(resp.StatusCode) {
 		return consumererror.NewPermanent(formattedErr)
 	}
 
@@ -404,21 +416,9 @@ func formatStatusDetails(details []*anypb.Any) string {
 	return "[" + strings.Join(formatted, " ") + "]"
 }
 
-// Determine if the status code is retryable according to the specification.
-// For more, see https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/protocol/otlp.md#failures-1
-func isRetryableStatusCode(code int) bool {
-	switch code {
-	case http.StatusTooManyRequests:
-		return true
-	case http.StatusBadGateway:
-		return true
-	case http.StatusServiceUnavailable:
-		return true
-	case http.StatusGatewayTimeout:
-		return true
-	default:
-		return false
-	}
+func (e *baseExporter) isRetryableStatusCode(code int) bool {
+	_, ok := e.retryableStatuses[code]
+	return ok
 }
 
 // readResponseBody reads the whole response body. Its size is bounded by the
