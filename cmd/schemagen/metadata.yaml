@@ -5,4 +5,4 @@ status:
   disable_codecov_badge: true
   class: cmd
   codeowners:
-    active: []
+    active: [jkoronaAtCisco]
