@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"fmt"
 
 	tpmkeyfile "github.com/foxboron/go-tpm-keyfiles"
@@ -18,6 +19,12 @@ func (c TPMConfig) tpmCertificate(keyPem, certPem []byte, openTPM func() (transp
 	if err != nil {
 		return tls.Certificate{}, err
 	}
+	success := false
+	defer func() {
+		if !success {
+			_ = tpm.Close()
+		}
+	}()
 
 	tpmKey, err := tpmkeyfile.Decode(keyPem)
 	if err != nil {
@@ -30,10 +37,14 @@ func (c TPMConfig) tpmCertificate(keyPem, certPem []byte, openTPM func() (transp
 	}
 
 	certDER, _ := pem.Decode(certPem)
+	if certDER == nil {
+		return tls.Certificate{}, errors.New("failed to decode certificate PEM")
+	}
 	x509Cert, err := x509.ParseCertificate(certDER.Bytes)
 	if err != nil {
 		return tls.Certificate{}, fmt.Errorf("failed to parse certificate: %w", err)
 	}
+	success = true
 	return tls.Certificate{
 		Certificate: [][]byte{
 			x509Cert.Raw,

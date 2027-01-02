@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: config/configtls
+note: Return an error instead of panicking on invalid PEM certificates and close the TPM handle on error paths in `TPMConfig.tpmCertificate`
+issues: []
+subtext:
+change_logs: [user]
