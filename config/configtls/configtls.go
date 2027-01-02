@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"go.uber.org/zap"
+
 	"go.opentelemetry.io/collector/config/configtls/internal/metadata"
 )
 
@@ -350,7 +352,18 @@ func (c ClientConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 }
 
 // LoadTLSConfig loads the TLS configuration.
-func (c ServerConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
+// It is shorthand for LoadTLSConfigWithOptions without any options.
+func (c ServerConfig) LoadTLSConfig(ctx context.Context) (*tls.Config, error) {
+	return c.LoadTLSConfigWithOptions(ctx)
+}
+
+// LoadTLSConfigWithOptions loads the TLS configuration with optional behaviors.
+func (c ServerConfig) LoadTLSConfigWithOptions(_ context.Context, options ...LoadTLSConfigOption) (*tls.Config, error) {
+	opts := &loadTLSConfigOptions{}
+	for _, option := range options {
+		option.apply(opts)
+	}
+
 	tlsCfg, err := c.loadTLSConfig()
 	if err != nil {
 		return nil, fmt.Errorf("failed to load TLS config: %w", err)
@@ -361,7 +374,13 @@ func (c ServerConfig) LoadTLSConfig(_ context.Context) (*tls.Config, error) {
 			return nil, err
 		}
 		if c.ReloadClientCAFile {
-			tlsCfg.GetConfigForClient = func(*tls.ClientHelloInfo) (*tls.Config, error) { return reloader.getClientConfig(tlsCfg) }
+			tlsCfg.GetConfigForClient = func(*tls.ClientHelloInfo) (*tls.Config, error) {
+				clientCfg, reloadErr := reloader.getClientConfig(tlsCfg)
+				if reloadErr != nil && opts.telemetrySettings != nil && opts.telemetrySettings.Logger != nil {
+					opts.telemetrySettings.Logger.Error("Failed to reload client CA file", zap.String("client_ca_file", c.ClientCAFile), zap.Error(reloadErr))
+				}
+				return clientCfg, nil
+			}
 		}
 		tlsCfg.ClientCAs = reloader.certPool
 		tlsCfg.ClientAuth = tls.RequireAndVerifyClientCert
