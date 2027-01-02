@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: exporter/exporterhelper
+note: Fix always-false empty-container removal checks after `MoveTo()` in `metrics_batch.go`
+issues: []
+subtext:
+change_logs: [user]
