@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: config/configtls
+note: Preserve `CipherSuites` and `CurvePreferences` when `ReloadClientCAFile` rebuilds `*tls.Config` in `getClientConfig`
+issues: []
+subtext:
+change_logs: [user, api]
