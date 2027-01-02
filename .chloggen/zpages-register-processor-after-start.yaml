@@ -1,0 +1,8 @@
+# Use this changelog template to create an entry for release notes.
+
+change_type: bug_fix
+component: extension/zpages
+note: Register the zPages span processor only after successful server startup.
+issues: [16831]
+subtext:
+change_logs: [user]

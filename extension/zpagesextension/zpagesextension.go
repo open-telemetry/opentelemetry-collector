@@ -67,11 +67,7 @@ func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) erro
 
 	sdktracer, ok := tp.(registerableTracerProvider)
 	if ok {
-		sdktracer.RegisterSpanProcessor(zpe.zpagesSpanProcessor)
 		zPagesMux.Handle(path.Join("/debug", tracezPath), zpages.NewTracezHandler(zpe.zpagesSpanProcessor))
-		zpe.telemetry.Logger.Info("Registered zPages span processor on tracer provider")
-	} else {
-		zpe.telemetry.Logger.Warn("zPages span processor registration is not available")
 	}
 
 	if zpe.config.Expvar.Enabled {
@@ -106,6 +102,16 @@ func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) erro
 	if err != nil {
 		return err
 	}
+
+	// Register only after startup has succeeded. Otherwise a listener or
+	// server construction failure would leave the processor attached.
+	if ok {
+		sdktracer.RegisterSpanProcessor(zpe.zpagesSpanProcessor)
+		zpe.telemetry.Logger.Info("Registered zPages span processor on tracer provider")
+	} else {
+		zpe.telemetry.Logger.Warn("zPages span processor registration is not available")
+	}
+
 	zpe.stopCh = make(chan struct{})
 	go func() {
 		defer close(zpe.stopCh)
