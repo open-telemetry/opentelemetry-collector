@@ -50,6 +50,20 @@ type registerableProvider struct {
 func (*registerableProvider) RegisterSpanProcessor(sdktrace.SpanProcessor)   {}
 func (*registerableProvider) UnregisterSpanProcessor(sdktrace.SpanProcessor) {}
 
+type countingRegisterableProvider struct {
+	trace.TracerProvider
+	registered   int
+	unregistered int
+}
+
+func (p *countingRegisterableProvider) RegisterSpanProcessor(sdktrace.SpanProcessor) {
+	p.registered++
+}
+
+func (p *countingRegisterableProvider) UnregisterSpanProcessor(sdktrace.SpanProcessor) {
+	p.unregistered++
+}
+
 func newZpagesTelemetrySettings() component.TelemetrySettings {
 	set := componenttest.NewNopTelemetrySettings()
 	set.TracerProvider = &registerableProvider{set.TracerProvider}
@@ -98,8 +112,43 @@ func TestZPagesExtensionBadAuthExtension(t *testing.T) {
 			}),
 		},
 	}
-	zpagesExt := newServer(cfg, newZpagesTelemetrySettings(), component.NewDefaultBuildInfo())
+	set := componenttest.NewNopTelemetrySettings()
+	provider := &countingRegisterableProvider{TracerProvider: set.TracerProvider}
+	set.TracerProvider = provider
+
+	zpagesExt := newServer(cfg, set, component.NewDefaultBuildInfo())
 	require.EqualError(t, zpagesExt.Start(context.Background(), componenttest.NewNopHost()), `failed to resolve authenticator "foo/bar": authenticator not found`)
+	require.NoError(t, zpagesExt.Shutdown(context.Background()))
+
+	assert.Zero(t, provider.registered, "processor must not be registered when server construction fails")
+	assert.Zero(t, provider.unregistered, "processor must not need unregistration when startup fails")
+}
+
+func TestZPagesExtensionListenerFailureDoesNotRegisterSpanProcessor(t *testing.T) {
+	endpoint := testutil.GetAvailableLocalAddress(t)
+	ln, err := net.Listen("tcp", endpoint)
+	require.NoError(t, err)
+	defer ln.Close()
+
+	set := componenttest.NewNopTelemetrySettings()
+	provider := &countingRegisterableProvider{TracerProvider: set.TracerProvider}
+	set.TracerProvider = provider
+
+	cfg := &Config{
+		ServerConfig: confighttp.ServerConfig{
+			NetAddr: confignet.AddrConfig{
+				Endpoint:  endpoint,
+				Transport: confignet.TransportTypeTCP,
+			},
+		},
+	}
+
+	zpagesExt := newServer(cfg, set, component.NewDefaultBuildInfo())
+	require.Error(t, zpagesExt.Start(context.Background(), componenttest.NewNopHost()))
+	require.NoError(t, zpagesExt.Shutdown(context.Background()))
+
+	assert.Zero(t, provider.registered, "processor must not be registered when listener creation fails")
+	assert.Zero(t, provider.unregistered)
 }
 
 func TestZPagesExtensionPortAlreadyInUse(t *testing.T) {
