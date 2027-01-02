@@ -52,20 +52,21 @@ type registerableTracerProvider interface {
 	UnregisterSpanProcessor(SpanProcessor traceSdk.SpanProcessor)
 }
 
-func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) error {
-	zPagesMux := http.NewServeMux()
-
-	tp := zpe.telemetry.TracerProvider
-	// If the TracerProvider was wrapped by the service implementation, access the underlying SDK provider
+func unwrapTracerProvider(tp trace.TracerProvider) trace.TracerProvider {
+	// If the TracerProvider was wrapped by the service implementation, access the underlying SDK provider.
 	for {
 		wrapped, ok := tp.(interface{ Unwrap() trace.TracerProvider })
 		if !ok {
-			break
+			return tp
 		}
 		tp = wrapped.Unwrap()
 	}
+}
 
-	sdktracer, ok := tp.(registerableTracerProvider)
+func (zpe *zpagesExtension) Start(ctx context.Context, host component.Host) error {
+	zPagesMux := http.NewServeMux()
+
+	sdktracer, ok := unwrapTracerProvider(zpe.telemetry.TracerProvider).(registerableTracerProvider)
 	if ok {
 		sdktracer.RegisterSpanProcessor(zpe.zpagesSpanProcessor)
 		zPagesMux.Handle(path.Join("/debug", tracezPath), zpages.NewTracezHandler(zpe.zpagesSpanProcessor))
@@ -127,7 +128,7 @@ func (zpe *zpagesExtension) Shutdown(context.Context) error {
 		<-zpe.stopCh
 	}
 
-	sdktracer, ok := zpe.telemetry.TracerProvider.(registerableTracerProvider)
+	sdktracer, ok := unwrapTracerProvider(zpe.telemetry.TracerProvider).(registerableTracerProvider)
 	if ok {
 		sdktracer.UnregisterSpanProcessor(zpe.zpagesSpanProcessor)
 		zpe.telemetry.Logger.Info("Unregistered zPages span processor on tracer provider")

@@ -303,3 +303,46 @@ func TestArchiveName(t *testing.T) {
 		})
 	}
 }
+
+type wrappedTracerProvider struct {
+	trace.TracerProvider
+}
+
+func (w wrappedTracerProvider) Unwrap() trace.TracerProvider {
+	return w.TracerProvider
+}
+
+type spyRegisterableTracerProvider struct {
+	trace.TracerProvider
+	registered   int
+	unregistered int
+}
+
+func (s *spyRegisterableTracerProvider) RegisterSpanProcessor(sdktrace.SpanProcessor) {
+	s.registered++
+}
+
+func (s *spyRegisterableTracerProvider) UnregisterSpanProcessor(sdktrace.SpanProcessor) {
+	s.unregistered++
+}
+
+func TestZPagesShutdownUnwrapsTracerProvider(t *testing.T) {
+	spy := &spyRegisterableTracerProvider{}
+	tel := newZpagesTelemetrySettings()
+	tel.TracerProvider = wrappedTracerProvider{TracerProvider: spy}
+
+	cfg := &Config{
+		ServerConfig: confighttp.ServerConfig{
+			NetAddr: confignet.AddrConfig{
+				Endpoint:  testutil.GetAvailableLocalAddress(t),
+				Transport: confignet.TransportTypeTCP,
+			},
+		},
+	}
+
+	zpagesExt := newServer(cfg, tel, component.NewDefaultBuildInfo())
+	require.NoError(t, zpagesExt.Start(context.Background(), componenttest.NewNopHost()))
+	require.NoError(t, zpagesExt.Shutdown(context.Background()))
+	assert.Equal(t, 1, spy.registered)
+	assert.Equal(t, 1, spy.unregistered)
+}
