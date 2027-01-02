@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -470,7 +471,8 @@ func handlePartialSuccessResponse(resp *http.Response, partialSuccessHandler par
 		return err
 	}
 
-	return partialSuccessHandler(bodyBytes, resp.Header.Get("Content-Type"))
+	mediaType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+	return partialSuccessHandler(bodyBytes, mediaType)
 }
 
 type partialSuccessHandler func(bytes []byte, contentType string) error

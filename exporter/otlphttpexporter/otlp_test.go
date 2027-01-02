@@ -541,6 +541,53 @@ func TestPartialSuccessUnsupportedContentType(t *testing.T) {
 	}
 }
 
+func TestHandlePartialSuccessResponseWithContentTypeParams(t *testing.T) {
+	exportResponse := ptraceotlp.NewExportResponse()
+	exportResponse.PartialSuccess().SetErrorMessage("partial failure")
+	exportResponse.PartialSuccess().SetRejectedSpans(3)
+
+	jsonBody, err := exportResponse.MarshalJSON()
+	require.NoError(t, err)
+	protoBody, err := exportResponse.MarshalProto()
+	require.NoError(t, err)
+
+	tests := []struct {
+		name        string
+		contentType string
+		body        []byte
+	}{
+		{
+			name:        "json with charset",
+			contentType: "application/json; charset=utf-8",
+			body:        jsonBody,
+		},
+		{
+			name:        "protobuf with charset",
+			contentType: "application/x-protobuf; charset=utf-8",
+			body:        protoBody,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			core, observed := observer.New(zap.WarnLevel)
+			set := exportertest.NewNopSettings(metadata.Type)
+			set.Logger = zap.New(core)
+			exp, err := newExporter(createDefaultConfig(), set)
+			require.NoError(t, err)
+
+			resp := &http.Response{
+				Header: http.Header{"Content-Type": []string{tt.contentType}},
+				Body:   io.NopCloser(bytes.NewReader(tt.body)),
+			}
+
+			require.NoError(t, handlePartialSuccessResponse(resp, exp.tracesPartialSuccessHandler))
+			require.Equal(t, 1, observed.Len())
+			assert.Equal(t, "Partial success response", observed.All()[0].Message)
+		})
+	}
+}
+
 func TestPartialSuccess_logs(t *testing.T) {
 	srv := createBackend("/v1/logs", func(writer http.ResponseWriter, _ *http.Request) {
 		response := plogotlp.NewExportResponse()
