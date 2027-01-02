@@ -352,14 +352,14 @@ func (b *dataBuffer) logProfileSamples(ss pprofile.SampleSlice, dic pprofile.Pro
 			b.logEntry("        Attributes:")
 			for j := range lai {
 				attrIdx := int(sample.AttributeIndices().At(j))
-				if attrIdx >= dic.AttributeTable().Len() {
+				if attrIdx < 0 || attrIdx >= dic.AttributeTable().Len() {
 					b.logEntry("             -> [Missing Dictionary AttributeTable Item #%d]", attrIdx)
 					continue
 				}
 				attr := dic.AttributeTable().At(attrIdx)
 				keyIdx := int(attr.KeyStrindex())
 				key := fmt.Sprintf("[Missing Dictionary Key String Item #%d]", keyIdx)
-				if keyIdx < dic.StringTable().Len() {
+				if keyIdx >= 0 && keyIdx < dic.StringTable().Len() {
 					key = dic.StringTable().At(keyIdx)
 				}
 				b.logEntry("             -> %s: %s", key, valueToString(attr.Value()))

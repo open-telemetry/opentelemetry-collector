@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: exporter/debug
+note: Guard against negative dictionary indices in profiles marshalers to prevent index-out-of-range panics
+issues: []
+subtext:
+change_logs: [user]
