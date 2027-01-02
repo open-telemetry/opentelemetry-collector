@@ -246,6 +246,32 @@ func TestExtractMetrics(t *testing.T) {
 	}
 }
 
+func TestExtractMetricsRemovesEmptiedContainers(t *testing.T) {
+	md := testdata.GenerateMetrics(1) // 1 ResourceMetrics, 1 ScopeMetrics, 1 Metric, 2 data points
+	sz := &sizer.MetricsBytesSizer{}
+	// Use a capacity smaller than the full ResourceMetrics so extractMetrics takes the partial-split branch,
+	// yet large enough for all data points of the single metric.
+	rawSize := sz.MetricsSize(md)
+	capacity := rawSize - 1
+	extracted, _ := extractMetrics(md, capacity, sz)
+	if md.DataPointCount() == 0 {
+		assert.Equal(t, 2, extracted.DataPointCount())
+		assert.Zero(t, md.ResourceMetrics().Len(), "emptied ResourceMetrics should be removed")
+	} else {
+		for i := range md.ResourceMetrics().Len() {
+			rm := md.ResourceMetrics().At(i)
+			assert.Positive(t, rm.ScopeMetrics().Len(), "emptied ResourceMetrics should be removed")
+			for j := range rm.ScopeMetrics().Len() {
+				sm := rm.ScopeMetrics().At(j)
+				assert.Positive(t, sm.Metrics().Len(), "emptied ScopeMetrics should be removed")
+				for k := range sm.Metrics().Len() {
+					assert.Positive(t, dataPointsLen(sm.Metrics().At(k)), "emptied Metric should be removed")
+				}
+			}
+		}
+	}
+}
+
 func TestExtractMetricsInvalidMetric(t *testing.T) {
 	md := testdata.GenerateMetricsMetricTypeInvalid()
 	extractedMetrics, _ := extractMetrics(md, 10, &sizer.MetricsCountSizer{})

@@ -88,7 +88,7 @@ func extractMetrics(srcMetrics pmetric.Metrics, capacity int, sz sizer.MetricsSi
 			if extSrcRM.ScopeMetrics().Len() > 0 {
 				extSrcRM.MoveTo(destMetrics.ResourceMetrics().AppendEmpty())
 			}
-			return extSrcRM.ScopeMetrics().Len() != 0
+			return srcRM.ScopeMetrics().Len() == 0
 		}
 		capacityLeft -= rlSize
 		removedSize += rlSize
@@ -126,7 +126,7 @@ func extractResourceMetrics(srcRM pmetric.ResourceMetrics, capacity int, sz size
 			if extSrcSM.Metrics().Len() > 0 {
 				extSrcSM.MoveTo(destRM.ScopeMetrics().AppendEmpty())
 			}
-			return extSrcSM.Metrics().Len() != 0
+			return srcSM.Metrics().Len() == 0
 		}
 		capacityLeft -= smSize
 		removedSize += smSize
@@ -164,7 +164,7 @@ func extractScopeMetrics(srcSM pmetric.ScopeMetrics, capacity int, sz sizer.Metr
 			if dataPointsLen(extSrcDP) > 0 {
 				extSrcDP.MoveTo(destSM.Metrics().AppendEmpty())
 			}
-			return dataPointsLen(extSrcDP) != 0
+			return dataPointsLen(srcSM) == 0
 		}
 		capacityLeft -= rmSize
 		removedSize += rmSize
