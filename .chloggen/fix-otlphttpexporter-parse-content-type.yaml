@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: exporter/otlphttp
+note: Parse the `Content-Type` header with `mime.ParseMediaType` before handling partial-success responses so parameterized headers such as `application/json; charset=utf-8` are not silently ignored
+issues: []
+subtext:
+change_logs: [user]
