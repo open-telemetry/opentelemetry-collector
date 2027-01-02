@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: extension/zpages
+note: Unwrap `TracerProvider` in `zpagesExtension.Shutdown` to match `Start` and prevent leaking the registered span processor
+issues: []
+subtext:
+change_logs: [user]
