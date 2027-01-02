@@ -1,0 +1,6 @@
+change_type: bug_fix
+component: extension/zpages
+note: Close the created `net.Listener` when `ServerConfig.ToServer` fails during `zpagesExtension.Start`
+issues: []
+subtext:
+change_logs: [user]
