@@ -5,6 +5,8 @@ package internal
 
 import (
 	"errors"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -382,4 +384,267 @@ func TestResolveArrayRef(t *testing.T) {
 	itemObj, ok := arr.Items.(*ObjectSchemaElement)
 	require.True(t, ok)
 	assert.Contains(t, itemObj.Properties, "name")
+}
+
+func isAny(e SchemaElement) bool {
+	f, ok := e.(*FieldSchemaElement)
+	return ok && f.ElementType == SchemaTypeAny
+}
+
+func localCfg() *Config {
+	return &Config{Mode: Component, Namespace: "example.com/mod", AllowedRefs: []string{"example.com/mod"}, ResolveRefs: true}
+}
+
+func TestResolveBreaksDirectCycle(t *testing.T) {
+	root := CreateSchema()
+	node := CreateObjectField("")
+	node.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	node.AddProperty("child", CreateRefField("node", ""))
+	root.Defs["node"] = node
+	root.AddProperty("tree", CreateRefField("node", ""))
+
+	got, err := resolverWithStub(localCfg(), nil).Resolve(root)
+	require.NoError(t, err)
+
+	_, err = got.ToJSON()
+	require.NoError(t, err)
+
+	tree, ok := got.Properties["tree"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.Contains(t, tree.Properties, "name")
+	assert.True(t, isAny(tree.Properties["child"]), "nested occurrence should be any, got %T", tree.Properties["child"])
+}
+
+func TestResolveBreaksCycleThroughSlice(t *testing.T) {
+	root := CreateSchema()
+	node := CreateObjectField("")
+	node.AddProperty("children", CreateArrayField(CreateRefField("node", ""), ""))
+	root.Defs["node"] = node
+	root.AddProperty("tree", CreateRefField("node", ""))
+
+	got, err := resolverWithStub(localCfg(), nil).Resolve(root)
+	require.NoError(t, err)
+
+	_, err = got.ToJSON()
+	require.NoError(t, err)
+
+	tree := got.Properties["tree"].(*ObjectSchemaElement)
+	children, ok := tree.Properties["children"].(*ArraySchemaElement)
+	require.True(t, ok)
+	assert.True(t, isAny(children.Items), "nested occurrence should be any, got %T", children.Items)
+}
+
+func TestResolveBreaksCycleThroughMap(t *testing.T) {
+	root := CreateSchema()
+	node := CreateObjectField("")
+	node.AddProperty("children", CreateMapField(CreateRefField("node", ""), ""))
+	root.Defs["node"] = node
+	root.AddProperty("tree", CreateRefField("node", ""))
+
+	got, err := resolverWithStub(localCfg(), nil).Resolve(root)
+	require.NoError(t, err)
+
+	_, err = got.ToJSON()
+	require.NoError(t, err)
+
+	tree := got.Properties["tree"].(*ObjectSchemaElement)
+	children, ok := tree.Properties["children"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.True(t, isAny(children.AdditionalProperties), "nested occurrence should be any, got %T", children.AdditionalProperties)
+}
+
+func TestResolveBreaksCycleThroughNestedStruct(t *testing.T) {
+	root := CreateSchema()
+	a := CreateObjectField("")
+	a.AddProperty("b", CreateRefField("b", ""))
+	b := CreateObjectField("")
+	b.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	b.AddProperty("a", CreateRefField("a", ""))
+	root.Defs["a"] = a
+	root.Defs["b"] = b
+	root.AddProperty("a", CreateRefField("a", ""))
+
+	got, err := resolverWithStub(localCfg(), nil).Resolve(root)
+	require.NoError(t, err)
+
+	_, err = got.ToJSON()
+	require.NoError(t, err)
+
+	resolvedA := got.Properties["a"].(*ObjectSchemaElement)
+	resolvedB := resolvedA.Properties["b"].(*ObjectSchemaElement)
+	assert.Contains(t, resolvedB.Properties, "name")
+	assert.True(t, isAny(resolvedB.Properties["a"]), "nested occurrence should be any, got %T", resolvedB.Properties["a"])
+}
+
+func TestResolveBreaksCycleInPackageDefs(t *testing.T) {
+	root := CreateSchema()
+	node := CreateObjectField("")
+	node.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	node.AddProperty("child", CreateRefField("node", ""))
+	node.AddProperty("children", CreateArrayField(CreateRefField("node", ""), ""))
+	root.Defs["node"] = node
+
+	cfg := localCfg()
+	cfg.Mode = Package
+	got, err := resolverWithStub(cfg, nil).Resolve(root)
+	require.NoError(t, err)
+
+	_, err = got.ToJSON()
+	require.NoError(t, err)
+	_, err = got.ToYAML()
+	require.NoError(t, err)
+
+	// The definition stays in the output, so the nested occurrence refers to it.
+	resolved, ok := got.Defs["node"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.Contains(t, resolved.Properties, "name")
+	assert.True(t, isRefTo(resolved.Properties["child"], "node"), "nested occurrence should refer to node, got %#v", resolved.Properties["child"])
+	children, ok := resolved.Properties["children"].(*ArraySchemaElement)
+	require.True(t, ok)
+	assert.True(t, isRefTo(children.Items, "node"), "nested occurrence should refer to node, got %#v", children.Items)
+}
+
+func isRefTo(e SchemaElement, name string) bool {
+	r, ok := e.(*RefSchemaElement)
+	return ok && r.Ref == name
+}
+
+// In package mode a recursion through another definition, a named slice or a
+// named map type is a reference to the definition that contains itself.
+func TestResolveRefersToRecursiveDefsInPackageMode(t *testing.T) {
+	root := CreateSchema()
+	a := CreateObjectField("")
+	a.AddProperty("b", CreateRefField("b", ""))
+	b := CreateObjectField("")
+	b.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	b.AddProperty("a", CreateRefField("a", ""))
+	root.Defs["a"] = a
+	root.Defs["b"] = b
+	root.Defs["tree"] = CreateArrayField(CreateRefField("tree", ""), "")
+	root.Defs["dict"] = CreateMapField(CreateRefField("dict", ""), "")
+
+	cfg := localCfg()
+	cfg.Mode = Package
+	got, err := resolverWithStub(cfg, nil).Resolve(root)
+	require.NoError(t, err)
+	_, err = got.ToYAML()
+	require.NoError(t, err)
+
+	// The first level is inlined, the recursion refers to the definition.
+	resolvedA := got.Defs["a"].(*ObjectSchemaElement)
+	resolvedB := resolvedA.Properties["b"].(*ObjectSchemaElement)
+	assert.Contains(t, resolvedB.Properties, "name")
+	assert.True(t, isRefTo(resolvedB.Properties["a"], "a"), "got %#v", resolvedB.Properties["a"])
+
+	tree := got.Defs["tree"].(*ArraySchemaElement)
+	assert.True(t, isRefTo(tree.Items, "tree"), "got %#v", tree.Items)
+	dict := got.Defs["dict"].(*ObjectSchemaElement)
+	assert.True(t, isRefTo(dict.AdditionalProperties, "dict"), "got %#v", dict.AdditionalProperties)
+}
+
+func TestBreakCyclesSelfReferencingElements(t *testing.T) {
+	// An array that is its own item.
+	arr := CreateArrayField(nil, "list")
+	arr.Items = arr
+	gotArr, ok := breakCycles(arr, nil).(*ArraySchemaElement)
+	require.True(t, ok)
+	assert.True(t, isAny(gotArr.Items), "nested occurrence should be any, got %T", gotArr.Items)
+
+	// An object with no properties that is its own value type.
+	obj := CreateMapField(nil, "dict")
+	obj.AdditionalProperties = obj
+	gotObj, ok := breakCycles(obj, nil).(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.True(t, isAny(gotObj.AdditionalProperties), "nested occurrence should be any, got %T", gotObj.AdditionalProperties)
+}
+
+func TestResolveDropsDefWithMissingRef(t *testing.T) {
+	root := CreateSchema()
+	broken := CreateArrayField(CreateRefField("missing", ""), "")
+	root.Defs["broken"] = broken
+	root.AddProperty("list", CreateRefField("broken", ""))
+	root.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+
+	cfg := localCfg()
+	cfg.Mode = Package
+	got, err := resolverWithStub(cfg, nil).Resolve(root)
+	require.NoError(t, err)
+
+	// The definition cannot be resolved, so it is dropped together with the
+	// property that refers to it.
+	assert.NotContains(t, got.Defs, "broken")
+	assert.NotContains(t, got.Properties, "list")
+	assert.Contains(t, got.Properties, "name")
+}
+
+func TestCompleteCopyKeepsAnnotations(t *testing.T) {
+	item := CreateSimpleField(SchemaTypeString, "")
+	arr := CreateArrayField(CreateRefField("item", ""), "copy")
+	completeCopy(arr, CreateArrayField(item, "definition"))
+	assert.Same(t, item, arr.Items)
+	assert.Equal(t, "copy", arr.Description)
+
+	value := CreateSimpleField(SchemaTypeInteger, "")
+	obj := CreateMapField(CreateRefField("value", ""), "copy")
+	completeCopy(obj, CreateMapField(value, "definition"))
+	assert.Same(t, value, obj.AdditionalProperties)
+	assert.Equal(t, "copy", obj.Description)
+
+	// A copy of another kind is left alone.
+	completeCopy(arr, obj)
+	assert.Same(t, item, arr.Items)
+}
+
+func TestResolveDefLoadErrorIsReturned(t *testing.T) {
+	root := CreateSchema()
+	root.Defs["outer"] = CreateArrayField(CreateRefField("example.com/mod/other.Thing", ""), "")
+
+	_, err := resolverWithStub(localCfg(), nil).Resolve(root)
+	require.ErrorContains(t, err, "failed to load ref schema")
+}
+
+// A definition that names another type, which contains it: "type Alias Node"
+// where Node has a field of type Alias.
+func TestResolveCycleThroughAliasDef(t *testing.T) {
+	root := CreateSchema()
+	node := CreateObjectField("")
+	node.AddProperty("name", CreateSimpleField(SchemaTypeString, ""))
+	node.AddProperty("child", CreateRefField("alias", ""))
+	root.Defs["node"] = node
+	root.Defs["alias"] = CreateRefField("node", "")
+	root.AddProperty("tree", CreateRefField("alias", ""))
+
+	r := resolverWithStub(localCfg(), nil)
+	// Resolve the alias first, so the copy is taken while it is a reference.
+	require.NoError(t, r.resolveDef(root, "alias", localCfg(), ""))
+	got, err := r.Resolve(root)
+	require.NoError(t, err)
+
+	raw, err := got.ToJSON()
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), "$ref")
+
+	tree, ok := got.Properties["tree"].(*ObjectSchemaElement)
+	require.True(t, ok)
+	assert.Contains(t, tree.Properties, "name")
+	// The nested occurrence is cut by breakCycles, not left as a reference.
+	assert.True(t, isAny(tree.Properties["child"]), "nested occurrence should be any, got %T", tree.Properties["child"])
+}
+
+func TestLiftRemainKeepsOwnRemainAndNonObjectEntries(t *testing.T) {
+	inner := CreateObjectField("")
+	inner.AddProperty("b", CreateSimpleField(SchemaTypeString, ""))
+	squashed := CreateMapField(CreateSimpleField(SchemaTypeInteger, ""), "")
+	squashed.AddProperty("a", CreateSimpleField(SchemaTypeString, ""))
+	squashed.AllOf = []SchemaElement{inner}
+	other := CreateSimpleField(SchemaTypeString, "")
+
+	own := CreateSimpleField(SchemaTypeBoolean, "")
+	object := CreateMapField(own, "")
+	object.AllOf = []SchemaElement{squashed, other}
+	liftRemain(object)
+
+	assert.Equal(t, []SchemaElement{other}, object.AllOf)
+	assert.ElementsMatch(t, []string{"a", "b"}, slices.Collect(maps.Keys(object.Properties)))
+	assert.Same(t, own, object.AdditionalProperties)
 }

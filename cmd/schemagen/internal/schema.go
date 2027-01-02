@@ -56,6 +56,8 @@ type FieldSchemaElement struct {
 	ElementType       SchemaType `json:"type,omitempty" yaml:"type,omitempty"`
 	CustomElementType string     `json:"x-customType,omitempty" yaml:"x-customType,omitempty"`
 	Format            string     `json:"format,omitempty" yaml:"format,omitempty"`
+	// AnyOf lists the schemas of the values that are accepted.
+	AnyOf []SchemaElement `json:"anyOf,omitempty" yaml:"anyOf,omitempty"`
 }
 
 func (f *FieldSchemaElement) clone() SchemaElement {
@@ -79,6 +81,10 @@ type ObjectSchemaElement struct {
 	Properties           map[string]SchemaElement `json:"properties,omitempty" yaml:"properties,omitempty"`
 	AdditionalProperties SchemaElement            `json:"additionalProperties,omitempty" yaml:"additionalProperties,omitempty"`
 	AllOf                []SchemaElement          `json:"allOf,omitempty" yaml:"allOf,omitempty"`
+	// remainRef is the type of a ",remain" field that the parser cannot see
+	// through. The resolver replaces AdditionalProperties with the value
+	// schema of that type.
+	remainRef *RefSchemaElement
 }
 
 func (o *ObjectSchemaElement) clone() SchemaElement {
@@ -214,6 +220,12 @@ func mergeSchemas(base SchemaObject, additional SchemaElement) error {
 		}
 		for _, el := range objectElement.AllOf {
 			base.AddEmbedded(el)
+		}
+		// A squashed struct with a remain field: mapstructure gives the
+		// unclaimed keys of the enclosing struct to that field.
+		if b, ok := base.(*ObjectSchemaElement); ok && b.AdditionalProperties == nil {
+			b.AdditionalProperties = objectElement.AdditionalProperties
+			b.remainRef = objectElement.remainRef
 		}
 		return nil
 	}
